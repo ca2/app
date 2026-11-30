@@ -67,6 +67,11 @@ public:
    }
 
 
+   bool try_lock()
+   {
+      return ::pthread_mutex_trylock(&m_mutex) == 0;
+   }
+
    void unlock()
    {
 
@@ -104,6 +109,11 @@ public:
    }
 
 
+   bool try_lock()
+   {
+      return ::TryEnterCriticalSection(&m_criticalsection) != 0;
+   }
+
    void unlock()
    {
 
@@ -139,6 +149,12 @@ void critical_section::lock()
 
    m_pimpl->lock();
 
+}
+
+
+bool critical_section::try_lock()
+{
+   return m_pimpl->try_lock();
 }
 
 

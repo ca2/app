@@ -1809,7 +1809,7 @@ namespace platform
    void system::ensure_file_system_components()
    {
 
-      ::std::lock_guard<::std::recursive_mutex> lock(m_mutexFileSystemComponents);
+      ::critical_section_lock lock(&m_mutexFileSystemComponents);
 
       if (m_bFileSystemComponentsInitialized || m_bFileSystemComponentsInitializing)
       {

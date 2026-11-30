@@ -5,21 +5,21 @@
 #include "tracer.h"
 #include "std_trace_output.h"
 #include "acme/filesystem/filesystem/path_system.h"
-#include <mutex>
+#include "acme/parallelization/critical_section.h"
 
 // Shutdown can still emit traces from other translation units' destructors.
 // Keep the lock alive until process exit, independent of static destruction order.
-static std::recursive_mutex &tracer_flush_mutex()
+static ::critical_section * tracer_flush_section()
 {
-   static auto *mutex = new std::recursive_mutex;
-   return *mutex;
+   static auto *section = new ::critical_section;
+   return section;
 }
 #if defined(WINDOWS)
 static bool g_standardTraceFileEnabled = CA2_TRACE_TO_FILE != 0;
 static wchar_t g_standardTracePath[32768] = {};
 static char g_applicationBuildTimestamp[128] = "Application build timestamp: unavailable (not registered by entry point).";
 
-// Access is serialized by tracer_flush_mutex(), including path changes and disable.
+// Access is serialized by tracer_flush_section(), including path changes and disable.
 struct standard_trace_file
 {
    HANDLE handle = INVALID_HANDLE_VALUE;
@@ -51,7 +51,7 @@ void ca2_write_standard_trace_file(const char *text, const wchar_t *path)
    const int savedErrno = errno;
    const DWORD savedError = GetLastError();
    {
-      std::lock_guard<std::recursive_mutex> lock(tracer_flush_mutex());
+      ::critical_section_lock lock(tracer_flush_section());
       if (g_standardTraceFileEnabled && text && path && *path
          && wcslen(path) < sizeof(standard_trace_file_state().path) / sizeof(wchar_t))
       {
@@ -101,7 +101,7 @@ void ca2_write_standard_trace_file(const char *text, const wchar_t *path)
 
 void ca2_set_application_build_timestamp(const char *timestamp)
 {
-   std::lock_guard<std::recursive_mutex> lock(tracer_flush_mutex());
+   ::critical_section_lock lock(tracer_flush_section());
    if (timestamp && *timestamp)
       snprintf(g_applicationBuildTimestamp, sizeof(g_applicationBuildTimestamp),
          "Application built: %s (compiler local time)", timestamp);
@@ -109,7 +109,7 @@ void ca2_set_application_build_timestamp(const char *timestamp)
 
 void ca2_enable_standard_trace_file(bool enable)
 {
-   std::lock_guard<std::recursive_mutex> lock(tracer_flush_mutex());
+   ::critical_section_lock lock(tracer_flush_section());
    g_standardTraceFileEnabled = enable;
    if (!enable)
       standard_trace_file_state().close();
@@ -117,13 +117,13 @@ void ca2_enable_standard_trace_file(bool enable)
 
 bool ca2_standard_trace_file_enabled()
 {
-   std::lock_guard<std::recursive_mutex> lock(tracer_flush_mutex());
+   ::critical_section_lock lock(tracer_flush_section());
    return g_standardTraceFileEnabled;
 }
 
 bool ca2_set_standard_trace_path(const wchar_t *path)
 {
-   std::lock_guard<std::recursive_mutex> lock(tracer_flush_mutex());
+   ::critical_section_lock lock(tracer_flush_section());
    if (!path || wcslen(path) >= sizeof(g_standardTracePath) / sizeof(wchar_t))
       return false;
    if (wcscmp(path, g_standardTracePath) != 0)
@@ -310,7 +310,7 @@ namespace platform
       auto & strTrace = tracestatement.string_reference();
       strTrace = ::path_system::file_path_for_trace(strTrace);
 
-      std::lock_guard<std::recursive_mutex> lock(tracer_flush_mutex());
+      ::critical_section_lock lock(tracer_flush_section());
 
 #if defined(WINDOWS) || CA2_STD_TRACE || CA2_TRACE_TO_FILE
       // Severity increases as the numeric trace level decreases.

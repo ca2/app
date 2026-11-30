@@ -15,11 +15,16 @@
 #include <stdio.h>
 #endif
 
-#include <mutex>
+#include "acme/parallelization/critical_section.h"
 
 static bool g_bPrintfIfDebuggerIsNotAttached = false;
 
-static std::recursive_mutex g_simpleLogMutex;
+static ::critical_section * simple_log_section()
+{
+   // Logging can continue from other translation units' destructors.
+   static auto *section = new ::critical_section;
+   return section;
+}
 
 string get_status_message(const ::e_status & estatus);
 
@@ -260,7 +265,7 @@ simple_log::~simple_log()
 void simple_log::print(::trace_statement & tracestatement, bool bFlush)
 {
 
-   std::lock_guard<std::recursive_mutex> lock(g_simpleLogMutex);
+   ::critical_section_lock lock(simple_log_section());
 
    if (!m_bLog)
    {

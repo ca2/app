@@ -41,14 +41,19 @@ path_system::~path_system()
 {
    ::string strTrace = strPath;
    constexpr character_count previewLength = 64;
-   constexpr auto base64Marker = ";base64,";
+   constexpr auto base64Marker = ";base64";
    for (auto image = strTrace.case_insensitive_find_index("data:image/");
         ::found(image); image = strTrace.case_insensitive_find_index("data:image/", image))
    {
       const auto dataStart = strTrace.case_insensitive_find_index(base64Marker, image);
       if (!::found(dataStart))
          break;
-      const auto payload = dataStart + ansi_len(base64Marker);
+      // The data-file loader accepts both the standard comma and ca2's semicolon.
+      const auto separator = dataStart + ansi_len(base64Marker);
+      image = separator;
+      if (separator >= strTrace.size() || (strTrace[separator] != ',' && strTrace[separator] != ';'))
+         continue;
+      const auto payload = separator + 1;
       auto end = payload;
       while (end < strTrace.size())
       {

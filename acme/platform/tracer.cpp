@@ -4,6 +4,7 @@
 #include "platform.h"
 #include "tracer.h"
 #include "std_trace_output.h"
+#include "acme/filesystem/filesystem/path_system.h"
 #include <mutex>
 
 // Shutdown can still emit traces from other translation units' destructors.
@@ -305,6 +306,9 @@ namespace platform
 
    void tracer::flush(trace_statement & tracestatement)
    {
+
+      auto & strTrace = tracestatement.string_reference();
+      strTrace = ::path_system::file_path_for_trace(strTrace);
 
       std::lock_guard<std::recursive_mutex> lock(tracer_flush_mutex());
 

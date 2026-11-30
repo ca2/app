@@ -37,6 +37,37 @@ path_system::~path_system()
 }
 
 
+::string path_system::file_path_for_trace(const ::string & strPath)
+{
+   ::string strTrace = strPath;
+   constexpr character_count previewLength = 64;
+   constexpr auto base64Marker = ";base64,";
+   for (auto image = strTrace.case_insensitive_find_index("data:image/");
+        ::found(image); image = strTrace.case_insensitive_find_index("data:image/", image))
+   {
+      const auto dataStart = strTrace.case_insensitive_find_index(base64Marker, image);
+      if (!::found(dataStart))
+         break;
+      const auto payload = dataStart + ansi_len(base64Marker);
+      auto end = payload;
+      while (end < strTrace.size())
+      {
+         const auto ch = strTrace[end];
+         if (!ansi_char_isalnum(ch) && ch != '+' && ch != '/' && ch != '=' && ch != '%')
+            break;
+         ++end;
+      }
+      if (end - payload > previewLength)
+      {
+         strTrace = strTrace.left(payload + previewLength) + "..." + strTrace.substr(end);
+         end = payload + previewLength + 3;
+      }
+      image = end;
+   }
+   return strTrace;
+}
+
+
 ::string path_system::discrete_shell_path(const ::file::path& path)
 {
 

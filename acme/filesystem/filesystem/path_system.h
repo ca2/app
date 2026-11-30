@@ -20,6 +20,8 @@ public:
    ~path_system() override;
 
 
+   static ::string file_path_for_trace(const ::string & strPath);
+
    virtual ::string discrete_shell_path(const ::file::path& path);
    virtual ::string shell_path(const ::file::path & path);
 

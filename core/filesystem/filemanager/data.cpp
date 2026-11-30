@@ -1,5 +1,5 @@
 #include "platform.h"
-#include "data.h"
+#include "core/filesystem/filemanager/data.h"
 #include "document.h"
 #include "file_list.h"
 #include "acme/prototype/data/listener.h"
@@ -20,6 +20,8 @@ namespace filemanager
 
    data::data()
    {
+
+      m_iImpact = 0;
 
       m_setToolbar[::userfs::e_mode_normal] = "filemanager_toolbar.xml";
       m_setToolbar[::userfs::e_mode_saving] = "filemanager_saving_toolbar.xml";

@@ -211,16 +211,21 @@ namespace datetime
 
 
       inline string date_time_text(const ::earth::time& time, const class ::time& timeshift = {}) { return format(INTERNATIONAL_DATE_TIME_FORMAT, time, timeshift); }
-      inline string date_time_text(const class ::time & timeshift = {}) { return date_time_text(::time::now(), timeshift); }
+      inline string date_time_text(const ::earth::time_shift & timeshift) { return date_time_text(::earth::time::now(), timeshift); }
+      inline string date_time_text() { return date_time_text(::earth::time::now()); }
       inline string date_time_text_for_file(const ::earth::time& time, const class ::time& timeshift = {}) { return format(INTERNATIONAL_DATE_TIME_FORMAT_FOR_FILE, time, timeshift); }
-      inline string date_time_text_for_file(const class ::time& timeshift = {}) { return date_time_text_for_file(::time::now(), timeshift); }
+      inline string date_time_text_for_file(const ::earth::time_shift & timeshift) { return date_time_text_for_file(::earth::time::now(), timeshift); }
+      inline string date_time_text_for_file() { return date_time_text_for_file(::earth::time::now()); }
       inline string date_time_text_for_file_with_no_spaces(const ::earth::time& time, const class ::time& timeshift = {}) { return format(INTERNATIONAL_DATE_TIME_FORMAT_FOR_FILE_WITH_NO_SPACES, time, timeshift); }
-      inline string date_time_text_for_file_with_no_spaces(const class ::time& timeshift = {}) { return date_time_text_for_file_with_no_spaces(::time::now(), timeshift); }
+      inline string date_time_text_for_file_with_no_spaces(const ::earth::time_shift & timeshift) { return date_time_text_for_file_with_no_spaces(::earth::time::now(), timeshift); }
+      inline string date_time_text_for_file_with_no_spaces() { return date_time_text_for_file_with_no_spaces(::earth::time::now()); }
 
 
       inline ::string date_text(const ::earth::time& time, const ::scoped_string & scopedstrFormat = INTERNATIONAL_DATE_FORMAT, const class ::time& timeshift = {}) { return format(scopedstrFormat, time, timeshift); }
       inline ::string date_text(const ::scoped_string & scopedstrFormat = INTERNATIONAL_DATE_FORMAT, const class ::time& timeshift = {}) { return format(scopedstrFormat, ::time::now(), timeshift); }
-      inline ::string date_text_for_file(const class ::time& timeshift = {}, const ::earth::time& time = ::earth::time::now()) { return format(INTERNATIONAL_DATE_FORMAT_FOR_FILE, time, timeshift); }
+      inline ::string date_text_for_file(const ::earth::time& time, const class ::time& timeshift = {}) { return format(INTERNATIONAL_DATE_FORMAT_FOR_FILE, time, timeshift); }
+      inline ::string date_text_for_file(const ::earth::time_shift & timeshift) { return date_text_for_file(::earth::time::now(), timeshift); }
+      inline ::string date_text_for_file() { return date_text_for_file(::earth::time::now()); }
 
 
       //inline string local_get(const ::scoped_string & scopedstrFormat = INTERNATIONAL_DATE_TIME_FORMAT) { return local_get_date_time(strFormat); }

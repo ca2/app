@@ -8,7 +8,7 @@
 //{
 //
 
-   class ::time time::local_offset()
+   ::earth::time_shift time::local_offset()
    {
 
       time_t zero = 0;
@@ -17,7 +17,7 @@
 
       ::i32 unaligned = lt->tm_sec + (lt->tm_min + (lt->tm_hour * 60)) * 60;
 
-      return { (::i64) (lt->tm_mon ? unaligned - 24 * 60 * 60 : unaligned), 0 };
+      return ::earth::time_shift((::i64) (lt->tm_mon ? unaligned - 24 * 60 * 60 : unaligned), 0);
 
    }
 

@@ -674,7 +674,9 @@ namespace launch
       }
 
       information() << "Launching executable: " << pathExecutable;
+
       node()->detached_command(strCommand, m_pathLog);
+
       information() << "Launch request completed: " << pathExecutable;
 
       m_plaunchapplication->on_launched();

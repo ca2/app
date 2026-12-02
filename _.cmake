@@ -55,6 +55,101 @@ function(ca2_add_up_to_date_copy copy_target source_target destination)
     add_dependencies("${copy_target}" "${source_target}")
 endfunction()
 
+# Resolve the generated-source root (build/<target>/source) used by
+# `application_build_helper --prepare-applications`.
+function(ca2_resolve_generated_source_dir out_var)
+    set(_allow_missing FALSE)
+    if(ARGC GREATER 1 AND "${ARGV1}" STREQUAL "OPTIONAL")
+        set(_allow_missing TRUE)
+    endif()
+
+    if(DEFINED CA2_GENERATED_SOURCE_DIR AND NOT "${CA2_GENERATED_SOURCE_DIR}" STREQUAL "")
+        set(${out_var} "${CA2_GENERATED_SOURCE_DIR}" PARENT_SCOPE)
+        return()
+    endif()
+
+    if(DEFINED GENERATED_SOURCE_DIR AND NOT "${GENERATED_SOURCE_DIR}" STREQUAL "")
+        set(${out_var} "${GENERATED_SOURCE_DIR}" PARENT_SCOPE)
+        return()
+    endif()
+
+    set(_workspace_root "${WORKSPACE_FOLDER}")
+    if("${_workspace_root}" STREQUAL "")
+        set(_workspace_root "${CMAKE_SOURCE_DIR}")
+    endif()
+
+    set(_target_id "${__SYSTEM_AMBIENT_RELEASE_ARCHITECTURE}")
+    if("${_target_id}" STREQUAL "" AND DEFINED ENV{__SYSTEM_AMBIENT_RELEASE_ARCHITECTURE})
+        set(_target_id "$ENV{__SYSTEM_AMBIENT_RELEASE_ARCHITECTURE}")
+    endif()
+
+    if("${_target_id}" STREQUAL "")
+        set(_env_file "${_workspace_root}/_project_root_instance/_environment")
+        if(EXISTS "${_env_file}")
+            file(STRINGS "${_env_file}" _env_lines
+                REGEX "^[ \t]*export[ \t]+__SYSTEM_AMBIENT_RELEASE_ARCHITECTURE=")
+            if(_env_lines)
+                list(GET _env_lines 0 _env_line)
+                if(_env_line MATCHES "__SYSTEM_AMBIENT_RELEASE_ARCHITECTURE=['\"]?([^'\" \t]+)['\"]?")
+                    set(_target_id "${CMAKE_MATCH_1}")
+                endif()
+            endif()
+        endif()
+    endif()
+
+    if("${_target_id}" STREQUAL "" AND DEFINED SLASHED_OPERATING_SYSTEM AND NOT "${SLASHED_OPERATING_SYSTEM}" STREQUAL "")
+        if(DEFINED __TARGET_SYSTEM_ARCHITECTURE AND NOT "${__TARGET_SYSTEM_ARCHITECTURE}" STREQUAL "")
+            set(_target_id "${SLASHED_OPERATING_SYSTEM}/${__TARGET_SYSTEM_ARCHITECTURE}")
+        elseif(DEFINED TARGET_ARCH AND NOT "${TARGET_ARCH}" STREQUAL "")
+            set(_target_id "${SLASHED_OPERATING_SYSTEM}/${TARGET_ARCH}")
+        endif()
+    endif()
+
+    if("${_target_id}" STREQUAL "")
+        if(_allow_missing)
+            set(${out_var} "" PARENT_SCOPE)
+            return()
+        endif()
+        message(FATAL_ERROR
+            "Could not determine generated-source target directory (build/<target>/source). "
+            "Set CA2_GENERATED_SOURCE_DIR or __SYSTEM_AMBIENT_RELEASE_ARCHITECTURE, "
+            "or ensure ${_workspace_root}/_project_root_instance/_environment exists.")
+    endif()
+
+    set(${out_var} "${_workspace_root}/build/${_target_id}/source" PARENT_SCOPE)
+endfunction()
+
+# Link the pre-generated POSIX/BSD/SunOS/Haiku `_matter.zip.o` object from
+# `build/<target>/source/<relative_dir>/.link_object/_matter.zip.o`.
+function(ca2_add_matter_object target)
+    if(ARGC GREATER 1)
+        set(_source_dir "${ARGV1}")
+    else()
+        set(_source_dir "${CMAKE_CURRENT_SOURCE_DIR}")
+    endif()
+
+    set(_workspace_root "${WORKSPACE_FOLDER}")
+    if("${_workspace_root}" STREQUAL "")
+        set(_workspace_root "${CMAKE_SOURCE_DIR}")
+    endif()
+
+    ca2_resolve_generated_source_dir(_generated_source_root)
+    get_filename_component(_source_root_abs "${_workspace_root}/source" ABSOLUTE)
+    get_filename_component(_source_dir_abs "${_source_dir}" ABSOLUTE)
+    file(RELATIVE_PATH _rel_dir "${_source_root_abs}" "${_source_dir_abs}")
+
+    if(_rel_dir MATCHES "^\\.\\.")
+        message(FATAL_ERROR
+            "ca2_add_matter_object: '${_source_dir_abs}' is outside '${_source_root_abs}'")
+    endif()
+
+    set(_matter_object "${_generated_source_root}/${_rel_dir}/.link_object/_matter.zip.o")
+    set_source_files_properties("${_matter_object}" PROPERTIES
+        EXTERNAL_OBJECT TRUE
+        GENERATED TRUE)
+    target_sources("${target}" PRIVATE "${_matter_object}")
+endfunction()
+
 # Created by camilo on 2023-02 <3ThomasBorregaardSorensen!!
 # default configuration
 message(STATUS "source/app/_.cmake")
@@ -284,6 +379,12 @@ endif()
 
 message(STATUS "going to include \"operating_system/_.cmake\"")
 include(operating_system/_.cmake)
+
+ca2_resolve_generated_source_dir(_ca2_generated_source_dir OPTIONAL)
+if(NOT "${_ca2_generated_source_dir}" STREQUAL "")
+   set(CA2_GENERATED_SOURCE_DIR "${_ca2_generated_source_dir}")
+   message(STATUS "CA2_GENERATED_SOURCE_DIR is ${CA2_GENERATED_SOURCE_DIR}")
+endif()
 
 
 #if(LINUX)

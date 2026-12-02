@@ -11,7 +11,7 @@ set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS Debug Release RelWithDebInf
 
 # Refresh the entry-point compilation timestamp whenever this application is built.
 # Only the entry point is recompiled; the remaining application objects stay incremental.
-function(ca2_refresh_application_build_timestamp target entry_source)
+function(refresh_application_build_timestamp target entry_source)
     set(stamp "${CMAKE_CURRENT_BINARY_DIR}/${target}-build-time.h")
     if(NOT EXISTS "${stamp}")
         file(WRITE "${stamp}" "// Build timestamp refresh dependency.\n")
@@ -32,9 +32,9 @@ endfunction()
 
 # Copy a build target to a shared deployment path, including after configuration switches.
 # The check always runs when copy_target is requested; identical bytes are not rewritten.
-function(ca2_add_up_to_date_copy copy_target source_target destination)
+function(add_up_to_date_copy copy_target source_target destination)
     if(NOT ARGC EQUAL 3)
-        message(FATAL_ERROR "ca2_add_up_to_date_copy expects: copy_target source_target destination")
+        message(FATAL_ERROR "add_up_to_date_copy expects: copy_target source_target destination")
     endif()
     if(NOT TARGET "${source_target}")
         message(FATAL_ERROR "Copy source target does not exist: ${source_target}")
@@ -57,7 +57,7 @@ endfunction()
 
 # Resolve the generated-source root (build/<target>/source) used by
 # `application_build_helper --prepare-applications`.
-function(ca2_resolve_generated_source_dir out_var)
+function(resolve_generated_source_dir out_var)
     set(_allow_missing FALSE)
     if(ARGC GREATER 1 AND "${ARGV1}" STREQUAL "OPTIONAL")
         set(_allow_missing TRUE)
@@ -121,7 +121,7 @@ endfunction()
 
 # Link the pre-generated POSIX/BSD/SunOS/Haiku `_matter.zip.o` object from
 # `build/<target>/source/<relative_dir>/.link_object/_matter.zip.o`.
-function(ca2_add_matter_object target)
+function(add_matter_link_object target)
     if(ARGC GREATER 1)
         set(_source_dir "${ARGV1}")
     else()
@@ -133,14 +133,14 @@ function(ca2_add_matter_object target)
         set(_workspace_root "${CMAKE_SOURCE_DIR}")
     endif()
 
-    ca2_resolve_generated_source_dir(_generated_source_root)
+    resolve_generated_source_dir(_generated_source_root)
     get_filename_component(_source_root_abs "${_workspace_root}/source" ABSOLUTE)
     get_filename_component(_source_dir_abs "${_source_dir}" ABSOLUTE)
     file(RELATIVE_PATH _rel_dir "${_source_root_abs}" "${_source_dir_abs}")
 
     if(_rel_dir MATCHES "^\\.\\.")
         message(FATAL_ERROR
-            "ca2_add_matter_object: '${_source_dir_abs}' is outside '${_source_root_abs}'")
+            "add_matter_link_object: '${_source_dir_abs}' is outside '${_source_root_abs}'")
     endif()
 
     set(_matter_object "${_generated_source_root}/${_rel_dir}/.link_object/_matter.zip.o")
@@ -380,7 +380,7 @@ endif()
 message(STATUS "going to include \"operating_system/_.cmake\"")
 include(operating_system/_.cmake)
 
-ca2_resolve_generated_source_dir(_ca2_generated_source_dir OPTIONAL)
+resolve_generated_source_dir(_ca2_generated_source_dir OPTIONAL)
 if(NOT "${_ca2_generated_source_dir}" STREQUAL "")
    set(CA2_GENERATED_SOURCE_DIR "${_ca2_generated_source_dir}")
    message(STATUS "CA2_GENERATED_SOURCE_DIR is ${CA2_GENERATED_SOURCE_DIR}")

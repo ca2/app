@@ -126,7 +126,7 @@ endif()
 
 message(STATUS "Output of LAUNCH_EXECUTABLE target custom_command dependency is \"${LAUNCH_EXECUTABLE}\"")
 
-ca2_add_up_to_date_copy(deploy_${PROJECT_NAME} ${PROJECT_NAME} "${LAUNCH_EXECUTABLE}")
+add_up_to_date_copy(deploy_${PROJECT_NAME} ${PROJECT_NAME} "${LAUNCH_EXECUTABLE}")
 
 
 

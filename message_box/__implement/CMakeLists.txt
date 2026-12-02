@@ -34,7 +34,7 @@ list(APPEND executable_references
 
 if(${LINUX} OR ${__BSD__} OR ${__SUNOS__} OR ${__HAIKU__})
 
-   ca2_add_matter_object(${PROJECT_NAME})
+   add_matter_link_object(${PROJECT_NAME})
 
 endif()
 

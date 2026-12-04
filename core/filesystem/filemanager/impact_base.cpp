@@ -13,9 +13,12 @@
 #include "acme/user/interface/message_box.h"
 #include "acme/filesystem/filesystem/directory_context.h"
 #include "acme/filesystem/filesystem/file_context.h"
+#include "acme/parallelization/manual_reset_happening.h"
 #include "acme/parallelization/synchronous_lock.h"
 #include "apex/filesystem/fs/set.h"
+#include "aura/user/user/check_box.h"
 #include "impact_base.h"
+#include "paste_conflict.h"
 #include "document.h"
 #include "tab_impact.h"
 #include "data.h"
@@ -172,6 +175,127 @@ namespace
             dialog->set_close_button_enabled(true);
             dialog->m_pform->post_redraw();
          });
+      }
+   };
+
+   class paste_conflict_dialog : public ::userex::dialog
+   {
+   public:
+      ::string m_strName;
+      ::pointer<::user::check_box> m_pcheckboxApplyToNext;
+      ::pointer<::user::button> m_pbuttonReplace;
+      ::pointer<::user::button> m_pbuttonSkip;
+      ::pointer<::user::button> m_pbuttonCancel;
+      ::filemanager::paste_conflict_choice m_choice;
+      bool m_bAnswered = false;
+      manual_reset_happening m_happeningAnswered;
+
+      paste_conflict_dialog() { m_bResizable = false; defer_create_synchronization(); }
+
+      void resolve_choice(::filemanager::enum_paste_conflict_action eaction)
+      {
+         ::pointer<paste_conflict_dialog> keepAlive = this;
+         bool bApplyToNext = (eaction == ::filemanager::enum_paste_conflict_action::e_replace
+            || eaction == ::filemanager::enum_paste_conflict_action::e_skip)
+            && m_pcheckboxApplyToNext && m_pcheckboxApplyToNext->is_checked();
+         {
+            _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+            if (m_bAnswered) return;
+            m_choice = {eaction, bApplyToNext};
+            m_bAnswered = true;
+         }
+         ::atom idResult = eaction == ::filemanager::enum_paste_conflict_action::e_replace ? ::atom("replace")
+            : eaction == ::filemanager::enum_paste_conflict_action::e_skip ? ::atom("skip") : ::atom("cancel");
+         EndModalLoop(idResult);
+         m_happeningAnswered.set_happening();
+      }
+
+      void cancel_from_outside()
+      {
+         ::pointer<paste_conflict_dialog> dialog = this;
+         if (m_pform)
+         {
+            m_pform->user_post([dialog]()
+            {
+               dialog->resolve_choice(::filemanager::enum_paste_conflict_action::e_cancel);
+            });
+         }
+         else
+         {
+            _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+            if (!m_bAnswered)
+            {
+               m_choice = {::filemanager::enum_paste_conflict_action::e_cancel, false};
+               m_bAnswered = true;
+            }
+            m_happeningAnswered.set_happening();
+         }
+      }
+
+      void on_frame_close(::message::message * pmessage)
+      {
+         if (pmessage) pmessage->m_bRet = true;
+         resolve_choice(::filemanager::enum_paste_conflict_action::e_cancel);
+      }
+
+      void OnCancel() override
+      {
+         resolve_choice(::filemanager::enum_paste_conflict_action::e_cancel);
+      }
+
+      ::i32_bool on_init_dialog() override
+      {
+         if (!::userex::dialog::on_init_dialog()) return false;
+         m_pformdocument->set_title("File already exists");
+         USER_MESSAGE_LINK(::user::e_message_close, m_pframe, this, &paste_conflict_dialog::on_frame_close);
+         auto column = create_line_layout(m_pform, ::e_orientation_vertical);
+         column->set_position({16, 16});
+         create_label<::user::still>(column, "\"" + m_strName + "\" already exists in the destination folder.");
+         create_label<::user::still>(column, "Do you want to replace it or skip it?");
+
+         auto checkRow = create_line_layout(column, ::e_orientation_horizontal);
+         m_pcheckboxApplyToNext = create_check_box<::user::check_box>(checkRow, "");
+         m_pcheckboxApplyToNext->set_check(false, ::e_source_initialize);
+         create_label<::user::still>(checkRow, "Apply this choice to next similar cases");
+
+         auto buttonRow = create_line_layout(column, ::e_orientation_horizontal);
+         m_pbuttonReplace = create_button(buttonRow, "Replace");
+         m_pbuttonSkip = create_button(buttonRow, "Skip");
+         m_pbuttonCancel = create_button(buttonRow, "Cancel");
+
+         m_pbuttonReplace->m_callbackOnAction = [this](::user::interaction *, ::item *, ::user::activation_token *)
+         {
+            resolve_choice(::filemanager::enum_paste_conflict_action::e_replace);
+            return true;
+         };
+         m_pbuttonSkip->m_callbackOnAction = [this](::user::interaction *, ::item *, ::user::activation_token *)
+         {
+            resolve_choice(::filemanager::enum_paste_conflict_action::e_skip);
+            return true;
+         };
+         m_pbuttonCancel->m_callbackOnAction = [this](::user::interaction *, ::item *, ::user::activation_token *)
+         {
+            resolve_choice(::filemanager::enum_paste_conflict_action::e_cancel);
+            return true;
+         };
+         return true;
+      }
+
+      bool answered()
+      {
+         _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+         return m_bAnswered;
+      }
+
+      ::filemanager::paste_conflict_choice choice()
+      {
+         _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+         return m_choice;
+      }
+
+      void wait_step(const class ::time & duration)
+      {
+         m_happeningAnswered.wait(duration);
       }
    };
 }
@@ -436,7 +560,7 @@ void filemanager_impact_base::_001OnEditPaste(::message::message * pmessage)
             message->display(e_display_normal, {});
             return;
          }
-         impact->get_document()->fork([impact, dialog, importer, listing, strDir, eop]()
+         impact->get_document()->fork([impact, powner, dialog, importer, listing, strDir, eop]()
          {
             ::task_set_name("filemanager:paste");
             ::parallelization::set_priority(::e_priority_idle);
@@ -459,14 +583,48 @@ void filemanager_impact_base::_001OnEditPaste(::message::message * pmessage)
                }
             } watchGuard(impact->get_document());
             ::collection::count completed = 0;
+            ::collection::count skipped = 0;
+            ::collection::count processed = 0;
+            ::filemanager::paste_conflict_state conflictState;
             class ::time timeLastProgressUpdate;
+            auto promptConflict = [&](const ::string & conflictName) -> ::filemanager::paste_conflict_choice
+            {
+               dialog->update("Waiting for confirmation: " + conflictName,
+                  processed / (::f64)listing.size());
+               auto conflictDialog = impact->create_newø<paste_conflict_dialog>();
+               conflictDialog->m_strName = conflictName;
+               conflictDialog->m_pdialogOwner = dialog->m_pframe
+                  ? ::pointer<::user::interaction>(dialog->m_pframe) : powner;
+               impact->user_post([conflictDialog]()
+               {
+                  try
+                  {
+                     if (!conflictDialog->show())
+                        conflictDialog->cancel_from_outside();
+                  }
+                  catch (...)
+                  {
+                     conflictDialog->cancel_from_outside();
+                  }
+               });
+               while (::task_get_run() && !dialog->cancelled() && !conflictDialog->answered())
+               {
+                  conflictDialog->wait_step(200_ms);
+               }
+               if (!conflictDialog->answered())
+               {
+                  conflictDialog->cancel_from_outside();
+                  return {::filemanager::enum_paste_conflict_action::e_cancel, false};
+               }
+               return conflictDialog->choice();
+            };
             try
             {
                auto filesystem = impact->fs_data();
                for (const auto & source : listing)
                {
                   if (dialog->cancelled()) throw ::exception(error_cancelled, "Paste cancelled");
-                  if (completed > 0) preempt(15_ms);
+                  if (processed > 0) preempt(15_ms);
                   ::file::image_info info;
                   auto displayName = source.name();
                   if (filesystem && filesystem->get_file_image_info(source, info) && info.m_strName.has_character())
@@ -481,9 +639,9 @@ void filemanager_impact_base::_001OnEditPaste(::message::message * pmessage)
                      {
                         lastPercent = percent;
                         timeLastProgressUpdate.Now();
-                        dialog->update("File " + ::as_string(completed + 1) + " of " + ::as_string(listing.size())
+                        dialog->update("File " + ::as_string(processed + 1) + " of " + ::as_string(listing.size())
                            + ": " + displayName + " (" + ::as_string(percent) + "%)",
-                           (completed + rate) / (::f64)listing.size());
+                           (processed + rate) / (::f64)listing.size());
                      }
                      return true;
                   };
@@ -501,27 +659,54 @@ void filemanager_impact_base::_001OnEditPaste(::message::message * pmessage)
                      auto destination = impact->application()->defer_process_path(::file::path(strDir) / name);
                      if (destination.contains("://"))
                         throw ::exception(error_not_supported, "This destination does not support pasting files.");
-                     if (impact->file()->exists(destination) || impact->directory()->is(destination))
-                        throw ::exception(error_failed, "Destination already exists: " + name);
+                     bool bDestIsFile = impact->file()->exists(destination);
+                     bool bDestIsDir = impact->directory()->is(destination);
+                     bool bReplace = false;
+                     if (bDestIsFile || bDestIsDir)
+                     {
+                        auto action = conflictState.resolve(name, promptConflict);
+                        if (action == ::filemanager::enum_paste_conflict_action::e_cancel)
+                           throw ::exception(error_cancelled, "Paste cancelled");
+                        if (action == ::filemanager::enum_paste_conflict_action::e_skip)
+                        {
+                           ++skipped;
+                           ++processed;
+                           continue;
+                        }
+                        bReplace = true;
+                     }
+                     bool bSourceIsDir = filesystem->is_dir(source) > 0;
+                     if (bReplace)
+                     {
+                        if (!bSourceIsDir && bDestIsDir)
+                           throw ::exception(error_failed, "Cannot replace existing folder with file: " + name);
+                        if (bSourceIsDir && bDestIsFile)
+                           throw ::exception(error_failed, "Cannot replace existing file with folder: " + name);
+                     }
                      progress(0.0);
-                     if (filesystem->is_dir(source) > 0)
+                     if (bSourceIsDir)
                      {
                         auto localSource = impact->application()->defer_process_path(source);
                         if (localSource.contains("://"))
                            throw ::exception(error_not_supported, "Copying virtual folders is not supported; select files instead.");
-                        impact->file()->copy(destination, localSource, true);
+                        if (localSource == destination)
+                           throw ::exception(error_failed, "Source and destination are the same folder: " + name);
+                        impact->file()->copy(destination, localSource, !bReplace);
                      }
                      else
                      {
+                        if (!source.contains("://") && impact->application()->defer_process_path(source) == destination)
+                           throw ::exception(error_failed, "Source and destination are the same file: " + name);
                         // Open through the owning provider so virtual URIs download correctly.
                         auto input = filesystem->get_file(source, ::file::e_open_read | ::file::e_open_binary);
                         if (!input) throw ::exception(error_failed, "Could not open source file");
                         if (dialog->cancelled()) throw ::exception(error_cancelled, "Paste cancelled");
-                        impact->file()->copy(destination, input, true);
+                        impact->file()->copy(destination, input, !bReplace);
                      }
                      progress(1.0);
                   }
                   ++completed;
+                  ++processed;
                   // Never delete a cut source until the destination copy succeeds.
                   if (eop == ::user::copydesk::e_op_cut) impact->file()->erase(source);
                }
@@ -535,7 +720,9 @@ void filemanager_impact_base::_001OnEditPaste(::message::message * pmessage)
                }
                else
                {
-                  dialog->finish(exception.get_message() + " (" + ::as_string(completed) + " file(s) completed)");
+                  ::string strSummary = ::as_string(completed) + " file(s) completed";
+                  if (skipped > 0) strSummary += ", " + ::as_string(skipped) + " skipped";
+                  dialog->finish(exception.get_message() + " (" + strSummary + ")");
                }
             }
             catch (...)
@@ -546,7 +733,9 @@ void filemanager_impact_base::_001OnEditPaste(::message::message * pmessage)
                }
                else
                {
-                  dialog->finish("Paste failed. " + ::as_string(completed) + " file(s) completed.");
+                  ::string strSummary = ::as_string(completed) + " file(s) completed";
+                  if (skipped > 0) strSummary += ", " + ::as_string(skipped) + " skipped";
+                  dialog->finish("Paste failed. " + strSummary + ".");
                }
             }
             impact->user_post([impact]() { impact->_001Refresh(); });

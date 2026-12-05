@@ -591,6 +591,7 @@ void filemanager_impact_base::_001OnEditPaste(::message::message * pmessage)
             {
                dialog->update("Waiting for confirmation: " + conflictName,
                   processed / (::f64)listing.size());
+               REFDBG_POINTER(impact);
                auto conflictDialog = impact->create_newø<paste_conflict_dialog>();
                conflictDialog->m_strName = conflictName;
                conflictDialog->m_pdialogOwner = dialog->m_pframe

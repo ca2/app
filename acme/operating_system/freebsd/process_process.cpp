@@ -13,7 +13,7 @@
 #include <unistd.h>
 
 #include "acme/operating_system/posix/termination_handler.h"
-//#include <signal.h>
+#include <signal.h>
 //#undef USE_MISC
 //
 //#include <sys/wait.h>
@@ -829,6 +829,7 @@ void install_operating_system_default_signal_handlers()
         pid_t pid = fork();
 
         if (pid == -1) {
+            free(app_path);
             ::error() << "Fork failed!";
             return 1;
         }
@@ -838,8 +839,7 @@ void install_operating_system_default_signal_handlers()
 
             // Step 1: Create a new session and detach from the parent
             if (setsid() == -1) {
-                ::error() << "Failed to create a new session!";
-                return 1;
+                _exit(127);
             }
 
             // Step 2: Optionally, close the standard file descriptors
@@ -852,18 +852,21 @@ void install_operating_system_default_signal_handlers()
             if (dev_null != -1) {
                 dup2(dev_null, STDOUT_FILENO);
                 dup2(dev_null, STDERR_FILENO);
+                if (dev_null > STDERR_FILENO) {
+                    close(dev_null);
+                }
             }
 
             // Step 3: Replace the child process with the executable
             const_char_pointer args[] = { app_path, nullptr };
             execv(app_path, (char_pointer const*)args);
 
-            // If execv() fails, print an error
-            ::error() << "Exec failed!";
-            return 1;
+            // If execv() fails, terminate child immediately without running parent destructors
+            _exit(127);
         } else {
             // In the parent process: Child is detached
             ::information() << "Application : \""<<app_path<<"\" launched in the background with PID: " << pid;
+            free(app_path);
         }
 
 
@@ -875,6 +878,13 @@ return 0;
 void acme_quite_early_construct()
 {
 
+   {
+      struct sigaction sa{};
+      sa.sa_handler = SIG_IGN;
+      sigemptyset(&sa.sa_mask);
+      sa.sa_flags = 0;
+      ::sigaction(SIGPIPE, &sa, nullptr);
+   }
 
    termination_handler::initialize();
 

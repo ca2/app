@@ -905,23 +905,18 @@ void install_operating_system_default_signal_handlers()
    {
 
       struct sigaction sa{};
-      sa.sa_handler = SIG_IGN;  // Ignore the signal
+      // Keep child exit statuses available to synchronous waitpid callers.
+      sa.sa_handler = SIG_DFL;
       sigemptyset(&sa.sa_mask);
       sa.sa_flags = 0;
 
       if (sigaction(SIGCHLD, &sa, NULL) == -1) 
       {
 
-         errf_line("sigaction failed to ignore sigchld");
+         errf_line("sigaction failed to restore SIGCHLD default");
          
          //return 1;
          
-      }
-      else
-      {
-
-         printf_line("Ignoring SIGCHLD");
-
       }
 
    }

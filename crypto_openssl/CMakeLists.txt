@@ -17,8 +17,8 @@ list(APPEND library_source
    hasher_algorithm.h
    initializer.cpp
    initializer.h
-   rsa.cpp
-   rsa.h
+   rsa.cpph
+   rsa.
    )
 
 list(APPEND library_references

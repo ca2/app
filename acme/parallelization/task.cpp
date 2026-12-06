@@ -480,7 +480,7 @@ bool task::should_run() const
 
    }
 
-   if (should_log_task_has_finishing_flag())
+   if (should_log_task_has_finishing_flag() && m_pfinishing->has_finishing_timed_out(1_s))
    {
 
       if (((::task*)this)->m_timeLastFinishingReport.has_timed_out_with_update(1_s))

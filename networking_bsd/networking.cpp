@@ -3539,7 +3539,9 @@ namespace networking_bsd
          if (lookup_ipv6(paddress, scopedstrAddress))
          {
 
-            if(m_straDisabledIpv6Addresses.contains(paddress->get_display_number()))
+            auto strDisplay = paddress->get_display_number();
+
+            if(strDisplay.has_character() && m_straDisabledIpv6Addresses.contains(strDisplay))
             {
 
                 fatal() << "... it seems here it is trying to connect to a failing address... (A1)";
@@ -3574,7 +3576,9 @@ namespace networking_bsd
             
 #endif
 
-            if(m_straDisabledIpv6Addresses.contains(paddress->get_display_number()))
+            auto strDisplay = paddress->get_display_number();
+
+            if(strDisplay.has_character() && m_straDisabledIpv6Addresses.contains(strDisplay))
             {
 
                 fatal() << "... it seems here it is trying to connect to a failing address... (3)";

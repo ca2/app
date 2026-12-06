@@ -31,54 +31,6 @@
 
 
 
-// Inspect tracing state without changing it. PT_TRACE_ME makes this process
-// traced by its parent and can lead to SIGCHLD termination or an orphaned
-// traced process when ordinary build commands create child processes.
-::i32 gdb_check(void)
-{
-  ::i32 pid = fork();
-  ::i32 status;
-  ::i32 res;
-
-  if (pid == -1)
-    {
-      fprintf(stderr, "fork");
-      return -1;
-    }
-
-  if (pid == 0)
-    {
-      ::i32 ppid = getppid();
-
-      // Child
-      if (ptrace(PTRACE_ATTACH, ppid, nullptr, nullptr) == 0)
-        {
-          // Wait for the parent to stop and continue it
-          waitpid(ppid, nullptr, 0);
-          ptrace(PTRACE_CONT, nullptr, nullptr);
-
-          // Detach
-          ptrace(PTRACE_DETACH, getppid(), nullptr, nullptr);
-
-          // We were the tracers, so gdb is not present
-          res = 0;
-        }
-      else
-        {
-  // Trace failed so gdb is present
-          res = 1;
-        }
-      exit(res);
-    }
-  else
-    {
-      waitpid(pid, &status, 0);
-      res = WEXITSTATUS(status);
-    }
-  return res;
-}
-*/
-
 ::i32
 gdb_check(void)
 {
@@ -95,7 +47,6 @@ gdb_check(void)
       && (process.p_flag & P_TRACED) != 0;
    errno = saved_errno;
    return traced;
-}
 }
 
 

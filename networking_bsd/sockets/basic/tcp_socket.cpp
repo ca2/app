@@ -762,9 +762,16 @@ m_ibuf(isize)
 
                     fatal() << "... and Remote Address seems to be ipv6 ...";
 
-                    fatal() << "... why we don't disable this address ... : " << paddress->get_display_number();
+                    auto strDisplay = paddress->get_display_number();
 
-                    networking()->m_straDisabledIpv6Addresses.add(paddress->get_display_number());
+                    fatal() << "... why we don't disable this address ... : " << strDisplay;
+
+                    if (strDisplay.has_character())
+                    {
+
+                       networking()->m_straDisabledIpv6Addresses.add_unique(strDisplay);
+
+                    }
 
                 }
 
@@ -844,7 +851,9 @@ m_ibuf(isize)
 
             }
 
-            if(networking()->m_straDisabledIpv6Addresses.contains(paddress->get_display_number()))
+            auto strDisplay = paddress->get_display_number();
+
+            if(strDisplay.has_character() && networking()->m_straDisabledIpv6Addresses.contains(strDisplay))
             {
 
             fatal() << "... it seems here it is trying to connect to a failing address... (1)";
@@ -903,7 +912,9 @@ m_ibuf(isize)
 
             }
 
-            if(networking()->m_straDisabledIpv6Addresses.contains(paddress->get_display_number()))
+            auto strDisplay = paddress->get_display_number();
+
+            if(paddress->is_ip6() && strDisplay.has_character() && networking()->m_straDisabledIpv6Addresses.contains(strDisplay))
             {
 
             fatal() << "... it seems here it is trying to connect to a failing address... (2)";
@@ -3580,7 +3591,6 @@ meth = SSLv23_client_method();
 
       ::X509* cert = nullptr;
 
-      const ::X509_name_st* topic = nullptr;
 
 #if OPENSSL_VERSION_NUMBER >= 0x30000000L
 
@@ -3599,7 +3609,8 @@ meth = SSLv23_client_method();
 
          ::i8 data[256];
 
-         if ((topic = X509_get_subject_name(cert)) != nullptr && X509_NAME_get_text_by_NID(topic, NID_commonName, data, 256) > 0)
+         auto* topic = X509_get_subject_name(cert);
+         if (topic != nullptr && X509_NAME_get_text_by_NID(topic, NID_commonName, data, sizeof(data)) > 0)
          {
 
             data[255] = 0;

@@ -226,7 +226,7 @@ namespace windowing
 
       void _create_window() override;
       
-      virtual ::draw2d::domain * draw2d_domain();
+      ::draw2d::domain * draw2d_domain() override;
 
       virtual void create_graphics_thread();
 

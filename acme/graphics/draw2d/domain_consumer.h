@@ -47,7 +47,7 @@ namespace acme
          virtual void set_draw2d_domain(::acme::draw2d::domain * pacmedraw2domain);
          
          
-         virtual ::acme::draw2d::domain * acme_draw2d_domain();
+         ::acme::draw2d::domain * acme_draw2d_domain() override;
          
          
       };

@@ -136,6 +136,8 @@ namespace folder_google_drive
    ::payload folder::api_request(::api_client * pclient, const ::scoped_string & scopedstrUrl, ::property_set & set)
    {
       pclient->defer_api();
+      if (!pclient->m_papi || !pclient->m_papi->m_bAuthenticated)
+         throw ::exception(error_authentication, "Google Drive sign-in was not completed");
       ::string str;
       pclient->m_papi->_api_get(str, scopedstrUrl, set);
       auto status = set["http_status_code"].as_i32();
@@ -253,6 +255,8 @@ namespace folder_google_drive
       start["headers"]["X-Upload-Content-Length"] = ::as_string(length);
       ::string response;
       client->defer_api();
+      if (!client->m_papi || !client->m_papi->m_bAuthenticated)
+         throw ::exception(error_authentication, "Google Drive sign-in was not completed");
       client->m_papi->_api_get(response,
          "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true&fields=id,name,mimeType,size,version,modifiedTime,parents", start);
       const auto status = start["http_status_code"].as_i32();

@@ -14,6 +14,7 @@ namespace earth
 
 
    class gregorian_time;
+   class time_shift;
 
 
 } // namespace earth
@@ -200,7 +201,7 @@ public:
    //constexpr static time zero();
 //   constexpr bool operator !() const {return is_null();}
 
-   static class ::time local_offset();
+   static ::earth::time_shift local_offset();
 
    //constexpr void infinite() {*this=infinity();}
    //void PosInfinity() {*this=pos_infinity();}
@@ -1446,6 +1447,39 @@ constexpr void time::set(::i64 i, enum_unit eunit)
    };
 
 }
+
+
+namespace earth
+{
+
+
+   using time_shift_base = class ::time;
+
+   class CLASS_DECL_ACME time_shift :
+      public time_shift_base
+   {
+   public:
+
+
+      constexpr time_shift() noexcept = default;
+      constexpr time_shift(const time_shift &) noexcept = default;
+      constexpr explicit time_shift(const time_shift_base & time) noexcept :
+         time_shift_base(time)
+      {
+      }
+      template < prototype_integer INTEGER1, prototype_integral INTEGRAL2 >
+      constexpr explicit time_shift(INTEGER1 iSecond, INTEGRAL2 iNanosecond) noexcept :
+         time_shift_base(iSecond, iNanosecond)
+      {
+      }
+
+      constexpr time_shift & operator = (const time_shift &) noexcept = default;
+
+
+   };
+
+
+} // namespace earth
 
 
 

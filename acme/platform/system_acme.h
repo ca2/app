@@ -18,7 +18,7 @@
 #include "acme/parallelization/_types.h"
 #include "acme/prototype/collection/map.h"
 #include "acme/prototype/prototype/factory.h"
-#include <mutex>
+#include "acme/parallelization/critical_section.h"
 
 
 namespace accessibility
@@ -191,7 +191,7 @@ namespace platform
       ::pointer<class ::directory_system>                                     m_pdirectorysystem;
       ::pointer<class ::file_system>                                          m_pfilesystem;
       ::pointer<class ::path_system>                                          m_ppathsystem;
-      ::std::recursive_mutex                                                  m_mutexFileSystemComponents;
+      ::critical_section                                                      m_mutexFileSystemComponents;
       bool                                                                    m_bFileSystemComponentsInitializing = false;
       bool                                                                    m_bFileSystemComponentsInitialized = false;
       bool                                                                    m_bDirectorySystemInitialized = false;

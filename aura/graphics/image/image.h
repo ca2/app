@@ -18,7 +18,7 @@
 #include "acme/prototype/prototype/memory.h"
 
 #include <atomic>
-#include <mutex>
+#include "acme/parallelization/critical_section.h"
 
 
 namespace draw2d
@@ -82,7 +82,7 @@ namespace image
       //::pointer < ::user::interaction >         m_puserinteraction;
       //::draw2d::graphics_lease *          m_pgraphicsleaseOwned;
 
-      mutable std::recursive_mutex m_mutexAlphaStatistics;
+      mutable ::critical_section m_mutexAlphaStatistics;
       enum_map m_eActiveAlphaMap = e_map_load;
 
       void set_pixel_usage(pixel_usage usage);

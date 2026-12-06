@@ -47,8 +47,8 @@ public:
 //      virtual void set_draw2d_domain(::draw2d::domain * pdraw2domain).
       
       
-      virtual ::draw2d::domain * draw2d_domain();
-      
+      ::draw2d::domain * draw2d_domain() override;
+
       
    };
 

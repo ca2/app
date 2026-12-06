@@ -14,6 +14,10 @@
 #include "acme/platform/node.h"
 #include "acme/platform/system.h"
 #include "acme/prototype/datetime/datetime.h"
+#if !defined(WINDOWS)
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
 
 
 
@@ -632,6 +636,39 @@ namespace launch
       information() << "Archive extraction requested: " << pathZipName;
 #endif
 
+#if !defined(WINDOWS)
+      {
+         struct stat st = {};
+         if (::stat(pathExecutable.c_str(), &st) == 0)
+         {
+            if (::access(pathExecutable.c_str(), X_OK) != 0 || !(st.st_mode & S_IXUSR))
+            {
+               mode_t modeNew = st.st_mode | S_IXUSR;
+               if (st.st_mode & S_IRGRP)
+               {
+                  modeNew |= S_IXGRP;
+               }
+               if (st.st_mode & S_IROTH)
+               {
+                  modeNew |= S_IXOTH;
+               }
+               if (::chmod(pathExecutable.c_str(), modeNew) == 0)
+               {
+                  information() << "Set execute permission on: " << pathExecutable;
+               }
+               else
+               {
+                  warning() << "Failed to set execute permission on: " << pathExecutable;
+               }
+            }
+         }
+         else
+         {
+            warning() << "Executable not found to check execute permission: " << pathExecutable;
+         }
+      }
+#endif
+
       //::i8 szUnzipCommand[2048];
 
       //sprintf(szUnzipCommand, "unzip -o %s -d .", szZipName);
@@ -674,7 +711,9 @@ namespace launch
       }
 
       information() << "Launching executable: " << pathExecutable;
+
       node()->detached_command(strCommand, m_pathLog);
+
       information() << "Launch request completed: " << pathExecutable;
 
       m_plaunchapplication->on_launched();

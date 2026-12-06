@@ -3,6 +3,7 @@
 //   Date : 09-04-98
 //////////////////////////////////////////////////////////////////////
 #include "platform.h"
+#include <mutex>
 #include "fps_debug.h"
 #include <map>
 #include <utility>
@@ -72,20 +73,20 @@ namespace image
 
    void image::set_pixel_usage(pixel_usage usage)
    {
-      std::lock_guard<std::recursive_mutex> lock(m_mutexAlphaStatistics);
+      ::critical_section_lock lock(&m_mutexAlphaStatistics);
       m_alphastatisticscache.usage = usage;
       invalidate_alpha_statistics("set_pixel_usage");
    }
 
    pixel_usage image::get_pixel_usage() const
    {
-      std::lock_guard<std::recursive_mutex> lock(m_mutexAlphaStatistics);
+      ::critical_section_lock lock(&m_mutexAlphaStatistics);
       return m_alphastatisticscache.usage;
    }
 
    void image::invalidate_alpha_statistics(const char * pszReason)
    {
-      std::lock_guard<std::recursive_mutex> lock(m_mutexAlphaStatistics);
+      ::critical_section_lock lock(&m_mutexAlphaStatistics);
 #if FPS_DEBUG
       auto & cache = m_alphastatisticscache;
       ::string strImagePath = m_pathImageSource;
@@ -123,7 +124,7 @@ namespace image
 
    bool image::get_cached_alpha_statistics(alpha_statistics & statistics) const
    {
-      std::unique_lock<std::recursive_mutex> lock(m_mutexAlphaStatistics, std::try_to_lock);
+      std::unique_lock<::critical_section> lock(m_mutexAlphaStatistics, std::try_to_lock);
       const auto & cache = m_alphastatisticscache;
       if (!lock.owns_lock() || cache.usage != pixel_usage::static_source
          || !cache.valid || has_active_destination_graphics_lease()
@@ -136,7 +137,7 @@ namespace image
    bool image::get_cached_opaque_region_statistics(alpha_statistics & statistics,
       ::collection::count maximumRegions, double minimumCoverage) const
    {
-      std::unique_lock<std::recursive_mutex> lock(m_mutexAlphaStatistics, std::try_to_lock);
+      std::unique_lock<::critical_section> lock(m_mutexAlphaStatistics, std::try_to_lock);
       const auto & cache = m_alphastatisticscache;
       if (!lock.owns_lock() || cache.usage != pixel_usage::static_source
          || !cache.valid || has_active_destination_graphics_lease()
@@ -153,7 +154,7 @@ namespace image
 
    bool image::alpha_statistics_up_to_date() const
    {
-      std::unique_lock<std::recursive_mutex> lock(m_mutexAlphaStatistics, std::try_to_lock);
+      std::unique_lock<::critical_section> lock(m_mutexAlphaStatistics, std::try_to_lock);
       const auto & cache = m_alphastatisticscache;
       return lock.owns_lock() && cache.usage == pixel_usage::static_source
          && cache.valid && !has_active_destination_graphics_lease()
@@ -163,7 +164,7 @@ namespace image
 
    bool image::has_cached_fully_opaque_pixels() const
    {
-      std::unique_lock<std::recursive_mutex> lock(m_mutexAlphaStatistics, std::try_to_lock);
+      std::unique_lock<::critical_section> lock(m_mutexAlphaStatistics, std::try_to_lock);
       const auto & cache = m_alphastatisticscache;
       return lock.owns_lock() && cache.usage == pixel_usage::static_source
          && cache.valid && !has_active_destination_graphics_lease()
@@ -173,7 +174,7 @@ namespace image
 
    bool image::has_cached_opaque_optimization_candidate() const
    {
-      std::unique_lock<std::recursive_mutex> lock(m_mutexAlphaStatistics, std::try_to_lock);
+      std::unique_lock<::critical_section> lock(m_mutexAlphaStatistics, std::try_to_lock);
       const auto & cache = m_alphastatisticscache;
       return lock.owns_lock() && cache.usage == pixel_usage::static_source
          && cache.valid && !has_active_destination_graphics_lease()
@@ -184,7 +185,7 @@ namespace image
 
    bool image::get_alpha_statistics(alpha_statistics & statistics)
    {
-      std::lock_guard<std::recursive_mutex> lock(m_mutexAlphaStatistics);
+      ::critical_section_lock lock(&m_mutexAlphaStatistics);
       auto & cache = m_alphastatisticscache;
       if (cache.usage != pixel_usage::static_source || !is_ok()
          || has_active_destination_graphics_lease() || m_pimagepixmaplease)
@@ -273,7 +274,7 @@ namespace image
    void image::report_alpha_optimization_candidate()
    {
 #if FPS_DEBUG
-      std::lock_guard<std::recursive_mutex> lock(m_mutexAlphaStatistics);
+      ::critical_section_lock lock(&m_mutexAlphaStatistics);
       auto & cache = m_alphastatisticscache;
       if (!cache.valid || cache.candidate_reported
          || !cache.statistics.optimization_candidate()) return;
@@ -623,7 +624,7 @@ namespace image
 
    bool image::try_begin_destination_graphics_lease() const
    {
-      std::lock_guard<std::recursive_mutex> alphaLock(m_mutexAlphaStatistics);
+      ::critical_section_lock alphaLock(&m_mutexAlphaStatistics);
       if (m_pimagepixmaplease) return false;
       bool expected = false;
       bool acquired = m_bDestinationGraphicsLeaseActive.compare_exchange_strong(
@@ -1444,7 +1445,7 @@ namespace image
 
    void image::destroy()
    {
-      std::lock_guard<std::recursive_mutex> alphaLock(m_mutexAlphaStatistics);
+      ::critical_section_lock alphaLock(&m_mutexAlphaStatistics);
       invalidate_alpha_statistics("destroy");
 
       if (has_active_destination_graphics_lease())
@@ -10760,7 +10761,7 @@ namespace image
    void image::create_as_descriptor(const ::i32_size& size, ::draw2d::domain * pdraw2ddomain, ::enum_flag eflagCreate,
                                     ::i32 iGoodStride)
    {
-      std::lock_guard<std::recursive_mutex> alphaLock(m_mutexAlphaStatistics);
+      ::critical_section_lock alphaLock(&m_mutexAlphaStatistics);
 
       invalidate_alpha_statistics("create_as_descriptor");
       m_size = size;
@@ -11838,7 +11839,7 @@ namespace image
    ::image_pixmap_lease image::_map(::image::enum_map emap, const ::i32_rectangle& rectangle)
    {
 
-      std::lock_guard<std::recursive_mutex> alphaLock(m_mutexAlphaStatistics);
+      ::critical_section_lock alphaLock(&m_mutexAlphaStatistics);
       _tidy_map(rectangle);
       if (emap != e_map_read_only || (!rectangle.is_null()
          && (rectangle.origin() != m_point || rectangle.size() != m_size)))
@@ -11958,7 +11959,7 @@ namespace image
    void image::_unmap(::image_pixmap_lease * pimagepixmaplease)
    {
 
-      std::lock_guard<std::recursive_mutex> alphaLock(m_mutexAlphaStatistics);
+      ::critical_section_lock alphaLock(&m_mutexAlphaStatistics);
       _tidy_unmap(pimagepixmaplease);
       if (m_eActiveAlphaMap != e_map_read_only)
          invalidate_alpha_statistics("unmap_write");
@@ -12161,7 +12162,7 @@ namespace image
    {
       // Track maps here as well as in the common implementation, because some
       // backends provide their own _map while retaining the public lease API.
-      std::lock_guard<std::recursive_mutex> lock(m_mutexAlphaStatistics);
+      ::critical_section_lock lock(&m_mutexAlphaStatistics);
       bool bWritableMap = emap != e_map_read_only;
       bool bRegionMismatch = !rectangle.is_null()
          && (rectangle.origin() != m_point || rectangle.size() != m_size);
@@ -12620,7 +12621,7 @@ namespace image
 
    void image::copy_from(::pixmap * ppixmap)
    {
-      std::lock_guard<std::recursive_mutex> alphaLock(m_mutexAlphaStatistics);
+      ::critical_section_lock alphaLock(&m_mutexAlphaStatistics);
       invalidate_alpha_statistics("copy_from_pixmap");
 
       if (m_pgraphicslease)
@@ -12681,7 +12682,7 @@ namespace image
 
    void image::copy_from(::pixmap * ppixmap, const ::i32_size & size, const ::i32_point & pointDst, const ::i32_point & pointSrc)
    {
-      std::lock_guard<std::recursive_mutex> alphaLock(m_mutexAlphaStatistics);
+      ::critical_section_lock alphaLock(&m_mutexAlphaStatistics);
       invalidate_alpha_statistics("copy_from_pixmap_region");
 
       if (m_pgraphicslease)
@@ -12883,7 +12884,7 @@ namespace image
 
    void image::copy_from(::image::image * pimage)
    {
-      std::lock_guard<std::recursive_mutex> alphaLock(m_mutexAlphaStatistics);
+      ::critical_section_lock alphaLock(&m_mutexAlphaStatistics);
       invalidate_alpha_statistics("copy_from_image");
 
       if (m_pgraphicslease)
@@ -12925,7 +12926,7 @@ namespace image
 
    void image::copy_from(::image::image * pimage, const ::i32_size & size, const ::i32_point & pointDst, const ::i32_point & pointSrc)
    {
-      std::lock_guard<std::recursive_mutex> alphaLock(m_mutexAlphaStatistics);
+      ::critical_section_lock alphaLock(&m_mutexAlphaStatistics);
       invalidate_alpha_statistics("copy_from_image_region");
 
       if (m_pgraphicslease)
@@ -13034,7 +13035,7 @@ namespace image
 
    void image::change_raw_size(const ::i32_size & sizeRawNew, ::i32 iMinimumScan)
    {
-      std::lock_guard<std::recursive_mutex> alphaLock(m_mutexAlphaStatistics);
+      ::critical_section_lock alphaLock(&m_mutexAlphaStatistics);
       invalidate_alpha_statistics("change_raw_size");
 
       if (sizeRawNew <= m_sizeRaw && iMinimumScan < m_iScan)

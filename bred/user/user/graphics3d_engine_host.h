@@ -117,8 +117,8 @@ namespace user
 
       //virtual bool shouldClose();
       //virtual ::i32_size size();
-      virtual bool wasWindowResized();
-      virtual void resetWindowResizedFlag();
+      bool wasWindowResized() override;
+      void resetWindowResizedFlag() override;
 //
   //    virtual ::user::enum_key_state get_key_state(const ::user::e_key & ekey);
 
@@ -133,8 +133,8 @@ namespace user
 
 
 
-      virtual ::pointer < ::graphics3d::key_map > get_default_key_map();
-      virtual ::f32 getAspectRatio();
+      ::pointer < ::graphics3d::key_map > get_default_key_map() override;
+      ::f32 getAspectRatio() override;
 
       //virtual void prepare_mouse_input();
       //virtual void process_mouse_input();

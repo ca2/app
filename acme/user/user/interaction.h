@@ -124,7 +124,7 @@ namespace acme
 
          virtual void set_window(::acme::windowing::window * pwindow);
          
-         virtual ::acme::draw2d::domain * acme_draw2d_domain();
+         ::acme::draw2d::domain * acme_draw2d_domain() override;
          
          void destroy_window() override;
 

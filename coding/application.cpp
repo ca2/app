@@ -1,7 +1,12 @@
 #include "platform.h"
 #include "application.h"
 
+#include <cstdlib>
 #include <ranges>
+#if defined(LINUX)
+#include <cerrno>
+#include <mntent.h>
+#endif
 
 #include "code.h"
 // #include "document.h"
@@ -786,7 +791,11 @@ namespace coding
    string application::__smart_git_download_url()
    {
 
+#ifdef LINUX
+      ::string pathUrl = "https://download.smartgit.dev/smartgit/smartgit-26_1_059-linux-amd64.tar.gz";
+#else
       auto pathUrl = fetch_download_link("linux/smartgit");
+#endif
 
       print_line("syntevo Smart Git download url : " + pathUrl);
 
@@ -804,7 +813,11 @@ namespace coding
 
       ::property_set set;
 
-      print_line("Downloading \"" + pathSource+"\" to \""+pathTarget + "\".");
+      get_http_user_agent(set);
+
+      //print_line("Downloading \"" + pathSource+"\" to \""+pathTarget + "\".");
+
+      print_line("Downloading \"" + pathSource+"\"");
 
       http()->download(pathTarget, pathSource, set);
 
@@ -816,6 +829,44 @@ namespace coding
    void application::__install_smart_git()
    {
 
+#ifdef LINUX
+      const bool bArm64 = ::operating_system::machine_architecture() == "aarch64";
+      if (bArm64)
+      {
+         auto psummary = node()->operating_system_summary();
+         const auto & strFamily = psummary->m_strSystemFamily;
+
+         // SmartGit requires Java 21 or later. Some Debian-family defaults are older.
+         if (strFamily.case_insensitive_equals("debian"))
+         {
+            system()->defer_install_operating_system_packages({"openjdk-21-jre", "git", "git-lfs"});
+         }
+         else if (strFamily.case_insensitive_equals("fedora"))
+         {
+            // Fedora 44 removed OpenJDK 21 in favor of OpenJDK 25.
+            system()->defer_install_operating_system_packages({"java-25-openjdk", "git", "git-lfs"});
+         }
+         else if (strFamily.case_insensitive_equals("opensuse")
+            || strFamily.case_insensitive_equals("zypper"))
+         {
+            system()->defer_install_operating_system_packages({"java-21-openjdk", "git", "git-lfs"});
+         }
+         else if (strFamily.case_insensitive_equals("arch"))
+         {
+            ::string_array_base straCommands{
+               "sudo pacman -S --needed jre21-openjdk git git-lfs", "exit"};
+            if (node()->pty2(straCommands) != 0)
+            {
+               throw ::exception(error_failed);
+            }
+         }
+         else
+         {
+            throw ::exception(error_failed, "SmartGit ARM64 runtime installation is unsupported on this distro family.");
+         }
+      }
+#endif
+
       __download_smart_git();
 
       print_line("Uncompressing syntevo Smart Git...");
@@ -824,7 +875,18 @@ namespace coding
 
       directory_system()->create(pathSyntevo);
 
-      node()->posix_shell_command("tar -xzvf \""+ m_pathSmartGitTarGz + "\" -C \"" + pathSyntevo + "\"",
+      ::string strExtract = "tar -xzvf \"" + m_pathSmartGitTarGz + "\" -C \"" + pathSyntevo + "\"";
+#ifdef LINUX
+      if (bArm64)
+      {
+         auto pathSmartGit = pathSyntevo / "smartgit";
+         strExtract += " && cd \"" + pathSmartGit + "\""
+            " && mv --backup=numbered -T jre jre1"
+            " && if [ -d git ]; then mv --backup=numbered -T git git1; fi";
+      }
+#endif
+
+      auto iExitCode = node()->posix_shell_command(strExtract,
          e_posix_shell_system_default,
    [this](auto etracelevel, auto & str, bool bCarriage)
       {
@@ -832,6 +894,11 @@ namespace coding
          print_line(str);
 
       });
+
+      if (iExitCode != 0)
+      {
+         throw ::exception(error_failed, "Could not unpack SmartGit or prepare its runtime.");
+      }
 
       print_line("Installing syntevo Smart Git...");
 
@@ -888,13 +955,9 @@ namespace coding
 
       auto psummary = node()->operating_system_summary();
 
-      if (psummary->m_strSystem == "ubuntu")
+      if (psummary->m_strSystem == "ubuntu" || psummary->m_strSystem == "linuxmint")
       {
          return {"____install_setup_for_ubuntu"};
-      }
-      else if (psummary->m_strSystem == "linuxmint")
-      {
-         return {"____install_setup_for_linuxmint"};
       }
       else if (psummary->m_strSystem == "debian")
       {
@@ -985,6 +1048,14 @@ namespace coding
    }
 
 
+   ::file::path application::install_deps_folder()
+   {
+
+      return get_repository_path(e_repository_tool_os) / "install_deps";
+
+   }
+
+
    ::string_array application::get_install_dep_package_names()
    {
 
@@ -1020,7 +1091,7 @@ namespace coding
          //
          // }
 
-         ::file::path path = directory_system()->home() / "code/operating_system/tool/install_deps" / deps / "packages.txt";
+         ::file::path path = install_deps_folder() / deps / "packages.txt";
 
          if (file()->exists(path))
          {
@@ -1043,6 +1114,13 @@ namespace coding
          {
 
             print_line("File not found : \"" + path + "\".");
+
+            if (m_pathInstallationTool.has_character())
+            {
+
+               throw ::exception(error_failed, "Missing dependency list: " + path);
+
+            }
 
          }
 
@@ -1070,7 +1148,7 @@ namespace coding
 
          //}
 
-         ::file::path path = directory_system()->home() / "code/operating_system/tool/install_deps" / deps / "groups.txt";
+         ::file::path path = install_deps_folder() / deps / "groups.txt";
 
          auto lines = file()->lines(path);
 
@@ -1100,6 +1178,10 @@ namespace coding
       m_timeLastInstallDepsCheck.Now();
 
       auto straPackageNames = get_install_dep_package_names();
+      straPackageNames.predicate_erase([](const ::string & strEntry)
+      {
+         return strEntry.begins("package_source=");
+      });
 
 
 #if defined(DEEP_DEBUG)
@@ -1178,6 +1260,53 @@ namespace coding
    {
 
       auto depsa = get_install_dep_package_names();
+      bool bRequiresRpmFusion = false;
+
+      depsa.predicate_erase([&](const ::string & strEntry)
+      {
+         if (!strEntry.begins("package_source="))
+         {
+            return false;
+         }
+
+         if (strEntry != "package_source=rpm-fusion" ||
+             node()->operating_system_summary()->m_strSystem != "fedora")
+         {
+            throw ::exception(error_failed, "Unsupported dependency repository: " + strEntry);
+         }
+
+         bRequiresRpmFusion = true;
+         return true;
+      });
+
+      if (bRequiresRpmFusion)
+      {
+         constexpr auto pszPrepareRpmFusion = R"sh(
+set -e
+rpm_fusion_enabled() {
+    LC_ALL=C dnf5 repo list --enabled | grep -E '^[[:space:]]*rpmfusion-free(-updates)?[[:space:]]' >/dev/null
+}
+
+if ! rpm_fusion_enabled; then
+    if rpm -q rpmfusion-free-release >/dev/null 2>&1; then
+        sudo dnf5 config-manager setopt rpmfusion-free.enabled=1 rpmfusion-free-updates.enabled=1
+    else
+        fedora_release=$(rpm -E '%fedora')
+        case "$fedora_release" in
+            ''|*[!0-9]*) exit 1 ;;
+        esac
+        sudo dnf install "https://download1.rpmfusion.org/free/fedora/rpmfusion-free-release-$fedora_release.noarch.rpm"
+    fi
+    rpm_fusion_enabled
+fi
+)sh";
+
+         if (std::system(pszPrepareRpmFusion) != 0)
+         {
+            print_line("RPM Fusion Free could not be enabled. Package installation stopped.");
+            throw ::exception(error_failed, "RPM Fusion Free is required for these dependencies");
+         }
+      }
 
       system()->defer_install_operating_system_packages(depsa);
 
@@ -1340,13 +1469,7 @@ namespace coding
    bool application::__is_operating_system_tool_cloned()
    {
 
-      ::file::path pathCodeOperatingSystem;
-
-      pathCodeOperatingSystem = directory()->home() / "code/operating_system";
-
-      ::file::path pathCodeOperatingSystemTool;
-
-      pathCodeOperatingSystemTool = pathCodeOperatingSystem / "tool";
+      auto pathCodeOperatingSystemTool = get_repository_path(e_repository_tool_os);
 
       ::file::path pathCodeOperatingSystemToolBin;
 
@@ -1354,7 +1477,9 @@ namespace coding
 
       bool bInstalled1 = directory()->is(pathCodeOperatingSystemToolBin);
 
-      bool bInstalled2 = directory()->is(pathCodeOperatingSystemTool /".git");
+      auto pathGit = pathCodeOperatingSystemTool / ".git";
+
+      bool bInstalled2 = directory()->is(pathGit) || file()->exists(pathGit);
 
       return bInstalled1 && bInstalled2;
 
@@ -1376,17 +1501,7 @@ namespace coding
    void application::__clone_operating_system_tool()
    {
 
-      ::file::path pathCodeOperatingSystem;
-
-      pathCodeOperatingSystem = directory()->home() / "code/operating_system";
-
-      ::file::path pathCodeOperatingSystemTool;
-
-      pathCodeOperatingSystemTool = pathCodeOperatingSystem / "tool";
-
-      ::file::path pathCodeOperatingSystemToolBin;
-
-      pathCodeOperatingSystemToolBin = pathCodeOperatingSystemTool / "bin";
+      auto pathCodeOperatingSystemTool = get_repository_path(e_repository_tool_os);
 
       ::string strGitRepository = "git@github.com:ca2/tool-linux";
 
@@ -1497,14 +1612,31 @@ namespace coding
       ::file::path pathUrl;
 
       auto psummary = node()->operating_system_summary();
+      auto strArch = ::operating_system::machine_architecture();
 
       if (psummary->m_strSystemFamily.case_insensitive_contains("debian"))
       {
-         pathUrl = "https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb";
+         if (strArch == "aarch64")
+         {
+            pathUrl = "https://dl.google.com/linux/direct/google-chrome-stable_current_arm64.deb";
+         }
+         else if (strArch == "x86_64")
+         {
+            pathUrl = "https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb";
+         }
       }
-      else if (psummary->m_strSystem == "fedora" || psummary->m_strSystem == "opensuse")
+      else if (psummary->m_strSystemFamily.case_insensitive_equals("fedora")
+         || psummary->m_strSystemFamily.case_insensitive_equals("opensuse")
+         || psummary->m_strSystemFamily.case_insensitive_equals("zypper"))
       {
-         pathUrl = "https://dl.google.com/linux/direct/google-chrome-stable_current_x86_64.rpm";
+         if (strArch == "aarch64")
+         {
+            pathUrl = "https://dl.google.com/linux/direct/google-chrome-stable_current_aarch64.rpm";
+         }
+         else if (strArch == "x86_64")
+         {
+            pathUrl = "https://dl.google.com/linux/direct/google-chrome-stable_current_x86_64.rpm";
+         }
       }
 
       return pathUrl;
@@ -1516,12 +1648,20 @@ namespace coding
    {
 
       ::file::path pathSource = __google_chrome_download_url();
+      if (pathSource.is_empty())
+      {
+         print_line("Google Chrome installation is unsupported on this distro or architecture.");
+         return;
+      }
 
       ::file::path pathTarget = directory()->home() / "Downloads/Code!!" / pathSource.name();
 
       ::property_set set;
 
-      print_line("Downloading \"" + pathSource+"\" to \""+pathTarget + "\".");
+      get_http_user_agent(set);
+
+      //print_line("Downloading \"" + pathSource+"\" to \""+pathTarget + "\".");
+      print_line("Downloading \"" + pathSource+"\"");
 
       http()->download(pathTarget, pathSource, set);
 
@@ -1536,9 +1676,24 @@ namespace coding
       if (m_strBrowser == "chrome")
       {
 
+         m_pathBrowserInstaller.clear();
          __download_google_chrome();
 
-         install_from_operating_system_package_file(m_pathBrowserInstaller);
+         if (m_pathBrowserInstaller.has_character())
+         {
+#if defined(LINUX)
+            auto psummary = node()->operating_system_summary();
+            if (psummary && psummary->m_strSystemFamily == "zypper")
+            {
+               print_line("Importing Google's Linux package signing key for Chrome.");
+               if (node()->pty2({"sudo rpm --import https://dl.google.com/linux/linux_signing_key.pub", "exit"}) != 0)
+               {
+                  throw ::exception(error_failed, "Could not import Google's Linux package signing key for Chrome.");
+               }
+            }
+#endif
+            install_from_operating_system_package_file(m_pathBrowserInstaller);
+         }
 
       }
 
@@ -1604,7 +1759,9 @@ namespace coding
          }
 
       }
-      else if (psummary->m_strSystem == "fedora" || psummary->m_strSystem == "opensuse")
+      else if (psummary->m_strSystemFamily.case_insensitive_equals("fedora")
+         || psummary->m_strSystemFamily.case_insensitive_equals("opensuse")
+         || psummary->m_strSystemFamily.case_insensitive_equals("zypper"))
       {
 
          if (strArch == "x86_64")
@@ -1686,7 +1843,8 @@ namespace coding
 
       get_http_user_agent(set);
 
-      print_line("Downloading \"" + pathSource+"\" to \""+pathTarget + "\".");
+      //sprint_line("Downloading \"" + pathSource+"\" to \""+pathTarget + "\".");
+      print_line("Downloading \"" + pathSource+"\"");
 
       http()->download(pathTarget, pathSource, set);
 
@@ -1716,10 +1874,17 @@ namespace coding
          install_from_operating_system_package_file(m_pathVisualStudioCode);
 
       }
-      else if (psummary->m_strSystemFamily.case_insensitive_contains("opensuse"))
+      else if (psummary->m_strSystemFamily.case_insensitive_contains("opensuse")
+         || psummary->m_strSystemFamily.case_insensitive_equals("zypper"))
       {
 
          __download_visual_studio_code();
+
+         print_line("Importing Microsoft's RPM signing key for Visual Studio Code.");
+         if (node()->pty2({"sudo rpm --import https://packages.microsoft.com/keys/microsoft.asc", "exit"}) != 0)
+         {
+            throw ::exception(error_failed, "Could not import Microsoft's RPM signing key for Visual Studio Code.");
+         }
 
          install_from_operating_system_package_file(m_pathVisualStudioCode);
 
@@ -1751,7 +1916,7 @@ namespace coding
       if (iExitCode != 0)
       {
 
-         throw ::exception(error_failed);
+         throw ::exception(error_failed, "Could not install package: " + pathPackageFile);
 
       }
 
@@ -1779,9 +1944,9 @@ namespace coding
    void application::defer_run_installation_script(const ::scoped_string & scopedstrScript)
    {
 
-      auto strCommandLine =directory_system()->home() / "code/operating_system/tool/bin" / scopedstrScript;
-
-      strCommandLine.find_replace("!", "\\!");
+      ::string strScript = get_repository_path(e_repository_tool_os) / "bin" / scopedstrScript;
+      strScript.find_replace("'", "'\\''");
+      auto strCommandLine = "'" + strScript + "'";
 
       micro_preempt("Going to run script at: " + strCommandLine);
 
@@ -1899,7 +2064,11 @@ namespace coding
 
       ::property_set set;
 
-      print_line("Downloading \"" + pathSource+"\" to \""+pathTarget + "\".");
+      get_http_user_agent(set);
+
+      //print_line("Downloading \"" + pathSource+"\" to \""+pathTarget + "\".");
+
+      print_line("Downloading \"" + pathSource+"\"");
 
       http()->download(pathTarget, pathSource, set);
 
@@ -1935,9 +2104,41 @@ namespace coding
    void application::__install_fsc()
    {
 
-      __download_fsc();
+      bool bMountEntryExists = false;
+#if defined(LINUX)
+      if (auto * pfstab = setmntent("/etc/fstab", "r"))
+      {
+         while (const auto * pentry = getmntent(pfstab))
+         {
+            if (::string(pentry->mnt_dir) == "/c")
+            {
+               bMountEntryExists = true;
+               break;
+            }
+         }
 
-      install_from_running_command_line_as_root(m_pathFscInstaller);
+         const bool bReadError = ferror(pfstab);
+         endmntent(pfstab);
+         if (bReadError)
+         {
+            throw ::exception(error_failed, "Could not read /etc/fstab before installing Fsc.");
+         }
+      }
+      else if (errno != ENOENT)
+      {
+         throw ::exception(error_failed, "Could not open /etc/fstab before installing Fsc.");
+      }
+#endif
+
+      if (bMountEntryExists)
+      {
+         print_line("Using the existing /c mount entry in /etc/fstab.");
+      }
+      else
+      {
+         __download_fsc();
+         install_from_running_command_line_as_root(m_pathFscInstaller);
+      }
 
       auto iError1 = ::system("ln -s /c/Dropbox " + (directory_system()->home()/"dropbox"));
 
@@ -1966,7 +2167,11 @@ namespace coding
 
       ::property_set set;
 
-      print_line("Downloading \"" + pathSource+"\" to \""+pathTarget + "\".");
+      get_http_user_agent(set);
+
+      //print_line("Downloading \"" + pathSource+"\" to \""+pathTarget + "\".");
+
+      print_line("Downloading \"" + pathSource+"\"");
 
       http()->download(pathTarget, pathSource, set);
 
@@ -2146,31 +2351,25 @@ namespace coding
    void application::defer_ssh_agent()
    {
 
-      if (!__is_user_git_email_ssh_agent_running())
+      if (__is_user_git_email_ssh_agent_running())
       {
-
-         micro_preempt("ssh-agent isn't running with user's git email address");
-
-         if (__start_ssh_agent())
-         {
-
-            preempt_message("ssh-agent successfully started!");
-
-         }
-         else
-         {
-
-            preempt_message("Failed to start ssh-agent");
-
-            throw ::exception(error_failed);
-
-         }
+         preempt_message("SSH authentication key is already loaded.");
+         return;
       }
-      else
+
+      ::string strError;
+      int iExitCode = -1;
+      node()->get_posix_shell_command_output("ssh-add -l", e_posix_shell_system_default, &strError, &iExitCode);
+      // OpenSSH returns 1 for a reachable agent with no identities.
+      if (iExitCode != 0 && iExitCode != 1 && !__start_ssh_agent())
       {
+         throw ::exception(error_failed, "Could not start ssh-agent before cloning.");
+      }
 
-         preempt_message("ssh-agent already running");
-
+      preempt_message("Loading ~/.ssh/id_auth into ssh-agent.");
+      if (::system("ssh-add \"$HOME/.ssh/id_auth\"") != 0 || !__is_user_git_email_ssh_agent_running())
+      {
+         throw ::exception(error_failed, "Could not load ~/.ssh/id_auth into ssh-agent before cloning.");
       }
 
    }
@@ -2179,53 +2378,20 @@ namespace coding
    bool application::__is_user_git_email_ssh_agent_running()
    {
 
-      ::string strCommand;
-
-      strCommand = "ssh-add -l";
-
       ::string strError;
-
-      ::i32 iExitCode = -1;
-
-      micro_preempt("Checking if ssh-agent is running with user's git email address");
-
-      micro_preempt("Running>" + strCommand);
-
-      ::string strOutput = node()->get_posix_shell_command_output(
-         strCommand,
-         e_posix_shell_system_default,
-         &strError,
-         &iExitCode);
-
-      if (iExitCode != 0)
+      int iExitCode = -1;
+      auto strIdentity = node()->get_posix_shell_command_output(
+         "ssh-keygen -lf \"$HOME/.ssh/id_auth\"", e_posix_shell_system_default, &strError, &iExitCode);
+      ::string_array straFields;
+      straFields.explode(" ", strIdentity);
+      if (iExitCode != 0 || straFields.size() < 2 || straFields[1].is_empty())
       {
-
-         strOutput.clear();
-
-         //         throw ::exception(error_failed, strError);
-
-      }
-
-      micro_preempt("Output: " + strOutput);
-      micro_preempt("Error: " + strError);
-      micro_preempt("Exit Code: " + ::as_string(iExitCode));
-
-      ::string strUserGitEmail = git_global_config("user.email");
-
-      micro_preempt("User git email address: \"" + strUserGitEmail + "\"");
-
-      if (!strOutput.contains(strUserGitEmail))
-      {
-
-         micro_preempt("No ssh agent is running with user git email address \"" + strUserGitEmail + "\"");
-
          return false;
-
       }
 
-      micro_preempt("Found ssh agent running with user git email address \"" + strUserGitEmail + "\"");
-
-      return true;
+      auto strIdentities = node()->get_posix_shell_command_output(
+         "ssh-add -l", e_posix_shell_system_default, &strError, &iExitCode);
+      return iExitCode == 0 && strIdentities.contains(" " + straFields[1] + " ");
 
    }
 
@@ -2350,105 +2516,20 @@ namespace coding
    bool application::__start_ssh_agent()
    {
 
-      ::string strCommand1;
-
-      strCommand1 = "ssh-agent -s";
-
-      micro_preempt("Going to start ssh-agent");
-
-      micro_preempt("Running>" + strCommand1);
-
-      ::string strError1;
-
-      ::i32 iExitCode1 = -1;
-
-      ::string strOutput1 = node()->get_posix_shell_command_output(
-         strCommand1,
-         e_posix_shell_system_default,
-         &strError1,
-         &iExitCode1);
-
-      micro_preempt("\n");
-      micro_preempt("Output: \n" + strOutput1);
-      micro_preempt("\n");
-      micro_preempt("\n");
-      micro_preempt("Error: " + strError1);
-      micro_preempt("Exit Code: " + ::as_string(iExitCode1));
-
-
-
-      if (iExitCode1 != 0)
+      ::string strError;
+      int iExitCode = -1;
+      auto strOutput = node()->get_posix_shell_command_output(
+         "ssh-agent -s", e_posix_shell_system_default, &strError, &iExitCode);
+      if (iExitCode != 0)
       {
-
-         micro_preempt("It seems that ssh-agent failed to start");
-
-         throw ::exception(error_failed);
-
-      }
-
-      ::string strSshAuthSock;
-      ::string strSshAgentPid;
-
-      _037_parse_and_setenv_from_ssh_agent_output(strSshAuthSock, strSshAgentPid, strOutput1);
-
-      _check_ssh_agent_ambient_set();
-
-      micro_preempt("Looks like ssh-agent started successfully");
-
-      ::string strCommand2;
-
-      strCommand2 = "ssh-add ~/.ssh/id_auth";
-
-      micro_preempt("Going to add user key to ssh-agent");
-
-      micro_preempt("Running>" + strCommand2);
-
-      ::string strError2;
-
-      ::i32 iExitCode2 = -1;
-
-      ::string strOutput2 = node()->get_posix_shell_command_output(
-         strCommand2,
-         e_posix_shell_system_default,
-         &strError2,
-         &iExitCode2);
-
-      if (iExitCode2 != 0)
-      {
-
-         strOutput2.clear();
-
-         //         throw ::exception(error_failed, strError);
-
-      }
-
-      ::string strConcatenatedOutput2(strOutput2);
-      strConcatenatedOutput2 += "\n";
-      strConcatenatedOutput2 += strError2;
-
-      micro_preempt("Output: " + strOutput2);
-      micro_preempt("Error: " + strError2);
-      micro_preempt("Exit Code: " + ::as_string(iExitCode2));
-
-      ::string strUserGitEmail = git_global_config("user.email");
-
-      micro_preempt("User git email address: \"" + strUserGitEmail + "\"");
-
-      if (!strConcatenatedOutput2.contains(strUserGitEmail))
-      {
-
-         micro_preempt("ssh-agent didn't start with user git email address \"" + strUserGitEmail + "\"");
-
          return false;
-
       }
 
-      micro_preempt("Looks like ssh-agent is running with user git email address \"" + strUserGitEmail + "\"");
-
-      return true;
+      ::string strSshAuthSock, strSshAgentPid;
+      _037_parse_and_setenv_from_ssh_agent_output(strSshAuthSock, strSshAgentPid, strOutput);
+      return strSshAuthSock.has_character() && strSshAgentPid.has_character();
 
    }
-
 
 
    string application::fetch_download_link(const ::scoped_string & scopedstrId)
@@ -2482,12 +2563,61 @@ namespace coding
       {
 
       case e_repository_tool_os:
-            return directory_system()->home() / "code/operating_system/tool";
-//#ifdef WINDOWS
-  //       return "C:/operating_system/tool-windows";
-//#else
-  //       return directory_system()->home() / OPERATING_SYSTEM_WORKSPACE_DEFAULT_NAME / "operating_system/tool-" OPERATING_SYSTEM_NAME;
-//#endif
+#ifdef LINUX
+      {
+         if (m_pathInstallationTool.has_character())
+         {
+
+            return m_pathInstallationTool;
+
+         }
+
+         for (auto pathFolder : {directory_system()->current(), get_module_path().folder()})
+         {
+
+            while (pathFolder.has_character())
+            {
+
+               auto pathTool = pathFolder / "operating_system/operating_system-linux/tool";
+
+               if (directory()->is(pathTool / "bin"))
+               {
+
+                  return pathTool;
+
+               }
+
+               auto pathParent = pathFolder.folder();
+
+               if (pathParent == pathFolder)
+               {
+
+                  break;
+
+               }
+
+               pathFolder = pathParent;
+
+            }
+
+         }
+
+#ifdef CODING_WORKSPACE_ROOT
+         return ::file::path(CODING_WORKSPACE_ROOT) / "operating_system/operating_system-linux/tool";
+#else
+         throw ::exception(error_failed, "Could not locate operating_system/operating_system-linux/tool in the project checkout.");
+#endif
+      }
+#else
+         if (m_pathInstallationTool.has_character())
+         {
+
+            return m_pathInstallationTool;
+
+         }
+
+         return directory_system()->home() / "code/operating_system/tool";
+#endif
       case e_repository_simple:
 #ifdef WINDOWS
          return "C:/simple";
@@ -3304,7 +3434,14 @@ namespace coding
       if (iExitCode != 0)
       {
 
-         throw ::exception(error_failed, strError);
+         strError.trim();
+         ::string strMessage = "Could not set Git configuration '" + ::string(scopedstr) +
+            "' (git exited with status " + ::as_string(iExitCode) + ").";
+         if (strError.has_character())
+         {
+            strMessage += "\n" + strError;
+         }
+         throw ::exception(error_failed, strMessage);
 
       }
 

@@ -27,6 +27,7 @@ namespace filemanager
    public:
 
 
+      ::collection::index                    m_iImpact;
       // most changed parameters
       /// ::aura::application *   m_pappOnBehalfOf; use this data app; (through * pobjec parameter)
       /// a filemanager doesn't actually act in behalf of app but of user!

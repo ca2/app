@@ -1809,7 +1809,7 @@ namespace platform
    void system::ensure_file_system_components()
    {
 
-      ::std::lock_guard<::std::recursive_mutex> lock(m_mutexFileSystemComponents);
+      ::critical_section_lock lock(&m_mutexFileSystemComponents);
 
       if (m_bFileSystemComponentsInitialized || m_bFileSystemComponentsInitializing)
       {
@@ -3735,21 +3735,20 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
 
 #ifdef __ANDROID__
 
-         pathFolder = this->m_pathCacheDirectory;
+         pathFolder = this->m_pathCacheDirectory / strAppId;
 
 #else
 
          {
 
-            STARTUP_DELAY_TRACE_SCOPE("report_system_instance: resolve roaming folder");
+            STARTUP_DELAY_TRACE_SCOPE("report_system_instance: resolve application data folder");
 
-            pathFolder = directory_system()->roaming();
+            pathFolder = directory_system()->application_app_data_path(strAppId);
 
          }
 
 #endif
 
-         pathFolder /= strAppId;
 
          pathFolder /= "instance";
 
@@ -4915,7 +4914,8 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
          return fedora_is_package_installed(scopedstrPackageName);
 
       }
-      else if (strSystemFamily.case_insensitive_equals("opensuse"))
+      else if (strSystemFamily.case_insensitive_equals("opensuse")
+         || strSystemFamily.case_insensitive_equals("zypper"))
       {
 
          return opensuse_is_package_installed(scopedstrPackageName);
@@ -4950,7 +4950,8 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
          return ::transfer(fedora_not_installed_packages(straPackageNames));
 
       }
-      else if (strSystemFamily.case_insensitive_equals("opensuse"))
+      else if (strSystemFamily.case_insensitive_equals("opensuse")
+         || strSystemFamily.case_insensitive_equals("zypper"))
       {
 
          return ::transfer(opensuse_not_installed_packages(straPackageNames));
@@ -4985,10 +4986,20 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
          return ::transfer(fedora_install_packages_command_line(straPackageNames));
 
       }
-      else if (strSystemFamily.case_insensitive_equals("opensuse"))
+      else if (strSystemFamily.case_insensitive_equals("opensuse")
+         || strSystemFamily.case_insensitive_equals("zypper"))
       {
 
          return ::transfer(opensuse_install_packages_command_line(straPackageNames));
+
+      }
+
+      else if (strSystemFamily.case_insensitive_equals("arch"))
+      {
+
+         ::string strCommandLine;
+         strCommandLine.format("sudo pacman -S --needed -- {}", straPackageNames.implode(" "));
+         return strCommandLine;
 
       }
 
@@ -5020,7 +5031,8 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
          return ::transfer(fedora_install_package_file_command_line(pathPackageFile));
 
       }
-      else if (strSystemFamily.case_insensitive_equals("opensuse"))
+      else if (strSystemFamily.case_insensitive_equals("opensuse")
+         || strSystemFamily.case_insensitive_equals("zypper"))
       {
 
          return ::transfer(opensuse_install_package_file_command_line(pathPackageFile));
@@ -5374,7 +5386,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
             if (pfactory)
             {
 
-               printf_line("Merging factory of component \"%s\" with implementation \"%s\"",
+               debugf("Merging factory of component \"%s\" with implementation \"%s\"",
                   ::string(scopedstrComponent).c_str(), strComponentDefaultImplementation.c_str());
 
 

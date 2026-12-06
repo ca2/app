@@ -1180,7 +1180,7 @@ namespace platform
 
       }
 
-      ::file::path pathFile = directory_system()->roaming() / strAppId / "last_run_path.txt";
+      ::file::path pathFile = directory_system()->application_app_data_path(strAppId) / "last_run_path.txt";
 
       //const ::file::path & pathFile = pathFile;
 
@@ -3819,9 +3819,37 @@ bool node::_is_smart_git_installed()
 
 bool node::is_application_running_good_effort(const ::scoped_string & scopedstrRepos, const ::scoped_string & scopedstrApp)
 {
-   
+
+   auto currentPid = this->current_process_identifier();
+
+   for (bool bSingleExecutable : { false, true })
+   {
+
+      auto pathExe = get_executable_path_by_app_id(scopedstrRepos, scopedstrApp, bSingleExecutable);
+
+      if (pathExe.has_character())
+      {
+
+         auto pida = module_path_processes_identifiers(pathExe, false);
+
+         for (auto pid : pida)
+         {
+
+            if (pid != currentPid)
+            {
+
+               return true;
+
+            }
+
+         }
+
+      }
+
+   }
+
    return are_framework_shared_libraries_busy(scopedstrRepos, scopedstrApp);
-   
+
 }
 
 

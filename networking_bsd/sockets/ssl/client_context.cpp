@@ -7,6 +7,8 @@
 #include <CoreFoundation/CoreFoundation.h>
 #include <Security/SecCertificate.h>
 #include <Security/SecTrust.h>
+#elif defined(__FreeBSD__)
+#include <cstdlib>
 #endif
 
 
@@ -283,6 +285,13 @@ meth = SSLv23_client_method();
          load_windows_root_certificates(m_psslcontext);
 #elif defined(MACOS)
          load_macos_root_certificates(m_psslcontext);
+#elif defined(__FreeBSD__)
+         // Ports OpenSSL may default to an empty trust store under /usr/local.
+         if (!std::getenv(X509_get_default_cert_file_env()) &&
+             SSL_CTX_load_verify_locations(m_psslcontext, "/etc/ssl/cert.pem", nullptr) != 1)
+         {
+            warning() << "Could not load the FreeBSD TLS trust bundle at /etc/ssl/cert.pem";
+         }
 #endif
 
       }

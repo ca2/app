@@ -1,5 +1,6 @@
 #include "platform.h"
 #include "image_context.h"
+#include "acme/parallelization/critical_section.h"
 ////#include "acme/exception/exception.h"
 #include "aura/platform/context.h"
 #include "acme/filesystem/filesystem/file_system.h"
@@ -27,7 +28,7 @@ namespace imaging_freeimage
 {
 
 
-   static std::recursive_mutex g_freeimageMutex;
+   static ::critical_section g_freeimageMutex;
 
 
    bool pixmap_from_freeimage(::pixmap * ppixmap, FIBITMAP* pfibitmap)
@@ -312,7 +313,7 @@ void FreeImageErrorHandler(FREE_IMAGE_FORMAT fif, const_char_pointer message) {
       set_bypass_cache_if_empty(payloadFile);
 
       // Network/cache reads must not block all other image decoders.
-      std::unique_lock<std::recursive_mutex> freeimageLock(g_freeimageMutex, std::defer_lock);
+      std::unique_lock<::critical_section> freeimageLock(g_freeimageMutex, std::defer_lock);
 
       //::file::path path = payloadFile.as_file_path();
 

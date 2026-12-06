@@ -37,6 +37,42 @@ path_system::~path_system()
 }
 
 
+::string path_system::file_path_for_trace(const ::string & strPath)
+{
+   ::string strTrace = strPath;
+   constexpr character_count previewLength = 64;
+   constexpr auto base64Marker = ";base64";
+   for (auto image = strTrace.case_insensitive_find_index("data:image/");
+        ::found(image); image = strTrace.case_insensitive_find_index("data:image/", image))
+   {
+      const auto dataStart = strTrace.case_insensitive_find_index(base64Marker, image);
+      if (!::found(dataStart))
+         break;
+      // The data-file loader accepts both the standard comma and ca2's semicolon.
+      const auto separator = dataStart + ansi_len(base64Marker);
+      image = separator;
+      if (separator >= strTrace.size() || (strTrace[separator] != ',' && strTrace[separator] != ';'))
+         continue;
+      const auto payload = separator + 1;
+      auto end = payload;
+      while (end < strTrace.size())
+      {
+         const auto ch = strTrace[end];
+         if (!ansi_char_isalnum(ch) && ch != '+' && ch != '/' && ch != '=' && ch != '%')
+            break;
+         ++end;
+      }
+      if (end - payload > previewLength)
+      {
+         strTrace = strTrace.left(payload + previewLength) + "..." + strTrace.substr(end);
+         end = payload + previewLength + 3;
+      }
+      image = end;
+   }
+   return strTrace;
+}
+
+
 ::string path_system::discrete_shell_path(const ::file::path& path)
 {
 
@@ -81,28 +117,39 @@ path_system::~path_system()
 ::file::path path_system::tool_folder_path()
 {
 
-   //::string strToolFolderName = "tool-" + tool_folder_operating_system_name();
-   ::string strToolFolderName = "tool";
+#ifdef LINUX
+   for (auto pathFolder : {application()->get_module_folder(), directory_system()->current()})
+   {
 
-   ::file::path pathToolFolder;
+      while (pathFolder.has_character())
+      {
 
-// #ifdef WINDOWS_DESKTOP
+         auto pathTool = pathFolder / "operating_system/operating_system-linux/tool";
 
-//    pathToolFolder = "C:" / strToolFolderName;
+         if (directory_system()->is(pathTool / "bin"))
+         {
 
-// #elif defined(MACOS)
+            return pathTool;
 
-//    pathToolFolder = directory_system()->home() / "workspace/operating_system" / strToolFolderName;
+         }
 
-// #else
+         auto pathParent = pathFolder.folder();
 
-//    pathToolFolder = directory_system()->home() / "cmake/operating_system" / strToolFolderName;
+         if (pathParent == pathFolder)
+         {
 
-// #endif
+            break;
 
-   pathToolFolder = directory_system()->home() / "code/operating_system" / strToolFolderName;
+         }
 
-   return pathToolFolder;
+         pathFolder = pathParent;
+
+      }
+
+   }
+#endif
+
+   return directory_system()->home() / "code/operating_system" / "tool";
 
 }
 

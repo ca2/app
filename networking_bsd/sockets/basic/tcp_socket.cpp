@@ -3580,7 +3580,6 @@ meth = SSLv23_client_method();
 
       ::X509* cert = nullptr;
 
-      const ::X509_name_st* topic = nullptr;
 
 #if OPENSSL_VERSION_NUMBER >= 0x30000000L
 
@@ -3599,7 +3598,8 @@ meth = SSLv23_client_method();
 
          ::i8 data[256];
 
-         if ((topic = X509_get_subject_name(cert)) != nullptr && X509_NAME_get_text_by_NID(topic, NID_commonName, data, 256) > 0)
+         auto* topic = X509_get_subject_name(cert);
+         if (topic != nullptr && X509_NAME_get_text_by_NID(topic, NID_commonName, data, sizeof(data)) > 0)
          {
 
             data[255] = 0;

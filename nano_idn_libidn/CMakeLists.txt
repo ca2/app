@@ -73,7 +73,7 @@ if(${WIN32})
 elseif (${LINUX} OR ${__BSD__} OR ${__ANDROID__} OR ${__SUNOS__} OR ${__HAIKU__})
 
    if (${USE_PKGCONFIG})
-      pkg_check_modules(${PROJECT_NAME}_PKGCONFIG libidn)
+      pkg_check_modules(${PROJECT_NAME}_PKGCONFIG REQUIRED libidn)
    else()
       list(APPEND library_references idn)
    endif()

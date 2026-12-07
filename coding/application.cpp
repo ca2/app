@@ -1471,6 +1471,13 @@ fi
 
       auto pathCodeOperatingSystemTool = get_repository_path(e_repository_tool_os);
 
+      if (pathCodeOperatingSystemTool.is_empty() || !directory()->is(pathCodeOperatingSystemTool))
+      {
+
+         return false;
+
+      }
+
       ::file::path pathCodeOperatingSystemToolBin;
 
       pathCodeOperatingSystemToolBin = pathCodeOperatingSystemTool / "bin";
@@ -1481,7 +1488,132 @@ fi
 
       bool bInstalled2 = directory()->is(pathGit) || file()->exists(pathGit);
 
-      return bInstalled1 && bInstalled2;
+      if (!bInstalled1 || !bInstalled2)
+      {
+
+         return false;
+
+      }
+
+      ::string strShowPrefixCommand;
+
+      strShowPrefixCommand.format("git -C \"{}\" rev-parse --show-prefix", pathCodeOperatingSystemTool);
+
+      ::string strShowPrefix;
+
+      ::string strShowPrefixError;
+
+      ::i32 iShowPrefixExitCode = -1;
+
+      try
+      {
+
+         iShowPrefixExitCode = node()->get_command_output(strShowPrefix, strShowPrefixError, strShowPrefixCommand);
+
+      }
+      catch (...)
+      {
+
+         return false;
+
+      }
+
+      strShowPrefix.trim();
+
+      if (iShowPrefixExitCode != 0 || strShowPrefix.has_character())
+      {
+
+         return false;
+
+      }
+
+      ::string strOriginCommand;
+
+      strOriginCommand.format("git -C \"{}\" remote get-url origin", pathCodeOperatingSystemTool);
+
+      ::string strOrigin;
+
+      ::string strOriginError;
+
+      ::i32 iOriginExitCode = -1;
+
+      try
+      {
+
+         iOriginExitCode = node()->get_command_output(strOrigin, strOriginError, strOriginCommand);
+
+      }
+      catch (...)
+      {
+
+         return false;
+
+      }
+
+      if (iOriginExitCode != 0)
+      {
+
+         return false;
+
+      }
+
+      strOrigin.trim();
+
+      ::string strRepository = strOrigin;
+
+      bool bGithubOrigin =
+         strRepository.case_insensitive_begins_eat("git@github.com:ca2/") ||
+         strRepository.case_insensitive_begins_eat("ssh://git@github.com/ca2/") ||
+         strRepository.case_insensitive_begins_eat("https://github.com/ca2/");
+
+      if (!bGithubOrigin)
+      {
+
+         return false;
+
+      }
+
+      strRepository.ends_eat("/");
+
+      strRepository.case_insensitive_ends_eat(".git");
+
+      if (strRepository.is_empty() ||
+          strRepository.contains('/') ||
+          strRepository.contains('\\') ||
+          strRepository.contains(' ') ||
+          strRepository.contains('\t') ||
+          strRepository.contains('\r') ||
+          strRepository.contains('\n'))
+      {
+
+         return false;
+
+      }
+
+      ::string strOperatingSystemName = OPERATING_SYSTEM_NAME;
+
+      if (!strRepository.case_insensitive_begins(strOperatingSystemName))
+      {
+
+         return false;
+
+      }
+
+      if (!strRepository.case_insensitive_ends("-tool"))
+      {
+
+         return false;
+
+      }
+
+      if (strRepository.length() < strOperatingSystemName.length() + 5)
+      {
+
+         return false;
+
+      }
+
+      return true;
 
    }
 
@@ -2031,7 +2163,7 @@ fi
    bool application::__does_mkcred_seem_installed()
    {
 
-      auto pathMkcredSeemsInstalled = directory_system()->home() /".mkcred";
+      auto pathMkcredSeemsInstalled = directory_system()->userconfig() /"mkcred.txt";
 
       bool bInstalled = file()->exists(pathMkcredSeemsInstalled);
 
@@ -2047,7 +2179,7 @@ fi
 
       install_from_running_command_line_as_root(m_pathMkcredInstaller);
 
-      auto pathMkcredSeemsInstalled = directory_system()->home() /".mkcred";
+      auto pathMkcredSeemsInstalled = directory_system()->userconfig() /"mkcred.txt";
 
       file()->put_text(pathMkcredSeemsInstalled, "");
 
@@ -2092,7 +2224,7 @@ fi
    bool application::__does_fsc_seem_installed()
    {
 
-      auto pathFscSeemsInstalled = directory_system()->home() /".fsc";
+      auto pathFscSeemsInstalled = directory_system()->userconfig() / "fsc.txt";
 
       bool bInstalled = file()->exists(pathFscSeemsInstalled);
 
@@ -2151,7 +2283,7 @@ fi
 
       }
 
-      auto pathFscSeemsInstalled = directory_system()->home() /".fsc";
+      auto pathFscSeemsInstalled = directory_system()->userconfig() / "fsc.txt";
 
       file()->put_text(pathFscSeemsInstalled, "");
 
@@ -2195,7 +2327,7 @@ fi
    bool application::__does_user_fonts_seem_installed()
    {
 
-      auto pathUserFontsInstalled = directory_system()->home() /".config/.user_fonts";
+      auto pathUserFontsInstalled = directory_system()->userconfig() / "user_fonts.txt";
 
       bool bInstalled = file()->exists(pathUserFontsInstalled);
 
@@ -2302,7 +2434,7 @@ fi
 
       }
 
-      auto pathUserFontsInstalled = directory_system()->home() /".config/.user_fonts";
+      auto pathUserFontsInstalled = directory_system()->userconfig() / "user_fonts.txt";
 
       file()->put_text(pathUserFontsInstalled, "");
 

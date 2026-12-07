@@ -76,6 +76,7 @@ namespace acme
          virtual ::string get_version();
 
          virtual int open_file_descriptor(const ::file::path & path, ::file::e_open eopen);
+         virtual void move_to_trash(const ::file::path & path);
          //inline static const_char_pointer represented_component_name() { return "nano_windowing"; }
 
          //::acme::windowing::window * windowing_window() override;

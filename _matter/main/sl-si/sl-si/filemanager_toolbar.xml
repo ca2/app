@@ -5,7 +5,7 @@
 <button id="edit_copy">Copy</button>
 <button id="edit_paste">Paste</button>
 <button id="new_folder">New folder</button>
-<button id="trash_that_is_not_trash">Trash that is not trash</button>
+<button id="trash_that_is_not_trash">Delete</button>
 <button id="new_manager">+</button>
 <button id="del_manager">-</button>
 </toolbar>

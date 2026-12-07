@@ -22,8 +22,8 @@ namespace integration
 
 
       ::file::path      m_pathBaseIntegrationFolder;
-      ::file::path      m_pathProjectFolder;
-      ::file::path      m_pathBuildFolder;
+      ::file::path      m_pathProjectRoot;
+      //::file::path      m_pathProjectRoot;
 
 
       ::string          m_strBuildIndexStagePrefix;

@@ -232,13 +232,13 @@ add_library(static_${PROJECT_NAME} STATIC ${library_source})
 add_dependencies(${PROJECT_NAME} ${PROJECT_NAME}_generate_ibl_shader_headers)
 add_dependencies(static_${PROJECT_NAME} ${PROJECT_NAME}_generate_ibl_shader_headers)
 
-if (NOT ${NO_PRECOMPILED_HEADER})
+if (${USE_PRECOMPILED_HEADER})
 
     target_precompile_headers(${PROJECT_NAME} PRIVATE platform.h)
     target_precompile_headers(static_${PROJECT_NAME} PRIVATE platform.h)
 
 endif ()
-if (NOT ${NO_PRECOMPILED_HEADER})
+if (${USE_PRECOMPILED_HEADER})
 
     target_precompile_headers(${PROJECT_NAME} PRIVATE platform.h)
     target_precompile_headers(static_${PROJECT_NAME} PRIVATE platform.h)

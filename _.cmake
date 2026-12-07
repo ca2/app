@@ -1,5 +1,9 @@
 
 
+set(USE_PRECOMPILED_HEADER FALSE)
+
+
+
 # Single-configuration generators (such as Ninja) need an explicit build type.
 # Preserve a type supplied by the user or IDE, and default an empty value to Debug.
 if(NOT CMAKE_BUILD_TYPE)

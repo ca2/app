@@ -40,7 +40,7 @@ namespace dynamic_source
 //      string                                    m_strVsTools;
 //      string                                    m_strVCVersion;
 //#endif
-      //::file::path                              m_pathProjectFolder;
+      //::file::path                              m_pathProjectRoot;
       //string                                    m_strDynamicSourceConfiguration;
       //::file::path                              m_strDynamicSourceStage;
       //::file::path                              m_strDynamicSourceStageFolder;

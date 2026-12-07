@@ -1965,7 +1965,7 @@ REFDBG_POINTER(plist);
 
       // auto pcontext = get_context();
 
-      file()->trash_that_is_not_trash(patha);
+      file()->move_to_trash(patha);
 
       _001Refresh();
 

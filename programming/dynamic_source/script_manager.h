@@ -100,9 +100,10 @@ namespace dynamic_source
       string                                                m_strRepos;
       string                                                m_strNamespace;
       ::file::path                                          m_pathBase;
-      ::file::path                                          m_pathNetnodePath;
-      ::file::path                                          m_pathNetseedPath;
-      ::file::path                                          m_pathNetseedDsCa2Path;
+      ::file::path                                          m_pathNetnodeBase;
+      ::file::path                                          m_pathNetnodenet;
+      ::file::path                                          m_pathNetnodenetNet;
+      //::file::path                                          m_pathNetnodenetNet;
 
       ::pointer < ::parallelization::mutex >                                 m_pmutexSimage;
       ::pointer < ::parallelization::mutex >                                 m_pmutexSpider;

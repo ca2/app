@@ -49,13 +49,13 @@ list(APPEND library_references
    )
 
 
-if (NOT ${NO_PRECOMPILED_HEADER})
+if (${USE_PRECOMPILED_HEADER})
 
     target_precompile_headers(${PROJECT_NAME} PRIVATE platform.h)
     target_precompile_headers(static_${PROJECT_NAME} PRIVATE platform.h)
 
 endif ()
-if (NOT ${NO_PRECOMPILED_HEADER})
+if (${USE_PRECOMPILED_HEADER})
 
     target_precompile_headers(${PROJECT_NAME} PRIVATE platform.h)
     target_precompile_headers(static_${PROJECT_NAME} PRIVATE platform.h)

@@ -24,7 +24,7 @@ namespace programming
       ::pointer < ::integration::context >      m_pintegrationcontext;
 
       //::pointer < ::integration::context >    m_pintegrationcontext;
-      //::file::path                            m_pathProjectFolder;
+      //::file::path                            m_pathProjectRoot;
       string                                    m_strDynamicSourceConfiguration;
       ::file::path                              m_strDynamicSourceStage;
       ::file::path                              m_strDynamicSourceStageFolder;

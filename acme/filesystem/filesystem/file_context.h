@@ -75,6 +75,9 @@ public:
    virtual void trash_that_is_not_trash(const ::file::path & path);
    virtual void trash_that_is_not_trash(::file::path_array_base & patha);
 
+   virtual void move_to_trash(const ::file::path & path);
+   virtual void move_to_trash(const ::file::path_array_base & patha);
+
 
    virtual ::file_system_time_path time_path(const ::file::path &path);
 

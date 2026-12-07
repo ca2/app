@@ -680,6 +680,14 @@ namespace acme
       }
 
 
+      void windowing::move_to_trash(const ::file::path & path)
+      {
+
+         throw ::interface_only();
+
+      }
+
+
       string windowing::get_version()
       {
 

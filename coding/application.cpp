@@ -1471,12 +1471,35 @@ fi
 
       auto pathCodeOperatingSystemTool = get_repository_path(e_repository_tool_os);
 
-      if (pathCodeOperatingSystemTool.is_empty() || !directory()->is(pathCodeOperatingSystemTool))
+      if (pathCodeOperatingSystemTool.is_empty())
       {
+
+         printf_line("code/operating_system/tool is (empty)");
 
          return false;
 
       }
+       // else
+       // {
+       //
+       //     print_line("-");
+       //
+       // }
+
+      if (!directory()->is(pathCodeOperatingSystemTool))
+      {
+
+         printf_line("\"%s\" isn't a directory", pathCodeOperatingSystemTool.c_str());
+
+         return false;
+
+      }
+      // else
+      // {
+      //
+      //     print_line("-");
+      //
+      // }
 
       ::file::path pathCodeOperatingSystemToolBin;
 
@@ -1488,12 +1511,35 @@ fi
 
       bool bInstalled2 = directory()->is(pathGit) || file()->exists(pathGit);
 
-      if (!bInstalled1 || !bInstalled2)
+      if (!bInstalled1)
       {
+
+          printf_line("\"%s\" isn't a directory", pathCodeOperatingSystemToolBin.c_str());
+
+          return false;
+
+      }
+      // else
+      // {
+      //
+      //     print_line("-");
+      //
+      // }
+
+      if (!bInstalled2)
+      {
+
+           printf_line("\"%s\" isn't a file/directory", pathGit.c_str());
 
          return false;
 
       }
+      // else
+      // {
+      //
+      //     print_line("-");
+      //
+      // }
 
       ::string strShowPrefixCommand;
 
@@ -1514,6 +1560,8 @@ fi
       catch (...)
       {
 
+          printf_line("Error running command: \"%s\"\n%s\n%s", strShowPrefixCommand.c_str(), strShowPrefixError.c_str(), strShowPrefix.c_str());
+
          return false;
 
       }
@@ -1522,6 +1570,8 @@ fi
 
       if (iShowPrefixExitCode != 0 || strShowPrefix.has_character())
       {
+
+          printf_line("Command: \"%s\"\nExitCode: %d\n%s\n%s", strShowPrefixCommand.c_str(), iShowPrefixExitCode, strShowPrefixError.c_str(), strShowPrefix.c_str());
 
          return false;
 
@@ -1546,12 +1596,16 @@ fi
       catch (...)
       {
 
+          printf_line("Error running command: \"%s\"\n%s\n%s", strOriginCommand.c_str(), strOriginError.c_str(), strOrigin.c_str());
+
          return false;
 
       }
 
       if (iOriginExitCode != 0)
       {
+
+          printf_line("Command: \"%s\"\nExitCode: %d\n%s\n%s", strOriginCommand.c_str(), iOriginExitCode, strOriginError.c_str(), strOrigin.c_str());
 
          return false;
 
@@ -1569,7 +1623,9 @@ fi
       if (!bGithubOrigin)
       {
 
-         return false;
+          printf_line("Wrong origin in \"%s\"", strRepository.c_str());
+
+          return false;
 
       }
 
@@ -1586,28 +1642,30 @@ fi
           strRepository.contains('\n'))
       {
 
+
+          printf_line("Wrong character in \"%s\"", strRepository.c_str());
+
          return false;
 
       }
 
       ::string strOperatingSystemName = OPERATING_SYSTEM_NAME;
 
-      if (!strRepository.case_insensitive_begins(strOperatingSystemName))
+      if (!strRepository.case_insensitive_begins_eat(strOperatingSystemName))
       {
+
+          printf_line("Wrong operating system in \"%s\" (expected %s)", strRepository.c_str(), strOperatingSystemName.c_str());
 
          return false;
 
       }
 
-      if (!strRepository.case_insensitive_ends("-tool"))
+       ::string strSuffix = "-tool";
+
+      if (!strRepository.case_insensitive_equals(strSuffix))
       {
 
-         return false;
-
-      }
-
-      if (strRepository.length() < strOperatingSystemName.length() + 5)
-      {
+          printf_line("Wrong suffix in \"%s\" (expected %s)", strRepository.c_str(), strSuffix.c_str());
 
          return false;
 
@@ -1635,7 +1693,7 @@ fi
 
       auto pathCodeOperatingSystemTool = get_repository_path(e_repository_tool_os);
 
-      ::string strGitRepository = "git@github.com:ca2/tool-linux";
+      ::string strGitRepository = "git@github.com:ca2/" OPERATING_SYSTEM_NAME "-tool";
 
       ::string strCommandLine;
 
@@ -2698,23 +2756,18 @@ fi
 //#ifdef LINUX
       //{
 
-         if (m_pathInstallationTool.is_empty())
-         {
+         //if (m_pathInstallationTool.is_empty())
+         //{
 
-             auto pathTool = directory_system()->home() / "code/operating_system/tool";
+             //auto pathTool =
+             //
+             return directory_system()->home() / "code/operating_system/tool";
 
-             if (!directory()->is(pathTool / "bin"))
-             {
+             //m_pathInstallationTool = pathTool;
 
-                 throw ::exception(error_failed, "Could not locate ~/code/operating_system/tool.");
+         //}
 
-                 return {};
-
-             }
-
-         }
-
-         return m_pathInstallationTool;
+         //return m_pathInstallationTool;
 
 //          for (auto pathFolder : {directory_system()->current(), get_module_path().folder()})
 //          {

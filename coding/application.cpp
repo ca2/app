@@ -2563,70 +2563,81 @@ fi
       {
 
       case e_repository_tool_os:
-#ifdef LINUX
-      {
-         if (m_pathInstallationTool.has_character())
+//#ifdef LINUX
+      //{
+
+         if (m_pathInstallationTool.is_empty())
          {
 
-            return m_pathInstallationTool;
+             auto pathTool = directory_system()->home() / "code/operating_system/tool";
+
+             if (!directory()->is(pathTool / "bin"))
+             {
+
+                 throw ::exception(error_failed, "Could not locate ~/code/operating_system/tool.");
+
+                 return {};
+
+             }
 
          }
 
-         for (auto pathFolder : {directory_system()->current(), get_module_path().folder()})
-         {
+         return m_pathInstallationTool;
 
-            while (pathFolder.has_character())
-            {
-
-               auto pathTool = pathFolder / "operating_system/operating_system-linux/tool";
-
-               if (directory()->is(pathTool / "bin"))
-               {
-
-                  return pathTool;
-
-               }
-
-               auto pathParent = pathFolder.folder();
-
-               if (pathParent == pathFolder)
-               {
-
-                  break;
-
-               }
-
-               pathFolder = pathParent;
-
-            }
-
-         }
-
-#ifdef CODING_WORKSPACE_ROOT
-         return ::file::path(CODING_WORKSPACE_ROOT) / "operating_system/operating_system-linux/tool";
-#else
-         throw ::exception(error_failed, "Could not locate operating_system/operating_system-linux/tool in the project checkout.");
-#endif
-      }
-#else
-         if (m_pathInstallationTool.has_character())
-         {
-
-            return m_pathInstallationTool;
-
-         }
-
-         return directory_system()->home() / "code/operating_system/tool";
-#endif
+//          for (auto pathFolder : {directory_system()->current(), get_module_path().folder()})
+//          {
+//
+//             while (pathFolder.has_character())
+//             {
+//
+//                auto pathTool = pathFolder / "operating_system/operating_system-linux/tool";
+//
+//                if (directory()->is(pathTool / "bin"))
+//                {
+//
+//                   return pathTool;
+//
+//                }
+//
+//                auto pathParent = pathFolder.folder();
+//
+//                if (pathParent == pathFolder)
+//                {
+//
+//                   break;
+//
+//                }
+//
+//                pathFolder = pathParent;
+//
+//             }
+//
+//          }
+//
+// #ifdef CODING_WORKSPACE_ROOT
+//          return ::file::path(CODING_WORKSPACE_ROOT) / "operating_system/operating_system-linux/tool";
+// #else
+// #endif
+//       }
+// #else
+//          if (m_pathInstallationTool.has_character())
+//          {
+//
+//             return m_pathInstallationTool;
+//
+//          }
+//
+//          return directory_system()->home() / "code/operating_system/tool";
+//#endif
       case e_repository_simple:
-#ifdef WINDOWS
-         return "C:/simple";
-#else
+//#ifdef WINDOWS
+//         return "C:/simple";
+//#else
          return directory_system()->home() / "code" / "simple";
-#endif
-         case e_repository_lemon:
-            return directory_system()->home() / "code/operating_system/lemon";
-         default:
+//#endif
+      case e_repository_lemon:
+         return directory_system()->home() / "code/operating_system/lemon";
+      default:
          throw ::exception(error_failed);
 
       }

@@ -2295,6 +2295,27 @@ void file_context::erase(const ::file::path & path)
 }
 
 
+void file_context::move_to_trash(const ::file::path & path)
+{
+
+   throw ::interface_only();
+
+}
+
+
+void file_context::move_to_trash(const ::file::path_array_base & patha)
+{
+
+   for (const auto & path : patha)
+   {
+
+      move_to_trash(path);
+
+   }
+
+}
+
+
 void file_context::trash_that_is_not_trash(const ::file::path & path)
 {
 

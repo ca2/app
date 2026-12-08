@@ -490,9 +490,27 @@ void filemanager_impact_base::_001OnUpdateEditPaste(::message::message * pmessag
    ::pointer<::message::command>pcommand(pmessage);
 
    auto pcopydesk = copydesk();
-   
-   bool bHasFile = ::is_set(pcopydesk) && pcopydesk->has_filea();
-         
+
+   bool bHasFile = false;
+
+   if (::is_set(pcopydesk))
+   {
+
+      try
+      {
+
+         bHasFile = pcopydesk->has_filea();
+
+      }
+      catch (...)
+      {
+
+         bHasFile = false;
+
+      }
+
+   }
+
    pcommand->enable(bHasFile);
 
    pmessage->m_bRet = true;
@@ -517,9 +535,13 @@ void filemanager_impact_base::_001OnEditPaste(::message::message * pmessage)
    if(!bOk || listing.is_empty())
    {
 
-      auto message = create_newø<::user_interface::message_box>();
-      message->initialize_message_box("The clipboard contains no files to paste. Select files and use Copy first.", "Paste files");
-      message->display(e_display_normal, {});
+      ::pointer<filemanager_impact_base> impact = this;
+      user_post([impact]()
+      {
+         auto message = impact->create_newø<::user_interface::message_box>();
+         message->initialize_message_box("The clipboard contains no files to paste. Select files and use Copy first.", "Paste files");
+         message->display(e_display_normal, {});
+      });
       pmessage->m_bRet = true;
 
       return;

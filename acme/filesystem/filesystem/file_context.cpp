@@ -2300,6 +2300,13 @@ void file_context::trash_that_is_not_trash(const ::file::path & path)
 
    ::file::path strDir = directory()->trash_that_is_not_trash(path);
 
+   if (strDir.is_empty())
+   {
+
+      throw ::exception(error_failed, "Could not resolve trash directory.");
+
+   }
+
    directory()->create(strDir);
 
    transfer(strDir / path.name(), path);
@@ -2319,6 +2326,13 @@ void file_context::trash_that_is_not_trash(::file::path_array_base & patha)
    }
 
    ::file::path strDir = directory()->trash_that_is_not_trash(patha[0]);
+
+   if (strDir.is_empty())
+   {
+
+      throw ::exception(error_failed, "Could not resolve trash directory.");
+
+   }
 
    directory()->create(strDir);
 

@@ -33,6 +33,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "acme/exception/interface_only.h"
 #include "apex/networking/networking.h"
 #include "apex/networking/sockets/base/socket_thread.h"
+#include "apex/networking/sockets/base/pooled_socket_thread.h"
 #include "apex/platform/system.h"
 //#ifdef _WIN32
 //#elif defined(LINUX)
@@ -165,6 +166,14 @@ namespace sockets
    }
 
 
+   ::platform::type base_socket::socket_thread_type() const
+   {
+
+      return {};
+
+   }
+
+
    ::pointer < ::sockets::socket_thread > base_socket::create_socket_thread()
    {
 
@@ -178,7 +187,28 @@ namespace sockets
 
       SetDetached();
 
+      if (::sockets::pooled_socket_thread::try_dispatch_socket(this))
+      {
+
+         return;
+
+      }
+
       auto psocketthread = ::transfer(create_socket_thread());
+
+      ::cast < ::sockets::pooled_socket_thread > ppooledsocketthread = psocketthread;
+
+      if (ppooledsocketthread)
+      {
+
+         if (::sockets::pooled_socket_thread::register_and_dispatch_socket(this, ppooledsocketthread))
+         {
+
+            return;
+
+         }
+
+      }
 
       psocketthread->initialize_socket_thread(this);
 

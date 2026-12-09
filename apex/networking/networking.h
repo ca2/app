@@ -23,6 +23,7 @@ namespace networking
 
       
       ::pointer<::sockets::sockets>    m_psockets;
+      ::pointer<::sockets::socket_thread_pool_registry> m_psocketthreadpoolregistry;
 
 
       ::networking::enum_address_type       m_eaddresstypePreferred;
@@ -120,6 +121,9 @@ namespace networking
 
 
       virtual ::sockets::sockets * sockets() { return m_psockets; }
+
+      virtual ::sockets::socket_thread_pool_registry * socket_thread_pool_registry();
+      virtual void shutdown_pooled_socket_threads();
 
       virtual void on_socket_thread_start();
 

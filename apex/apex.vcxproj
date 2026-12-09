@@ -2709,6 +2709,7 @@
     <ClCompile Include="networking\sockets.cpp" />
     <ClCompile Include="networking\sockets\base\base_socket.cpp" />
     <ClCompile Include="networking\sockets\base\base_socket_handler.cpp" />
+    <ClCompile Include="networking\sockets\base\pooled_socket_thread.cpp" />
     <ClCompile Include="networking\sockets\base\socket_thread.cpp" />
     <ClCompile Include="networking\sockets\basic\listen_socket.cpp" />
     <ClCompile Include="networking\sockets\basic\listen_socket_impl.cpp" />
@@ -2924,6 +2925,7 @@
     <ClInclude Include="networking\port_forward.h" />
     <ClInclude Include="networking\sockets\base\base_socket.h" />
     <ClInclude Include="networking\sockets\base\base_socket_handler.h" />
+    <ClInclude Include="networking\sockets\base\pooled_socket_thread.h" />
     <ClInclude Include="networking\sockets\base\socket_thread.h" />
     <ClInclude Include="networking\sockets\basic\listen_socket.h" />
     <ClInclude Include="networking\sockets\basic\listen_socket_impl.h" />

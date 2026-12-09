@@ -13,9 +13,9 @@
 #include "configuration_selection.h"
 #include "acme/platform/_features.h"
 #include "debugbreak.h"
-#include "operating_system/platform_setup.h"
+#include "system_software/platform_setup.h"
 //#include "configuration/debug.h"
-#include "operating_system/configuration.h"
+#include "system_software/configuration.h"
 #include "include/_setup.h"
 
 

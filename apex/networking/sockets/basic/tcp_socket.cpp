@@ -2651,8 +2651,6 @@ return true;
    void tcp_socket::OnTransferLimit()
    {
 
-      m_ptcpsocketImpl->OnTransferLimit();
-
    }
 
 

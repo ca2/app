@@ -150,10 +150,12 @@ void api::on_login_response()
 
    m_bWaitingResponseFromUser = false;
 
-   fork([this]()
+   ::pointer<::api> papi(this);
+
+   fork([papi]()
       {
 
-         save_profile();
+         papi->save_profile();
 
       });
 
@@ -162,22 +164,9 @@ void api::on_login_response()
 
       m_strToken.empty();
 
-      if (m_papiclient->m_papi == this)
-      {
-
-         m_papiclient->m_papi.release();
-
-         m_papiclient.release();
-
-      }
-
    }
-   else
-   {
 
-      m_bAuthenticating = false;
-
-   }
+   m_bAuthenticating = false;
 
    m_happeningResponse.set_happening();
 

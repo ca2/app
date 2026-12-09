@@ -2,6 +2,7 @@
 #include "tree_data.h"
 #include "document.h"
 #include "data.h"
+#include "provider_path.h"
 #include "context_menu.h"
 #include "acme/constant/id.h"
 #include "acme/constant/timer.h"
@@ -305,6 +306,12 @@ namespace filemanager
          {
             // The browse worker already fetched this folder. Do not fetch it again while drawing/updating the tree.
             listing = pdata->m_listingFolderUser2;
+         }
+         else if (::filemanager::is_provider_folder_path(pathUser))
+         {
+            // Never enumerate remote providers synchronously on the UI thread (may perform network I/O or OAuth).
+            filemanager_document()->browse(pathUser, context);
+            return;
          }
          else
          {

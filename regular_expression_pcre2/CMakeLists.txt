@@ -32,7 +32,7 @@ add_library(${PROJECT_NAME} SHARED ${regular_expression_pcre2_source})
 add_library(static_${PROJECT_NAME} STATIC ${regular_expression_pcre2_source})
 
 
-if (NOT ${NO_PRECOMPILED_HEADER})
+if (${USE_PRECOMPILED_HEADER})
 
     target_precompile_headers(${PROJECT_NAME} PRIVATE platform.h)
     target_precompile_headers(static_${PROJECT_NAME} PRIVATE platform.h)

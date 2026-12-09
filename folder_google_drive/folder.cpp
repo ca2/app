@@ -136,10 +136,11 @@ namespace folder_google_drive
    ::payload folder::api_request(::api_client * pclient, const ::scoped_string & scopedstrUrl, ::property_set & set)
    {
       pclient->defer_api();
-      if (!pclient->m_papi || !pclient->m_papi->m_bAuthenticated)
+      ::pointer < ::api > papi = pclient->m_papi;
+      if (!papi || !papi->m_bAuthenticated)
          throw ::exception(error_authentication, "Google Drive sign-in was not completed");
       ::string str;
-      pclient->m_papi->_api_get(str, scopedstrUrl, set);
+      papi->_api_get(str, scopedstrUrl, set);
       auto status = set["http_status_code"].as_i32();
       ::payload result;
       bool bParsed = false;
@@ -156,7 +157,6 @@ namespace folder_google_drive
 
    ::file::path folder::create_folder(const ::file::path & pathParent, const ::scoped_string & scopedstrName)
    {
-      _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
       ::string strName(scopedstrName);
       strName.trim();
       if (strName.is_empty() || strName == "." || strName == ".." || strName.contains("/") || strName.contains("\\"))
@@ -164,14 +164,14 @@ namespace folder_google_drive
       auto strParentId = file_id(pathParent);
       if (metadata(pathParent)["mimeType"].as_string() != "application/vnd.google-apps.folder")
          throw ::exception(error_bad_argument, "The parent must be a Google Drive folder");
-      write_api();
+      auto pclientWrite = write_api();
       ::property_set set;
       set["http_method"] = "POST";
       auto & body = set["post"]["network_payload"];
       body["name"] = strName;
       body["mimeType"] = "application/vnd.google-apps.folder";
       body["parents"].string_array_reference().add(strParentId);
-      auto result = api_request(m_papiclientWrite,
+      auto result = api_request(pclientWrite,
          "https://www.googleapis.com/drive/v3/files?supportsAllDrives=true&fields=id,name,mimeType,version", set);
       auto strId = result["id"].as_string();
       if (strId.is_empty()) throw ::exception(error_failed, "Google Drive did not return the new folder ID");
@@ -179,6 +179,7 @@ namespace folder_google_drive
       file_id(pathCreated);
       try
       {
+         _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
          directory_system()->create(m_pathMetadata / "files");
          file()->put_text(m_pathMetadata / "files" / (strId + ".json"), result.get_network_payload());
       }
@@ -188,7 +189,6 @@ namespace folder_google_drive
 
    ::file::path folder::rename_item(const ::file::path & pathItem, const ::scoped_string & scopedstrName)
    {
-      _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
       ::string strName(scopedstrName);
       strName.trim();
       if (strName.is_empty() || strName == "." || strName == ".." || strName.contains("/") || strName.contains("\\"))
@@ -196,17 +196,18 @@ namespace folder_google_drive
       auto strId = file_id(pathItem);
       if (strId == "root")
          throw ::exception(error_bad_argument, "Cannot rename the Google Drive root folder");
-      write_api();
+      auto pclientWrite = write_api();
       ::property_set set;
       set["http_method"] = "POST";
       set["headers"]["X-HTTP-Method-Override"] = "PATCH";
       auto & body = set["post"]["network_payload"];
       body["name"] = strName;
-      auto result = api_request(m_papiclientWrite,
+      auto result = api_request(pclientWrite,
          "https://www.googleapis.com/drive/v3/files/" + strId
          + "?supportsAllDrives=true&fields=id,name,mimeType,size,version,modifiedTime,parents", set);
       try
       {
+         _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
          directory_system()->create(m_pathMetadata / "files");
          file()->put_text(m_pathMetadata / "files" / (strId + ".json"), result.get_network_payload());
       }
@@ -216,6 +217,7 @@ namespace folder_google_drive
 
    ::api_client * folder::write_api()
    {
+      _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
       // Request write permission only for an explicit mutation.
       // A separate profile cannot accidentally reuse the read-only token.
       if (!m_papiclientWrite)
@@ -231,7 +233,6 @@ namespace folder_google_drive
    ::file::path folder::import_file(const ::file::path & destination, const ::file::path & source,
       const ::function<bool(::f64)> & progress)
    {
-      _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
       auto notify = [&](::f64 rate)
       {
          if (progress && !progress(rate)) throw ::exception(error_cancelled, "Paste cancelled");
@@ -255,9 +256,10 @@ namespace folder_google_drive
       start["headers"]["X-Upload-Content-Length"] = ::as_string(length);
       ::string response;
       client->defer_api();
-      if (!client->m_papi || !client->m_papi->m_bAuthenticated)
+      ::pointer < ::api > papi = client->m_papi;
+      if (!papi || !papi->m_bAuthenticated)
          throw ::exception(error_authentication, "Google Drive sign-in was not completed");
-      client->m_papi->_api_get(response,
+      papi->_api_get(response,
          "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true&fields=id,name,mimeType,size,version,modifiedTime,parents", start);
       const auto status = start["http_status_code"].as_i32();
       auto sessionUrl = start["get_headers"]["location"].as_string();
@@ -280,6 +282,7 @@ namespace folder_google_drive
       file_id(created);
       try
       {
+         _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
          directory_system()->create(m_pathMetadata / "files");
          file()->put_text(m_pathMetadata / "files" / (id + ".json"), result.get_network_payload());
       }
@@ -296,8 +299,11 @@ namespace folder_google_drive
          + "?supportsAllDrives=true&fields=id,name,mimeType,size,version,modifiedTime,trashed");
       if (result["trashed"].as_bool())
          throw ::exception(error_file_not_found);
-      directory_system()->create(m_pathMetadata / "files");
-      file()->put_text(m_pathMetadata / "files" / (strId + ".json"), result.get_network_payload());
+      {
+         _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+         directory_system()->create(m_pathMetadata / "files");
+         file()->put_text(m_pathMetadata / "files" / (strId + ".json"), result.get_network_payload());
+      }
       return result;
    }
 
@@ -350,7 +356,6 @@ namespace folder_google_drive
 
    bool folder::enumerate(::file::listing_base & listing)
    {
-      _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
       if (listing.m_bRecursive || listing.m_edepth > 0)
          throw ::exception(error_not_supported, "Recursive Google Drive enumeration is not implemented");
       auto pathBase = listing.m_pathUser;
@@ -371,17 +376,20 @@ namespace folder_google_drive
          auto result = request(strUrl);
          append_listing_page(listing, result, straPatterns);
          // Keep icon metadata available without another API call or login.
-         directory_system()->create(m_pathMetadata / "files");
-         for (auto & entry : result["files"].payload_array_reference())
          {
-            auto pathEntry = pathBase / entry["id"].as_string();
-            auto strEntryId = file_id(pathEntry);
-            file()->put_text(m_pathMetadata / "files" / (strEntryId + ".json"), entry.get_network_payload());
+            _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+            directory_system()->create(m_pathMetadata / "files");
+            for (auto & entry : result["files"].payload_array_reference())
+            {
+               auto pathEntry = pathBase / entry["id"].as_string();
+               auto strEntryId = file_id(pathEntry);
+               file()->put_text(m_pathMetadata / "files" / (strEntryId + ".json"), entry.get_network_payload());
+            }
+            auto pathListing = m_pathMetadata / "listings" / strId;
+            directory_system()->create(pathListing);
+            file()->put_text(pathListing / (::as_string(iPage++) + ".json"),
+               result.get_network_payload());
          }
-         auto pathListing = m_pathMetadata / "listings" / strId;
-         directory_system()->create(pathListing);
-         file()->put_text(pathListing / (::as_string(iPage++) + ".json"),
-            result.get_network_payload());
          strPage = result["nextPageToken"].as_string();
          if (strPage.has_character() && straPages.contains(strPage))
             throw ::exception(error_failed, "Google Drive returned a repeated page token");
@@ -412,7 +420,6 @@ namespace folder_google_drive
 
    ::file::e_type folder::file_type(const ::file::path & path)
    {
-      _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
       if (file_id(path) == "root") return ::file::e_type_existent_folder;
       auto entry = metadata(path);
       return entry["mimeType"].as_string() == "application/vnd.google-apps.folder"
@@ -423,7 +430,6 @@ namespace folder_google_drive
    bool folder::file_exists(const ::file::path & path) { return file_type(path) == ::file::e_type_existent_file; }
    ::payload folder::file_length(const ::file::path & path)
    {
-      _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
       return metadata(path)["size"];
    }
    bool folder::has_subdir(const ::file::path & path)
@@ -465,7 +471,6 @@ namespace folder_google_drive
    ::file_pointer folder::get_file(const ::payload & payloadFile, ::file::e_open eopen,
       ::pointer < ::file::exception > * pexception)
    {
-      _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
       if (eopen & (::file::e_open_write | ::file::e_open_create | ::file::e_open_truncate))
          throw ::exception(error_not_supported, "Google Drive browsing is read-only");
       auto path = payloadFile.as_file_path();
@@ -491,6 +496,7 @@ namespace folder_google_drive
          if (memory.size() != entry["size"].as_i64()
             || metadata(path)["version"].as_string() != strVersion)
             throw ::exception(error_failed, "Google Drive file changed during download; please retry");
+         _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
          directory_system()->create(pathContent.folder());
          file()->put_memory(pathContent, memory);
       }

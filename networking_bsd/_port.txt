@@ -1,2 +1,1 @@
-openssl:crypto
-openssl:ssl
+externalize_build common/openssl

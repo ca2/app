@@ -1,7 +1,8 @@
-#include "framework.h"
+#include "platform.h"
 #include "application.h"
 #include "main_window.h"
 #include "acme/platform/system.h"
+#include "startup_delay_debug.h"
 
 
 __IMPLEMENT_APPLICATION_RELEASE_TIME(app_app);
@@ -20,7 +21,7 @@ namespace app_app
       
       m_strAppId = "app/app";
 
-      m_strAppName = "app/app";
+      m_strAppName = "app";
 
       m_strBaseSupportId = "app_app";
 
@@ -43,23 +44,40 @@ namespace app_app
    }
 
 
+   void application::on_before_branch()
+   {
+
+      ::aura::application::on_before_branch();
+
+   }
+
+
    void application::on_request(::request * prequest)
    {
 
       if (!m_pmainwindow)
       {
 
-         m_pmainwindow = create_newø<::app_app::main_window>();
+         {
+            STARTUP_DELAY_TRACE_SCOPE("app_app::application::on_request - create main window object");
+            m_pmainwindow = create_newø<::app_app::main_window>();
+         }
 
-         m_pmainwindow->create_main_window(prequest);
+         {
+            STARTUP_DELAY_TRACE_SCOPE("app_app::application::on_request - create_main_window");
+            m_pmainwindow->create_main_window(prequest);
+         }
 
          //m_pmainwindow->display(e_display_normal);
          
-         m_pmainwindow->initial_frame_placement();
+         {
+            STARTUP_DELAY_TRACE_SCOPE("app_app::application::on_request - initial_frame_placement");
+            m_pmainwindow->initial_frame_placement();
+         }
 
       }
 
-//      pmainwindow->m_procedureOnAfterCreate = [pmainwindow]()
+//      pmainwindow->m_procedureaOnAfterCreate.add([pmainwindow]()
 //      {
 //
 //         //pmainwindow->set_need_layout();
@@ -68,7 +86,7 @@ namespace app_app
 //
 //         pmainwindow->post_redraw();
 //
-//      };
+//      });
 
       //pmainwindow->create_main_window(prequest);
 
@@ -79,17 +97,16 @@ namespace app_app
    }
 
 
-   string application::draw2d_get_default_implementation_name()
+   string application::draw2d_get_implementation_name()
    {
 
       //return system()->implementation_name("draw2d", "opengl");
       //return system()->implementation_name("draw2d", "gdiplus");
-      return ::aura::application::draw2d_get_default_implementation_name();
+      return ::aura::application::draw2d_get_implementation_name();
 
    }
 
   
 } // namespace app_app
-
 
 

@@ -12,10 +12,10 @@
 class item;
 
 
-DECLARE_ENUMERATION(e_item, enum_item);
+DECLARE_C_FLAG(e_item, enum_item);
 
 
-enum enum_item_flag : long long
+enum enum_item_flag : ::i64
 {
 
    e_item_flag_none = 0,
@@ -26,26 +26,26 @@ enum enum_item_flag : long long
 };
 
 
-DECLARE_ENUMERATION(e_item_flag, enum_item_flag);
+DECLARE_C_FLAG(e_item_flag, enum_item_flag);
 
 
 struct item_t
 {
 
 
-   enum_element                  m_eelement;
+   e_element                  m_eelement;
    ::collection::index                       m_iItem;
    ::collection::index                       m_iSubItem;
    ::collection::index                       m_iListItem;
 
 
    
-   constexpr item_t(enum_element eelement = e_element_none, ::collection::index iItem = -1, ::collection::index iSubItem = -1, ::collection::index iListItem = -1) :
-      // constexpr item_t(enum_element eelement = e_element_none, ::collection::index iItem = -1) :
+   constexpr item_t(const ::e_element & eelement = e_element_none, ::collection::index iItem = -1, ::collection::index iSubItem = -1, ::collection::index iListItem = -1) noexcept :
+      // constexpr item_t(const ::e_element & eelement = e_element_none, ::collection::index iItem = -1) :
       m_eelement(eelement),
-      m_iItem(iItem)
-      //,m_iSubItem(iSubItem)
-      //,m_iListItem(iListItem)
+      m_iItem(iItem),
+      m_iSubItem(iSubItem),
+      m_iListItem(iListItem)
    {
    }
 
@@ -76,7 +76,13 @@ struct item_t
    }
 
 
-   operator hash32() const { return { (const void *)this, sizeof(item_t) }; }
+   operator hash32() const
+   {
+      // Equal keys must hash equally, regardless of object padding.
+      const ::i64 fields[] = { (::i64)m_eelement, (::i64)m_iItem,
+         (::i64)m_iSubItem, (::i64)m_iListItem };
+      return { (const void *)fields, sizeof(fields) };
+   }
 
    //constexpr ::collection::index menu_impact_index() const { return (::collection::index) m_iItem; }
    //constexpr ::collection::index menu_impact_group() const { return (::collection::index) m_iSubItem; }
@@ -100,38 +106,38 @@ public:
    
    // a user item is a "pointer"/address to a user interface matter
 
-   //::pointer<::draw2d::graphics>     m_pgraphics;
+   //::draw2d::graphics_pointer      m_pgraphics;
    //::pointer<::geometry2d::region>     m_pregion;
    //bool                             m_bAnyHoverChange;
 
-   //item(enum_element eelement, ::collection::index iItem = -1, ::collection::index iSubItem = -1, ::collection::index iListItem = -1, const unsigned long long uFlags = e_flag_none) :
+   //item(const ::e_element & eelement, ::collection::index iItem = -1, ::collection::index iSubItem = -1, ::collection::index iListItem = -1, const ::u64 uFlags = e_flag_none) :
      // item(eelement, iItem, iSubItem, iListItem, uFlags) {}
 
    
-   item(::enum_item_flag eitemflag, enum_element eelement, ::collection::index iItem = -1, ::collection::index iSubItem = -1, ::collection::index iListItem = -1, const ::atom & atom = ::atom::e_type_null) :
+   item(::enum_item_flag eitemflag, const ::e_element & eelement, ::collection::index iItem = -1, ::collection::index iSubItem = -1, ::collection::index iListItem = -1, const ::atom & atom = ::atom::e_type_null) :
       item(eelement, iItem, iSubItem, iListItem, atom, eitemflag) 
    {
 
    }
 
-   //item(const ::e_item_flag & eitemflag, enum_element eelement, ::collection::index iItem = -1, const ::atom & atom = ::atom::e_type_null) :
+   //item(const ::e_item_flag & eitemflag, const ::e_element & eelement, ::collection::index iItem = -1, const ::atom & atom = ::atom::e_type_null) :
      // item(eelement, iItem, atom, eitemflag) {}
 
-   item(enum_element eelement, const ::atom & atom)
+   item(const ::e_element & eelement, const ::atom & atom)
       : item(eelement, atom.is_integer() ? atom.as_index() : -1, -1, -1, atom.is_integer() ? ::atom() : atom)
    {
 
    }
 
 
-   item(enum_element eelement, enum_id eid)
+   item(const ::e_element & eelement, enum_id eid)
       : item(eelement, -1, -1, -1, (const ::atom &) eid)
    {
 
    }
 
 
-   item(enum_element eelement = ::e_element_none, ::collection::index iItem = -1, ::collection::index iSubItem = -1, ::collection::index iListItem = -1, const ::atom & atom = ::atom::e_type_null, ::enum_item_flag eitemflag = ::e_item_flag_none) :
+   item(const ::e_element & eelement = ::e_element_none, ::collection::index iItem = -1, ::collection::index iSubItem = -1, ::collection::index iListItem = -1, const ::atom & atom = ::atom::e_type_null, ::enum_item_flag eitemflag = ::e_item_flag_none) :
       m_item(eelement, iItem, iSubItem, iListItem),
       m_eitem(e_item_none),
       m_eitemflag(eitemflag)
@@ -175,22 +181,20 @@ public:
    }
 
 
-   item(item && item) :
-      subparticle(::transfer(item)),
-      particle(::transfer(item)),
-      m_item(::transfer(item.m_item)),
-      m_eitem(::transfer(item.m_eitem)),
-      m_eitemflag(::transfer(item.m_eitemflag)),
-      //item_base(::transfer(item)),
-      //ITEM_DATA_ADDITIONS(::transfer(item)),
-      //item_data(::transfer(item)),
-      matter(::transfer(item))
-   {
-
-   }
+   // item(item && item) noexcept :
+   //    MATTER_TRANSFER(item),
+   //    m_item(::transfer(item.m_item)),
+   //    m_eitem(::transfer(item.m_eitem)),
+   //    m_eitemflag(::transfer(item.m_eitemflag))
+   //    //item_base(::transfer(item)),
+   //    //ITEM_DATA_ADDITIONS(::transfer(item)),
+   //    //item_data(::transfer(item)),
+   // {
+   //
+   // }
 
 
-   void get_debug_title(char *sz, character_count c) const override;
+   void get_debug_title(char_pointer sz, character_count c) const override;
 
    bool _is_set() const override;
 
@@ -203,7 +207,7 @@ public:
 //   template < prototype_integral INTEGRAL >
 //   operator INTEGRAL() const { return (INTEGRAL)m_item.m_iItem; }
 
-   virtual bool is_hidden() const;
+   virtual i32_boolean is_hidden() const;
 
    virtual ::string get_item_text(::user::item_base * puseritembase, ::collection::index iSubItem = 0);
    virtual ::collection::index get_item_image(::user::item_base * puseritembase, ::collection::index iSubItem = 0);
@@ -286,12 +290,12 @@ public:
    //bool operator != (const item & item) const { return !operator==(item); }
 
 
-   item& operator = (enum_element eelement);
+   ///item& operator = (const ::e_element & eelement);
 
-   bool operator == (enum_element eelement)  const { return m_item.m_eelement == eelement; }
-   //bool operator != (enum_element eelement)  const { return !operator==(eelement); }
+   //bool operator == (const ::e_element & eelement)  const { return m_item.m_eelement == eelement; }
+   //bool operator != (const ::e_element & eelement)  const { return !operator==(eelement); }
 
-   item& operator = (const e_element& eelement) { return operator = ((enum_element)eelement); }
+   item& operator = (const e_element& eelement);//{ return operator = ((enum_element)eelement); }
 
    bool operator == (const e_element & eelement)  const { return m_item.m_eelement == eelement; }
 //   bool operator != (const e_element & eelement)  const { return !operator==(eelement); }
@@ -307,14 +311,14 @@ public:
 //   bool operator < (::collection::index iItem)  const { return m_iItem < iItem; }
 //   bool operator > (::collection::index iItem)  const { return m_iItem > iItem; }
 
-   ::collection::index operator + (int iItemAdd) { return (::collection::index) (m_item.m_iItem + iItemAdd); }
-   ::collection::index operator - (int iItemSub) { return (::collection::index) (m_item.m_iItem - iItemSub); }
+   ::collection::index operator + (::i32 iItemAdd) { return (::collection::index) (m_item.m_iItem + iItemAdd); }
+   ::collection::index operator - (::i32 iItemSub) { return (::collection::index) (m_item.m_iItem - iItemSub); }
 
-   ::collection::index operator + (long long iItemAdd) { return (::collection::index) (m_item.m_iItem + iItemAdd); }
-   ::collection::index operator - (long long iItemSub) { return (::collection::index) (m_item.m_iItem - iItemSub); }
+   ::collection::index operator + (::i64 iItemAdd) { return (::collection::index) (m_item.m_iItem + iItemAdd); }
+   ::collection::index operator - (::i64 iItemSub) { return (::collection::index) (m_item.m_iItem - iItemSub); }
 
 
-   bool in_element_range(enum_element eelement, int iCount) const { return m_item.m_eelement >= eelement && m_item.m_eelement < eelement + iCount; }
+   bool in_element_range(const ::e_element & eelement, ::i32 iCount) const { return m_item.m_eelement >= eelement && m_item.m_eelement < eelement + iCount; }
 
    //bool is_valid_item(::collection::count c) const { return m_item.m_iItem >= 0 && m_item.m_iItem < c; }
    
@@ -354,7 +358,7 @@ inline bool is_item_set_and_non_negative(const ::item* pitem)
 }
 
 
-inline bool is_element(const ::item * pitem, ::enum_element eelement)
+inline bool is_element(const ::item * pitem, const ::e_element & eelement)
 {
 
    return ::is_set((const void *)pitem) && pitem->is_item_set() && pitem->m_item.m_eelement == eelement;
@@ -390,7 +394,7 @@ inline bool is_subitem(const ::item * pitem, ::collection::index iSubItem)
 //}
 
 
-inline bool in_element_range(const ::item * pitem, enum_element eelement, int iCount)
+inline bool in_element_range(const ::item * pitem, const ::e_element & eelement, ::i32 iCount)
 {
 
    return ::is_set((const void *)pitem) && pitem->is_item_set() &&
@@ -446,7 +450,7 @@ inline bool is_same_item(const ::item * pitem1, const ::item * pitem2)
 inline enum_element item_element(const ::item * pitem)
 {
 
-   return ::is_set(pitem) ? pitem->m_item.m_eelement : e_element_none;
+   return ::is_set(pitem) ? pitem->m_item.m_eelement.m_eenum : e_element_none;
 
 }
 

@@ -26,10 +26,10 @@ namespace turboc
       //main_impact *             m_pmainimpact;
 
       string                  m_strServer;
-      ::pointer < ::mutex >                   m_pmutexWork;
-      ::pointer < ::mutex >                   m_pmutexDraw;
-      ::pointer < ::mutex >                   m_pmutexSwap;
-      ::pointer < ::mutex >                   m_pmutexText;
+      ::pointer < ::parallelization::mutex >                   m_pmutexWork;
+      ::pointer < ::parallelization::mutex >                   m_pmutexDraw;
+      ::pointer < ::parallelization::mutex >                   m_pmutexSwap;
+      ::pointer < ::parallelization::mutex >                   m_pmutexText;
       ::image::image_pointer        m_pimageAi1;
       ::image::image_pointer        m_pimageAi2;
 
@@ -55,23 +55,23 @@ namespace turboc
       class ::time                   m_timeAnime;
       bool                    m_bNewLayout;
       class ::time m_timeLastFast;
-      unsigned int                   m_timeFastAnime;
+      ::u32                   m_timeFastAnime;
       bool                    m_bFast;
       bool                    m_bFirstDone;
       bool                    m_bFastOnEmpty;
 
-      int                     m_cx;
-      int                     m_cy;
-      int                     m_cxCache1;
-      int                     m_cyCache1;
+      ::i32                     m_cx;
+      ::i32                     m_cy;
+      ::i32                     m_cxCache1;
+      ::i32                     m_cyCache1;
 
       bool                    m_bHelloLayoutOn001Layout;
       bool                    m_b001LayoutIgnoreEmpty;
       bool                    m_bHelloRender;
 
 
-      double                  m_dMinRadius;
-      double                  m_dMaxRadius;
+      ::f64                  m_dMinRadius;
+      ::f64                  m_dMaxRadius;
 
       bool                    m_bAlternate;
 
@@ -89,7 +89,7 @@ namespace turboc
 /*      virtual void _001OnPostProcess(::image::image *pimage);
 
 /*      virtual void _006OnDraw(::image::image *pimage);
-      virtual void _001OnDraw(::draw2d::graphics_pointer & pgraphics);
+      virtual void _001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics);
 
       virtual void on_update(::aura::impact * pSender, e_update eupdate, object* pHint);
 
@@ -101,9 +101,9 @@ namespace turboc
       virtual void turboc_draw();
       virtual void full_render();
 
-      static unsigned int thread_proc_render(void * pparam);
+      static ::u32 thread_proc_render(void * pparam);
 
-      virtual void on_layout(::draw2d::graphics_pointer & pgraphics);
+      virtual void on_layout(::draw2d::graphics_pointer & pdraw2dgraphics);
 
       DECLARE_MESSAGE_HANDLER(on_message_create);
 

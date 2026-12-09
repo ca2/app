@@ -1,17 +1,20 @@
 // From gpu_vulkan::context by
 // camilo on 2025-05-27 05:03 <3ThomasBorregaardSorensen!!
+// Added ::draw2d::domain_consumer inheritance to ::gpu::device by
+//   camilo on 2026-09-24 05:56 <3ThomasBorregaardSørensen!! Mummi!! bilbo!!
 #pragma once
 
 
-////#include "acme/exception/exception.h"
 #include "acme/constant/gpu.h"
+#include "acme/graphics/image/image32_t.h"
 #include "acme/prototype/geometry2d/size.h"
-#include "acme/prototype/prototype/pool.h"
 #include "acme/prototype/prototype/memory.h"
+#include "aura/graphics/draw2d/domain_consumer.h"
 #include "aura/graphics/draw3d/matrix.h"
 #include "apex/parallelization/thread.h"
 #include "bred/gpu/shader.h"
-#include "acme/graphics/image/image32.h"
+#include "context_lease.h"
+#include "post_frame_context_registry.h"
 
 
 namespace gpu
@@ -25,14 +28,16 @@ namespace gpu
    {
 
       e_device_target_undefined,
-      e_device_target_swap_chain,
-      e_device_target_off_screen,
+      e_device_target_main,
+      //e_device_target_swap_chain,
+      //e_device_target_off_screen,
 
    };
 
 
    class CLASS_DECL_BRED device :
-      virtual public ::object
+      virtual public ::object,
+      virtual public ::draw2d::domain_consumer
    {
    public:
 
@@ -40,64 +45,62 @@ namespace gpu
       ::gpu::enum_output                     m_eoutput;
 
 
-      ::collection::index                    m_iCurrentFrame3 = 0;
-      ::collection::index                    m_iCurrentImage = -1;
-      ::collection::index                    m_iFrameSerial2 = -1;
-      ::collection::count                    m_iFrameCount = 3;
-      int                                    m_iLayer;
-      int                                    m_iLayerCount;
-      //::pointer < layer > m_playerComposing;
-      //::array<::comptr<ID3D12Resource>>   m_resourceaSnapshot;
-      ::pointer < ::pointer_array < layer > >     m_playera;
 
-      itask									         m_itaskCurrentGpuContext;
-
-      ::pointer < ::gpu::approach >          m_pgpuapproach;
-      ::pointer < ::windowing::window >      m_pwindow;
-      ::pointer < ::gpu::context >           m_pgpucontextCurrent4;
-      ::pointer < ::gpu::context >           m_pgpucontextMain;
-      ::pointer < ::gpu::context >           m_pgpucontextMainDraw2d;
-      //::pointer < ::gpu::context >           m_pgpucontextMainWindow;
-      //::int_size                             m_sizeNew;
-      //::int_size                             m_size;
-      //float                                  m_z;
-      //int_point                              m_pointTranslate;
+      itask									                     m_itaskCurrentGpuContext;
+      //::pointer < ::draw2d::domain >                     m_pdraw2domain;
+      ::pointer < ::gpu::approach >                      m_pgpuapproach;
+      ::pointer < ::windowing::window >                  m_pwindow;
+      ::gpu::context_pointer                             m_pgpucontextCurrent4;
+      ::gpu::context_pointer                             m_pgpucontextMain;
+      //::gpu::context_pointer                           m_pgpucontextMain;
+      bool                                               m_bMultisample;
+      //::gpu::context_pointer           m_pgpucontextMainWindow;
+      //::i32_size                             m_sizeNew;
+      //::i32_size                             m_size;
+      //::f32                                  m_z;
+      //i32_point                              m_pointTranslate;
       //::pointer<::gpu::cpu_buffer>           m_pcpubuffer;
       //::pointer<::gpu::shader>               m_pshader;
       bool                                   m_bCreated;
       //::draw3d::matrix                       m_matrixProjection;
       //::draw3d::matrix                       m_matrixImpact;
       //::pointer < ::gpu::renderer >          m_prenderer;
-      //::pointer < ::graphics3d::engine >     m_pengine;
+      //::pointer < ::graphics3d::engine_instance >     m_pgraphics3dengineinstance;
       //::pointer_array < ::gpu::render >      m_rendera;
 
       //::image32_callback                     m_callbackImage32CpuBuffer;
 
-      //::pointer < ::mutex >                  m_pmutexOffscreen;
-      //::int_size                             m_sizeOffscreen;
-      //int                                    m_iScanOffscreen;
+      //::pointer < ::parallelization::mutex >                  m_pmutexOffscreen;
+      //::i32_size                             m_sizeOffscreen;
+      //::i32                                    m_iScanOffscreen;
       //::memory                               m_memoryOffscreen;
       enum_device_target                        m_edevicetarget;
-      ::procedure_array                         m_procedureaOnTopFrameEnd;
-      ::pointer_array < pool_group >            m_poolgroupaFrame;
-      ::pointer_array < ::pointer_array < ::particle > >m_particleaFrame;
 
-      ::pointer_array < ::gpu::frame_storage >     m_framestoragea;
-      ::pointer_array < ::gpu::frame_ephemeral >   m_frameephemerala;
-      ::pointer < ::gpu::frame_ephemeral >         m_pframeephemeralStrict;
+      ::pointer_array<::gpu::context> m_contextaDraw2dIdle;
+      ::std::atomic_bool m_bGpuContextPoolShuttingDown{false};
+      ::std::atomic<::u64> m_uGpuContextPoolAcquisitions{0};
+      ::std::atomic<::u64> m_uGpuContextPoolReuses{0};
+      ::std::atomic<::u64> m_uGpuContextPoolCreations{0};
+      ::std::atomic<::u64> m_uGpuContextPoolActive{0};
+      ::std::atomic<::u64> m_uGpuContextPoolHighWater{0};
+      ::std::atomic<::i64> m_iGpuContextPoolNextReportNanoseconds{0};
+      ::std::atomic<::u64> m_uGpuContextPoolDiagnosticsGenerationLast{0};
 
 
-      
+      ::pointer_array<::gpu::shader> m_shaderaRetire;
+
 
       device();
       ~device() override;
 
 
       ///virtual ::gpu::context* current_context();
-      
-      virtual void create_main_context(::acme::windowing::window *pacmewindowingwindow);
-      virtual ::gpu::context * main_context();
-      virtual ::gpu::context * main_draw2d_context();
+
+      virtual void manage_retired_objects();
+
+
+
+      //virtual void create_main_context(::acme::windowing::window *pacmewindowingwindow);
       //virtual void start_gpu_context(const start_context_t& startcontext);
 
       virtual void * current_operating_system_gpu_context();
@@ -108,30 +111,25 @@ namespace gpu
       //bool task_iteration() override;
       //void _send(const ::procedure& procedure) override;
       //void _post(const ::procedure& procedure) override;
-      virtual pool_group* frame_pool_group(int iFrameIndex);
-      virtual ::pointer_array<::particle >* frame_particle_array(int iFrameIndex);
-
 
       virtual void defer_shader_memory(::memory &memory, const ::file::path &pathShader);
 
 
       virtual void on_initialize_gpu_device();
+      
+      virtual ::gpu::context * main_gpu_context();
 
-      virtual void on_new_frame();
-      virtual void on_end_frame();
-      virtual int get_frame_index3();
-      virtual int get_image_index();
-      virtual int get_frame_count();
-      virtual void restart_frame_counter();
-      virtual bool is_starting_frame()const;
+      //virtual void start_offscreen_frame();
+      //virtual void end_offscreen_frame();
+      
+
+
+      // virtual void on_top_end_frame();
 
 
       virtual ::gpu::queue *transfer_queue();
       virtual ::gpu::queue *graphics_queue();
       virtual ::gpu::queue *present_queue();
-
-      virtual ::gpu::frame_storage* current_frame_storage();
-      virtual ::gpu::frame_ephemeral* current_frame_ephemeral();
 
 
       virtual ::file::path shader_path(const ::file::path& pathShader);
@@ -143,26 +141,44 @@ namespace gpu
       virtual void unlock_context();
 
 
-      virtual void initialize_gpu_device_for_swap_chain(::gpu::approach * papproach, ::windowing::window * pwindow);
-      virtual void initialize_gpu_device_for_off_screen(::gpu::approach * papproach, const ::int_rectangle & rectanglePlacement);
+//      virtual void initialize_gpu_device_for_swap_chain(::gpu::approach * papproach, ::windowing::window * pwindow);
+    //  virtual void initialize_gpu_device_for_off_screen(::gpu::approach * papproach, const ::i32_rectangle & rectanglePlacement);
+
+      virtual void initialize_gpu_device(::gpu::approach * papproach, ::draw2d::domain * pdraw2ddomain);
+
+      virtual ::gpu::context_pointer allocate_gpu_context();
 
 
-      virtual ::pointer < ::gpu::context > allocate_context();
+      
 
+//      virtual ::gpu::context_pointer start_gpu_output_context(const ::gpu::enum_output & eoutput, const ::i32_size& size);
 
-      virtual ::gpu::layer* get_previous_layer(::gpu::layer* player);
+      ///virtual ::gpu::context_pointer start_cpu_buffer_context(::particle* pparticle, const ::function< void(::image::target* ptarget) >& callbackOnImagePixels, const ::i32_rectangle& rectanglePlacement);
 
-//      virtual ::pointer < ::gpu::context > start_gpu_output_context(const ::gpu::enum_output & eoutput, const ::int_size& size);
+      //virtual ::gpu::context_pointer create_window_context(::windowing::window* pwindow);
 
-      ///virtual ::pointer < ::gpu::context > start_cpu_buffer_context(::particle* pparticle, const ::function< void(::image::target* ptarget) >& callbackOnImagePixels, const ::int_rectangle& rectanglePlacement);
+      //virtual ::gpu::context_pointer create_gpu_context(const ::gpu::enum_output& eoutput,  const ::gpu::enum_scene & escene, const ::i32_size & size);
+      
+      //virtual ::gpu::context_pointer create_draw2d_gpu_context(::acme::windowing::window * pacmewindowingwindow, const ::i32_size & size);
 
-      virtual ::pointer < ::gpu::context > create_window_context(::windowing::window* pwindow);
+//<<<<<<< HEAD
+//      virtual ::gpu::context_pointer create_draw2d_context(const ::gpu::enum_output& eoutput, ::acme::windowing::window * pwindow, const ::i32_size & size);
+//=======
+      //virtual ::gpu::context_pointer create_draw2d_context(const ::gpu::enum_output& eoutput, const ::i32_size & size);
+//>>>>>>> origin/main
 
-      virtual ::pointer < ::gpu::context > create_gpu_context(const ::gpu::enum_output& eoutput,  const ::gpu::enum_scene & escene, const ::int_size & size);
+      virtual ::gpu::context_lease acquire_gpu_context(
+         const ::gpu::enum_output & eoutput,
+         const ::i32_size & size,
+         ::draw2d::graphics * pdraw2dgraphics,
+         bool bOwned = false);
+      virtual void return_gpu_context(
+         ::pointer<::gpu::context> pcontext,
+         bool bDamaged);
+      virtual void shutdown_gpu_context_pool();
+      virtual void report_gpu_context_pool_diagnostics_if_due();
 
-      virtual ::pointer < ::gpu::context > create_draw2d_context(const ::gpu::enum_output& eoutput, const ::int_size & size);
-
-      //virtual ::pointer < ::gpu::context > create_draw2d_off_screen_context(const ::int_size & size);
+      //virtual ::gpu::context_pointer create_draw2d_off_screen_context(const ::i32_size & size);
 
       //virtual context* get_main_context();
 
@@ -176,7 +192,7 @@ namespace gpu
 
       //virtual ::gpu::renderer* get_renderer();
 
-      //virtual ::int_size size();
+      //virtual ::i32_size size();
 
 
       //virtual string _001GetIntroProjection();
@@ -204,13 +220,13 @@ namespace gpu
 
       //virtual void create_window_buffer(void* pHwnd);
       //virtual void _create_window_buffer(void* pHwnd);
-      //virtual void create_offscreen_buffer(const ::int_size& size);
-      //virtual void _create_offscreen_buffer(const ::int_size& size);
+      //virtual void create_offscreen_buffer(const ::i32_size& size);
+      //virtual void _create_offscreen_buffer(const ::i32_size& size);
 
       //virtual void defer_create_window_context(::windowing::window* pwindow);
       //virtual void _defer_create_window_context(::windowing::window* pwindow);
 
-      //virtual void resize_offscreen_buffer(const ::int_size& size);
+      //virtual void resize_offscreen_buffer(const ::i32_size& size);
       //virtual void destroy_offscreen_buffer();
 
       //virtual void prepare_for_gpu_read();
@@ -234,19 +250,12 @@ namespace gpu
 
       //virtual void clear(const ::color::color& color);
     
-      virtual void on_top_end_frame();
+      
 
-      virtual int get_type_size(::gpu::enum_type etype);
+      virtual ::i32 get_type_size(::gpu::enum_type etype);
 
       virtual void set_matrix4(void* p, const ::floating_matrix4& floating_matrix4);
 
-
-      virtual void start_stacking_layers();
-      //virtual void layer_start(renderer * pgpurenderer, const ::int_rectangle & rectangleHost);
-      virtual layer * next_layer(renderer* pgpurenderer);
-      virtual void layer_end();
-      virtual layer* current_layer();
-      //virtual void layer_merge(context* pcontextTarget);
 
 
    };

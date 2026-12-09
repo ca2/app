@@ -29,18 +29,19 @@ namespace gpu
 
       bool                                         m_bWithDepth;
 
-      ::pointer < ::pointer_array < ::gpu::texture > >    m_ptexturea;
-      ::pointer < ::pointer_array < ::gpu::texture > >    m_ptextureaDepth;
+      ::pointer < ::pointer_array < ::gpu::texture_site > >       m_ptexturesitea;
+      //::pointer < ::pointer_array < ::gpu::texture > >            m_ptextureaDepth;
 
 
-      ::int_size m_size;
+      ::i32_size m_size;
 
 
       ::pointer < renderer >  m_pgpurenderer;
 
       ::pointer<render_target> m_prendertargetOld;
 
-      ::pointer < frame > m_pgpuframe;
+      //::pointer < frame > m_pgpulayer;
+      ::pointer<layer> m_pgpulayer;
 
       
       render_target();
@@ -51,17 +52,23 @@ namespace gpu
       virtual void on_new_frame();
 
 
-      virtual ::pointer_array < ::gpu::texture > *texturea2();
-      virtual ::pointer_array < ::gpu::texture >* depth_texturea2();
-      virtual ::gpu::texture *texture(::collection::index i);
+      //virtual ::gpu::texture * do_render(::pointer_array<::gpu::semaphore> & semaphoreaReady, ::array<::gpu::enum_pipeline_stage> & epipelinestageaReady);
+      //virtual void do_output(::gpu::texture * pgputexture, ::pointer_array<::gpu::semaphore> & semaphoreaReady, ::array<::gpu::enum_pipeline_stage> & epipelinestageaReady);
+
+      virtual ::gpu::texture_site * do_render();
+      virtual void do_output(::gpu::texture_site * pgputexture);
+
+      virtual ::pointer_array < ::gpu::texture_site > *texturea2();
+      //virtual ::pointer_array < ::gpu::texture >* depth_texturea2();
+      virtual ::gpu::texture_site *texture(::collection::index i);
       virtual ::gpu::texture *depth_texture(::collection::index i);
 
-      virtual void initialize_render_target(::gpu::renderer* prenderer, const ::int_size& size, ::pointer <::gpu::render_target>previous);
+      virtual void initialize_render_target(::gpu::renderer* prenderer, const ::i32_size& size, ::pointer <::gpu::render_target>previous);
 
-      virtual void restart_frame_counter();
+      //virtual void restart_frame_counter();
 
 
-      virtual bool is_starting_frame()const;
+      //virtual bool is_starting_frame()const;
 
 
       //virtual void on_new_frame();
@@ -70,34 +77,36 @@ namespace gpu
 
       virtual void on_init();
 
-      virtual void on_resize(const ::int_size & size);
+      virtual void on_resize(const ::i32_size & size);
 
       //virtual void create_images();
 
       virtual void on_create_render_target_texture(::gpu::texture_attributes & textureattributes, ::gpu::texture_flags & textureflags);
 
 
-      virtual int get_frame_index();
-      virtual int get_frame_count();
+      //virtual ::i32 get_frame_index();
+      //virtual ::i32 get_frame_count();
 
-      //virtual int get_image_index() const;
-      virtual int imageCount();
-      virtual int width();
-      virtual int height();
-
-
-      virtual void initialize_render_target_image(::gpu::texture *pgputexture);
+      //virtual ::i32 get_image_index() const;
+      virtual ::i32 imageCount();
+      virtual ::i32 width();
+      virtual ::i32 height();
 
 
-      virtual ::gpu::texture* current_texture(::gpu::frame* pgpuframe);
-      virtual ::gpu::texture *current_depth_texture(::gpu::frame *pgpuframe);
+      virtual void create_render_target_image(::gpu::texture *pgputexture);
 
 
-      virtual void on_before_begin_draw_frame(::gpu::graphics* pgraphics);
-      virtual void on_after_end_draw_frame(::gpu::graphics* pgraphics);
+      //virtual ::gpu::texture* current_texture(::gpu::layer* pgpulayer);
+      //virtual ::gpu::texture *current_depth_texture(::gpu::layer * pgpulayer);
+      virtual ::gpu::texture_site * current_texture(::gpu::layer* pgpulayer, bool bRenderTarget);
+      virtual ::gpu::texture * current_depth_texture(::gpu::layer *pgpulayer);
 
 
-//      virtual void on_end_render(::gpu::frame* pgpuframe);
+      virtual void on_before_begin_draw_frame(::gpu::graphics* pdraw2dgraphics);
+      virtual void on_after_end_draw_frame(::gpu::graphics* pdraw2dgraphics);
+
+
+//      virtual void on_end_render(::gpu::layer* pgpulayer);
 
 
    };

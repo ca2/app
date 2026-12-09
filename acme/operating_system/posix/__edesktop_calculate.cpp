@@ -1,9 +1,10 @@
 //
 // Created by camilo on 11/04-April/2022. 22:34 <3ThomasBorregaardSorensen!!
 //
-#include "framework.h"
+#include "platform.h"
 #include "acme/constant/windowing2.h"
 #include <sys/utsname.h>
+
 
 #if defined(__BSD__)
 #include <stdio.h>
@@ -25,19 +26,19 @@ namespace windowing
 
       printf_line("calculate_edesktop e_operating_ambient_android");
 
-         return ::windowing::e_operating_ambient_android;
+      return ::windowing::e_operating_ambient_android;
 
 #elif defined(APPLE_IOS)
 
-         printf_line("calculate_edesktop e_operating_ambient_ios");
+      printf_line("calculate_edesktop e_operating_ambient_ios");
 
-         return ::windowing::e_operating_ambient_ios;
+      return ::windowing::e_operating_ambient_ios;
 
 #elif defined(MACOS)
 
-         printf_line("calculate_edesktop e_operating_ambient_macos");
+      printf_line("calculate_edesktop e_operating_ambient_macos");
 
-         return ::windowing::e_operating_ambient_macos;
+      return ::windowing::e_operating_ambient_macos;
       
 #else
 
@@ -46,6 +47,22 @@ namespace windowing
       printf_line("XDG_CURRENT_DESKTOP %s", pszDesktop);
 
       string strDesktop(pszDesktop);
+
+      if (strDesktop.is_empty())
+      {
+
+         const_char_pointer pszSystemAmbient = getenv("__SYSTEM_AMBIENT");
+
+         if (pszSystemAmbient && *pszSystemAmbient)
+         {
+
+            printf_line("__SYSTEM_AMBIENT %s", pszSystemAmbient);
+
+            strDesktop = pszSystemAmbient;
+
+         }
+
+      }
 
       if (strDesktop.case_insensitive_order("kde") == 0)
       {
@@ -69,6 +86,14 @@ namespace windowing
          printf_line("calculate_edesktop e_operating_ambient_lxde");
 
          return ::windowing::e_operating_ambient_lxde;
+         
+      }
+      else if (strDesktop.case_insensitive_order("mate") == 0)
+      {
+
+         printf_line("calculate_edesktop e_operating_ambient_mate");
+
+         return ::windowing::e_operating_ambient_mate;
          
       }
       else if (strDesktop.case_insensitive_begins("lxqt:")
@@ -125,6 +150,16 @@ namespace windowing
 
       // }
 
+      else if (file_exists("/usr/bin/plasmashell")
+         || file_exists("/usr/local/bin/plasmashell")
+         || file_exists("/usr/pkg/bin/plasmashell"))
+      {
+
+         printf_line("calculate_edesktop e_operating_ambient_kde (plasmashell)");
+
+         return ::windowing::e_operating_ambient_kde;
+
+      }
       else if (is_directory("/etc/xdg/lubuntu"))
       {
 
@@ -183,11 +218,19 @@ namespace windowing
       }
       else
       {
-         
+#if defined(HAS_KDE6) || defined(HAS_KDE5)
+         printf_line("calculate_edesktop Fallback to e_operating_ambient_kde");
+
+         return ::windowing::e_operating_ambient_kde;
+#elif defined(HAS_LXQ2) || defined(HAS_LXQ1)
+         printf_line("calculate_edesktop Fallback to e_operating_ambient_lxqt");
+
+         return ::windowing::e_operating_ambient_lxqt;
+#else
          printf_line("calculate_edesktop Fallback to e_operating_ambient_gnome");
 
          return ::windowing::e_operating_ambient_gnome;
-         
+#endif
       }
       
 #endif

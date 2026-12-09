@@ -8,31 +8,31 @@ namespace graphics
 {
 
 
-   class CLASS_DECL_AURA buffer :
+   class CLASS_DECL_AURA buffer_graphics :
       virtual public graphics
    {
    public:
 
 
-      int                           m_iGoodStride;
+      ::i32                           m_iGoodStride;
       ::image::image_pointer               m_pimageBuffer;
 
       bool                          m_bDibIsHostingBuffer;
 
 
-      buffer();
-      ~buffer() override;
+      buffer_graphics();
+      ~buffer_graphics() override;
 
 
       //virtual ::particle * get_draw_lock() override;
-      bool _on_begin_draw(buffer_item * pbufferitem) override;
+      bool _on_begin(buffer_item * pbufferitem) override;
       virtual void update_screen() override;
       virtual bool buffer_lock_round_swap_key_buffers() override;
 
 
       virtual bool update_buffer(buffer_item * pitem) override;
       virtual void destroy_buffer() override;
-      virtual ::int_size buffer_size();
+      virtual ::i32_size buffer_size();
 
 //
       //virtual bool update_screen() override;

@@ -6,6 +6,7 @@
 #include "acme/platform/nanosecond_timer.h"
 #include "acme/prototype/time/frequency.h"
 #include "apex/parallelization/thread.h"
+#include "frame_pacer.h"
 
 
 namespace user
@@ -27,25 +28,30 @@ namespace user
 
       //::pointer<::user::thread>                   m_puserthread;
       nanosecond_timer                            m_nanosecondtimer;
+      frame_pacer                                m_framepacer;
+      bool                                       m_bFpsFrameActive = false;
+      bool                                       m_bFpsPresentationWait = false;
+      frame_pacer::time_point                     m_timeFpsFrameStart{};
+      frame_pacer::time_point                     m_timeFpsRenderEnd{};
+      frame_pacer::time_point                     m_timeFpsWaitEnd{};
 
       class ::time                                m_timeStart;
       class ::time                                m_timeThisFrame;
 
       ///manual_reset_happening                           m_happeningReady;
-
+      bool                                        m_bGraphicsThreadDoesDraw;
       bool                                        m_bGraphicsThreadEnabled;
 
       class ::time                                m_timePostRedrawProdevian;
       class ::time                                m_timePostRedrawNominal;
 
-      //long long                                       m_iFrameId;
+      //::i64                                       m_iFrameId;
       //class ::time                                m_timeStart;
       class ::time                                m_timeLastFrame;
-      //long long                                       m_iLastFrameId;
+      //::i64                                       m_iLastFrameId;
       class ::time                                m_timeNextFrame;
       class ::time                                m_timeNextScreenUpdate;
       //::collection::count                                   m_cLost;
-      ::array < class ::time >                    m_timeaFrame;
 
       class ::time                                m_timeBeforeUpdateScreen;
       class ::time                                m_timeAfterUpdateScreen;
@@ -70,12 +76,13 @@ namespace user
       //bool                                      m_bVisualUpdated;
 
       bool                                      m_bUpdatingScreen;
+      bool                                      m_bExplicitHidePosted;
 
 
       //bool                                      m_bUpdateBufferUpdateWindowPending;
 
-      bool                                      m_bFps;
-      int m_iRedrawMessageCount;
+      //bool                                      m_bFps;
+      ::i32 m_iRedrawMessageCount;
 
 
       graphics_thread();
@@ -83,9 +90,9 @@ namespace user
 
 
 #ifdef _DEBUG
-      virtual long long increment_reference_count() override;
-      virtual long long decrement_reference_count() override;
-      virtual long long release() override;
+      virtual ::i64 increment_reference_count() override;
+      virtual ::i64 decrement_reference_count() override;
+      virtual ::i64 release() override;
 #endif
 
 
@@ -119,6 +126,7 @@ namespace user
       virtual bool defer_process_redraw_message();
 
       virtual bool wait_to_present();
+      bool wait_for_fps_presentation();
       
       virtual void profiling_on_before_update_screen();
       virtual void profiling_on_after_update_screen();

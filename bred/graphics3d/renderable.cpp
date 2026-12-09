@@ -1,7 +1,7 @@
 //
 // Created by camilo on 2025-08-21 23:03 <3ThomasBorregaardSorensen!!
 //
-#include "framework.h"
+#include "platform.h"
 #include "renderable.h"
 
 
@@ -79,6 +79,8 @@ namespace graphics3d
    {
       
       bind2(pcommandbuffer);
+
+      //if (m_)
 
       draw2(pcommandbuffer);
       

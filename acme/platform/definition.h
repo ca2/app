@@ -17,17 +17,17 @@ namespace acme
       return a > b ? a : b;
    }
 
-   template <class T> inline int MyCompare(T a, T b)
+   template <class T> inline ::i32 MyCompare(T a, T b)
    {
       return a < b ? -1 : (a == b ? 0 : 1);
    }
 
-   inline int BoolToInt(bool value)
+   inline ::i32 BoolToInt(bool value)
    {
       return (value ? 1 : 0);
    }
 
-   inline bool IntToBool(int value)
+   inline bool IntToBool(::i32 value)
    {
       return (value != 0);
    }
@@ -78,7 +78,7 @@ namespace acme
 extern "C++"
 {
    template <typename _CountofType, size_t _SizeOfArray>
-   char (*__countof_helper(UNALIGNED _CountofType (&_Array)[_SizeOfArray]))[_SizeOfArray];
+   ::i8 (*__countof_helper(UNALIGNED _CountofType (&_Array)[_SizeOfArray]))[_SizeOfArray];
 #define _countof(_Array) sizeof(*__countof_helper(_Array))
 }
 #endif
@@ -254,14 +254,16 @@ that we consider it dangerous to even throw ::exception( an exception
    Same comes true for those definitions of constants which use the above macros
 */
 #ifndef WINDOWS
-#define MAKEINTRESOURCEA(i) ((char *)((uptr)((unsigned short)(i))))
-#define MAKEINTRESOURCEW(i) ((unichar *)((uptr)((unsigned short)(i))))
+#define MAKEINTRESOURCEA(i) ((char_pointer )((uptr)((::u16)(i))))
+#define MAKEINTRESOURCEW(i) ((wide_character * )((uptr)((::u16)(i))))
 #endif
+#ifndef MAKEINTRESOURCE
 #ifdef UNICODE
 #define MAKEINTRESOURCE  MAKEINTRESOURCEW
 #else
 #define MAKEINTRESOURCE  MAKEINTRESOURCEA
 #endif // !UNICODE
+#endif // MAKEINTRESOURCE
 #ifndef WINDOWS
 #define IS_INTRESOURCE(_r) ((((uptr)(_r)) >> 16) == 0)
 #endif
@@ -302,11 +304,17 @@ that we consider it dangerous to even throw ::exception( an exception
 #define MAXIMUM_RESERVED_MANIFEST_RESOURCE_ID 16  /* inclusive */
 #else  /* RC_INVOKED */
 #define RT_MANIFEST                        MAKEINTRESOURCE(24)
+#ifndef CREATEPROCESS_MANIFEST_RESOURCE_ID
 #define CREATEPROCESS_MANIFEST_RESOURCE_ID MAKEINTRESOURCE( 1)
+#endif
 #define ISOLATIONAWARE_MANIFEST_RESOURCE_ID MAKEINTRESOURCE(2)
 #define ISOLATIONAWARE_NOSTATICIMPORT_MANIFEST_RESOURCE_ID MAKEINTRESOURCE(3)
+#ifndef MINIMUM_RESERVED_MANIFEST_RESOURCE_ID
 #define MINIMUM_RESERVED_MANIFEST_RESOURCE_ID MAKEINTRESOURCE( 1 /*inclusive*/)
+#endif
+#ifndef MAXIMUM_RESERVED_MANIFEST_RESOURCE_ID
 #define MAXIMUM_RESERVED_MANIFEST_RESOURCE_ID MAKEINTRESOURCE(16 /*inclusive*/)
+#endif
 #endif /* RC_INVOKED */
 
 /* sal.h stuff that is not in the current LKG */

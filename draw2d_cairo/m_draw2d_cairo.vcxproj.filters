@@ -830,7 +830,7 @@
     <ClInclude Include="math\value.h">
       <Filter>Header Files\math</Filter>
     </ClInclude>
-    <ClInclude Include="framework.h">
+    <ClInclude Include="platform.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="compress\compress_get_input_stream_processed_size_interface.h">
@@ -4225,7 +4225,7 @@
     <ClCompile Include="math\value.cpp">
       <Filter>Source Files\math</Filter>
     </ClCompile>
-    <ClCompile Include="framework.cpp">
+    <ClCompile Include="platform.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="compress\crypto\crypto_7z_crc.cpp">
@@ -4252,7 +4252,7 @@
     <ClCompile Include="compress\compress_writer_with_crc.cpp">
       <Filter>Source Files\compress</Filter>
     </ClCompile>
-    <ClCompile Include="primitive\datetime\datetime_float_time.cpp">
+    <ClCompile Include="primitive\datetime\datetime_f32_time.cpp">
       <Filter>Source Files\primitive\datetime</Filter>
     </ClCompile>
     <ClCompile Include="user\user.cpp">

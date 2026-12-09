@@ -1,14 +1,14 @@
 //
 // Created by camilo on 25/06/23.
 //
-#include "framework.h"
+#include "platform.h"
 #include "_string.h"
 
 
-CLASS_DECL_ACME ::string as_string(::enum_display edisplay)
+CLASS_DECL_ACME ::string as_string(const ::e_display & edisplay)
 {
 
-   switch(edisplay)
+   switch(edisplay.m_cflag)
    {
       case e_display_undefined:
          return "e_display_undefined";
@@ -96,13 +96,13 @@ CLASS_DECL_ACME ::string as_string(::user::enum_activation useractivation)
    return "::user::e_activation_default";
 }
    ::string str;
-   if(useractivation & ::user::e_activation_no_activate)
+   if(useractivation == ::user::e_activation_no_activate)
    {
       str += "no_activate;";
    }
-   if(useractivation & ::user::e_activation_set_active)
+   if(useractivation & ::user::e_activation_default)
    {
-      str += "set_active;";
+      str += "default;";
    }
    if(useractivation & ::user::e_activation_set_foreground)
    {

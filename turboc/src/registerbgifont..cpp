@@ -23,14 +23,14 @@
   		for porting to *nix.
   Mod history:	04/29/02 RSB	Created.
 */
-#include "framework.h"
+#include "platform.h"
 #ifdef WITH_X
 
 //#include "graphics.h"
 
 //----------------------------------------------------------------------------
 
-int
+::i32
 registerbgifont (void (*driver) (void))
 {
   return (SANS_SERIF_FONT);

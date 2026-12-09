@@ -18,21 +18,21 @@ namespace filemanager
 
       
 
-      double m_dAnimation;
+      ::f64 m_dAnimation;
 
       operation_info_impact();
 
       // void assert_ok() const override;
       //void dump(dump_context & action_context) const override;
 
-      void _001OnDraw(::draw2d::graphics_pointer & pgraphics) override;
+      void _001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
       ::pointer<operation_document>get_document();
 
-      void OnFileOperationStep(int iOperation,bool bFinal);
+      void OnFileOperationStep(::i32 iOperation,bool bFinal);
 
       DECLARE_MESSAGE_HANDLER(on_message_create);
-      void on_timer(::timer * ptimer) override;
+      void operator()(::timer * ptimer) override;
       void install_message_routing(::channel * pchannel) override;
 
    };

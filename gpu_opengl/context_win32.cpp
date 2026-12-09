@@ -1,14 +1,17 @@
 // Recreated by camilo on 2026-01-12 03:02 <3ThomasBorregaardSørensen!!
-#include "framework.h"
+#include "platform.h"
 #define STB_USE_HUNTER
 #include "_gpu_opengl.h"
 #include "approach.h"
 #include "context_win32.h"
 #include "device.h"
 #include "device_win32.h"
+#include "window_attachment.h"
+#include "swap_chain.h"
 #include "acme/platform/application.h"
 #include "bred/gpu/context_lock.h"
 #include "windowing_win32/window.h"
+#include "windowing_win32/draw2d_domain.h"
 #include <glad/glad_wgl.h>
 
 
@@ -44,7 +47,8 @@ namespace gpu_opengl
 
    }
 
-   void context_win32::_create_cpu_buffer(const ::int_size &size)
+
+   void context_win32::_create_cpu_buffer(const ::i32_size &size)
    {
 
        if (!m_pgpudevice)
@@ -53,18 +57,15 @@ namespace gpu_opengl
           throw ::exception(error_wrong_state);
 
        }
-       if (!m_pgpudevice->m_pwindow)
-       {
-
-          throw ::exception(error_wrong_state);
-       }
+       // Offscreen contexts own their WGL window; the shared device is
+       // initialized for a draw2d domain and need not have a window.
        //_create_offscreen_window(size);
 
       //_create_window_buffer();
 
 
 
-      //void device_win32::_create_device(const ::int_size &size)
+      //void device_win32::_create_device(const ::i32_size &size)
       //{
 
          if (m_hdc && m_hglrc)
@@ -89,7 +90,7 @@ namespace gpu_opengl
 
          // PIXELFORMATDESCRIPTOR pixformat;
 
-         // int chosenformat;
+         // ::i32 chosenformat;
 
          // HDC hdc;
 
@@ -234,14 +235,11 @@ namespace gpu_opengl
 
          //scoped_dummy_wgl_context wglcontextDummy(this);
 
-         ::cast<::gpu_opengl::device_win32> pdevice = m_pgpudevice;
-         ::cast<::win32::acme::windowing::window> pwindow = m_pgpudevice->m_pwindow;
-
          create_offscreen_wgl_context();
 
          pgpuapproach->defer_init_gpu_library();
 
-         auto pszVersion = (const_char_pointer)glGetString(GL_VERSION);
+         auto pszVersion = (const_char_pointer )glGetString(GL_VERSION);
          //::e_status estatus =
 
          ::string strVersion(pszVersion);
@@ -284,9 +282,44 @@ namespace gpu_opengl
    }
 
 
+   void context_win32::_create_gpu_context(::gpu::device * pgpudevice, const ::gpu::enum_output & eoutput, const ::gpu::enum_scene & escene, ::draw2d::domain * pdraw2ddomain, ::draw2d::graphics * pdraw2dgraphics, const ::i32_point & pointInput, const ::i32_point & pointOutput, const ::i32_size & size, const ::i32_size & sizeRaw)
+   {
+
+      //m_pgpudevice = pgpudevice;
+
+      //m_eoutput = eoutput;
+
+      //m_escene = escene;
+
+      ::gpu_opengl::context::_create_gpu_context(pgpudevice, eoutput, escene, pdraw2ddomain, pdraw2dgraphics, pointInput, pointOutput, size, sizeRaw);
+      
+      if (eoutput == ::gpu::e_output_swap_chain)
+      {
+
+         ::cast < ::windowing_win32::draw2d_domain > pwin32draw2ddomain = pdraw2ddomain;
+
+         ::cast < ::windowing_win32::window > pwin32windowingwindow = pwin32windowingwindow->draw2d_domain();
+
+         create_window_wgl_context(pwin32windowingwindow);
+
+      }
+      else
+      {
+
+         create_offscreen_wgl_context();
+
+      }
+
+
+
+   }
+
+
+
+
 //    //void context::_create_b
 //
-//   void context::_create_offscreen_window(const ::int_size &size)
+//   void context::_create_offscreen_window(const ::i32_size &size)
 //   {
 //
 ////#if defined(WINDOWS_DESKTOP)
@@ -327,9 +360,9 @@ namespace gpu_opengl
 //
 //      //   LPCTSTR lpClassName = L"draw2d_opengl_offscreen_buffer_window";
 //      //   LPCTSTR lpWindowName = L"draw2d_opengl_offscreen_buffer_window";
-//      //   //unsigned int dwStyle = WS_CAPTION | WS_POPUPWINDOW; // | WS_VISIBLE
-//      //   unsigned int dwExStyle = 0;
-//      //   unsigned int dwStyle = WS_OVERLAPPEDWINDOW;
+//      //   //::u32 dwStyle = WS_CAPTION | WS_POPUPWINDOW; // | WS_VISIBLE
+//      //   ::u32 dwExStyle = 0;
+//      //   ::u32 dwStyle = WS_OVERLAPPEDWINDOW;
 //      //   dwStyle |= WS_POPUP;
 //      //   //dwStyle |= WS_VISIBLE;
 //      //   //dwStyle |= WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX;
@@ -337,10 +370,10 @@ namespace gpu_opengl
 //      //   //dwStyle = 0;
 //      //   dwStyle &= ~WS_THICKFRAME;
 //      //   dwStyle &= ~WS_BORDER;
-//      //   int x = 0;
-//      //   int y = 0;
-//      //   int nWidth = size.cx;
-//      //   int nHeight = size.cy;
+//      //   ::i32 x = 0;
+//      //   ::i32 y = 0;
+//      //   ::i32 nWidth = size.cx;
+//      //   ::i32 nHeight = size.cy;
 //      //   HWND hWndParent = nullptr;
 //      //   HMENU hMenu = nullptr;
 //      //   HINSTANCE hInstance = ::GetModuleHandleW(L"gpu_opengl.dll");
@@ -405,9 +438,9 @@ namespace gpu_opengl
       if (!::SwapBuffers(m_hdc))
       {
 
-         auto dwLastError = ::GetLastError();
+         auto lasterror = ::windows::get_last_error();
 
-         auto strMessage = ::windows::last_error_message(dwLastError);
+         auto strMessage = ::windows::last_error_message(lasterror);
 
          ::error(strMessage);
 
@@ -416,10 +449,21 @@ namespace gpu_opengl
    }
 
 
-   void context_win32::_create_window_context(::acme::windowing::window *pwindowParam)
+   //void context_win32::_create_window_context(::acme::windowing::window *pwindowParam)
+   void context_win32::create_window_gpu_context(::gpu::device * pgpudevice, const ::gpu::enum_output & eoutput, const ::gpu::enum_scene & escene, ::acme::windowing::window * pacmewindowingwindow, ::draw2d::graphics * pdraw2dgraphics, const ::i32_point & pointInput, const ::i32_point & pointOutput, const ::i32_size & size, const ::i32_size & sizeRaw)
    {
 
-         ::cast < ::windowing_win32::window > pwindow = pwindowParam;
+      m_etype = e_type_window;
+
+      m_eoutput = ::gpu::e_output_swap_chain;
+
+      m_pgpudevice = pgpudevice;
+
+      //m_pacmeuserinteractionAffinity = pacmewindowingwindow->m_pacmeuserinteraction;
+
+      //set_draw2d_domain(pacmewindowingwindow->m_pacmeuserinteraction->user_interaction()->draw2d_domain());
+
+         ::cast < ::windowing_win32::window > pwindow = pacmewindowingwindow;
 
          if (!m_hdc || !m_hglrc)
          {
@@ -481,7 +525,7 @@ namespace gpu_opengl
 
          ::GetClientRect(m_hwnd, &rectClient);
 
-       //  ::int_size sizeNew = { rectClient.right - rectClient.left,
+       //  ::i32_size sizeNew = { rectClient.right - rectClient.left,
        //rectClient.bottom - rectClient.top };
 
        //  if (m_size != sizeNew)
@@ -491,7 +535,7 @@ namespace gpu_opengl
        //     m_sizeHost = sizeNew;
        //     //HDC pdcDIB;                      // контекст устройства в памяти
        //     //HBITMAP hbmpDIB;                 // и его текущий битмапvoid *pBitsDIB(NULL);            // содержимое
-       //     битмапаint cxDIB(200); int cyDIB(300);  // его размеры (например для окна 200х300)
+       //     битмапаint cxDIB(200); ::i32 cyDIB(300);  // его размеры (например для окна 200х300)
        //     //auto &BIH=pwindow->m_bitmapinfoheaderProto;            // и заголовок// …// создаем DIB section//
        //     создаем структуру BITMAPINFOHEADER, описывающую наш DIBint iSize = sizeof(BITMAPINFOHEADER);  // размер
        //     //memset(&BIH, 0, sizeof(pwindow->m_bitmapinfoheaderProto));
@@ -523,6 +567,26 @@ namespace gpu_opengl
          m_estatus = ::success;
 
          set_ok_flag();
+
+         get_gpu_renderer();
+
+         if (m_papplication->use_gpu_swap_chain())
+         {
+
+            auto pgpuwindowattachment = ::gpu::window_attachment::get(this);
+
+            auto pgpucontextWindow = pgpuwindowattachment->window_context();
+
+            auto pswapchain = pgpucontextWindow->get_swap_chain();
+
+            if (!pswapchain->m_bSwapChainInitialized)
+            {
+
+               pswapchain->initialize_swap_chain_window(pgpucontextWindow, m_puserinteractionTopic->acme_windowing_window());
+
+            }
+
+         }
    }
 
 
@@ -565,7 +629,7 @@ namespace gpu_opengl
 
       //   PIXELFORMATDESCRIPTOR pixformat;
 
-      //   int chosenformat;
+      //   ::i32 chosenformat;
 
       //   HDC hdc = GetDC(m_hwnd);
 

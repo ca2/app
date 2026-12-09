@@ -1,7 +1,8 @@
 // From acme/filesystem/file/_.cpp by camilo on 2021-08-09 
 // From acme_windows/file_system.cpp
 // 04:38 BRT <3ThomasBorregaardSorensen
-#include "framework.h"
+#include "platform.h"
+#include "startup_delay_debug.h"
 #include "file_system.h"
 #include "directory_system.h"
 #include "file_system_real_path_interface.h"
@@ -129,6 +130,8 @@ void file_system::overwrite_if_different(const ::file::path& pathTarget, const :
 ::file::path file_system::module()
 {
 
+   critical_section_lock synchronouslock(&m_criticalsectionModule);
+
    if (m_pathExecutable.is_empty())
    {
 
@@ -137,6 +140,7 @@ void file_system::overwrite_if_different(const ::file::path& pathTarget, const :
       auto pathModule = pnode->module_path_source();
 
       m_pathExecutable = pathModule;
+      m_pathModule = pathModule;
 
    }
 
@@ -209,7 +213,7 @@ string file_system::as_string(const ::file::path& pathParam, character_count iRe
 
    ::string str;
 
-   auto data = (char *)memory.data();
+   auto data = (char_pointer )memory.data();
 
    auto size = memory.size();
 
@@ -274,7 +278,7 @@ string file_system::as_string(const ::file::path& pathParam, character_count iRe
    //
    //}
 
-   //char * psz = str.get_buffer(iReadAtMostByteCount);
+   //char_pointer psz = str.get_buffer(iReadAtMostByteCount);
 
    //::size_t iPos = 0;
 
@@ -311,7 +315,7 @@ string file_system::safe_get_string(const ::file::path& pathParam, character_cou
 
    ::string str;
 
-   auto data = (char *)memory.data();
+   auto data = (char_pointer )memory.data();
 
    auto size = memory.size();
 
@@ -347,7 +351,7 @@ string file_system::__safe_get_string(const ::file::path& pathParam, character_c
 
    ::string str;
 
-   auto data = (char*)memory.data();
+   auto data = (char_pointer )memory.data();
 
    auto size = memory.size();
 
@@ -525,7 +529,7 @@ bool file_system::exists(const ::file::path& pathParam)
    if (pathParam.is_empty())
    {
 
-      throw ::exception(error_bad_argument);
+      return false;
 
    }
 
@@ -586,7 +590,7 @@ bool file_system::__exists(const ::file::path& path)
 //}
 
 
-void file_system::get_temporary_file_name_template(char* szRet, character_count iBufferSize,
+void file_system::get_temporary_file_name_template(char_pointer szRet, character_count iBufferSize,
                                                    const ::scoped_string& scopedstrName,
                                                    const ::scoped_string& scopedstrExtension,
                                                    const ::scoped_string& scopedstrTemplate)
@@ -609,7 +613,7 @@ filesize file_system::get_size(const ::file::path& path)
 }
 
 
-filesize file_system::get_size_fd(int iFile)
+filesize file_system::get_size_fd(::i32 iFile)
 {
 
    throw ::interface_only();
@@ -706,7 +710,7 @@ void file_system::set_size(const ::file::path& pathName, filesize size)
 }
 
 
-void file_system::set_size(int iFileDescriptor, filesize size)
+void file_system::set_size(::i32 iFileDescriptor, filesize size)
 {
 
    throw ::interface_only();
@@ -797,7 +801,7 @@ bool file_system::safe_erase(const ::file::path& path)
 }
 
 
-void replace_char(char* sz, char ch1, char ch2)
+void replace_char(char_pointer sz, ::i8 ch1, ::i8 ch2)
 {
 
    while (*sz)
@@ -843,7 +847,7 @@ void file_system::copy(const ::file::path& pathNew, const ::file::path& pathExis
       ::file::path strDirSrc(pathExisting);
       ::file::path strDirDst(pathNew);
 
-      for (int i = 0; i < listing.size(); i++)
+      for (::i32 i = 0; i < listing.size(); i++)
       {
 
          strSrc = listing[i];
@@ -1239,9 +1243,9 @@ void file_system::put_time(const ::file::path& path, const ::earth::time& time)
 
    }
 
-   int iPath = 0;
+   ::i32 iPath = 0;
 
-   int iPathCount = 0;
+   ::i32 iPathCount = 0;
 
    auto time = datetime()->strtotime(session()->text_context(), strTime, iPath, iPathCount);
 
@@ -1262,9 +1266,9 @@ void file_system::put_time(const ::file::path& path, const ::earth::time& time)
 
    }
 
-   int iPath = 0;
+   ::i32 iPath = 0;
 
-   int iPathCount = 0;
+   ::i32 iPathCount = 0;
 
    auto time = datetime()->strtotime(session()->text_context(), strTime, iPath, iPathCount);
 
@@ -1373,11 +1377,11 @@ void file_system::set_line(const ::file::path& pathParam, ::collection::index iL
 
    //}
 
-   int iChar;
+   ::i32 iChar;
 
    string strLine;
 
-   int iLastChar = -1;
+   ::i32 iLastChar = -1;
 
    filesize iPosStart = -1;
 
@@ -1528,7 +1532,7 @@ void file_system::set_line(const ::file::path& pathParam, ::collection::index iL
 //
 //   WCHAR pPathBuffer[MAX_PATH * 16];
 //
-//   unsigned int dwRetVal = GetTempPathW(sizeof(pPathBuffer) / sizeof(WCHAR), pPathBuffer);
+//   ::u32 dwRetVal = GetTempPathW(sizeof(pPathBuffer) / sizeof(WCHAR), pPathBuffer);
 //
 //   if (dwRetVal > sizeof(pPathBuffer) || (dwRetVal == 0))
 //   {
@@ -1541,7 +1545,7 @@ void file_system::set_line(const ::file::path& pathParam, ::collection::index iL
 //
 //#else
 //
-//   char pPathBuffer[MAX_PATH * 16];
+//   ::i8 pPathBuffer[MAX_PATH * 16];
 //
 //   strcpy(pPathBuffer, "/tmp/");
 //
@@ -1549,18 +1553,18 @@ void file_system::set_line(const ::file::path& pathParam, ::collection::index iL
 //
 //   ::file::path pathFolder(pPathBuffer);
 //
-//   for (int i = 0; i < 1000; i++)
+//   for (::i32 i = 0; i < 1000; i++)
 //   {
 //
 //      ::file::path path;
 //
 //      path = pathFolder;
 //
-//      path /= lpszName;
+//      path /= pszName;
 //
 //      path /= as_string(i);
 //
-//      path /= (string(lpszName) + "." + string(scopedstrExtension));
+//      path /= (string(pszName) + "." + string(scopedstrExtension));
 //
 //      if (exists(path))
 //      {
@@ -1594,18 +1598,18 @@ void file_system::set_line(const ::file::path& pathParam, ::collection::index iL
 //
 //   memsize pos = 0;
 //
-//   unsigned int dw = 0;
+//   ::u32 dw = 0;
 //
-//   unsigned int dwWrite;
+//   ::u32 dwWrite;
 //
 //   memsize uiWrittenTotal = 0;
 //
 //   while (pos < nCount)
 //   {
 //
-//      dwWrite = (unsigned int)minimum(nCount - uiWrittenTotal, 0xffffffffu);
+//      dwWrite = (::u32)minimum(nCount - uiWrittenTotal, 0xffffffffu);
 //
-//      dw = (unsigned int)(fwrite(&((unsigned char *)pdata)[pos], 1, dwWrite, file));
+//      dw = (::u32)(fwrite(&((::u8 *)pdata)[pos], 1, dwWrite, file));
 //
 //      if (dw != dwWrite)
 //      {
@@ -1655,11 +1659,11 @@ void file_system::set_line(const ::file::path& pathParam, ::collection::index iL
 //
 //#else
 //
-//   unsigned int dw = 0;
+//   ::u32 dw = 0;
 //
 //   dw = ::fwrite(pdata, 1, (size_t)nCount, file);
 //
-//   int_bool bOk = dw == nCount;
+//   ::i32_bool bOk = dw == nCount;
 //
 //   if (puiWritten != nullptr)
 //   {
@@ -1721,7 +1725,7 @@ void file_system::_erase(const ::file::path& path)
 
    ::file::path path;
 
-   int i = 0;
+   ::i32 i = 0;
 
    while (true)
    {
@@ -1785,9 +1789,7 @@ void file_system::initialize(::particle* pparticle)
    //
    //}
 
-   ::file::path pathModule = this->module();
-
-   m_pathModule = pathModule;
+   // The executable path is resolved and cached by module() on first use.
 
    //return estatus;
 
@@ -1796,6 +1798,8 @@ void file_system::initialize(::particle* pparticle)
 
 void file_system::init_system()
 {
+
+   STARTUP_DELAY_TRACE_SCOPE("file_system::init_system");
 
    //   auto estatus = update_module_path();
    //
@@ -1813,7 +1817,7 @@ void file_system::init_system()
 }
 
 
-int file_system::file_system_item_slot_index(const ::scoped_string& scopedstrSlotName)
+::i32 file_system::file_system_item_slot_index(const ::scoped_string& scopedstrSlotName)
 {
 
    _synchronous_lock synchronouslock(this->synchronization());
@@ -1823,7 +1827,7 @@ int file_system::file_system_item_slot_index(const ::scoped_string& scopedstrSlo
    if (i >= 0)
    {
 
-      return (int) i;
+      return (::i32) i;
 
    }
 
@@ -1836,7 +1840,7 @@ int file_system::file_system_item_slot_index(const ::scoped_string& scopedstrSlo
 
    i = m_straFileSystemItemSlot.add(scopedstrSlotName);
 
-   return (int) i;
+   return (::i32) i;
 
 }
 

@@ -17,13 +17,9 @@ public:
 
    
    constexpr inline_string() :
-      ::character_range < const CHARACTER * >(no_initialize_t{})
+      ::character_range < const CHARACTER * >(m_sz, m_sz, e_range_none)
    {
       
-      this->m_begin = m_sz;
-      this->m_end = this->m_begin;
-      this->m_erange = e_range_none;
-      this->m_pbasedata = nullptr;
       m_sz[0] = '\0';
 
    }
@@ -88,10 +84,10 @@ template < prototype_number NUMBER >
 inline string as_string(NUMBER number, const_char_pointer pszFormat);
 
 // template < prototype_unsigned UNSIGNED >
-// inline inline_number_string as_string(UNSIGNED u, int radix = 10, enum_digit_case edigitcase = e_digit_case_lower);
+// inline inline_number_string as_string(UNSIGNED u, ::i32 radix = 10, enum_digit_case edigitcase = e_digit_case_lower);
 
 template < prototype_integral INTEGRAL >
-inline inline_number_string as_string(INTEGRAL i, int radix = 10, enum_digit_case edigitcase = e_digit_case_lower);
+inline inline_number_string as_string(INTEGRAL i, ::i32 radix = 10, enum_digit_case edigitcase = e_digit_case_lower);
 
 
 

@@ -2,7 +2,7 @@
 // From idn by camilo on 2024-06-02 17:58 <3ThomasBorregaardSorensen!!
 // Merged from acme/operating_system/linux/library.cpp by
 // camilo on 2024-06-02 17:58 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "dynamic_library.h"
 #include "acme/exception/interface_only.h"
 #include "acme/filesystem/filesystem/directory_system.h"
@@ -13,7 +13,7 @@
 #include <mach-o/nlist.h>
 #include <sys/types.h> // for jl_raise_debugger
 //#include <link.h>
-
+void ns_log_executable_path_and_its_loaded_dynamic_library_module_paths();
 
 string apple_app_module_folder();
 
@@ -42,7 +42,7 @@ namespace macos
       ::file::path dynamic_library::module_path(library_t * plibrary)
       {
          
-         for (int i = _dyld_image_count(); i >= 0 ; i--)
+         for (::i32 i = _dyld_image_count(); i >= 0 ; i--)
          {
             
             ::string strMessage;
@@ -80,7 +80,7 @@ namespace macos
          
          strLibTitle = "lib" + strLibTitle;
          
-         for (int i = _dyld_image_count(); i >= 0 ; i--)
+         for (::i32 i = _dyld_image_count(); i >= 0 ; i--)
          {
             
             path = _dyld_get_image_name(i);
@@ -123,7 +123,7 @@ namespace macos
          
          ::file::path pathInProcess;
          
-         for (int i = _dyld_image_count(); i >= 0 ; i--)
+         for (::i32 i = _dyld_image_count(); i >= 0 ; i--)
          {
             
             pathInProcess = _dyld_get_image_name(i);
@@ -193,6 +193,8 @@ namespace macos
             goto finished;
             
          }
+         
+         //ns_log_executable_path_and_its_loaded_dynamic_library_module_paths();
          
          strError = dlerror();
          

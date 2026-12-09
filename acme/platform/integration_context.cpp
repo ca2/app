@@ -1,35 +1,36 @@
 // Created by camilo on 2023-01-15 16:16 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "integration_context.h"
+#include "acme/user/interface/message_box.h"
 #include "acme/compress/compress.h"
 #include "acme/constant/integration.h"
 #include "acme/exception/interface_only.h"
 #include "acme/filesystem/file/file.h"
 #include "acme/filesystem/file/memory_file.h"
 #include "acme/filesystem/filesystem/directory_system.h"
-#include "acme/filesystem/filesystem/file_system.h"
 #include "acme/filesystem/filesystem/file_context.h"
-#include "acme/nano/nano.h"
+#include "acme/filesystem/filesystem/file_system.h"
 #include "acme/nano/archive/archive.h"
+#include "acme/nano/nano.h"
 #include "acme/operating_system/summary.h"
 #include "acme/platform/application.h"
 #include "acme/platform/http.h"
 #include "acme/platform/node.h"
 #include "acme/platform/system.h"
 #include "acme/prototype/prototype/url.h"
-//#include "acme/filesystem/filesystem/file_context.h"
+// #include "acme/filesystem/filesystem/file_context.h"
 //#include "apex/networking/http/context.h"
 //#include "apex/platform/application.h"
 //#include "apex/platform/system.h"
 //#include "acme/handler/sequence.h"
 
 
-#include "acme/_operating_system.h"
-#ifdef STATIC_CUBE
-#define LIBARCHIVE_STATIC
-#endif
-#include <archive.h>
-#include <archive_entry.h>
+//#include "acme/_operating_system.h"
+//#ifdef STATIC_CUBE
+//#define LIBARCHIVE_STATIC
+//#endif
+//#include <archive.h>
+//#include <archive_entry.h>
 
 
 namespace integration
@@ -160,7 +161,7 @@ namespace integration
       // introjection/compiler
       //str.find_replace("%VS_VARS%", m_strContext);
       //str.find_replace("%VS_VARS_PLAT2%", m_strPlat2);
-      //str.find_replace("%PROJECT_DIR%", m_pathProjectFolder);
+      //str.find_replace("%PROJECT_ROOT%", m_pathProjectRoot);
       //str.find_replace("%PLATFORM%",m_strPlatform);
       //str.find_replace("%STAGEPLATFORM%",m_strStagePlatform);
 
@@ -171,7 +172,7 @@ namespace integration
       // programming/compiler
 //      str.find_replace("%VS_VARS%", m_strContext);
 //      str.find_replace("%VS_VARS_PLAT2%", m_strPlat2);
-//      str.find_replace("%PROJECT_DIR%", m_pathProjectFolder);
+//      str.find_replace("%PROJECT_ROOT%", m_pathProjectRoot);
 //      str.find_replace("%SDK1%", m_strSdk1);
 
 
@@ -183,9 +184,16 @@ namespace integration
 //      //      str.find_replace("%LIBPLATFORM%", m_strLibPlatform);
 //      str.find_replace("%SDK1%",m_strSdk1);
 
-      str.find_replace("%PROJECT_DIR%", m_pathProjectFolder);
+      str.find_replace("%PROJECT_ROOT%", m_pathProjectRoot);
 
       str.find_replace("%PLATFORM%", m_strPlatform);
+
+      if (auto psummary = node()->operating_system_summary())
+      {
+
+         str.find_replace("%__SYSTEM_AMBIENT_RELEASE_ARCHITECTURE%", psummary->m_strSystemAmbientReleaseArchitecture);
+
+      }
 
    }
 
@@ -197,7 +205,7 @@ namespace integration
 
 //      str.find_replace("%VS_VARS%",m_strContext);
 //      str.find_replace("%VS_VARS_PLAT2%",m_strPlat2);
-//      str.find_replace("%PROJECT_DIR%", m_pathProjectFolder);
+//      str.find_replace("%PROJECT_ROOT%", m_pathProjectRoot);
 //      str.find_replace("%PLATFORM%",m_strPlatform);
 //      str.find_replace("%STAGEPLATFORM%",m_strStagePlatform);
 //      //      str.find_replace("%LIBPLATFORM%", m_strLibPlatform);
@@ -235,14 +243,21 @@ namespace integration
 //      str.find_replace("%LIBPLATFORM%",m_strLibPlatform);
 //      str.find_replace("%SDK1%",m_strSdk1);
 
-      str.find_replace("%PROJECT_DIR%", m_pathProjectFolder);
+      str.find_replace("%PROJECT_ROOT%", m_pathProjectRoot);
 
       str.find_replace("%PLATFORM%", m_strPlatform);
+
+      if (auto psummary = node()->operating_system_summary())
+      {
+
+         str.find_replace("%__SYSTEM_AMBIENT_RELEASE_ARCHITECTURE%", psummary->m_strSystemAmbientReleaseArchitecture);
+
+      }
 
    }
 
 
-   int context::command_system(const ::scoped_string & scopedstrCommand, const class ::time& timeOut, const ::file::path& pathWorkingDirectory, ::e_display edisplay)
+   ::i32 context::command_system(const ::scoped_string & scopedstrCommand, const class ::time& timeOut, const ::file::path& pathWorkingDirectory, ::e_display edisplay)
    {
 
 //      auto functionTrace = [&](auto etracelevel, auto & str)
@@ -258,9 +273,12 @@ namespace integration
       if (iExitCode != 0)
       {
 
-         auto pmessageboxpayload = __initialize_new ::message_box_payload("Command :\n\"" + scopedstrCommand + "\"\n\nFailed with code : \"" + ::as_string(iExitCode) + "\"");
+         auto pmessagebox = createø < ::user_interface::message_box >();
+         pmessagebox->initialize_message_box("Command :\n\"" + scopedstrCommand + "\"\n\nFailed with code : \"" + ::as_string(iExitCode) + "\"");
 
-         send(pmessageboxpayload);
+         pmessagebox->display(e_display_normal, {});
+
+         pmessagebox->wait_for_dialog_response();
 
          throw ::exception(error_exception);
 
@@ -363,7 +381,7 @@ namespace integration
             ::particle * pparticle = this;
 
             set["transfer_progress_function"] = ::transfer_progress_function(
-               [this](double dRate, filesize done, filesize total)
+               [this](::f64 dRate, filesize done, filesize total)
                {
 
                   if (total > 0)
@@ -408,7 +426,7 @@ namespace integration
             information() << "Uncompressing...";
 
             auto t2= ::transfer_progress_function(
-               [this](double dRate, filesize done, filesize total)
+               [this](::f64 dRate, filesize done, filesize total)
                {
 
                   if (total > 0)
@@ -452,7 +470,7 @@ namespace integration
             ::function<void(const::scoped_string& scopedstr) > callback;
 
             character_count iLastLineLength=0;
-            int iFilesExtracted = 0;
+            ::i32 iFilesExtracted = 0;
             callback = [this,&iLastLineLength, &iFilesExtracted](const ::scoped_string& scopedstr)
                {
                   
@@ -511,7 +529,7 @@ namespace integration
    }
 
 
-   int context::git_bash(const ::scoped_string& scopedstr, const class ::time& timeTimeout)
+   ::i32 context::git_bash(const ::scoped_string& scopedstr, const class ::time& timeTimeout)
    {
 
       return bash(scopedstr, timeTimeout);
@@ -519,7 +537,7 @@ namespace integration
    }
 
 
-   int context::bash(const ::scoped_string & scopedstr, const class ::time & timeTimeout)
+   ::i32 context::bash(const ::scoped_string & scopedstr, const class ::time & timeTimeout)
    {
 
       throw interface_only();
@@ -529,7 +547,7 @@ namespace integration
    }
 
 
-   int context::zsh(const ::scoped_string & scopedstr, const class ::time & timeTimeout)
+   ::i32 context::zsh(const ::scoped_string & scopedstr, const class ::time & timeTimeout)
    {
 
       throw interface_only();
@@ -539,7 +557,7 @@ namespace integration
    }
 
 
-   void context::untar(const ::file::path & pathFolder, const ::payload & payloadTar, int iStripComponent, ::function<void(const::scoped_string& scopedstr) > functionCallback)
+   void context::untar(const ::file::path & pathFolder, const ::payload & payloadTar, ::i32 iStripComponent, ::function<void(const::scoped_string& scopedstr) > functionCallback)
    {
 
       nano()->archive()->untar(
@@ -549,7 +567,7 @@ namespace integration
          functionCallback);
       // struct archive * a;
       // struct archive_entry * entry;
-      // int r;
+      // ::i32 r;
       //
       // a = archive_read_new();
       // archive_read_support_filter_all(a);
@@ -581,7 +599,7 @@ namespace integration
       //
       //       ::file::path path(strPathName);
       //
-      //       for(int i = 0; i < iStripComponent; i++)
+      //       for(::i32 i = 0; i < iStripComponent; i++)
       //       {
       //
       //          auto p = path.find_first_character_in("/\\");
@@ -962,5 +980,3 @@ namespace integration
 
 
 } // namespace integration
-
-

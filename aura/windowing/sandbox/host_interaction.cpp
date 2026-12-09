@@ -6,7 +6,7 @@
 //  (with refactorization: ui_interaction -> host_interaction to
 //  match OPERATING_SYSTEM_NAMESPACE::create_*host*_window() naming.)
 //
-#include "framework.h"
+#include "platform.h"
 #include "_sandbox.h"
 #include "acme/handler/topic.h"
 
@@ -39,6 +39,12 @@ namespace sandbox_windowing
       
    }
 
+   void host_interaction::on_create_window_object()
+   {
+      // This host also inherits Micro's main_window, but renders through Aura.
+      ::user::interaction::on_create_window_object();
+   }
+
 
    void host_interaction::destroy()
    {
@@ -62,12 +68,10 @@ namespace sandbox_windowing
    }
 
 
-   void host_interaction::create_window()
+   void host_interaction::create_window(::enum_parallelization eparallelization)
    {
       
-      ::user::interaction::create_window();
-      
-      
+      ::user::interaction::create_window(eparallelization);
 
    }
 
@@ -83,40 +87,40 @@ namespace sandbox_windowing
    }
 
 
-   void host_interaction::_001DrawThis(::draw2d::graphics_pointer & pgraphics)
+   void host_interaction::_001DrawThis(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
 
    }
 
 
-   void host_interaction::_001DrawChildren(::draw2d::graphics_pointer & pgraphics)
+   void host_interaction::_001DrawChildren(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::user::interaction::_001DrawChildren(pgraphics);
+      ::user::interaction::_001DrawChildren(pdraw2dgraphics);
 
    }
 
 
-   void host_interaction::_000OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void host_interaction::_000OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::user::interaction::_000OnDraw(pgraphics);
+      ::user::interaction::_000OnDraw(pdraw2dgraphics);
 
    }
 
 
-   void host_interaction::_001OnNcDraw(::draw2d::graphics_pointer & pgraphics)
+   void host_interaction::_001OnNcDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
 
    }
 
 
-   void host_interaction::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void host_interaction::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::user::interaction::_001OnDraw(pgraphics);
+      ::user::interaction::_001OnDraw(pdraw2dgraphics);
 
    }
 
@@ -144,15 +148,15 @@ namespace sandbox_windowing
 
       display(e_display_normal);
       
-      window()->show_window();
+      //window()->show_window();
 
    }
 
 
-   void host_interaction::on_layout(::draw2d::graphics_pointer& pgraphics)
+   void host_interaction::on_layout(::draw2d::graphics_pointer& pdraw2dgraphics)
    {
 
-      ::int_rectangle r;
+      ::i32_rectangle r;
 
       r = this->rectangle();
 
@@ -203,18 +207,18 @@ void host_interaction::set_keyboard_focus()
 }
 
 
-void host_interaction::hide()
-{
-
-   ::user::interaction::hide();
-   
-}
-void host_interaction::show()
-{
-
-   ::user::interaction::show();
-   
-}
+// void host_interaction::hide()
+// {
+//
+//    ::user::interaction::hide();
+//
+// }
+// void host_interaction::show()
+// {
+//
+//    ::user::interaction::show();
+//
+// }
 
 
 
@@ -227,7 +231,7 @@ void host_interaction::show()
 }
 
 
-::int_rectangle host_interaction::get_rectangle()
+::i32_rectangle host_interaction::get_rectangle()
 {
    
    return ::user::interaction::get_rectangle();

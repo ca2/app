@@ -1,5 +1,5 @@
 // From apex/platform/app_launcher.h by camilo on 2023-02-15 19:26 BRT <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "launcher.h"
 #include "app_launcher.h"
 #include "acme/filesystem/filesystem/file_system.h"
@@ -7,7 +7,7 @@
 #include "acme/filesystem/filesystem/directory_system.h"
 #include "acme/filesystem/filesystem/directory_context.h"
 #include "acme/filesystem/filesystem/file_context.h"
-#include "acme/operating_system/process.h"
+#include "acme/operating_system/process_process.h"
 #include "acme/platform/node.h"
 #include "acme/platform/system.h"
 //#include "apex/operating_system.h"
@@ -153,7 +153,7 @@ namespace apex
 //
 //      wstring wstrCmdLine = L"\"" + wstrApp + L"\"" + wstrParams;
 //
-//      if (::CreateProcessW((unichar*)wstrApp.c_str(), (unichar*)wstrCmdLine.c_str(),
+//      if (::CreateProcessW((wide_character * )wstrApp.c_str(), (wide_character * )wstrCmdLine.c_str(),
 //         nullptr, nullptr, false, 0, nullptr, wstrDir,
 //         &si, &pi))
 //      {

@@ -10,10 +10,10 @@ namespace experience
 
 
    class CLASS_DECL_BERG control_box :
-      virtual public ::user::box,
-      virtual public ::user::auto_hide
+      virtual public ::user::box
    {
    public:
+      ::pointer<::user::auto_hide> m_pAutoHide;
 
 
       class CLASS_DECL_BERG item :
@@ -45,10 +45,10 @@ namespace experience
       class ::time                           m_timeShow;
       bool                                   m_bShowAttempt;
       bool                                   m_bDrag;
-      int_point                              m_pointDrag;
-      int                                    m_iDefaultButtonMargin;
-      int                                    m_iDefaultButtonSize;
-      ::int_size                             m_sizeButtonDefault;
+      i32_point                              m_pointDrag;
+      ::i32                                    m_iDefaultButtonMargin;
+      ::i32                                    m_iDefaultButtonSize;
+      ::i32_size                             m_sizeButtonDefault;
       ::write_text::font_pointer             m_pfontMarlett;
 
       ::draw2d::brush_pointer                m_pbrushButtonBack;
@@ -81,14 +81,14 @@ namespace experience
 
       void install_message_routing(::channel *pframewindow) override;
 
-      void _001OnClip(::draw2d::graphics_pointer & pgraphics) override;
-      void _001OnDraw(::draw2d::graphics_pointer & pgraphics) override;
+      void _001OnClip(::draw2d::graphics_pointer & pdraw2dgraphics) override;
+      void _001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
 
-      virtual void draw_display_normal_label(::draw2d::graphics_pointer & pgraphics);
+      virtual void draw_display_normal_label(::draw2d::graphics_pointer & pdraw2dgraphics);
 
 
-      void drag(const ::int_point & point);
+      void drag(const ::i32_point & point);
 
 
       DECLARE_MESSAGE_HANDLER(on_message_show_window);
@@ -102,25 +102,27 @@ namespace experience
       DECLARE_MESSAGE_HANDLER(on_message_size);
 
 
-      void on_timer(::timer * ptimer) override;
+      void operator()(::timer * ptimer) override;
 
-      void on_perform_top_down_layout(::draw2d::graphics_pointer & pgraphics) override;
+      void destroy() override;
 
-      virtual void layout_control_box_buttons();
+      void on_perform_top_down_layout(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
-      virtual ::int_size get_button_size(enum_button ebutton);
+      virtual void layout_control_box_buttons(::draw2d::graphics_pointer & pdraw2dgraphics);
 
-      virtual ::int_rectangle get_button_margin(enum_button ebutton);
+      virtual ::i32_size get_button_size(enum_button ebutton, ::draw2d::graphics_pointer & pdraw2dgraphics);
 
-      virtual int calculate_button_size(::draw2d::graphics_pointer & pgraphics);
+      virtual ::i32_rectangle get_button_margin(enum_button ebutton, ::draw2d::graphics_pointer & pdraw2dgraphics);
 
-      virtual int calculate_control_box_width(::draw2d::graphics_pointer & pgraphics);
+      virtual ::i32 calculate_button_size(::draw2d::graphics_pointer & pdraw2dgraphics);
 
-      //virtual void reset_layout(::draw2d::graphics_pointer & pgraphics);
+      virtual ::i32 calculate_control_box_width(::draw2d::graphics_pointer & pdraw2dgraphics);
 
-      int auto_hide_threshold_height() override;
+      //virtual void reset_layout(::draw2d::graphics_pointer & pdraw2dgraphics);
 
-      virtual void _layout_button(enum_button ebutton, ::int_rectangle & rectangle);
+      ::i32 auto_hide_threshold_height();
+
+      virtual void _layout_button(enum_button ebutton, ::i32_rectangle & rectangle, ::draw2d::graphics_pointer & pdraw2dgraphics);
       virtual bool should_show_button(enum_button ebutton) const;
 
       virtual item * get_item(enum_button ebutton, bool bCreate = false);
@@ -152,6 +154,9 @@ namespace experience
 
 
       void handle(::topic * ptopic, ::handler_context * phandlercontext) override;
+
+
+      void on_layout(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
 
    };

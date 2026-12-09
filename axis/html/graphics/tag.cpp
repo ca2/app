@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 
 #include "tag.h"
 
@@ -14,7 +14,7 @@ namespace html
 
    tag::~tag()
    {
-      for(int i = 0; i < m_baseptra.get_size(); i++)
+      for(::i32 i = 0; i < m_baseptra.get_size(); i++)
       {
          delete m_baseptra[i];
       }

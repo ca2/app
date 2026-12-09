@@ -1,5 +1,7 @@
-#include "framework.h"
+#include "platform.h"
+#include "aura/graphics/draw2d/domain.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/graphics/image/list.h"
 #include "aura/graphics/image/imaging.h"
 #include "aura/graphics/image/drawing.h"
@@ -26,8 +28,10 @@ namespace filemanager
    }
 
 
-   bool file_list_callback::initialize_file_list_callback()
+   bool file_list_callback::initialize_file_list_callback(::draw2d::domain * pdraw2ddomain)
    {
+      
+      set_draw2d_domain(pdraw2ddomain);
 
       m_pimagelistSubItemHover = create_newø < ::image::image_list >();
 
@@ -35,11 +39,11 @@ namespace filemanager
 
       m_pimagelistNormal = create_newø < ::image::image_list >();
 
-      ::draw2d::graphics_pointer spgraphics(e_create, this);
+      //::draw2d::graphics_pointer spgraphics(e_create, this);
 
-      spgraphics->create_compatible_graphics(nullptr);
+      //spgraphics->create_memory_graphics({}, nullptr); // create_compatible_graphics(nullptr);
 
-      m_pimagelistSubItemHover->create(16, 16, 0, 10, 10);
+      m_pimagelistSubItemHover->create(16, 16, draw2d_domain(), 0, 10, 10);
 
       m_pimagelistSubItemHover->add(::image::image_payload(this, "matter://filemanager/execute_16.png"));
       m_pimagelistSubItemHover->add(::image::image_payload(this, "matter://filemanager/check_off_16.png"));
@@ -53,7 +57,7 @@ namespace filemanager
       rgb(220, 220, 215),
       0.50);
 
-      m_pimagelistItemHover->color_blend(
+      m_pimagelistItemHover->create_color_blend(
       m_pimagelistSubItemHover,
       rgb(220, 220, 215),
       127);
@@ -63,7 +67,7 @@ namespace filemanager
    }
 
 
-   int file_list_callback::GetActionButtonCount()
+   ::i32 file_list_callback::GetActionButtonCount()
    {
       
       return 0;
@@ -74,7 +78,7 @@ namespace filemanager
    void file_list_callback::InitializeActionButton(const ::atom & atomButton, ::pointer<::user::button>pbutton)
    {
 
-      switch (atomButton.as_long_long())
+      switch (atomButton.as_i64())
       {
       case 0: // ExecuteButton
       {

@@ -1,9 +1,9 @@
 //
 // Created by camilo on 2025-09-29 10:41 <3ThomasBorregaardSorensen!!
 //
-#include "framework.h"
+#include "platform.h"
+#include "immersion_layer.h"
 #include "scene_renderable.h"
-///#include "model.h"
 #include "scene_base.h"
 
 
@@ -35,7 +35,7 @@ namespace graphics3d
    void scene_renderable::initialize_scene_renderable(::graphics3d::scene_base *pscene)
    {
       
-      m_pscene = pscene; 
+      //m_pgraphics3dengineinstance = pscene->m_pimmersionlayer->m_pgraphics3dengineinstance;
    
    }
 
@@ -48,7 +48,7 @@ namespace graphics3d
    //}
 
 
-   long long scene_renderable::getId() 
+   ::i64 scene_renderable::getId() 
    {
       
       return m_llId; 
@@ -72,7 +72,7 @@ namespace graphics3d
    }
 
 
-   void scene_renderable::on_update(float deltaTime)
+   void scene_renderable::on_update(::f32 deltaTime)
    {
    
    

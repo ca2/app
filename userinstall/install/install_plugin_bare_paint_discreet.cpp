@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 //#include "berg/user/user.h"
 
 
@@ -9,10 +9,10 @@ namespace hotplugin
 {
 
 
-   void plugin::on_bare_paint_discreet(::draw2d::graphics_pointer & pgraphics,const ::int_rectangle &lprect)
+   void plugin::on_bare_paint_discreet(::draw2d::graphics_pointer & pdraw2dgraphics,const ::i32_rectangle &lprect)
    {
 
-      double dRate = get_progress_rate();
+      ::f64 dRate = get_progress_rate();
 
       if (dRate <= 0.0)
       {
@@ -21,11 +21,11 @@ namespace hotplugin
 
       }
 
-      ::int_rectangle rectangleWindow;
+      ::i32_rectangle rectangleWindow;
       window_rectangle(&rectangleWindow);
-      int cx = rectangleWindow.right - rectangleWindow.left;
-      int cy = rectangleWindow.bottom - rectangleWindow.top;
-      ::int_rectangle int_rectangle;
+      ::i32 cx = rectangleWindow.right - rectangleWindow.left;
+      ::i32 cy = rectangleWindow.bottom - rectangleWindow.top;
+      ::i32_rectangle i32_rectangle;
       rectangle.left = 0;
       rectangle.top = 0;
       rectangle.bottom = cy;
@@ -41,19 +41,19 @@ namespace hotplugin
 
       
 
-      pgraphics->SelectObject(pen);
+      pdraw2dgraphics->SelectObject(pen);
 
-      pgraphics->SelectObject(brush);
+      pdraw2dgraphics->SelectObject(brush);
 
       auto rectangleX = this->rectangle();
 
-      pgraphics->Rectangle(rectangleX);
+      pdraw2dgraphics->Rectangle(rectangleX);
 
 
 
-      int iDelta = m_iDelta;
-      int iRadius = 8;
-      int iPhase = ((((m_timeSync.elapsed()) % iDelta)) * iRadius * 2) / iDelta;
+      ::i32 iDelta = m_iDelta;
+      ::i32 iRadius = 8;
+      ::i32 iPhase = ((((m_timeSync.elapsed()) % iDelta)) * iRadius * 2) / iDelta;
 
       if (iPhase == 0 && (m_timeSync.elapsed()) > 2000)
       {
@@ -63,7 +63,7 @@ auto m_timeSync = ::time::now();
 
       }
 
-      int iStep = iPhase;
+      ::i32 iStep = iPhase;
 
       if (iStep > iRadius)
          iStep = iRadius * 2 - iStep;
@@ -72,19 +72,19 @@ auto m_timeSync = ::time::now();
 
       wstr = m_strStatus;
 
-      int iRate1 = 25;
+      ::i32 iRate1 = 25;
 
-      unsigned char bA;
+      ::u8 bA;
 
       {
 
-         //int iARange = (184 - 23) * 2;
-         //int iAClip = iARange / 2;
-         double period = 8.4; // seconds
-         double frequency = 1.0 / period;
-         //int iA = (iARange * ::get_tick() / 8000) % iARange;
-         double w = 2.0 * 3.1415 * frequency;
-         double t= ::time::now() / 1000.0;
+         //::i32 iARange = (184 - 23) * 2;
+         //::i32 iAClip = iARange / 2;
+         ::f64 period = 8.4; // seconds
+         ::f64 frequency = 1.0 / period;
+         //::i32 iA = (iARange * ::get_tick() / 8000) % iARange;
+         ::f64 w = 2.0 * 3.1415 * frequency;
+         ::f64 t= ::time::now() / 1000.0;
 
 
          /*if(iA < iAClip)
@@ -92,30 +92,30 @@ auto m_timeSync = ::time::now();
          else
          bA = 184 * 2 - iA;*/
 
-         bA = minimum(255, maximum(0, (unsigned char)((184.0 * ((sin(w * t) + 1.0) / 2.0)) + 23.0)));
+         bA = minimum(255, maximum(0, (::u8)((184.0 * ((sin(w * t) + 1.0) / 2.0)) + 23.0)));
 
 
 
       }
 
-      unsigned char uchR;
-      unsigned char uchG;
-      unsigned char uchB;
+      ::u8 uchR;
+      ::u8 uchG;
+      ::u8 uchB;
 
       //graphics2.SetCompositingMode(Gdiplus::CompositingModeSourceOver);
 
-      int iRate = 10;
+      ::i32 iRate = 10;
 
-      const int iRowCount = cx - cx / (iRate / 2);
-      int iProgressCount = maximum(minimum((int)(iRowCount * dRate), iRowCount), 0);
+      const ::i32 iRowCount = cx - cx / (iRate / 2);
+      ::i32 iProgressCount = maximum(minimum((::i32)(iRowCount * dRate), iRowCount), 0);
 
 
 
-      int iBorder1 = maximum(cx / iRate1, cy / iRate1);
+      ::i32 iBorder1 = maximum(cx / iRate1, cy / iRate1);
 
       auto ppathClip1 = createø < ::draw2d::path >();
 
-      ::int_rectangle rectangleClip1;
+      ::i32_rectangle rectangleClip1;
 
       rectangleClip1.left = rectangle.left + iBorder1;
       rectangleClip1.top = rectangle.top + iBorder1;
@@ -128,12 +128,12 @@ auto m_timeSync = ::time::now();
 
       ppathClip1->end_figure(true);
 
-      //      pgraphics->replace_clip(pathClip1);
+      //      pdraw2dgraphics->replace_clip(pathClip1);
 
 
 
-      int iRatePercentMillis = ((int)(dRate * 100.0 * 1000.0)) % 1000;
-      int iRatePercent = ((int)(dRate * 100.0));
+      ::i32 iRatePercentMillis = ((::i32)(dRate * 100.0 * 1000.0)) % 1000;
+      ::i32 iRatePercent = ((::i32)(dRate * 100.0));
 
       wstring wstrProgress;
 
@@ -141,23 +141,23 @@ auto m_timeSync = ::time::now();
 
          stringtow strProgress(wstrProgress);
 
-         string strDecimal = ansi_string_from_long_long(iRatePercentMillis);
+         string strDecimal = ansi_string_from_i64(iRatePercentMillis);
 
          ansi_zero_pad(strDecimal, 3);
 
-         strProgress = ansi_string_from_long_long(iRatePercent) + "." + strDecimal + "%";
+         strProgress = ansi_string_from_i64(iRatePercent) + "." + strDecimal + "%";
 
       }
 
-      int iBarHeight = 23;
+      ::i32 iBarHeight = 23;
 
 
 
-      int iBorder = 16;
+      ::i32 iBorder = 16;
 
       auto ppathClip = createø < ::draw2d::path >();
 
-      ::int_rectangle rectangleClip;
+      ::i32_rectangle rectangleClip;
 
       rectangleClip.left = rectangle.left + cx / iRate - iBorder;
       rectangleClip.top = rectangle.top + (cy - iBarHeight) / 2 - iBorder;
@@ -171,10 +171,10 @@ auto m_timeSync = ::time::now();
 
       ppathClip->end_figure(true);
 
-      //pgraphics->exclude_clip(pathClip);
+      //pdraw2dgraphics->exclude_clip(pathClip);
 
 
-      ::int_point pa[4];
+      ::i32_point pa[4];
 
       //Gdiplus::SolidBrush * pbr = normal_new Gdiplus::SolidBrush(Gdiplus::Color(49, 177 + iBarHeight, 177 + iBarHeight, 177 + 19));
       //graphics2.FillRectangle(pbr, rectangle.left , rectangle.top, rectangle.left + cx, rectangle.top + cy);
@@ -184,14 +184,14 @@ auto m_timeSync = ::time::now();
 
       pbrush->create_solid(argb(49, 184 + 23, 184 + 23, 184 + 19));
 
-      int mcy = cy / 2;
+      ::i32 mcy = cy / 2;
 
       if (m_iHealingSurface == 1)
       {
 
-         pgraphics->SelectObject(br);
+         pdraw2dgraphics->SelectObject(br);
 
-         for (int x = 0; x < (cx + cy); x += 46)
+         for (::i32 x = 0; x < (cx + cy); x += 46)
          {
 
             pa[0].x = rectangle.left + x;
@@ -206,7 +206,7 @@ auto m_timeSync = ::time::now();
             pa[3].x = rectangle.left + x - mcy;
             pa[3].y = rectangle.top + mcy;
 
-            pgraphics->fill_polygon(pa, 4);
+            pdraw2dgraphics->fill_polygon(pa, 4);
 
             pa[0].x = rectangle.left + x - mcy - iBarHeight;
             pa[0].y = rectangle.top + mcy;
@@ -220,7 +220,7 @@ auto m_timeSync = ::time::now();
             pa[3].x = rectangle.left + x - cy - iBarHeight;
             pa[3].y = rectangle.top + cy;
 
-            pgraphics->fill_polygon(pa, 4);
+            pdraw2dgraphics->fill_polygon(pa, 4);
 
 
          }
@@ -230,89 +230,89 @@ auto m_timeSync = ::time::now();
 
       inflate_rect(rectangleClip, 3);
 
-      //pgraphics->replace_clip(rectangleClip);
+      //pdraw2dgraphics->replace_clip(rectangleClip);
 
       pbrush->create_solid(argb(84, 90, 90, 80));
 
-      ::int_rectangle r1;
+      ::i32_rectangle r1;
 
       r1.left = rectangle.left + cx / iRate - 1;
       r1.top = rectangle.top + (cy - iBarHeight) / 2 - 1;
       r1.right = r1.left + iRowCount + 4;
       r1.bottom = r1.top + iBarHeight + 2;
 
-      pgraphics->FillRect(r1, br);
+      pdraw2dgraphics->FillRect(r1, br);
 
       /*for(iRow = 0; iRow < iProgressCount; iRow++)
       {
       {
-      get_progress_color(uchR, uchG, uchB, (double) iRow / (double) iRowCount, 0);
+      get_progress_color(uchR, uchG, uchB, (::f64) iRow / (::f64) iRowCount, 0);
       Gdiplus::SolidBrush * pbr = normal_new Gdiplus::SolidBrush(Gdiplus::Color(bA, uchR, uchG, uchB));
       graphics2.FillRectangle(pbr, rectangle.left + iRow + cx / iRate , rectangle.top + (cy - iBarHeight) / 2, 1, 5);
       delete pbr;
       }
       {
-      get_progress_color(uchR, uchG, uchB, (double) iRow / (double) iRowCount, 1);
+      get_progress_color(uchR, uchG, uchB, (::f64) iRow / (::f64) iRowCount, 1);
       Gdiplus::SolidBrush * pbr = normal_new Gdiplus::SolidBrush(Gdiplus::Color(bA, uchR, uchG, uchB));
       graphics2.FillRectangle(pbr, rectangle.left + iRow + cx / iRate , rectangle.top + (cy - iBarHeight) / 2 + 5, 1, 5);
       delete pbr;
       }
       {
-      get_progress_color(uchR, uchG, uchB, (double) iRow / (double) iRowCount, 2);
+      get_progress_color(uchR, uchG, uchB, (::f64) iRow / (::f64) iRowCount, 2);
       Gdiplus::SolidBrush * pbr = normal_new Gdiplus::SolidBrush(Gdiplus::Color(bA, uchR, uchG, uchB));
       graphics2.FillRectangle(pbr, rectangle.left + iRow + cx / iRate , rectangle.top + (cy - iBarHeight) / 2 + 10, 1, 13);
       delete pbr;
       }
       }*/
-      ::int_rectangle rectangle;
+      ::i32_rectangle rectangle;
       {
          get_progress_color(uchR, uchG, uchB, dRate, 0);
          pbrush->create_solid(argb(bA, uchR, uchG, uchB));
-         r = int_rectangle_dimension(rectangle.left + cx / iRate, rectangle.top + (cy - iBarHeight) / 2, iProgressCount, 5);
-         pgraphics->FillRect(r, br);
+         r = i32_rectangle_dimension(rectangle.left + cx / iRate, rectangle.top + (cy - iBarHeight) / 2, iProgressCount, 5);
+         pdraw2dgraphics->FillRect(r, br);
       }
       {
          get_progress_color(uchR, uchG, uchB, dRate, 1);
          pbrush->create_solid(argb(bA, uchR, uchG, uchB));
-         r = int_rectangle_dimension(rectangle.left + cx / iRate, rectangle.top + (cy - iBarHeight) / 2 + 5, iProgressCount, 5);
-         pgraphics->FillRect(r, br);
+         r = i32_rectangle_dimension(rectangle.left + cx / iRate, rectangle.top + (cy - iBarHeight) / 2 + 5, iProgressCount, 5);
+         pdraw2dgraphics->FillRect(r, br);
       }
       {
          get_progress_color(uchR, uchG, uchB, dRate, 2);
          pbrush->create_solid(argb(bA, uchR, uchG, uchB));
-         r = int_rectangle_dimension(rectangle.left + cx / iRate, rectangle.top + (cy - iBarHeight) / 2 + 10, iProgressCount, 13);
-         pgraphics->FillRect(r, br);
+         r = i32_rectangle_dimension(rectangle.left + cx / iRate, rectangle.top + (cy - iBarHeight) / 2 + 10, iProgressCount, 13);
+         pdraw2dgraphics->FillRect(r, br);
       }
 
-      int iOffset = 3;
+      ::i32 iOffset = 3;
 
       ppen->create_solid(1.0, argb(220, 180, 180, 180));
-      pgraphics->line(rectangle.left + cx / iRate - iOffset, rectangle.top + (cy - iBarHeight) / 2 - iOffset, rectangle.left + cx - cx / iRate + iOffset, rectangle.top + (cy - iBarHeight) / 2 - iOffset, ppen);
-      pgraphics->line(rectangle.left + cx / iRate - iOffset, rectangle.top + (cy - iBarHeight) / 2 - iOffset, rectangle.left + cx / iRate - iOffset, rectangle.top + (cy + iBarHeight) / 2 + iOffset, ppen);
+      pdraw2dgraphics->line(rectangle.left + cx / iRate - iOffset, rectangle.top + (cy - iBarHeight) / 2 - iOffset, rectangle.left + cx - cx / iRate + iOffset, rectangle.top + (cy - iBarHeight) / 2 - iOffset, ppen);
+      pdraw2dgraphics->line(rectangle.left + cx / iRate - iOffset, rectangle.top + (cy - iBarHeight) / 2 - iOffset, rectangle.left + cx / iRate - iOffset, rectangle.top + (cy + iBarHeight) / 2 + iOffset, ppen);
 
       ppen->create_solid(1.0, argb(220, 80, 80, 80));
-      pgraphics->line(rectangle.left + cx / iRate - iOffset, rectangle.top + (cy + iBarHeight) / 2 + iOffset, rectangle.left + cx - cx / iRate + iOffset, rectangle.top + (cy + iBarHeight) / 2 + iOffset, ppen);
-      pgraphics->line(rectangle.left + cx - cx / iRate + iOffset, rectangle.top + (cy - iBarHeight) / 2 - iOffset, rectangle.left + cx - cx / iRate + iOffset, rectangle.top + (cy + iBarHeight) / 2 + iOffset, ppen);
+      pdraw2dgraphics->line(rectangle.left + cx / iRate - iOffset, rectangle.top + (cy + iBarHeight) / 2 + iOffset, rectangle.left + cx - cx / iRate + iOffset, rectangle.top + (cy + iBarHeight) / 2 + iOffset, ppen);
+      pdraw2dgraphics->line(rectangle.left + cx - cx / iRate + iOffset, rectangle.top + (cy - iBarHeight) / 2 - iOffset, rectangle.left + cx - cx / iRate + iOffset, rectangle.top + (cy + iBarHeight) / 2 + iOffset, ppen);
 
       iOffset = 2;
       ppen->create_solid(1.0, argb(220, 90, 90, 90));
-      pgraphics->line(rectangle.left + cx / iRate - iOffset, rectangle.top + (cy - iBarHeight) / 2 - iOffset, rectangle.left + cx - cx / iRate + iOffset, rectangle.top + (cy - iBarHeight) / 2 - iOffset, ppen);
-      pgraphics->line(rectangle.left + cx / iRate - iOffset, rectangle.top + (cy - iBarHeight) / 2 - iOffset, rectangle.left + cx / iRate - iOffset, rectangle.top + (cy + iBarHeight) / 2 + iOffset, ppen);
+      pdraw2dgraphics->line(rectangle.left + cx / iRate - iOffset, rectangle.top + (cy - iBarHeight) / 2 - iOffset, rectangle.left + cx - cx / iRate + iOffset, rectangle.top + (cy - iBarHeight) / 2 - iOffset, ppen);
+      pdraw2dgraphics->line(rectangle.left + cx / iRate - iOffset, rectangle.top + (cy - iBarHeight) / 2 - iOffset, rectangle.left + cx / iRate - iOffset, rectangle.top + (cy + iBarHeight) / 2 + iOffset, ppen);
 
       ppen->create_solid(1.0, argb(220, 170, 170, 170));
-      pgraphics->line(rectangle.left + cx / iRate - iOffset, rectangle.top + (cy + iBarHeight) / 2 + iOffset, rectangle.left + cx - cx / iRate + iOffset, rectangle.top + (cy + iBarHeight) / 2 + iOffset, ppen);
-      pgraphics->line(rectangle.left + cx - cx / iRate + iOffset, rectangle.top + (cy - iBarHeight) / 2 - iOffset, rectangle.left + cx - cx / iRate + iOffset, rectangle.top + (cy + iBarHeight) / 2 + iOffset, ppen);
+      pdraw2dgraphics->line(rectangle.left + cx / iRate - iOffset, rectangle.top + (cy + iBarHeight) / 2 + iOffset, rectangle.left + cx - cx / iRate + iOffset, rectangle.top + (cy + iBarHeight) / 2 + iOffset, ppen);
+      pdraw2dgraphics->line(rectangle.left + cx - cx / iRate + iOffset, rectangle.top + (cy - iBarHeight) / 2 - iOffset, rectangle.left + cx - cx / iRate + iOffset, rectangle.top + (cy + iBarHeight) / 2 + iOffset, ppen);
 
 
       pbrush->create_solid(argb(127, 255, 255, 255));
 
-      pgraphics->SelectObject(br);
+      pdraw2dgraphics->SelectObject(br);
 
       ::write_text::font_pointer f(e_create);
 
       f->create_pixel_font("Calibri", iBarHeight * 0.7);
 
-      pgraphics->SelectObject(f);
+      pdraw2dgraphics->SelectObject(f);
 
       wstring wstrStatus;
 
@@ -321,7 +321,7 @@ auto m_timeSync = ::time::now();
       wstrStatus = wstrStatus + wstrProgress;
 
 
-      pgraphics->text_out(rectangle.left + cx / iRate - 1 + 18, rectangle.top + (cy - iBarHeight) / 2 - 1 + 1, string(wstrStatus));
+      pdraw2dgraphics->text_out(rectangle.left + cx / iRate - 1 + 18, rectangle.top + (cy - iBarHeight) / 2 - 1 + 1, string(wstrStatus));
 
    }
 

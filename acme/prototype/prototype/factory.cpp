@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "acme/exception/interface_only.h"
 #include "acme/platform/simple_log.h"
 #include "acme/platform/library.h"
@@ -15,7 +15,7 @@ namespace factory
 
 #if REFERENCING_DEBUGGING
 
-      disable_referencing_debugging();
+      m_referencingdebugging.disable_referencing_debugging();
 
 #endif
 
@@ -275,7 +275,7 @@ namespace factory
 
 
 
-//CLASS_DECL_ACME ::pointer< ::mutex > g_pmutexFactory = nullptr;
+//CLASS_DECL_ACME ::pointer< ::parallelization::mutex > g_pmutexFactory = nullptr;
 
 
 
@@ -1009,7 +1009,7 @@ namespace factory
 #include <cxxabi.h>
 
 
-thread_local char * t_pszDemangle;
+thread_local char_pointer t_pszDemangle;
 thread_local size_t t_sizeDemangle;
 //extern critical_section * g_pcsDemangle;
 
@@ -1019,7 +1019,7 @@ bool demangle (string & str, const_char_pointer pszType)
 
    //critical_section_lock cs(g_pcsDemangle);
 
-   int status = -4;
+   ::i32 status = -4;
 
    t_pszDemangle = abi::__cxa_demangle(pszType, t_pszDemangle, &t_sizeDemangle, &status);
 
@@ -1331,6 +1331,19 @@ namespace factory
       if (type.m_customid.is_set())
       {
 
+         // Serialized polymorphic objects carry their registered class name.
+         // String types also represent custom IDs, which retain priority.
+         if (type.m_customid.m_strNameId.has_character())
+         {
+            critical_section_lock lock(&((factory *)this)->m_criticalsection);
+            auto p = m_mapByCustomNameId2.find(type.m_customid.m_strNameId);
+            if ((!p || !p->payload()) && !_find_factory_item_by_ipair(type.m_customid.m_ipairId))
+            {
+               auto pfactoryitem = _find_factory_item_by_type_name(type.m_customid.m_strNameId);
+               if (pfactoryitem) return pfactoryitem;
+            }
+         }
+
          auto pfactoryitem = _find_factory_item_by_custom_id(type.m_customid);
 
          if (::is_set(pfactoryitem))
@@ -1559,6 +1572,32 @@ namespace factory
    ////}
 
 
+   void factory::set_factory_item_by_type_id(const ::type_id & type_id, const ::pointer<::factory::factory_item_interface> & pfactoryitem)
+   {
+
+      if(type_id.m_typeindex != ::std::type_index(typeid(void)))
+      {
+
+         m_mapByTypeIndex[type_id.m_typeindex] = pfactoryitem;
+
+      }
+
+      if(type_id.m_strRawTypeName.has_character())
+      {
+
+         m_mapByTypeName[type_id.m_strRawTypeName] = pfactoryitem;
+
+      }
+
+      if(type_id.m_strTypeName.has_character())
+      {
+
+         m_mapByTypeName[type_id.m_strTypeName] = pfactoryitem;
+
+      }
+
+   }
+
 
    void factory::set_factory_item_by_type(const ::platform::type & type, const ::pointer<::factory::factory_item_interface> & pfactoryitem)
    {
@@ -1573,7 +1612,7 @@ namespace factory
       if (type.m_typeid.is_set())
       {
 
-         set_factory_item_by_type(type.m_typeid, pfactoryitem);
+         set_factory_item_by_type_id(type.m_typeid, pfactoryitem);
 
       }
 
@@ -1726,6 +1765,3 @@ namespace factory
    //
 
 } // namespace factory
-
-
-

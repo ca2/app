@@ -10,6 +10,8 @@
 #include "acme/prototype/prototype/pointer.h"
 #include "acme/parallelization/critical_section.h"
 #include "acme/prototype/time/time/time.h"
+#include "acme/quality/self_test.h"
+
 
 namespace acme
 {
@@ -25,6 +27,7 @@ namespace acme
 
       //static ::acme::acme *                     s_p;
 
+      ::self_test *                             m_pselftest;
 
       //::pointer < ::platform::platform >      m_pplatform;
       ::heap::management *                      m_pheapmanagement;
@@ -49,13 +52,13 @@ namespace acme
 
 #if defined(WINDOWS) && defined(UNICODE)
 
-      virtual void initialize_system(int argc, wchar_t * argv[], wchar_t * envp[]);
+      virtual void initialize_system(::i32 argc, wchar_t * argv[], wchar_t * envp[]);
 
-      virtual void initialize_system(hinstance hinstanceThis, hinstance hinstancePrev, wchar_t * pCmdLine, int nCmdShow);
+      virtual void initialize_system(hinstance hinstanceThis, hinstance hinstancePrev, wchar_t * pCmdLine, ::i32 nCmdShow);
 
 #endif
 
-      virtual void initialize_system(int argc, char ** argv, char ** envp);
+      virtual void initialize_system(::i32 argc, char_pointer * argv, char_pointer * envp);
 
 
 #if REFERENCING_DEBUGGING

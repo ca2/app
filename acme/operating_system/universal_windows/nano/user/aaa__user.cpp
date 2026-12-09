@@ -1,6 +1,6 @@
 // Created by camilo on 2021-01-21 05:05 PM <3ThomasBorregaardSorensen
 // Renamed to _nano by camilo on 2021-02-01 13:44 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "window.h"
 #include "acme/nano/nano.h"
 #include "acme/user/micro/user.h"
@@ -16,11 +16,11 @@ extern "C" void nano_user_universal_windows_factory(::factory::factory * pfactor
    //pfactory->add_factory_item < ::windows::nano::graphics::brush, ::nano::graphics::brush >();
    //pfactory->add_factory_item < ::windows::nano::graphics::font, ::nano::graphics::font >();
    //pfactory->add_factory_item < ::windows::nano::graphics::pen, ::nano::graphics::pen >();
-   //pfactory->add_factory_item < ::windows::nano::graphics::device, ::nano::graphics::device >();
+   //pfactory->add_factory_item < ::windows::nano::graphics::context, ::nano::graphics::context >();
 
    //pfactory->add_factory_item < ::micro::user >();
 
-   //::int_rectangle rectangleMainScreen;
+   //::i32_rectangle rectangleMainScreen;
 
    //rectangleMainScreen.left = 0;
    //rectangleMainScreen.top = 0; 

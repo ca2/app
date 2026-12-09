@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "pen.h"
 
 
@@ -9,7 +9,7 @@ namespace draw2d_cairo
    pen::pen()
    {
 
-      m_pthis = this;
+      //m_pthis = this;
 
    }
 
@@ -28,12 +28,12 @@ namespace draw2d_cairo
 //   }
 
 
-   bool pen::create(::draw2d::graphics * pgraphics)
+   void pen::update(::draw2d::graphics * pdraw2dgraphics)
    {
 
-      m_osdata[0] = this;
+      //m_osdata[0] = this;
 
-      return true;
+      //return true;
 
    }
 

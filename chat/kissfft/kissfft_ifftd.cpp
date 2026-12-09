@@ -1,9 +1,9 @@
-#include "framework.h"
+#include "platform.h"
 
 namespace kissfft
 {
 
-   ifftd::ifftd(int iSize)
+   ifftd::ifftd(::i32 iSize)
    {
       m_iSize = iSize;
       m_cfg = kiss_fftr_alloc(iSize, 1, nullptr, nullptr);
@@ -14,7 +14,7 @@ namespace kissfft
       free(m_cfg);
    }
 
-   void ifftd::ifft(kiss_fft_cpx * pIn, double * pOut)
+   void ifftd::ifft(kiss_fft_cpx * pIn, ::f64 * pOut)
    {
       kiss_fftri(m_cfg, pIn, pOut);
    }

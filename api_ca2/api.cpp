@@ -1,11 +1,14 @@
 // Created by camilo on 2021-11-05 16:34 PM <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "api.h"
+#include "html_page.h"
 #include "acme/filesystem/file/memory_file.h"
+#include "acme/filesystem/filesystem/file_context.h"
 #include "acme/prototype/mathematics/mathematics.h"
 #include "acme/prototype/prototype/memory.h"
 #include "acme/prototype/prototype/url.h"
 #include "acme/platform/hyperlink.h"
+#include "acme/parallelization/synchronous_lock.h"
 #include "acme/platform/system.h"
 #include "acme/prototype/datetime/datetime.h"
 #include "apex/networking/application/application.h"
@@ -29,6 +32,9 @@ namespace api_ca2
    api::api()
    {
 
+      defer_create_synchronization();
+      m_uAuthenticationAttempt = 0;
+
    }
 
 
@@ -45,6 +51,32 @@ namespace api_ca2
 
    }
 
+   void api::load_configuration()
+   {
+      // ca2 obtains its redirect identity from the application and credentials
+      // from the saved login profile; no OAuth provider configuration is needed.
+      m_setConfiguration.erase_all();
+      ::pointer<::apex::application> papplication = get_app();
+      papplication->m_papiCa2Authentication = this;
+   }
+
+
+   void api::clear_profile()
+   {
+      _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      // Invalidate waiters and callbacks from the previous browser attempt.
+      ++m_uAuthenticationAttempt;
+      m_bAuthenticated = false;
+      m_bAuthenticating = false;
+      m_bWaitingResponseFromUser = false;
+      m_strState.empty();
+      m_strAppLogin.empty();
+      m_strToken.empty();
+      m_happeningResponse.set_happening();
+      // Clear the saved token as well as appstate/applogin credentials.
+      ::api::clear_profile();
+   }
+
 
    bool api::user_seems_to_be_on_pre_login_screen() const
    {
@@ -54,90 +86,118 @@ namespace api_ca2
    }
 
 
+   void api::ensure_authenticated()
+   {
+      // Login owns synchronization and profile loading is done once by the client.
+      api_login();
+   }
+
+
    void api::api_login()
    {
-
-      if (m_bAuthenticated) 
+      if (!::task_get_run())
       {
-
-         return;
-
+         throw_exit_exception();
       }
-
-      string str;
-
-      m_strAppLogin = get_app_login();
-
-      if (m_strAppLogin.is_empty())
+      bool bOwner = false;
+      ::u64 uAttempt;
       {
-
-         throw ::exception(error_failed);
-
-      }
-
-      m_strState = system()->mathematics()->random_alphanumeric(64);
-
-      string strUrl = ::string("http://ca2.network/account/?platform=" PLATFORM_STRING);
-
-      strUrl += "&applogin=" + ::url::encode(m_strAppLogin);
-
-      strUrl += "&appstate=" + ::url::encode(m_strState);
-
-      m_phyperlinkPreLoginScreen = create_newø <::hyperlink >();
-
-      m_phyperlinkPreLoginScreen->m_strLink = strUrl;
-
-      m_phyperlinkPreLoginScreen->m_strBrowserAccount = m_strBrowserAccount;
-
-      m_bWaitingResponseFromUser = true;
-
-      m_timeLastNotifyOnPreLoginScreen.Now();
-
-      m_bAuthenticating = true;
-
-      m_phyperlinkPreLoginScreen->run();
-
-      m_happeningResponse.reset_happening();
-
-      while (::task_get_run())
-      {
-
-         auto bOk = m_happeningResponse.wait(2_s);
-
-         if (bOk)
+         _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+         if (m_bAuthenticated)
          {
-
-            break;
-
+            return;
          }
-
-         if (!user_seems_to_be_on_pre_login_screen())
+         if (!m_bWaitingResponseFromUser)
          {
+            // Publish the attempt and arm its event before opening the browser.
+            m_happeningResponse.reset_happening();
+            m_bWaitingResponseFromUser = true;
+            m_bAuthenticating = true;
+            m_timeAuthenticationStarted.Now();
+            ++m_uAuthenticationAttempt;
+            bOwner = true;
+         }
+         uAttempt = m_uAuthenticationAttempt;
+      }
 
+      try
+      {
+         if (bOwner)
+         {
+            _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+            if (uAttempt != m_uAuthenticationAttempt || !m_bWaitingResponseFromUser)
+            {
+               throw ::exception(error_failed);
+            }
+            m_strAppLogin = get_app_login();
+            if (m_strAppLogin.is_empty())
+            {
+               throw ::exception(error_failed);
+            }
+            m_strState = system()->mathematics()->random_alphanumeric(64);
+            string strUrl = ::string("http://ca2.site/account/?platform=" PLATFORM_STRING);
+            strUrl += "&applogin=" + ::url::encode(m_strAppLogin);
+            strUrl += "&appstate=" + ::url::encode(m_strState);
+            m_phyperlinkPreLoginScreen = create_newø <::hyperlink >();
+            m_phyperlinkPreLoginScreen->m_strLink = strUrl;
+            m_phyperlinkPreLoginScreen->m_strBrowserAccount = m_strBrowserAccount;
             m_timeLastNotifyOnPreLoginScreen.Now();
-
-            m_phyperlinkPreLoginScreen->run();
-
+            information() << "ca2_auth: browser_open app=" << get_app()->m_strAppId;
+            auto phyperlink = m_phyperlinkPreLoginScreen;
+            lock.unlock();
+            phyperlink->run();
          }
 
+         while (::task_get_run())
+         {
+            m_happeningResponse.wait(1_s);
+            _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+            if (uAttempt != m_uAuthenticationAttempt)
+            {
+               throw ::exception(error_failed);
+            }
+            if (!m_bWaitingResponseFromUser)
+            {
+               if (m_bAuthenticated && m_strToken.has_character())
+               {
+                  return;
+               }
+               throw ::exception(error_failed);
+            }
+            // A missing heartbeat is not permission to open another tab.
+            if (m_timeAuthenticationStarted.elapsed() >= 5_min)
+            {
+               information() << "ca2_auth: timeout app=" << get_app()->m_strAppId;
+               throw ::exception(error_timeout);
+            }
+         }
+         throw_exit_exception();
       }
-
-      if (m_strToken.is_empty() || !m_bAuthenticated)
+      catch (...)
       {
-
-         throw ::exception(error_failed);
-
+         if (bOwner)
+         {
+            _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+            if (uAttempt == m_uAuthenticationAttempt)
+            {
+               m_bWaitingResponseFromUser = false;
+               m_bAuthenticating = false;
+               m_strState.empty();
+               m_happeningResponse.set_happening();
+               information() << "ca2_auth: attempt_finished app=" << get_app()->m_strAppId;
+            }
+         }
+         throw;
       }
-
    }
 
 
    void api::_api_get(::string & strNetworkPayload, const ::scoped_string & scopedstrUrl, ::property_set & set)
    {
 
-      int iRetry = 0;
+      ::i32 iRetry = 0;
 
-      while (iRetry < 3)
+      while (iRetry++ < 3)
       {
 
          m_papiclient->defer_api();
@@ -158,7 +218,7 @@ namespace api_ca2
 
          http()->get(strNetworkPayload, scopedstrUrl, set);
 
-         int iStatusCode = set["http_status_code"].as_int();
+         ::i32 iStatusCode = set["http_status_code"].as_i32();
 
          if (iStatusCode >= 400 && iStatusCode <= 499)
          {
@@ -203,9 +263,9 @@ namespace api_ca2
 
             string_array_base straAllowedOrigin;
 
-            straAllowedOrigin.add("ca2.network");
-            straAllowedOrigin.add("ca2.network");
-            straAllowedOrigin.add("ca2.store");
+            straAllowedOrigin.add("ca2.site");
+            straAllowedOrigin.add("ca2.site");
+            straAllowedOrigin.add("ca2.site");
 
             bool bAllowedOrigin = false;
 
@@ -239,9 +299,14 @@ namespace api_ca2
          if (strScript == m_strScriptNotifyOnPreLoginScreen)
          {
 
+            _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
             m_timeLastNotifyOnPreLoginScreen.Now();
 
-            strHtml = "Waiting for Authentication";
+            html_page::append_document_start(strHtml, "Waiting for authentication");
+            html_page::append_title(strHtml, "ca2 account", "Waiting for authentication");
+            html_page::append_paragraph(strHtml, "Complete the sign-in flow in your browser. This page will refresh when authentication finishes.");
+            html_page::append_footer(strHtml);
+            html_page::append_document_end(strHtml);
 
             return ::success;
 
@@ -249,47 +314,110 @@ namespace api_ca2
 
       }
 
-      m_timeLastNotifyOnPreLoginScreen.Now();
-
-      strHtml += "<html>";
-      strHtml += "<html>";
-      strHtml += "<head>";
-      strHtml += "<meta charset=\"UTF-8\">";
-      // <from https://thomasbs.com/ <3tbs!!>
-      strHtml += "<link href=\"https://fonts.ca2apis.com/css?family=Fira+Code&display=swap\" rel=\"stylesheet\">";
-      // </from https://thomasbs.com/ <3tbs!!>
-      strHtml += "</head>";
-      strHtml += "<body style=\"font-family:'Fira Code', monospace;\">";
-
       string strAppState = ::url::get_parameter(scopedstrUrl, "appstate");
 
       string strAppCode = ::url::get_parameter(scopedstrUrl, "appcode");
 
-      if (check_authenticated(strAppState, strAppCode))
+      _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      string strAppId = get_app()->m_strAppId;
+      string strAppName = get_app()->application_title();
+      string strAppIcon;
+      try
       {
+         auto memoryIcon = get_app()->file()->as_memory("matter://main/icon.png");
+         strAppIcon = memoryIcon.to_base64();
+      }
+      catch (...)
+      {
+         // An unavailable icon must not prevent completing authentication.
+      }
 
-         strHtml += "<h1>";
-         strHtml += "Login successful";
-         strHtml += "</h1>";
-         strHtml += "<h4>The login process has completed successfully.</h4>";
-         strHtml += "<h5>You can return to the application.</h5>";
+      if (!m_bWaitingResponseFromUser || strAppState != m_strState
+         || m_timeAuthenticationStarted.elapsed() >= 5_min)
+      {
+         strHtml = html_page::message_page(
+            "Authentication expired",
+            "ca2 account",
+            "Sign-in link expired",
+            "This authentication attempt is no longer pending.",
+            "Return to the application and start sign-in again.",
+            false, strAppId, strAppName, strAppIcon);
+         information() << "ca2_auth: ignored_callback app=" << get_app()->m_strAppId;
+         return ::success;
+      }
 
+      bool bAuthenticated = false;
+      try
+      {
+         if (strAppCode.has_character())
+         {
+            bAuthenticated = check_authenticated(strAppState, strAppCode);
+         }
+         else
+         {
+            m_bAuthenticated = false;
+            m_strToken.empty();
+         }
+      }
+      catch (const ::exception & exception)
+      {
+         information() << "ca2_auth: token_exchange_exception app=" << get_app()->m_strAppId
+            << " status=" << (::i64) exception.m_estatus
+            << " stack=" << exception.m_strCallStackTrace;
+         m_bAuthenticated = false;
+         m_strToken.empty();
+      }
+      catch (...)
+      {
+         information() << "ca2_auth: token_exchange_exception app=" << get_app()->m_strAppId
+            << " type=unknown";
+         m_bAuthenticated = false;
+         m_strToken.empty();
+      }
+
+      if (!bAuthenticated)
+      {
+         m_setProfile.unset("applogin");
+         m_setProfile.unset("appstate");
+      }
+
+      if (bAuthenticated)
+      {
+         strHtml = html_page::message_page(
+            "Login successful",
+            "ca2 account",
+            "Login successful",
+            "The login process has completed successfully.",
+            "You can return to the application.",
+            true, strAppId, strAppName, strAppIcon);
       }
       else
       {
-
-         strHtml += "<h1>";
-         strHtml += "Login failed";
-         strHtml += "</h1>";
-         strHtml += "<h4>The login process has failed.</h4>";
-         strHtml += "<h5>You should be redirected to the login page.</h5>";
-
+         strHtml = html_page::message_page(
+            "Login failed",
+            "ca2 account",
+            "Login failed",
+            "The login process could not be completed.",
+            "Return to the application and try signing in again.",
+            false, strAppId, strAppName, strAppIcon);
       }
 
-      strHtml += "</body>";
-      strHtml += "</html>";
-
-      on_login_response();
+      // Retain the API until its waiting caller has observed success/failure.
+      // The caller owns failure recovery; the callback must not release it.
+      m_bWaitingResponseFromUser = false;
+      m_bAuthenticating = false;
+      m_strState.empty();
+      try
+      {
+         save_profile();
+      }
+      catch (...)
+      {
+         information() << "ca2_auth: profile_save_failed app=" << get_app()->m_strAppId;
+      }
+      m_happeningResponse.set_happening();
+      information() << "ca2_auth: callback app=" << get_app()->m_strAppId
+         << " authenticated=" << m_bAuthenticated;
 
       return ::success;
 
@@ -299,7 +427,7 @@ namespace api_ca2
    bool api::check_authenticated(const ::scoped_string & scopedstrAppState, const ::scoped_string & scopedstrAppCode)
    {
 
-      string strAppLogin = get_app_login();
+      string strAppLogin = m_strAppLogin;
 
       //string strClientId = m_setConfiguration["installed"]["client_id"];
 
@@ -317,9 +445,21 @@ namespace api_ca2
       set["raw_http"] = true;
       set["disable_common_name_cert_check"] = true;
 
-      string strGet = "https://ca2.network/account/token";
+      set["timeout"] = 30_s;
 
-      string strResponse = http()->get(strGet, set);
+      string strGet = "https://ca2.site/account/token";
+
+      information() << "ca2_auth: token_exchange_started app=" << get_app()->m_strAppId;
+      // Use the same HTTP entry point as _api_get so the POST fields, transport
+      // status and response stay on the application's HTTP context.
+      string strResponse;
+      http()->get(strResponse, strGet, set);
+
+      information() << "ca2_auth: token_exchange_response app=" << get_app()->m_strAppId
+         << " http_status=" << set["http_status_code"].as_i32()
+         << " transport_status=" << set["get_status"].as_i64()
+         << " bytes=" << strResponse.length()
+         << " token_format=" << strResponse.case_insensitive_begins("token://");
 
       if (!strResponse.case_insensitive_begins_eat("token://"))
       {
@@ -380,12 +520,12 @@ namespace api_ca2
 
       strGuessedBundleIdentifier.find_replace("/", ".");
 
-      return strGuessedBundleIdentifier + "://localhost/";
+      return strGuessedBundleIdentifier + "://localhost/redirect";
 
 #else
 
 
-      int iCurrentPort = 0;
+      ::i32 iCurrentPort = 0;
 
       auto papp = get_app();
 

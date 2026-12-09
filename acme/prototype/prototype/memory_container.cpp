@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "memory.h"
 #include "memory_container.h"
 ////#include "acme/exception/exception.h"
@@ -17,7 +17,7 @@ memory_container::memory_container(const void * pdata, memsize size)
 {
 
    m_pmemory = allocateø class memory (this, pdata, size);
-   m_pbyte = (unsigned char *) pdata;
+   m_pbyte = (::u8 *) pdata;
    // m_memsize = size;
 
 }

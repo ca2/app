@@ -18,17 +18,17 @@ namespace acme
 
 // #ifdef WINDOWS
 
-//       unsigned int                   m_dwLastError;
+//       ::u32                   m_dwLastError;
 //       bool                    m_bResourceException;
 
 // #else
 
-//       int                     m_iFile;
-//       int                     m_iLock;
+//       ::i32                     m_iFile;
+//       ::i32                     m_iLock;
 
 // #endif
 
-      // ::pointer < ::mutex >     m_pmutex;
+      // ::pointer < ::parallelization::mutex >     m_pmutex;
 
 
       //exclusive(::particle * pparticle, const ::scoped_string & scopedstr ARG_SEC_ATTRS_DEF);

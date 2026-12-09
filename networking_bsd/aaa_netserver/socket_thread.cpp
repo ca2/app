@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "_netserver.h"
 
 
@@ -113,7 +113,7 @@ namespace netserver
                for (m_iCurrentPort = m_iPortMinimum; ::task_get_run() && m_iCurrentPort <= m_iPortMaximum; m_iCurrentPort++)
                {
 
-                  int iError = m_plistensocket->Bind(m_strIp, (port_t)m_iCurrentPort);
+                  ::i32 iError = m_plistensocket->Bind(m_strIp, (port_t)m_iCurrentPort);
 
 
                   if (iError == 0)

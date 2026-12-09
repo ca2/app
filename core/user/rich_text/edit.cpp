@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "box.h"
 #include "data.h"
 #include "edit.h"
@@ -13,9 +13,11 @@
 #include "acme/handler/topic.h"
 #include "acme/platform/node.h"
 #include "acme/platform/system.h"
-#include "acme/platform/timer.h"
+//#include "acme/platform/timer.h"
 #include "aura/graphics/draw2d/brush.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_lease.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/graphics/draw2d/path.h"
 #include "aura/graphics/image/image.h"
 #include "aura/graphics/write_text/font.h"
@@ -32,9 +34,9 @@ namespace user
    namespace rich_text
    {
 
-      ::collection::count longest_pline(string & strSlice, double & d, string_array_base & straWords, double * pdaPosition, double dPositionLeft, int cx);
-      int longest_word(string & strSlice, double & dPosition, const ::scoped_string & scopedstrWord, double * pdaPosition, double dPositionLeft, int cx);
-      void align(line * pline, const ::double_rectangle & rectangle);
+      ::collection::count longest_pline(string & strSlice, ::f64 & d, string_array_base & straWords, ::f64 * pdaPosition, ::f64 dPositionLeft, ::i32 cx);
+      ::i32 longest_word(string & strSlice, ::f64 & dPosition, const ::scoped_string & scopedstrWord, ::f64 * pdaPosition, ::f64 dPositionLeft, ::i32 cx);
+      void align(line * pline, const ::f64_rectangle & rectangle);
       ::collection::count get_vars(strsize_array & ia1, strsize_array & ia2, const ::scoped_string & scopedstr);
 
 
@@ -157,7 +159,7 @@ namespace user
 
 //#endif
 
-         set_timer(100, 100_ms, nullptr);
+         //set_timer(100, 100_ms, nullptr);
 
          set_timer(e_timer_redraw, 200_ms, nullptr); // Caret
 
@@ -237,7 +239,7 @@ namespace user
 
             }
 
-            pformattool->hide();
+            pformattool->display(e_display_hide, {});
 
          }
 
@@ -304,10 +306,10 @@ namespace user
       }
 
 
-      ::double_size edit::get_size()
+      ::f64_size edit::get_size()
       {
 
-         ::int_rectangle rectangle;
+         ::i32_rectangle rectangle;
 
          window_rectangle(rectangle);
 
@@ -334,7 +336,7 @@ namespace user
       }
 
 
-      bool edit::get_element_rectangle(::int_rectangle * prectangle, ::collection::index i, enum_element eelement)
+      bool edit::get_element_rectangle(::i32_rectangle * prectangle, ::collection::index i, const ::e_element & eelement)
 
       {
 
@@ -372,7 +374,7 @@ namespace user
 
       }
 
-      bool edit::get_item_rect(::int_rectangle * prectangle, ::collection::index i)
+      bool edit::get_item_rect(::i32_rectangle * prectangle, ::collection::index i)
 
       {
 
@@ -381,7 +383,7 @@ namespace user
       }
 
 
-      double edit::get_rotate()
+      ::f64 edit::get_rotate()
       {
 
          if (is_picture_enabled())
@@ -396,7 +398,7 @@ namespace user
       }
 
 
-      ::item_pointer edit::on_hit_test(const ::int_point &point, ::user::e_zorder ezorder)
+      ::item_pointer edit::on_hit_test(const ::i32_point &point, ::user::e_zorder ezorder)
       {
 
          return ::user::interaction::on_hit_test(point, ezorder);
@@ -418,14 +420,14 @@ namespace user
       //}
 
 
-      void edit::do_layout(::draw2d::graphics_pointer & pgraphics)
+      void edit::do_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
       {
 
          //m_rectangle = rectangle;
 
          _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-         pgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias);
+         pdraw2dgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias);
 
          auto prichtextdata = get_rich_text_data();
 
@@ -449,11 +451,11 @@ namespace user
 
          auto rectangle = get_drawing_rect();
 
-         double_rectangle rectangleX(rectangle);
+         ::f64_rectangle rectangleX(rectangle);
 
-         int x = (int)rectangle.left;
+         ::i32 x = (::i32)rectangle.left;
 
-         //int xLast = x;
+         //::i32 xLast = x;
 
          //bool bFirstParagraph = true;
 
@@ -509,7 +511,7 @@ namespace user
 
          string_array_base straWords;
 
-         double dPosition;
+         ::f64 dPosition;
 
          ::pointer<box>pbox;
 
@@ -517,7 +519,7 @@ namespace user
 
          //pointer_array < span > spanaMultiWordFormat;
 
-//         int iHeight;
+//         ::i32 iHeight;
 
          //bool bLineBreak = false;
 
@@ -547,19 +549,19 @@ namespace user
 
                //pline = allocateø line();
 
-               x = (int)rectangle.left;
+               x = (::i32)rectangle.left;
 
                //xLast = x;
 
                //bLineWrap = false;
 
-               x = (int)rectangle.left;
+               x = (::i32)rectangle.left;
 
                //pbox = allocateø box(pspan);
 
                //index iSpan = find_char_span(m_spana, iCharLayout);
 
-               //int iHeight = pspan->format()->m_pfont->get_height();
+               //::i32 iHeight = pspan->format()->m_pwritetextfont->get_height();
 
                //pbox->m_rectangle.set(x, 0, x, 0);
 
@@ -599,13 +601,13 @@ namespace user
 
             auto pformat = pspan->format();
 
-            pgraphics->set(pformat->get_font(pgraphics));
+            pdraw2dgraphics->set(pformat->get_font(pdraw2dgraphics));
 
             {
 
                auto iLenSpan = pspan->m_str.length();
 
-               auto iLenMeasure = pgraphics->get_character_extent(pspan->m_daPositionLeft, pspan->m_daPositionRight, pspan->m_str);
+               auto iLenMeasure = pdraw2dgraphics->get_character_extent(pspan->m_daPositionLeft, pspan->m_daPositionRight, pspan->m_str);
 
                if (iLenSpan != iLenMeasure)
                {
@@ -618,9 +620,9 @@ namespace user
 
             }
 
-            pspan->m_sizeSpan = pgraphics->get_text_extent(pspan->m_str);
+            pspan->m_sizeSpan = pdraw2dgraphics->get_text_extent(pspan->m_str);
 
-            double dPositionLeft = 0.;
+            ::f64 dPositionLeft = 0.;
 
             character_count iSpanChar = 0;
 
@@ -660,7 +662,7 @@ namespace user
                      //if (pbox->m_size.cy <= 0)
                      {
 
-                        pbox->m_sizeBox.cy = pformat->get_font(pgraphics)->get_height(pgraphics);
+                        pbox->m_sizeBox.cy = pformat->get_font(pdraw2dgraphics)->text_metric(pdraw2dgraphics).get_line_height();
 
                      }
 
@@ -692,7 +694,7 @@ namespace user
 
                strSlice.empty();
 
-               cWords = (int)longest_pline(strSlice, dPosition, straWords, &pspan->m_daPositionRight[iSpanChar], dPositionLeft, (int)rectangleX.right - x);
+               cWords = (::i32)longest_pline(strSlice, dPosition, straWords, &pspan->m_daPositionRight[iSpanChar], dPositionLeft, (::i32)rectangleX.right - x);
 
                if (ansi_char_isspace(straWords.last().last_char())
                   || (iSpan + 1 < prichtextdata->m_spana.get_count()
@@ -725,7 +727,7 @@ namespace user
 
                      pline->add(pbox);
 
-                     x += (int)pbox->m_sizeBox.cx;
+                     x += (::i32)pbox->m_sizeBox.cx;
 
                      if (cWords >= straWords.get_count())
                      {
@@ -752,7 +754,7 @@ namespace user
 
                      strSlice.empty();
 
-                     longest_word(strSlice, dPosition, strWord, &pspan->m_daPositionRight[iSpanChar], dPositionLeft, (int)rectangleX.right - x);
+                     longest_word(strSlice, dPosition, strWord, &pspan->m_daPositionRight[iSpanChar], dPositionLeft, (::i32)rectangleX.right - x);
 
                      auto pbox = allocateø box(pspan);
 
@@ -774,7 +776,7 @@ namespace user
 
                      pline->add(pbox);
 
-                     x += (int)pbox->m_sizeBox.cx;
+                     x += (::i32)pbox->m_sizeBox.cx;
 
                      //iSpanChar++;
 
@@ -808,7 +810,7 @@ namespace user
 
                   pline->add(pbox);
 
-                  x += (int)pbox->m_sizeBox.cx;
+                  x += (::i32)pbox->m_sizeBox.cx;
 
                   //spanaMultiWordFormat.add(pspan);
 
@@ -860,10 +862,10 @@ namespace user
       }
 
 
-      ::double_rectangle edit::get_drawing_rect()
+      ::f64_rectangle edit::get_drawing_rect()
       {
 
-         ::double_rectangle rectangle;
+         ::f64_rectangle rectangle;
 
          if (is_picture_enabled())
          {
@@ -885,31 +887,31 @@ namespace user
       }
 
 
-      void edit::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+      void edit::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
       {
 
          _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-         pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+         pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-         if (pgraphics->m_bPrinting)
+         if (pdraw2dgraphics->m_bPrinting)
          {
 
-            pgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias);
+            pdraw2dgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias);
 
          }
          else
          {
 
-            pgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias);
+            pdraw2dgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias);
 
          }
 
-         //double_rectangle rectangleX(rectangle);
+         //::f64_rectangle rectangleX(rectangle);
 
          auto rectangle = get_drawing_rect();
 
-         //pgraphics->draw_inset_3d_rectangle(rectangle, argb(255, 0, 127, 0));
+         //pdraw2dgraphics->draw_inset_3d_rectangle(rectangle, argb(255, 0, 127, 0));
 
          bool bHasFocus = false;
 
@@ -961,22 +963,22 @@ namespace user
 
          //}
 
-         int y = (int)rectangle.top;
+         ::i32 y = (::i32)rectangle.top;
 
 
-         int nexty;
+         ::i32 nexty;
 
          // vertical span
 
          for (auto & pline : *plinea)
          {
 
-            int iMaxCy = 0;
+            ::i32 iMaxCy = 0;
 
             for (auto & pbox : *pline)
             {
 
-               iMaxCy = maximum(iMaxCy, (int)pbox->m_sizeBox.cy);
+               iMaxCy = maximum(iMaxCy, (::i32)pbox->m_sizeBox.cy);
 
                pbox->m_rectangleBox.top = y;
 
@@ -1075,7 +1077,7 @@ namespace user
 
                            pboxEnd = pline->element_at(iEnd);
 
-                           double l;
+                           ::f64 l;
 
                            if (iBoxPosBeg == pboxBeg->m_iPosBeg)
                            {
@@ -1096,7 +1098,7 @@ namespace user
 
                            }
 
-                           double r;
+                           ::f64 r;
 
                            if (iBoxPosEnd == pboxEnd->m_iPosBeg)
                            {
@@ -1116,8 +1118,8 @@ namespace user
                               r = pboxEnd->get_pos_left(iBoxPosEnd);
                            }
 
-                           pgraphics->fill_rectangle(
-                              ::double_rectangle(l,
+                           pdraw2dgraphics->fill_rectangle(
+                              ::f64_rectangle(l,
                                  pboxBeg->m_rectangleBox.top,
                                  r,
                                  pboxEnd->m_rectangleBox.bottom),
@@ -1139,7 +1141,7 @@ namespace user
 
          ::image::image_pointer imageDropShadow;
 
-         ::int_rectangle rDropShadow;
+         ::i32_rectangle rDropShadow;
 
          if (m_ppictureimpl != nullptr)
          {
@@ -1157,27 +1159,33 @@ namespace user
 
             constructø(pimage);
 
-            pimage->create(m_ppictureimpl->m_rectangleDrawing.size());
+            pimage->create_as_descriptor(m_ppictureimpl->m_rectangleDrawing.size(), draw2d_domain());
 
-            ::int_size sz = m_ppictureimpl->m_rectangleDrawing.size();
+            ::i32_size sz = m_ppictureimpl->m_rectangleDrawing.size();
 
             auto offset = sz / 2;
 
-            pimage->g()->offset(offset);
+            auto pdraw2dgraphicsImage = pimage->acquire_graphics();
 
-            ::draw2d::graphics_pointer pgraphicsImage = pimage->g();
+            {
 
-            draw_text(pgraphicsImage, rectangle);
+               auto targetscope = pdraw2dgraphicsImage->target_scope();
 
-            pimage->g()->offset(-offset);
+               targetscope += offset;
+
+               draw_text(pdraw2dgraphicsImage, rectangle);
+
+               //pdraw2dgraphicsImage->offset(-offset);
+
+            }
 
             defer_draw_drop_shadow_phase1(rDropShadow, blurDropShadow, imageDropShadow, pimage);
 
-            defer_draw_drop_shadow_phase2(pgraphics, rDropShadow, blurDropShadow, imageDropShadow);
+            defer_draw_drop_shadow_phase2(pdraw2dgraphics, rDropShadow, blurDropShadow, imageDropShadow);
 
          }
 
-         draw_text(pgraphics, rectangle);
+         draw_text(pdraw2dgraphics, rectangle);
 
          // Draw Caret
 
@@ -1189,7 +1197,7 @@ namespace user
             if (pbox)
             {
 
-               double r;
+               ::f64 r;
 
                r = pbox->get_pos(m_iSelEnd);
 
@@ -1216,9 +1224,9 @@ namespace user
 
                }
 
-               auto dDescent = pbox->m_pspan->m_pformat->m_pfont->get_descent(pgraphics);
+               auto dDescent = pbox->m_pspan->m_pformat->m_pwritetextfont->text_metric(pdraw2dgraphics).m_dDescent;
 
-               pgraphics->fill_rectangle(::double_rectangle(r,
+               pdraw2dgraphics->fill_rectangle(::f64_rectangle(r,
                   pbox->m_rectangleBox.top + 1,
                   r + 0.5,
                   pbox->m_rectangleBox.bottom - dDescent),
@@ -1230,7 +1238,7 @@ namespace user
 
          ::geometry2d::matrix m;
 
-         m.scaling(pgraphics->get_scaling());
+         m.scaling(pdraw2dgraphics->get_scaling());
 
          //m.invert();
 
@@ -1279,7 +1287,7 @@ namespace user
       }
 
 
-      void edit::draw_impl(::draw2d::graphics_pointer & pgraphics)
+      void edit::draw_impl(::draw2d::graphics_pointer & pdraw2dgraphics)
       {
 
       }
@@ -1338,21 +1346,21 @@ namespace user
       }
 
 
-      bool edit::_001IsPointInside(const ::int_point & pointParam)
+      bool edit::_001IsPointInside(const ::i32_point & pointParam)
       {
 
          if (is_picture_enabled())
          {
 
-            double_point point(pointParam);
+            ::f64_point point(pointParam);
 
             screen_to_client()(point);
 
-            ::int_rectangle rWindow;
+            ::i32_rectangle rWindow;
             
             window_rectangle(rWindow);
 
-            double_rectangle rectangleWindow;
+            ::f64_rectangle rectangleWindow;
 
             rectangleWindow = rWindow;
             
@@ -1368,7 +1376,7 @@ namespace user
 
             auto rectangleX = this->rectangle();
 
-            return rectangleX.contains(::int_point(point));
+            return rectangleX.contains(::i32_point(point));
 
          }
 
@@ -1385,7 +1393,7 @@ namespace user
       }
 
 
-      void edit::on_layout(::draw2d::graphics_pointer & pgraphics)
+      void edit::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
       {
 
          auto rectangleX = this->rectangle();
@@ -1658,29 +1666,36 @@ namespace user
       }
 
 
-      void edit::on_timer(::timer * ptimer)
+      void edit::operator()(::timer * ptimer)
       {
 
-         ::user::interaction::on_timer(ptimer);
+         ::user::interaction::operator()(ptimer);
 
-         if (ptimer->m_uTimer >= 100 && ptimer->m_uTimer <= 200)
-         {
+         //if (ptimer->m_etimer >= 100 && ptimer->m_etimer <= 200)
+         //{
 
-         }
-         else if (ptimer->m_uTimer == 500 || ptimer->m_uTimer == 501)
-         {
+         //}
+         //else
+         //if (ptimer->m_etimer == e_timer_long_press_repeat_keys_first
+         //    || ptimer->m_etimer == e_timer_long_press_repeat_keys_repeat)
+         //{
 
-            if (ptimer->m_uTimer == 500)
-            {
+         //   if (ptimer->m_etimer == e_timer_long_press_repeat_keys_first)
+         //   {
 
-               kill_timer(500);
+               ///kill_timer(500);
+               ///
+         //      ptimer->cancel();
 
-               set_timer(501, 300_ms, nullptr);
+         //      set_timer(e_timer_long_press_repeat_keys_repeat, 300_ms);
 
-            }
+         //   }
 
-         }
-         else if (ptimer->m_uTimer == e_timer_redraw)
+         //   key_to_char(m_pkeymessageLast);
+
+         //}
+         //else
+         if (ptimer->m_etimer == e_timer_redraw)
          {
 
             // Caret
@@ -1726,19 +1741,19 @@ namespace user
 
          bool bShift = psession->is_key_pressed(::user::e_key_shift);
 
-         if (key.m_nChar < 256 && character_isalpha((char)key.m_nChar))
+         if (key.m_nChar < 256 && character_isalpha((::i8)key.m_nChar))
          {
 
             if (bShift)
             {
 
-               key.m_nChar = character_toupper((char)key.m_nChar);
+               key.m_nChar = character_toupper((::i8)key.m_nChar);
 
             }
             else
             {
 
-               key.m_nChar = character_tolower((char)key.m_nChar);
+               key.m_nChar = character_tolower((::i8)key.m_nChar);
 
             }
 
@@ -1831,7 +1846,7 @@ namespace user
       //}
 
 
-      void edit::get_text_composition_area(::int_rectangle & r)
+      void edit::get_text_composition_area(::i32_rectangle & r)
       {
 
       }
@@ -2017,7 +2032,7 @@ namespace user
 
          }
 
-         int iMax = (int)_001GetLayoutTextLength();
+         ::i32 iMax = (::i32)_001GetLayoutTextLength();
 
          auto plinea = m_plinea;
 
@@ -2031,7 +2046,7 @@ namespace user
          if (iColumn < 0)
          {
 
-            int iChar = (int)(iColumn + plinea->element_at(iLine)->last()->m_iPosEnd + 1);
+            ::i32 iChar = (::i32)(iColumn + plinea->element_at(iLine)->last()->m_iPosEnd + 1);
 
             if (iChar < 0)
             {
@@ -2051,25 +2066,25 @@ namespace user
       }
 
 
-      character_count edit::_hit_test(double_point point)
+      character_count edit::_hit_test(::f64_point point)
       {
 
          auto prichtextdata = get_rich_text_data();
 
          _synchronous_lock synchronouslock(prichtextdata->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-         //double xLast = 0.0;
+         //::f64 xLast = 0.0;
 
-         double_rectangle rBox;
+         ::f64_rectangle rBox;
 
          rBox.right = -1024.0 * 1024.0 * 1024.0;
          rBox.bottom = -1024.0 * 1024.0 * 1024.0;
          rBox.left = 1024.0 * 1024.0 * 1024.0;
          rBox.top = 1024.0 * 1024.0 * 1024.0;
 
-         double yStart = -1024.0 * 1024.0 * 1024.0;
+         ::f64 yStart = -1024.0 * 1024.0 * 1024.0;
 
-         double yLast = yStart - 1.0;
+         ::f64 yLast = yStart - 1.0;
 
          character_count iLast = 0;
 
@@ -2095,11 +2110,11 @@ namespace user
                if (pbox->m_rectangleHitTest.contains_y(point.y))
                {
 
-                  double xLeft = pbox->m_rectangleDevice.left;
+                  ::f64 xLeft = pbox->m_rectangleDevice.left;
 
-                  double xLast = pbox->m_rectangleHitTest.left;
+                  ::f64 xLast = pbox->m_rectangleHitTest.left;
 
-                  double xRight;
+                  ::f64 xRight;
 
                   character_count iPos = pbox->m_iPosBeg;
 
@@ -2174,7 +2189,7 @@ namespace user
       }
 
 
-      character_count edit::_hit_test_line_x(::collection::index iLine, double x)
+      character_count edit::_hit_test_line_x(::collection::index iLine, ::f64 x)
       {
 
          auto prichtextdata = get_rich_text_data();
@@ -2212,11 +2227,11 @@ namespace user
             else if (x <= pbox->m_rectangleHitTest.right)
             {
 
-               double xLeft = pbox->m_rectangleBox.left;
+               ::f64 xLeft = pbox->m_rectangleBox.left;
 
-               double xLast = pbox->m_rectangleHitTest.left;
+               ::f64 xLast = pbox->m_rectangleHitTest.left;
 
-               double xRight;
+               ::f64 xRight;
 
                character_count iPos = pbox->m_iPosBeg;
 
@@ -2354,10 +2369,10 @@ namespace user
       }
 
 
-      void edit::draw_text(::draw2d::graphics_pointer & pgraphics, const ::double_rectangle & rectangleBox)
+      void edit::draw_text(::draw2d::graphics_pointer & pdraw2dgraphics, const ::f64_rectangle & rectangleBox)
       {
 
-         _synchronous_lock synchronouslock(pgraphics->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+         _synchronous_lock synchronouslock(pdraw2dgraphics->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
          _synchronous_lock sl1(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
@@ -2365,7 +2380,7 @@ namespace user
 
          //_synchronous_lock sl3(m_pformathost->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-         pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+         pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
          auto plinea = m_plinea;
 
@@ -2391,7 +2406,7 @@ namespace user
 
                //}
 
-               ::int_rectangle rectangle = pbox->m_rectangleBox;
+               ::i32_rectangle rectangle = pbox->m_rectangleBox;
 
 
                if (pformat->m_escript == e_script_subscript)
@@ -2410,24 +2425,24 @@ namespace user
                if (m_ppictureimpl != nullptr && m_ppictureimpl->m_bOutline)
                {
 
-                  auto ppath = createø < ::draw2d::path >();
+                  auto pdraw2dpath = createø < ::draw2d::path >();
 
-                  //ppath->add_draw_text(pbox->get_text(), rectangle, e_align_bottom_left | DT_SINGLELINE, pformat->get_font(pgraphics), pformat->m_colorForeground);
-                  ppath->add_draw_text(pbox->get_text(), rectangle, e_align_bottom_left, e_draw_text_single_line, pformat->get_font(pgraphics));
+                  //pdraw2dpath->add_draw_text(pbox->get_text(), rectangle, e_align_bottom_left | DT_SINGLELINE, pformat->get_font(pdraw2dgraphics), pformat->m_colorForeground);
+                  pdraw2dpath->add_draw_text(pbox->get_text(), rectangle, e_align_bottom_left, e_draw_text_single_line, pformat->get_font(pdraw2dgraphics));
 
-                  auto ppen = createø < ::draw2d::pen >();
+                  auto pdraw2dpen = createø < ::draw2d::pen >();
 
-                  auto pbrush = createø < ::draw2d::brush >();
+                  auto pdraw2dbrush = createø < ::draw2d::brush >();
 
-                  ppen->create_solid(m_ppictureimpl->m_iOutlineWidth, ::color::color(m_ppictureimpl->m_hlsOutline));
+                  pdraw2dpen->create_solid(m_ppictureimpl->m_iOutlineWidth, ::color::color(m_ppictureimpl->m_hlsOutline));
 
-                  pbrush->create_solid(pformat->m_colorForeground);
+                  pdraw2dbrush->create_solid(pformat->m_colorForeground);
 
-                  pgraphics->set(ppen);
+                  pdraw2dgraphics->set(pdraw2dpen);
 
-                  pgraphics->set(pbrush);
+                  pdraw2dgraphics->set(pdraw2dbrush);
 
-                  pgraphics->path(ppath);
+                  pdraw2dgraphics->path(pdraw2dpath);
 
                }
                else
@@ -2438,11 +2453,11 @@ namespace user
                   if (strText.has_character())
                   {
 
-                     pgraphics->set(pformat->get_font(pgraphics));
+                     pdraw2dgraphics->set(pformat->get_font(pdraw2dgraphics));
 
-                     pgraphics->set_text_color(pformat->m_colorForeground);
+                     pdraw2dgraphics->set_solid_color(pformat->m_colorForeground);
 
-                     pgraphics->draw_text(strText, rectangle, e_align_bottom_left, e_draw_text_single_line);
+                     pdraw2dgraphics->draw_text(strText, rectangle, e_align_bottom_left, e_draw_text_single_line);
 
                   }
 

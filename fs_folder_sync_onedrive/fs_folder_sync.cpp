@@ -1,5 +1,5 @@
 // From fs/folder_sync.cpp to folder_sync.cpp by camilo on 2024-04-28 00:55 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "fs_folder_sync.h"
 #include "acme/filesystem/file/file.h"
 #include "acme/filesystem/filesystem/directory_system.h"
@@ -99,7 +99,7 @@ namespace fs_folder_sync_onedrive
 
 
 
-   int folder_sync::is_dir(const ::file::path& path)
+   ::i32 folder_sync::is_dir(const ::file::path& path)
    {
 
       return ::fs::folder_sync::is_dir(path);
@@ -133,7 +133,7 @@ namespace fs_folder_sync_onedrive
    //}
 
 
-   //string folder_sync::eat_end_level(const ::file::path & path, int iCount)
+   //string folder_sync::eat_end_level(const ::file::path & path, ::i32 iCount)
    //{
 
    //   string strPath(scopedstrPath);

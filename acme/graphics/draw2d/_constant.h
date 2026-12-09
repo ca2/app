@@ -174,6 +174,7 @@ namespace draw2d
       e_interpolation_mode_nearest_neighbor,
       e_interpolation_mode_low_quality,
       e_interpolation_mode_high_quality_bicubic,
+      e_interpolation_mode_bilinear,
 
    };
 
@@ -314,7 +315,7 @@ enum enum_draw_text
 };
 
 
-DECLARE_ENUMERATION(e_draw_text, enum_draw_text);
+DECLARE_C_FLAG(e_draw_text, enum_draw_text);
 
 
 

@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "listing.h"
 #include "enumerator.h"
 #include "acme/platform/scoped_restore.h"
@@ -20,21 +20,15 @@ namespace file
    }
 
 
-   listing_base::listing_base(const listing_base & listing_base) :
-      LISTING(listing_base),
-      path_array_base(listing_base)
+   listing_base::listing_base(const listing_base & listing) : listing_base()
    {
-      
-      m_countAddUp = 128;
-      
+      operator=(listing);
    }
 
 
-   listing_base::listing_base(listing_base&& listing_base) :
-      LISTING(::transfer(listing_base)),
-      path_array_base(::transfer(listing_base))
+   listing_base::listing_base(listing_base && listing) : listing_base()
    {
-
+      operator=(::transfer(listing));
    }
 
 
@@ -135,9 +129,9 @@ namespace file
    void listing_base::defer_add(::file::path & path)
    {
 
-      ASSERT((m_eflag & ::file::e_flag_file_or_folder) != 0);
+      ASSERT(m_eflag & ::file::e_flag_file_or_folder);
 
-      ASSERT((path.m_etype & ::file::e_type_file_or_folder2) != 0);
+      ASSERT(path.m_etype & ::file::e_type_file_or_folder2);
 
       bool bMatches = true;
 
@@ -407,6 +401,9 @@ namespace file
       *((LISTING *)this) = (const LISTING &)listing;
       m_pathUser = listing.m_pathUser;
       m_pathFinal = listing.m_pathFinal;
+      m_pathBasePath = listing.m_pathBasePath;
+      m_estatusListing = listing.m_estatusListing;
+      m_particleaMetaData = listing.m_particleaMetaData;
       m_eflag = listing.m_eflag;
       m_edepth = listing.m_edepth;
       m_straPattern = listing.m_straPattern;
@@ -434,6 +431,9 @@ namespace file
       *((LISTING*)this) = ::transfer((LISTING&&)listing);
       m_pathUser = ::transfer(listing.m_pathUser);
       m_pathFinal = ::transfer(listing.m_pathFinal);
+      m_pathBasePath = ::transfer(listing.m_pathBasePath);
+      m_estatusListing = listing.m_estatusListing;
+      m_particleaMetaData = ::transfer(listing.m_particleaMetaData);
       m_eflag = listing.m_eflag;
       m_edepth = listing.m_edepth;
       m_straPattern = ::transfer(listing.m_straPattern);

@@ -2,8 +2,9 @@
 // Created by camilo on 22/02/2022.
 //
 // app to application and back to acme namespace by camilo on 2022-09-17 18:54 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "application.h"
+#include "startup_delay_debug.h"
 #include "message.h"
 #include "acme.h"
 #include "application_menu.h"
@@ -14,22 +15,27 @@
 #include "acme/filesystem/filesystem/file_system.h"
 #include "acme/filesystem/filesystem/file_context.h"
 #include "acme/filesystem/filesystem/file_system_options.h"
+#include "acme/filesystem/filesystem/path_system.h"
 #include "acme/handler/request.h"
 #include "acme/operating_system/a_system_menu.h"
 #include "acme/parallelization/synchronous_lock.h"
 #include "acme/platform/node.h"
-#include "acme/platform/platform.h"
+#include "acme/platform/platform_platform.h"
 //#include "acme/handler/sequence.h"
 #include "acme/platform/system.h"
 #include "acme/platform/session.h"
+#include "acme/prototype/geometry2d/size.h"
 #include "acme/prototype/string/_str.h"
 #include "acme/prototype/text/context.h"
 #include "acme/nano/nano.h"
+#include "acme/user/micro/message_box.h"
 #include "acme/user/micro/user.h"
 #include "acme/user/user/activation_token.h"
 #include "acme/nano/graphics/icon.h"
 #include "acme/windowing/windowing.h"
 #include "acme/constant/id.h"
+#include "operating_system/cpu_features.h"
+#include "user/simple/dialog_box_line.h"
 
 #ifdef WINDOWS_DESKTOP
 
@@ -71,13 +77,17 @@ namespace platform
    application::application()
    {
 
+      m_bIsService = false;
       m_bUseCloudStorageForAppData = true;
-      m_gpu.m_bUseSwapChainWindow = false;
+      //use_gpu_swap_chain() = false;
       m_gpu.m_eoutputDraw2d = ::gpu::e_output_none;
       m_gpu.m_eoutputEngine = ::gpu::e_output_none;
 
+      m_bUserApplication = true;
+
+
 #ifdef _DEBUG
-      int cx = 204;
+      ::i32 cx = 204;
 
 //      _001Test001(::as_string(cx));
 
@@ -87,7 +97,9 @@ namespace platform
 
       m_pfilesystemoptions = allocateø::filesystem::file_system_options();
 
-      m_bApplicationFirstRequest = true;
+      //m_bApplicationFirstRequest = true;
+
+      //m_bPostedCommandLineFileOpen = false;
 
 
       _001TestSlashedPath();
@@ -260,8 +272,128 @@ namespace platform
 
    }
 
+//
+//   ::pointer<::message_box_payload> application::send_message_box(const ::scoped_string & scopedstrMessage,
+//                                               const ::scoped_string & scopedstrTitle,
+//                                               const ::user::e_message_box & emessagebox,
+//                                               const ::scoped_string & scopedstrDetails,
+//                                               ::nano::graphics::icon * picon)
+//   {
+//
+//      auto pmessageboxpayload =
+//         __initialize_new ::message_box_payload(scopedstrMessage, scopedstrTitle, emessagebox, scopedstrDetails, picon);
+//
+//      auto pmanualresetevent = create_newø<manual_reset_happening>();
+//
+//      pmessageboxpayload->m_functionOnMessageBoxResult =
+//         [this, pmessageboxpayload, pmanualresetevent](message_box_payload *pmessageboxpayloadOnResult)
+//      {
+//         if (pmessageboxpayloadOnResult != pmessageboxpayload)
+//         {
+//
+//            throw ::exception(error_wrong_state);
+//         }
+//         pmanualresetevent->set_happening();
+//      };
+//
+//      post(pmessageboxpayload);
+//
+//      pmanualresetevent->wait();
+//
+//      return pmessageboxpayload;
+//
+//      
+//
+//      /*auto predicate = [this](::message_box_payload *)
+//      {
+//         post_message_box(scopedstrMessage, scopedstrTitle, functionOnResult, emessagebox, scopedstrDetails, picon);
+//      }*/
+//
+//}
+//
+//
+//      ::pointer<::message_box_payload> application::send_message_box(const ::exception & exception,
+//         const ::scoped_string &scopedstrMessage,
+//                                                               const ::scoped_string &scopedstrTitle,
+//                                                               const ::user::e_message_box &emessagebox,
+//                                                               const ::scoped_string &scopedstrDetails,
+//                                                               ::nano::graphics::icon *picon)
+//{
+//
+//   auto pmessageboxpayload =
+//      __initialize_new ::message_box_payload(exception, scopedstrMessage, scopedstrTitle, emessagebox, scopedstrDetails, picon);
+//
+//   auto pmanualresetevent = create_newø<manual_reset_happening>();
+//
+//   pmessageboxpayload->m_functionOnMessageBoxResult =
+//      [this, pmessageboxpayload, pmanualresetevent](message_box_payload *pmessageboxpayloadOnResult)
+//   {
+//      if (pmessageboxpayloadOnResult != pmessageboxpayload)
+//      {
+//
+//         throw ::exception(error_wrong_state);
+//      }
+//      pmanualresetevent->set_happening();
+//   };
+//
+//   post(pmessageboxpayload);
+//
+//   pmanualresetevent->wait();
+//
+//   return pmessageboxpayload;
+//
+//
+//   /*auto predicate = [this](::message_box_payload *)
+//   {
+//      post_message_box(scopedstrMessage, scopedstrTitle, functionOnResult, emessagebox, scopedstrDetails, picon);
+//   }*/
+//}
+//
+//
+//   void application::post_message_box(const ::scoped_string &scopedstrMessage,
+//                                           const ::scoped_string &scopedstrTitle,
+//                                           const ::user::e_message_box &emessagebox,
+//                                           const ::function<void(::message_box_payload *)> & functionOnResult,
+//                                           const ::scoped_string &scopedstrDetails, ::nano::graphics::icon *picon)
+//   {
+//
+//   //   m_papplication->post_message_box_payload(scopedstrMessage, scopedstrTitle, emessagebox, functionOnResult,
+//   //                                            scopedstrDetails, picon);
+//      auto pmessageboxpayload =
+//         __initialize_new ::message_box_payload(scopedstrMessage, scopedstrTitle, emessagebox, scopedstrDetails, picon);
+//
+//      pmessageboxpayload->m_functionOnMessageBoxResult = functionOnResult;
+//
+//      post(pmessageboxpayload);
+//
+//
+//
+//   }
 
-   //int application::application_main()
+
+//   void application::run_message_box(::message_box_payload * pmessageboxpayload)
+//   {
+//
+//      auto pmicromessagebox = create_newø<::micro::message_box>();
+//
+//      //pmicromessagebox->m_pdialog = pmessageboxpayload;
+//
+//      system()->do_graphics_factory();
+//
+//      pmicromessagebox->show_modal(pmessageboxpayload);
+//
+//   }
+
+
+   //void application::post_message_box_payload(::message_box_payload *pmessageboxpayload) 
+   //{
+   //
+   //   ::system()->micro_user()->post_message_box_payload(pmessageboxpayload);
+   //
+   //}
+
+
+   //::i32 application::application_main()
    //{
 
    //   implement_application();
@@ -280,42 +412,42 @@ namespace platform
 
 
    //void application::start_application(::request* prequest)
-void application::start_application()
-   {
-
-
-      //bool application::start_application(::request * prequest)
-      //{
-   branch_synchronously();
-      
-//      if(prequest && prequest->m_bPreferSync)
-//      {
-//         
-//         branch_synchronously();
-//         
-//         request(prequest);
-//         
-//      }
-//      else
-//      {
-//         
-//         branch();
-//         
-//         if (::is_set(prequest))
-//         {
-//            
-//            post_request(prequest);
-//            
-//         }
-//         
-//      }
+// void application::start_application()
+//    {
 //
-//      //return true;
 //
-//      //   ;;;
-//      //}
-
-   }
+//       //bool application::start_application(::request * prequest)
+//       //{
+//    branch_synchronously();
+//
+// //      if(prequest && prequest->m_bPreferSync)
+// //      {
+// //
+// //         branch_synchronously();
+// //
+// //         request(prequest);
+// //
+// //      }
+// //      else
+// //      {
+// //
+// //         branch();
+// //
+// //         if (::is_set(prequest))
+// //         {
+// //
+// //            post_request(prequest);
+// //
+// //         }
+// //
+// //      }
+// //
+// //      //return true;
+// //
+// //      //   ;;;
+// //      //}
+//
+//    }
 
 
    ::application_menu * application::application_menu()
@@ -328,9 +460,55 @@ void application::start_application()
 
          m_papplicationmenu->m_bPopup = true;
 
+         on_update_application_menu();
+
       }
 
       return m_papplicationmenu;
+
+   }
+
+
+   void application::on_update_application_menu()
+   {
+
+      auto papplicationmenu = application_menu();
+
+      papplicationmenu->erase_all();
+
+      using namespace ::apex;
+
+      {
+
+         auto ppopupApp = papplicationmenu->defer_add_popup(application_title());
+
+         //pmenuMain->add(pmenuApp);
+
+         ppopupApp->defer_add_item("About " + application_title(), "show_about_box", "", "");
+
+         ppopupApp->add_separator();
+
+         ppopupApp->defer_add_item("Quit " + application_title(), "try_close_application", "", "");
+
+      }
+
+      //      {
+      //
+      //         auto ppopupView = papplicationmenu->popup("View");
+      //
+      //         //ppopupView->add(pmenuView);
+      //
+      //         ppopupView->item("Transparent Frame", "transparent_frame", "", "");
+      //
+      //      }
+      //
+      //      //applicationmenu().add_item(i++, _("Transparent Frame"), "transparent_frame");
+      //
+      ////      applicationmenu()->add_item(i++, "About " + m_strAppName, "show_about", "", "Show About");
+      ////
+      ////      applicationmenu()->add_item(i++, "Transparent Frame", "transparent_frame", "Ctrl+Shift+T", "Toggle Transparent Frame");
+
+      application_menu_update();
 
    }
 
@@ -351,7 +529,9 @@ void application::start_application()
    void application::initialize_application()
    {
 
+      STARTUP_DELAY_TRACE_EVENT("startup: platform::application::initialize_application: before set_platform()");
       set_platform();
+      STARTUP_DELAY_TRACE_EVENT("startup: platform::application::initialize_application: after set_platform()");
 
       // if (m_papplication == nullptr)
       // {
@@ -418,7 +598,7 @@ void application::start_application()
    }
 
 
-   void application::application_on_status(::e_status estatus, ::particle* pparticle, long long hi, void* p)
+   void application::application_on_status(::e_status estatus, ::particle* pparticle, ::i64 hi, void* p)
    {
 
       if (estatus == error_icloud_not_available)
@@ -452,22 +632,33 @@ void application::start_application()
    }
 
 
-   void application::on_error_icloud_not_available(::particle* pparticle, long long hi, void* p)
+   void application::on_error_icloud_not_available(::particle* pparticle, ::i64 hi, void* p)
    {
 
       ::function < void(const ::atom& atom) > function;
 
-      auto pmessageboxpayload = __initialize_new ::message_box_payload(
+      auto pmessagebox = createø < ::user_interface::message_box >();
+      pmessagebox->initialize_message_box(
          "Application needs iCloud and it is not Available",
          "iCloud is not Available.",
          ::user::e_message_box_ok | ::user::e_message_box_icon_exclamation);
 
-      send(pmessageboxpayload);
+      pmessagebox->display(e_display_normal, {});
+
+      pmessagebox->wait_for_dialog_response();
 
    }
 
 
-   int application::application_main()
+   //void application::on_application_system_start()
+   //{
+
+
+
+   //}
+
+
+   ::i32 application::application_main()
    {
 
       __check_refdbg
@@ -837,6 +1028,374 @@ void application::start_application()
    }
 
 
+   void application::defer_process_command_line()
+   {
+
+      if (m_bCommandLineProcessed)
+      {
+
+         return;
+
+      }
+
+      m_bCommandLineProcessed = true;
+
+      //m_papplication->post(
+      //   [this]()
+      //   {
+      //      m_papplication->process_command_line_options();
+      //   });
+
+      auto psystem = system();
+
+      auto papplication = psystem;
+
+      auto strCommandLineSystemNative = psystem->m_strCommandLineSystemNative;
+
+      strCommandLineSystemNative.trim();
+
+      ::payload payloadFile;
+
+      ::string strAppId = m_strAppId;
+
+      ::string strApp;
+
+      ::property_set setRequest;
+
+      if (strCommandLineSystemNative.has_character())
+      {
+
+         information() << "system::defer_post_initial_request command line: \"" << strCommandLineSystemNative << "\"";
+
+         setRequest._008ParseCommandFork(strCommandLineSystemNative, payloadFile, strApp);
+
+      }
+      else if (psystem->m_argc > 0 && psystem->m_args)
+      {
+
+         strApp = psystem->m_args[0];
+
+         ::string_array_base straFiles;
+
+         for (::i32 iArgument = 1; iArgument < psystem->m_argc;)
+         {
+
+            auto iArgumentBefore = iArgument;
+
+            if (node()->defer_consume_main_arguments(psystem->m_argc, psystem->m_args, iArgument) &&
+                iArgument > iArgumentBefore)
+            {
+
+               continue;
+
+            }
+
+            if (papplication->defer_consume_main_arguments(psystem->m_argc, psystem->m_args, iArgument) &&
+                iArgument > iArgumentBefore)
+            {
+
+               continue;
+
+            }
+
+            ::string strArgument = psystem->m_args[iArgument];
+
+            if (strArgument.begins("-"))
+            {
+
+               setRequest._008AddArgument(strArgument);
+
+            }
+            else
+            {
+
+               straFiles.add(strArgument);
+
+            }
+
+            iArgument++;
+
+         }
+
+         if (straFiles.has_elements())
+         {
+
+            if (straFiles.size() == 1)
+            {
+
+               payloadFile = straFiles[0];
+
+            }
+            else
+            {
+
+               payloadFile.string_array_reference() = straFiles;
+
+            }
+
+         }
+
+      }
+
+      if (!payloadFile.is_empty())
+      {
+
+         auto prequest = create_newø<::request>();
+
+         prequest->m_ecommand = e_command_file_open;
+
+         prequest->m_strAppId = strAppId;
+
+         prequest->property_set().merge(setRequest);
+
+         prequest->m_payloadFile = payloadFile;
+
+         payload("command_line_arg0") = strApp;
+
+         ///papplication->property_set().merge(prequest->property_set());
+
+         prequest->m_bPreferSync = true;
+         
+         //m_bPostedApplicationDefaultStartOrFileOpenRequest = true;
+
+         // call_request(prequest);
+
+         //m_prequestApplicationStartFileOpen = prequest;
+
+         m_prequestCommandLine = prequest;
+
+      }
+
+      //return m_prequestApplicationStartFileOpen;
+
+   }
+
+
+   void application::post_request(::request * prequest)
+   {
+
+      STARTUP_DELAY_TRACE_SCOPE_IF("platform::application::post_request",
+         prequest && prequest->m_strAppId == "app/app");
+
+      if (prequest)
+      {
+
+         if (m_bPostedApplicationStartRequest)
+         {
+
+            _post_request(prequest);
+
+            return;
+
+         }
+
+      }
+
+      if (!m_bPostedApplicationStartRequest)
+      {
+
+         m_bPostedApplicationStartRequest = true;
+
+         defer_process_command_line();
+
+         if (!m_prequestCommandLine)
+         {
+
+            if (prequest)
+            {
+
+               m_prequestCommandLine = prequest;
+
+               prequest = nullptr;
+
+            }
+
+         }
+
+         on_application_activate();
+
+         if (m_prequestCommandLine)
+         {
+
+            m_psystem->_post_request(m_prequestCommandLine);
+
+            if (prequest)
+            {
+
+               m_psystem->_post_request(prequest);
+
+            }
+
+         }
+         else
+         {
+
+            auto prequestDefaultStart = create_newø<::request>();
+
+            prequestDefaultStart->m_ecommand = e_command_default_start;
+
+            prequestDefaultStart->m_strAppId = m_strAppId;
+
+            m_psystem->_post_request(prequestDefaultStart);
+
+         }
+
+         //    if (!prequest->m_payloadFile.is_empty())
+         //    {
+         //
+         //       prequest->m_ecommand = e_command_file_open;
+         //
+         //       property_set().merge(prequest->property_set());
+         //
+         //       post_request(prequest);
+         //
+         //    }
+         //
+         // }
+         // else
+         // {
+         //
+         //    auto prequestDefaultStart = create_newø<::request>();
+         //
+         //    prequestDefaultStart->m_ecommand = e_command_default_start;
+         //
+         //    post_request(prequestDefaultStart);
+         //
+         // }
+         //
+      }
+
+   }
+
+
+
+   //   void application::process_command_line_options_2025()
+   //{
+
+   //   if (!m_bPostedCommandLineFileOpen)
+   //   {
+
+   //      m_bPostedCommandLineFileOpen = true;
+
+   //      auto prequest = application_start_file_open_request();
+
+   //      // auto prequest = m_prequestApplicationStartFileOpen;
+
+   //      // auto prequest = create_newø<::request>();
+
+   //      // auto strCommandLine = this->command_line();
+
+   //      // strCommandLine.trim();
+
+   //      // prequest->m_strAppId = application()->m_strAppId;
+
+   //      //::string strApp;
+
+   //      // if (strCommandLine.has_character())
+   //      //{
+
+   //      //   information() << "system::defer_post_initial_request ***strCommandLine*** : ***" << strCommandLine <<
+   //      //   "***";
+
+   //      //   prequest->m_strCommandLine = strCommandLine;
+
+   //      //   prequest->property_set()._008ParseCommandFork(
+   //      //      strCommandLine,
+   //      //      prequest->m_payloadFile,
+   //      //      strApp);
+
+   //      //}
+   //      // else
+   //      //{
+
+   //      //   strApp = this->m_args[0];
+
+   //      //   ::string_array straFiles;
+
+   //      //   for (::i32 iArgument = 1; iArgument < this->m_argc;)
+   //      //   {
+
+   //      //      auto iArgumentBefore = iArgument;
+
+   //      //      if (node()->defer_consume_main_arguments(
+   //      //         this->m_argc,
+   //      //         this->m_args,
+   //      //         iArgument)
+   //      //         && iArgument > iArgumentBefore)
+   //      //      {
+
+   //      //         continue;
+
+   //      //      }
+
+   //      //      if (application()->defer_consume_main_arguments(
+   //      //         this->m_argc,
+   //      //         this->m_args,
+   //      //         iArgument)
+   //      //         && iArgument > iArgumentBefore)
+   //      //      {
+
+   //      //         continue;
+
+   //      //      }
+
+   //      //      ::string strArgument = this->m_args[iArgument];
+
+   //      //      if (strArgument.begins("-"))
+   //      //      {
+
+   //      //         prequest->property_set()._008AddArgument(strArgument);
+
+   //      //      }
+   //      //      else
+   //      //      {
+
+   //      //         straFiles.add(strArgument);
+
+   //      //      }
+
+   //      //      iArgument++;
+
+   //      //   }
+
+   //      //   if (straFiles.has_elements())
+   //      //   {
+
+   //      //      if (straFiles.size() == 1)
+   //      //      {
+
+   //      //         prequest->m_payloadFile = straFiles[0];
+
+   //      //      }
+   //      //      else
+   //      //      {
+
+   //      //         prequest->m_payloadFile.string_array_reference() = straFiles;
+
+   //      //      }
+
+   //      //   }
+
+   //      //}
+
+   //      if (prequest)
+   //      {
+
+   //         if (!prequest->m_payloadFile.is_empty())
+   //         {
+
+   //            prequest->m_ecommand = e_command_file_open;
+
+   //            property_set().merge(prequest->property_set());
+
+   //            post_request(prequest);
+   //         }
+   //      }
+   //   }
+   //}
+
+
+
    ::string application::application_title()
    {
 
@@ -932,7 +1491,7 @@ void application::start_application()
    //#else
    //
    //
-   //   void application::set_args(int argc, char * argv[], char * envp[])
+   //   void application::set_args(::i32 argc, char_pointer argv[], char_pointer envp[])
    //   {
    //
    //      m_argc = argc;
@@ -947,7 +1506,7 @@ void application::start_application()
    //#endif
 
 
-   //int application::__implement()
+   //::i32 application::__implement()
    //{
 
    //   return main_loop();
@@ -955,7 +1514,7 @@ void application::start_application()
    //}
 
 
-   //int application::main_loop()
+   //::i32 application::main_loop()
    //{
 
    //   //__main(this);
@@ -990,6 +1549,13 @@ void application::start_application()
    void application::init3()
    {
 
+      string strFolder = m_strAppName;
+
+      strFolder.replace_with("_", ".");
+      strFolder.replace_with("-", "::");
+      strFolder.replace_with("_", ":");
+
+      m_strRelativeFolder = strFolder;
 
    }
 
@@ -997,48 +1563,76 @@ void application::start_application()
    void application::init()
    {
 
-      if (!system()->m_bConsole)
+      //if (!system()->m_bConsole)
+      //{
+//            application_menu();
+  //    }
+
+   }
+
+
+   void application::prepare_application()
+   {
+
+      if(is_sandboxed())
       {
-         auto papplicationmenu = application_menu();
 
-         papplicationmenu->erase_all();
+         m_euserexperience = e_user_experience_focus;
 
-         using namespace ::apex;
+      }
+      else
+      {
 
-         {
+         m_euserexperience = e_user_experience_desktop;
 
-            auto ppopupApp = papplicationmenu->defer_add_popup(application_title());
+      }
 
-            //pmenuMain->add(pmenuApp);
+      if (!is_task_set2())
+      {
 
-            ppopupApp->defer_add_item("About " + application_title(), "show_about_box", "", "");
+         branch_synchronously();
 
-            ppopupApp->add_separator();
+      }
 
-            ppopupApp->defer_add_item("Quit " + application_title(), "try_close_application", "", "");
+      bool bOk = false;
 
-         }
+      send([this, &bOk]()
+      {
+      
+         on_prepare_application();
 
-         //      {
-         //
-         //         auto ppopupView = papplicationmenu->popup("View");
-         //
-         //         //ppopupView->add(pmenuView);
-         //
-         //         ppopupView->item("Transparent Frame", "transparent_frame", "", "");
-         //
-         //      }
-         //
-         //      //applicationmenu().add_item(i++, _("Transparent Frame"), "transparent_frame");
-         //
-         ////      applicationmenu()->add_item(i++, "About " + m_strAppName, "show_about", "", "Show About");
-         ////
-         ////      applicationmenu()->add_item(i++, "Transparent Frame", "transparent_frame", "Ctrl+Shift+T", "Toggle Transparent Frame");
+         on_after_prepare_application();
 
-         application_menu_update();
+         bOk = true;
+
+      });
+
+      if (!bOk)
+      {
+         
+         throw ::exception(error_failed);
+
       }
 
    }
+   
+   
+   void application::on_prepare_application()
+   {
+
+
+      node()->on_prepare_application(this);
+
+
+   }
+         
+   
+   void application::on_after_prepare_application()
+   {
+
+
+   }
+
 
 
    void application::application_menu_update()
@@ -1147,27 +1741,50 @@ void application::start_application()
    void application::user_confirm_close_application()
    {
 
-      auto pmessageboxpayload = __initialize_new ::message_box_payload("Are you sure you want to close application?", nullptr, ::user::e_message_box_yes_no);
+      auto pmessagebox = message_box("Are you sure you want to close application?", nullptr, ::user::e_message_box_yes_no);
+      
+      pmessagebox->message_box_response_callback()=                      [this](::user_interface::message_box * pmessagebox)
+                       {
+                          if (pmessagebox->get_dialog_response() == e_dialog_result_yes)
+                          {
 
-      pmessageboxpayload->m_functionOnDialogResult = [this](const ::payload & payloadResult)
-         {
+                             //auto papp = get_app();
 
-            if (payloadResult == e_dialog_result_yes)
-            {
+                             //papp->_001PostTryCloseApplication();
 
-               auto papp = get_app();
+                             //papp->_001PostTryCloseApplication();
+                             try_close_application();
+                          }
+                          else if (pmessagebox->get_dialog_response() == e_dialog_result_cancel)
+                          {
+                          }
+                       }
 
-               papp->_001PostTryCloseApplication();
+      ;
+      
+      pmessagebox->display(e_display_normal, {});
+   
+      //auto pmessageboxpayload = __initialize_new ::message_box_payload("Are you sure you want to close application?", nullptr, ::user::e_message_box_yes_no);
 
-            }
-            else if (payloadResult == e_dialog_result_cancel)
-            {
+      //pmessageboxpayload->m_functionOnDialogResult = [this](const ::payload & payloadResult)
+      //   {
 
-            }
+      //      if (payloadResult == e_dialog_result_yes)
+      //      {
 
-         };
+      //         auto papp = get_app();
 
-      post(pmessageboxpayload);
+      //         papp->_001PostTryCloseApplication();
+
+      //      }
+      //      else if (payloadResult == e_dialog_result_cancel)
+      //      {
+
+      //      }
+
+      //   };
+
+      //post(pmessageboxpayload);
 
    }
 
@@ -1229,13 +1846,13 @@ void application::start_application()
       if (m_bUseCloudStorageForAppData)
       {
 
-         pathFolder = "dropbox-app://";
+         pathFolder = "cloud-app://";
 
       }
       else
       {
 
-         pathFolder = directory_system()->roaming() / m_strAppId;
+         pathFolder = directory_system()->application_app_data_path(m_strAppId);
 
       }
 
@@ -1283,7 +1900,7 @@ void application::start_application()
 #ifdef _DEBUG
 
 
-   long long application::increment_reference_count()
+   ::i64 application::increment_reference_count()
    {
 
       return ::platform::context::increment_reference_count();
@@ -1291,7 +1908,7 @@ void application::start_application()
    }
    
    
-   long long application::decrement_reference_count()
+   ::i64 application::decrement_reference_count()
    {
 
       return ::platform::context::decrement_reference_count();
@@ -1340,7 +1957,12 @@ void application::start_application()
 
          ::string strUri = pmessage->m_memory.get_string();
 
-         system()->handle_uri(strUri);
+         system()->post([this, strUri]()
+                        {
+
+                           system()->handle_uri(strUri);
+
+                        });
 
       }
       else if (emessage == ::e_message_open_file_request)
@@ -1354,7 +1976,7 @@ void application::start_application()
 
          prequest->m_ecommand = ::e_command_file_open;
 
-         this->request(prequest);
+         this->post_request(prequest);
 
       }
 
@@ -1468,7 +2090,7 @@ void application::start_application()
 
          auto ptextcontext = psession->text_context();
 
-         for (int i = 0; i < ptextcontext->localeschema()->m_straLocale.get_count(); i++)
+         for (::i32 i = 0; i < ptextcontext->localeschema()->m_straLocale.get_count(); i++)
          {
 
             auto strLocale = ptextcontext->localeschema()->m_straLocale[i];
@@ -1604,10 +2226,10 @@ void application::start_application()
    }
 
 
-   ::enum_id application::key_command(::user::enum_key ekey, ::user::key_state* pkeystate)
+   ::enum_id application::key_command(const ::user::e_key & ekey)
    {
 
-      return node()->key_command(ekey, pkeystate);
+      return node()->key_command(ekey);
 
    }
 
@@ -1628,30 +2250,42 @@ void application::start_application()
 
    void application::process_init()
    {
+      STARTUP_DELAY_TRACE_EVENT("startup: platform::application::process_init: enter");
 
+
+      STARTUP_DELAY_TRACE_EVENT("startup: platform::application::process_init: before initialize_context()");
       initialize_context();
+      STARTUP_DELAY_TRACE_EVENT("startup: platform::application::process_init: after initialize_context()");
 
       if (m_strAppId.has_character())
       {
 
          string_array_base stra;
 
+         STARTUP_DELAY_TRACE_EVENT("startup: platform::application::process_init: before stra.explode(\"/\", m_strAppId)");
          stra.explode("/", m_strAppId);
+         STARTUP_DELAY_TRACE_EVENT("startup: platform::application::process_init: after stra.explode(\"/\", m_strAppId)");
 
          m_strRoot = stra[0];
 
+         STARTUP_DELAY_TRACE_EVENT("startup: platform::application::process_init: before m_strDomain = stra.slice(1).implode(\"/\")");
          m_strDomain = stra.slice(1).implode("/");
+         STARTUP_DELAY_TRACE_EVENT("startup: platform::application::process_init: after m_strDomain = stra.slice(1).implode(\"/\")");
 
+         STARTUP_DELAY_TRACE_EVENT("startup: platform::application::process_init: before add_matter_locator(this)");
          add_matter_locator(this);
+         STARTUP_DELAY_TRACE_EVENT("startup: platform::application::process_init: after add_matter_locator(this)");
 
       }
+
+      STARTUP_DELAY_TRACE_EVENT("startup: platform::application::process_init: leave");
 
    }
 
 
    void application::init_task()
    {
-
+      
       ::task::init_task();
       //
       //information() << "apex::application::application_pre_run";
@@ -1672,7 +2306,7 @@ void application::start_application()
       //if (!is_system() && is_true("SessionSynchronizedInput"))
       //{
       //
-      //::AttachThreadInput(GetCurrentThreadId(), (unsigned int)psystem->get_itask(), true);
+      //::AttachThreadInput(GetCurrentThreadId(), (::u32)psystem->get_itask(), true);
       //
       //}
       //
@@ -1781,13 +2415,16 @@ void application::start_application()
 
          handle_exception(e);
 
-         auto pmessageboxpayload = __initialize_new ::message_box_payload(
+         auto pmessagebox = createø < ::user_interface::message_box >();
+         pmessagebox->initialize_message_box(
             "Application failed to initialize (1).\n\n" + e.m_strMessage,
             m_strAppName,
             ::user::e_message_box_ok,
             e.m_strMessage + "\n" + e.m_strDetails);
 
-         send(pmessageboxpayload);
+         pmessagebox->display(e_display_normal, {});
+
+         pmessagebox->wait_for_dialog_response();
 
          throw e;
 
@@ -1795,11 +2432,14 @@ void application::start_application()
       catch (...)
       {
 
-         auto pmessageboxpayload = __initialize_new ::message_box_payload(
+         auto pmessagebox = createø < ::user_interface::message_box >();
+         pmessagebox->initialize_message_box(
             "Application failed to initialize (2). Unknown exception",
             m_strAppName);
 
-         send(pmessageboxpayload);
+         pmessagebox->display(e_display_normal, {});
+
+         pmessagebox->wait_for_dialog_response();
 
          throw "Unknown exception";
 
@@ -1844,13 +2484,16 @@ void application::start_application()
       catch (const ::exception& exception)
       {
 
-         auto pmessageboxpayload = __initialize_new ::message_box_payload(
+         auto pmessagebox = createø < ::user_interface::message_box >();
+         pmessagebox->initialize_message_box(
             "Application failed to initialize (4). Unknown exception",
             m_strAppName,
             ::user::e_message_box_ok,
             exception.m_strMessage + "\n\n" + exception.get_consolidated_details(this));
 
-         send(pmessageboxpayload);
+         pmessagebox->display(e_display_normal, {});
+
+         pmessagebox->wait_for_dialog_response();
 
          throw exception;
 
@@ -1858,11 +2501,14 @@ void application::start_application()
       catch (...)
       {
 
-         auto pmessageboxpayload = __initialize_new ::message_box_payload(
+         auto pmessagebox = createø < ::user_interface::message_box >();
+         pmessagebox->initialize_message_box(
             "Application failed to initialize (4). Unknown exception",
             m_strAppName);
 
-         send(pmessageboxpayload);
+         pmessagebox->display(e_display_normal, {});
+
+         pmessagebox->wait_for_dialog_response();
 
          throw "Unknown exception";
 
@@ -1972,14 +2618,22 @@ void application::start_application()
 
    void application::init_application()
    {
+      STARTUP_DELAY_TRACE_EVENT("startup: platform::application::init_application: enter");
 
+
+      STARTUP_DELAY_TRACE_EVENT("startup: platform::application::init_application: before auto psystem = system()");
       auto psystem = system();
+      STARTUP_DELAY_TRACE_EVENT("startup: platform::application::init_application: after auto psystem = system()");
 
       //information() << "apex::application::init_application";
 
+      STARTUP_DELAY_TRACE_EVENT("startup: platform::application::init_application: before ping()");
       ping();
+      STARTUP_DELAY_TRACE_EVENT("startup: platform::application::init_application: after ping()");
 
+      STARTUP_DELAY_TRACE_EVENT("startup: platform::application::init_application: before init1()");
       init1();
+      STARTUP_DELAY_TRACE_EVENT("startup: platform::application::init_application: after init1()");
 
       //if (!init1())
       //{
@@ -1994,9 +2648,13 @@ void application::start_application()
 
       //xxdebug_box("init1 ok", "init1 ok", ::user::e_message_box_icon_information);
 
+      STARTUP_DELAY_TRACE_EVENT("startup: platform::application::init_application: before ping()");
       ping();
+      STARTUP_DELAY_TRACE_EVENT("startup: platform::application::init_application: after ping()");
 
+      STARTUP_DELAY_TRACE_EVENT("startup: platform::application::init_application: before init2()");
       init2();
+      STARTUP_DELAY_TRACE_EVENT("startup: platform::application::init_application: after init2()");
 
       //if (!init2())
       //{
@@ -2011,9 +2669,13 @@ void application::start_application()
 
       //xxdebug_box("init2 ok", "init2 ok", ::user::e_message_box_icon_information);
 
+      STARTUP_DELAY_TRACE_EVENT("startup: platform::application::init_application: before ping()");
       ping();
+      STARTUP_DELAY_TRACE_EVENT("startup: platform::application::init_application: after ping()");
 
+      STARTUP_DELAY_TRACE_EVENT("startup: platform::application::init_application: before init3()");
       init3();
+      STARTUP_DELAY_TRACE_EVENT("startup: platform::application::init_application: after init3()");
 
       //if (!init3())
       //{
@@ -2028,14 +2690,18 @@ void application::start_application()
 
       //xxdebug_box("init3 ok", "init3 ok", ::user::e_message_box_icon_information);
 
+      STARTUP_DELAY_TRACE_EVENT("startup: platform::application::init_application: before ping()");
       ping();
+      STARTUP_DELAY_TRACE_EVENT("startup: platform::application::init_application: after ping()");
 
       //dappy(::platform::type(this).name() + " : init3 ok : " + as_string(m_iErrorCode));
 
       //try
       //{
 
+      STARTUP_DELAY_TRACE_EVENT("startup: platform::application::init_application: before init()");
       init();
+      STARTUP_DELAY_TRACE_EVENT("startup: platform::application::init_application: after init()");
       //{
       //
       ////dappy(::platform::type(this).name() + " : initialize failure : " + as_string(m_iErrorCode));
@@ -2064,6 +2730,8 @@ void application::start_application()
       //      m_bAuraInitializeInstanceResult = true;
 
       //return true;
+
+      STARTUP_DELAY_TRACE_EVENT("startup: platform::application::init_application: leave");
 
    }
 
@@ -2183,6 +2851,13 @@ void application::start_application()
    void application::term()
    {
 
+
+   }
+
+   void application::set_finish()
+   {
+
+      ::task::set_finish();
 
    }
 
@@ -2335,9 +3010,11 @@ void application::start_application()
 
       ::string_array_base stra;
 
-      stra.add(m_strAppName);
+      stra.add("#"+m_strAppName);
 
-      stra.add("Application ID: " + m_strAppId);
+      stra.add("-#" + m_strAppId);
+
+      stra.add("<br />");
 
       stra.add("Release Time: " + ::as_string(releasetimeforproject));
 
@@ -2349,19 +3026,65 @@ void application::start_application()
    void application::show_about_box(::user::activation_token * puseractivationtoken)
    {
 
+#if defined(__REACTOS__)
+      const DWORD aboutStart = ::GetTickCount();
+      auto aboutStage = [&](const char *stage)
+      {
+         informationf("ABOUT stage=%s elapsed_ms=%lu", stage,
+            (unsigned long)(::GetTickCount() - aboutStart));
+      };
+      aboutStage("begin");
+#endif
       auto lines = get_about_box_lines();
+
+      for (auto & line : lines)
+      {
+
+         auto psimpledialogboxline = create_newø < ::simple_dialog_box_line >();
+
+         psimpledialogboxline->_001Parse(line);
+
+         line = psimpledialogboxline->m_str;
+
+      }
 
       ::string strMessage;
 
       strMessage = lines.implode("\n");
 
-      auto picon = createø < ::nano::graphics::icon>();
+      ::string_array straOperatingSystemLines;
+      
+#if defined(__REACTOS__)
+      aboutStage("operating system information begin");
+#endif
+      straOperatingSystemLines = get_operating_system_information_lines();
+#if defined(__REACTOS__)
+      aboutStage("operating system information end");
+#endif
 
-      auto pfile = file()->get("matter://main/icon.png");
+      ::string strDetails = straOperatingSystemLines.implode("\n");
 
-      picon->load_image_from_file(pfile);
+      strDetails.find_replace("<br />", "\n");
+      strDetails.find_replace("-#", "");
+      strDetails.find_replace("#", "");
 
-      auto paboutbox = __initialize_new_with(system()->acme_windowing()) ::message_box_payload("About\n\n" + strMessage, nullptr, ::user::e_message_box_ok, "", picon);
+#if defined(__REACTOS__)
+      aboutStage("dialog creation begin");
+#endif
+      auto paboutbox = system()->acme_windowing()->createø < ::user_interface::message_box >();
+      paboutbox->initialize_message_box("About\n\n" + strMessage, nullptr, ::user::e_message_box_ok,
+         strDetails, {"matter://main/icon.png"});
+
+#if defined(__REACTOS__)
+      aboutStage("dialog initialized; icons begin");
+#endif
+      paboutbox->set_dialog_details_title("Operating System Information ...");
+
+      paboutbox->dialog_details_icon_urls().add(system()->operating_system_icon_url({48, 48}));
+      auto strKernelIconUrl = system()->operating_system_kernel_icon_url({32, 32});
+      if (strKernelIconUrl.has_character())
+         paboutbox->dialog_details_icon_urls().add(strKernelIconUrl);
+      paboutbox->dialog_details_icon_urls().add(system()->operating_ambient_icon_url({32, 32}));
 
       //psequencer->then([this, strPath](auto pconversation)
       //      {
@@ -2382,9 +3105,15 @@ void application::start_application()
 
       //      });
 
-      paboutbox->m_puseractivationtoken = puseractivationtoken;
+      paboutbox->set_user_activation_token(puseractivationtoken);
 
-      post(paboutbox);
+#if defined(__REACTOS__)
+      aboutStage("display begin");
+#endif
+      paboutbox->display();
+#if defined(__REACTOS__)
+      aboutStage("display returned");
+#endif
 
 
 
@@ -2454,6 +3183,16 @@ void application::start_application()
       throw interface_only();
 
       return {};
+
+   }
+
+
+   bool application::has_impact_system(const ::atom &atom)
+   {
+
+      throw interface_only();
+
+      return false;
 
    }
 
@@ -2537,10 +3276,20 @@ void application::start_application()
    void application::on_system_main()
    {
 
-      information() << "platform::application::on_system_main";
+      debug() << "platform::application::on_system_main";
 
-      system()->acme_windowing()->windowing_application_main_loop();
+      if (system()->m_bBranchMainThread)
+      {
 
+         system()->acme_windowing()->branch_asynchronously();
+
+      }
+      else
+      {
+
+         system()->acme_windowing()->call_main();
+
+      }
 
    }
 
@@ -2550,7 +3299,23 @@ void application::start_application()
 
       ::file::path path;
 
-      path = "dropbox-app://" / scopedstrFileName;
+      path = "cloud-app://" / scopedstrFileName;
+
+#ifdef __APPLE__
+      // Startup settings must not wait for an iCloud metadata query or a
+      // dummy-file upload. Read the local container copy when it is available.
+      auto pathResolved = defer_process_path(path);
+      if (pathResolved.case_insensitive_begins("icloud://"))
+      {
+         ::string strName;
+         ::string strContainer;
+         path_system()->defer_get_icloud_container_path_name(strName, strContainer, pathResolved);
+         auto pathContainer = directory_system()->icloud_container2_final(strContainer);
+         if (pathContainer.is_empty())
+            return {};
+         path = pathContainer / strName;
+      }
+#endif
 
       ::string str = file()->safe_get_string(path);
 
@@ -2564,7 +3329,7 @@ void application::start_application()
    string application::app_roaming_application_file_setting(const ::scoped_string& scopedstrFileName)
    {
 
-      auto path = directory_system()->roaming() / m_strAppName / scopedstrFileName;
+      auto path = directory_system()->roaming() / m_strAppId / scopedstrFileName;
 
       auto str = file()->safe_get_string(path);
 
@@ -2600,7 +3365,7 @@ void application::start_application()
 
          ::file::path path;
 
-         path = "dropbox-app://" / scopedstrFileName;
+         path = "cloud-app://" / scopedstrFileName;
 
          bool bOk = false;
 
@@ -2671,15 +3436,11 @@ void application::start_application()
       if (str.is_empty())
       {
 
-         str = app_roaming_application_file_setting(strFilename);
+         str = app_roaming_application_file_setting(strFilenameWithOperatingSystem);
 
       }
 
       return str;
-
-
-
-      return application_file_setting(strFilename);
 
    }
 
@@ -2697,6 +3458,58 @@ void application::start_application()
       strFilename += scopedstrFileName;
 
       set_application_file_setting(strFilename, scopedstr);
+
+   }
+
+
+   ::string application::get_http_user_agent()
+   {
+
+      ::string strUserAgent;
+
+#if defined(WINDOWS)
+      strUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0";
+#elif defined(MACOS)
+      strUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 15.7; rv:140.0) Gecko/20100101 Firefox/140.0.";
+#elif defined(ANDROID)
+      strUserAgent = "Mozilla/5.0 (Android 16; Mobile; rv:150.0) Gecko/150.0 Firefox/150.0";
+#else
+
+      auto strArch = ::operating_system::machine_architecture();
+
+      strUserAgent= "Mozilla/5.0 (X11; Linux "+strArch+"; rv:140.0) Gecko/20100101 Firefox/140.0";
+#endif
+
+      return strUserAgent;
+
+   }
+
+
+   void application::get_http_user_agent(::property_set & set)
+   {
+
+      ::string strUserAgent;
+
+      strUserAgent = get_http_user_agent();
+
+      set["in_headers"]["user-agent"] = strUserAgent;
+
+   }
+
+
+   void application::on_application_activate()
+   {
+
+      auto pacmewindowingwindowing = system()->acme_windowing();
+
+      if (::is_null(pacmewindowingwindowing))
+      {
+
+         return;
+
+      }
+
+      pacmewindowingwindowing->on_application_activate();
 
    }
 
@@ -2720,7 +3533,7 @@ bool application_get_bool(::platform::application * papplication, const_char_poi
 }
 
 
-CLASS_DECL_ACME void application_send_status(::enum_status estatus, ::particle* pparticle, long long hi, void* p)
+CLASS_DECL_ACME void application_send_status(::enum_status estatus, ::particle* pparticle, ::i64 hi, void* p)
 {
 
    system()->application()->application_on_status(estatus, pparticle, hi, p);
@@ -2736,8 +3549,6 @@ void application_handle_command(::platform::application * papplication, const_ch
 }
 
 
-
-
 bool platform_application_is_swap_chain(::platform::application * papplication)
 {
    
@@ -2748,8 +3559,16 @@ bool platform_application_is_swap_chain(::platform::application * papplication)
       
    }
    
-   
-   bool bSwapChainWindow =papplication->m_gpu.m_bUseSwapChainWindow;
+   bool bSwapChainWindow =papplication->use_gpu_swap_chain();
+
    return bSwapChainWindow;
+   
+}
+
+
+char * øget_resource_name_strdup(int iResource)
+{
+   
+   return strdup(::system()->m_papplication->getResourceName(iResource));
    
 }

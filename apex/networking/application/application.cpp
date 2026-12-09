@@ -1,5 +1,5 @@
 // Created by camilo on 2021-11-07 11:35 BRT <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "application_incoming_socket_thread.h"
 #include "application_incoming_socket.h"
 #include "application_socket.h"
@@ -78,12 +78,12 @@ namespace networking
 
       auto pfolder = file()->resource_folder();
 
-      m_psocketthread->branch();
+      m_psocketthread->branch_asynchronously();
 
    }
 
 
-   int application::get_current_port()
+   ::i32 application::get_current_port()
    {
 
       auto iConnectPort = m_psocketthread->m_iConnectPort;
@@ -94,7 +94,7 @@ namespace networking
 
 
 
-   int application::wait_get_current_port(const class time & time)
+   ::i32 application::wait_get_current_port(const class time & time)
    {
 
       class ::time timeStart;
@@ -130,6 +130,7 @@ namespace networking
       //return ::success;
 
    }
+
 
 
    ::e_status application::on_html_response(::networking::application_socket * psocket, ::string & strHtml, const ::scoped_string & scopedstrUrl, const ::property_set& setPost)
@@ -188,7 +189,7 @@ namespace networking
       strHtml += "<h1>";
       strHtml += "🌌 🌍 [ ca2/C++/Windows ] Creating Simple Local Webserver";
       strHtml += "</h1>";
-      strHtml += "<h4><a href=\"https://ca2.network/camilo\">cs</a><a href=\"https://ca2.io\">&lt;3</a><a href=\"https://thomasbs.com/\">tbs</a>!!</h4>";
+      strHtml += "<h4><a href=\"https://ca2.site/camilo\">cs</a><a href=\"https://ca2.io\">&lt;3</a><a href=\"https://thomasbs.com/\">tbs</a>!!</h4>";
       strHtml += "&lt;3TBS - InfinityUnicodeCharacter - " + pdatetime->date_time_text() + "- +InfinityUnicodeCharacter - CA2(THWOASONE)";
       strHtml += "</body>";
       strHtml += "</html>";

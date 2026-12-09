@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "image.h"
 #include "bitmap.h"
 #include "draw2d.h"
@@ -14,12 +14,12 @@ namespace draw2d_cairo
 
 
    image::image::image() //:
-//      m_pbitmap(e_create),
+//      m_pdraw2dbitmap(e_create),
   //    m_spgraphics(e_create)
    {
 
-      m_bMapped            = false;
-      m_bTrans             = false;
+      //m_bMapped            = false;
+      //m_bTrans             = false;
 
    }
 
@@ -27,14 +27,30 @@ namespace draw2d_cairo
 //   {
 //      return m_pcolorrefMap;
 //   }
-   ::draw2d::bitmap_pointer image::get_bitmap() const
+
+
+   ::draw2d::bitmap_pointer image::get_bitmap_as_source(::draw2d::graphics * pdraw2dgraphics) const
    {
-      return m_pbitmap;
+
+      //return m_pdraw2dbitmap;
+      return ::image::image::get_bitmap_as_source(pdraw2dgraphics);
+
    }
+
+
+   ::draw2d::bitmap_pointer image::get_bitmap_as_target(::draw2d::graphics * pdraw2dgraphics) const
+   {
+
+      //return m_pdraw2dbitmap;
+      return ::image::image::get_bitmap_as_target(pdraw2dgraphics);
+
+   }
+
+
    ::draw2d::bitmap_pointer image::detach_bitmap()
    {
 
-      return m_pbitmap.detach();
+      return m_pdraw2dbitmap.detach();
 
    }
 
@@ -46,7 +62,7 @@ namespace draw2d_cairo
 
    //   ::image::image::read(stream);
 
-   //   cairo_surface_t * surface = dynamic_cast <::draw2d_cairo::bitmap *> (m_pbitmap.m_p)->m_psurface;
+   //   cairo_surface_t * surface = dynamic_cast <::draw2d_cairo::bitmap *> (m_pdraw2dbitmap.m_p)->m_pcairosurface;
 
    //   if (surface != nullptr)
    //   {
@@ -68,7 +84,7 @@ namespace draw2d_cairo
    //}
 
 
-//   void    image::construct (int cx,  int cy)
+//   void    image::construct (::i32 cx,  ::i32 cy)
 //   {
 //
 //      m_pcolorrefMap    = nullptr;
@@ -88,158 +104,160 @@ namespace draw2d_cairo
    }
 
 
-//   bool image::create(int width, int height, const ::uid & uidCreateImage, int iGoodStride)
+//   bool image::create(::i32 width, ::i32 height, const ::uid & uidCreateImage, ::i32 iGoodStride)
 //   {
 //
-//      return create(::int_size(width, height), uidCreateImage, iGoodStride);
+//      return create(::i32_size(width, height), uidCreateImage, iGoodStride);
 //
 //   }
 
 
-   void image::create(const ::int_size & size, ::enum_flag eflagCreate, int iGoodStride, bool bPreserve)
+//   void image::create(const ::i32_size & size, ::enum_flag eflagCreate, ::i32 iGoodStride, bool bPreserve)
+//   {
+//
+//      debug() << "draw2d_cairo::image::image::create : " << size;
+//
+//      if (m_pdraw2dbitmap.is_set()
+//            && m_pdraw2dbitmap->get_os_data() != nullptr
+//            //&& m_pgraphics.is_set()
+//            //&& m_pgraphics->get_os_data() != nullptr
+//            && size == m_sizeRaw)
+//      {
+//
+//         debug() << "draw2d_cairo::image::image::create seems already ok ";
+//
+//         //return true;
+//
+//         return;
+//
+//      }
+//
+//      if (size.is_empty())
+//      {
+//
+//         information() << "draw2d_cairo::image::image::create size is empty!!";
+//
+//         throw ::exception(error_invalid_empty_argument);
+//
+//      }
+//
+//      auto pdraw2dbitmap = createø < ::draw2d::bitmap >();
+//
+//      auto pdraw2dgraphics = createø < ::draw2d::graphics >();
+//
+//      //if(pdraw2dbitmap.is_null() || pdraw2dgraphics.is_null())
+//      //{
+//
+//      //   return false;
+//
+//      //}
+//
+//      if (iGoodStride < 0)
+//      {
+//
+//         iGoodStride = size.cx * sizeof(color32_t);
+//
+//      }
+//
+//      image32_t * pimage32Raw = nullptr;
+//
+//      ::i32 iScan = iGoodStride;
+//
+//#ifdef MORE_LOG
+//
+//      information() << "draw2d_cairo::image::image::create going to create_bitmap size,iScan : " << size << ", " << iScan;
+//
+//#endif
+//
+//      pdraw2dbitmap->create_bitmap(nullptr, size, &pimage32Raw, nullptr, &iScan);
+//      //pdraw2dbitmap->create_bitmap(nullptr, size, nullptr, &iScan);
+//
+//      //if(!pdraw2dbitmap->create_bitmap(nullptr, size, (void **) &pimage32Raw, &iScan))
+//      //{
+//
+//      //   return false;
+//
+//      //}
+//
+//      if(bPreserve)
+//      {
+//
+//         map();
+//
+//         if (::is_set(m_pimage32Raw))
+//         {
+//
+//            pimage32Raw->copy(
+//               size.minimum(m_size),
+//               iScan,
+//               m_pimage32Raw,
+//               m_iScan);
+//
+//         }
+//
+//      }
+//
+//      destroy();
+//
+//      m_pdraw2dbitmap = pdraw2dbitmap;
+//      //m_pgraphics = pdraw2dgraphics;
+//
+//      //m_pgraphics->set(m_pdraw2dbitmap);
+//      //m_pgraphics->reset_impact_area();
+//      //m_pgraphics->m_pimage = this;
+//
+//      m_sizeRaw = size;
+//      //m_sizeAlloc = size;
+//      m_pimage32 = nullptr;
+//
+//      //init(size, pimage32Raw, iScan);
+//      initialize_pixmap(size, pimage32Raw, iScan);
+//
+//      m_bMapped = false;
+//
+//      _unmap();
+//
+//      set_flag(eflagCreate);
+//
+//      //return true;
+//
+//   }
+
+   //
+   // //bool image::dc_select(bool bSelect)
+   // void image::dc_select(bool bSelect)
+   // {
+   //    /*      if(bSelect)
+   //          {
+   //             return m_spgraphics->SelectObject(m_pdraw2dbitmap) != nullptr;
+   //          }
+   //          else
+   //          {
+   //             return m_spgraphics->SelectObject(m_hbitmapOriginal) != nullptr;
+   //          }*/
+   //
+   //          //return true;
+   //
+   // }
+
+
+   void image::create_from_graphics(::draw2d::graphics * pdraw2dgraphics)
    {
 
-      debug() << "draw2d_cairo::image::image::create : " << size;
+      //::cast < ::draw2d_cairo::graphics > pdraw2dcairographics = pdraw2dgraphics;
 
-      if (m_pbitmap.is_set()
-            && m_pbitmap->get_os_data() != nullptr
-            && m_pgraphics.is_set()
-            && m_pgraphics->get_os_data() != nullptr
-            && size == m_sizeRaw)
-      {
+      ::draw2d::bitmap * pdraw2dbitmap = pdraw2dgraphics->get_current_bitmap();
 
-         debug() << "draw2d_cairo::image::image::create seems already ok ";
-
-         //return true;
-
-         return;
-
-      }
-
-      if (size.is_empty())
-      {
-
-         information() << "draw2d_cairo::image::image::create size is empty!!";
-
-         throw ::exception(error_invalid_empty_argument);
-
-      }
-
-      auto pbitmap = createø < ::draw2d::bitmap >();
-
-      auto pgraphics = createø < ::draw2d::graphics >();
-
-      //if(pbitmap.is_null() || pgraphics.is_null())
+      //if(pdraw2dbitmap == nullptr)
       //{
 
       //   return false;
 
       //}
 
-      if (iGoodStride < 0)
-      {
+      ::i32_size size = pdraw2dbitmap->size();
 
-         iGoodStride = size.cx * sizeof(color32_t);
-
-      }
-
-      image32_t * pimage32Raw = nullptr;
-
-      int iScan = iGoodStride;
-
-#ifdef MORE_LOG
-
-      information() << "draw2d_cairo::image::image::create going to create_bitmap size,iScan : " << size << ", " << iScan;
-
-#endif
-
-      pbitmap->create_bitmap(nullptr, size, (void**)&pimage32Raw, &iScan);
-      //pbitmap->create_bitmap(nullptr, size, nullptr, &iScan);
-
-      //if(!pbitmap->create_bitmap(nullptr, size, (void **) &pimage32Raw, &iScan))
-      //{
-
-      //   return false;
-
-      //}
-
-      if(bPreserve)
-      {
-
-         map();
-
-         if (::is_set(m_pimage32Raw))
-         {
-
-            pimage32Raw->copy(
-               size.minimum(m_size),
-               iScan,
-               m_pimage32Raw,
-               m_iScan);
-
-         }
-
-      }
-
-      destroy();
-
-      m_pbitmap = pbitmap;
-
-      m_pgraphics = pgraphics;
-
-      m_pgraphics->set(m_pbitmap);
-      m_pgraphics->reset_impact_area();
-      m_pgraphics->m_pimage = this;
-      m_sizeRaw = size;
-      //m_sizeAlloc = size;
-      m_pimage32 = nullptr;
-
-      //init(size, pimage32Raw, iScan);
-      pixmap::initialize(size, pimage32Raw, iScan);
-
-      m_bMapped = false;
-
-      _unmap();
-
-      set_flag(eflagCreate);
-
-      //return true;
-
-   }
-
-
-   //bool image::dc_select(bool bSelect)
-   void image::dc_select(bool bSelect)
-   {
-      /*      if(bSelect)
-            {
-               return m_spgraphics->SelectObject(m_pbitmap) != nullptr;
-            }
-            else
-            {
-               return m_spgraphics->SelectObject(m_hbitmapOriginal) != nullptr;
-            }*/
-      
-            //return true;
-
-   }
-
-
-   void image::create(::draw2d::graphics * pgraphics)
-   {
-
-      ::draw2d::bitmap * pbitmap = (dynamic_cast < ::draw2d_cairo::graphics * > (pgraphics))->get_current_bitmap();
-
-      //if(pbitmap == nullptr)
-      //{
-
-      //   return false;
-
-      //}
-
-      ::int_size size = pbitmap->get_size();
-
-      create(size);
+      create_as_descriptor(size, pdraw2dgraphics->draw2d_domain());
 
       //if(!create(size))
       //{
@@ -248,15 +266,15 @@ namespace draw2d_cairo
 
       //}
 
-      ::image::image_source imagesource(pgraphics);
+      //::image::image_source imagesource(pdraw2dgraphics);
 
-      double_rectangle rectangle(size);
+      //::f64_rectangle rectangle(size);
 
-      ::image::image_drawing_options imagedrawingoptions(rectangle);
+      //::image::image_drawing_options imagedrawingoptions(rectangle);
 
-      ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
+      //::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-      g()->draw(imagedrawing);
+      //g()->draw(imagedrawing);
 
       //return true;
 
@@ -268,22 +286,22 @@ namespace draw2d_cairo
 
       ::image::image::destroy();
 
-      m_pbitmap.release();
+      m_pdraw2dbitmap.release();
 
-      m_pgraphics.release();
+      //m_pgraphics.release();
 
       //return ::success;
 
    }
 
 
-//   bool image::to(::draw2d::graphics * pgraphics, const ::int_point & point, const ::int_size & size, const ::int_point & ptSrc)
+//   bool image::to(::draw2d::graphics * pdraw2dgraphics, const ::i32_point & point, const ::i32_size & size, const ::i32_point & ptSrc)
 //   {
 //
-//      return pgraphics->BitBlt(point, size.cx, size.cy, get_graphics(), ptSrc.x, ptSrc.y) != false;
+//      return pdraw2dgraphics->BitBlt(point, size.cx, size.cy, get_graphics(), ptSrc.x, ptSrc.y) != false;
 //
 //      /*  return SetDIBitsToDevice(
-//           (dynamic_cast<::win::graphics * >(pgraphics))->get_handle1(),
+//           (dynamic_cast<::win::graphics * >(pdraw2dgraphics))->get_handle1(),
 //           point.x, point.y,
 //           size.cx, size.cy,
 //           ptSrc.x, ptSrc.y, ptSrc.y, cy - ptSrc.y,
@@ -292,54 +310,56 @@ namespace draw2d_cairo
 //
 //   }
 
-   
-   void image::_draw_raw(const ::int_rectangle & rectangleTarget, ::image::image *pimage, const ::int_point & pointSrc)
-   {
-
-      double_rectangle rectangle(rectangleTarget);
-
-      ::image::image_source imagesource(pimage, ::double_rectangle(pointSrc, rectangle.size()));
-
-      ::image::image_drawing_options imagedrawingoptions(rectangle);
-
-      ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
-
-      return g()->draw(imagedrawing);
-//      ::draw2d::bitmap_pointer bitmap;
-//      bitmap->CreateCompatibleBitmap(pgraphics, 1, 1);
-//      auto estatus = pgraphics->set(bitmap);
-//      if(!estatus)
-//         return false;
-//      ::int_size size = bitmap->get_size();
-//      if(!create(size))
-//      {
-//         pgraphics->set(bitmap);
-//         return false;
-//      }
-//      throw ::exception(todo);
-//      // xxx bool bOk = GetDIBits(LNX_HDC(pgraphics), (HBITMAP) pbitmap->get_os_data(), 0, cy, m_pcolorrefMap, &(m_info), DIB_RGB_COLORS) != false;
-//      // xxx pgraphics->SelectObject(pbitmap);
-//      // xxx return bOk;
-   }
-
-
-//   bool image::from(const ::int_point & pointDest, ::draw2d::graphics * pgraphics, const ::int_point & point, const ::int_size & size)
+//   
+//   void image::_draw_raw(const ::i32_rectangle & rectangleTarget, ::image::image *pimage, const ::i32_point & pointSrc)
 //   {
 //
-//      return m_spgraphics->BitBlt(pointDest.x, pointDest.y, sz.cx, sz.cy, pgraphics, point.x, point.y);
+//      auto pdraw2dgraphics = acquire_graphics();
+//
+//      ::f64_rectangle rectangle(rectangleTarget);
+//
+//      ::image::image_source imagesource(pimage, ::f64_rectangle(pointSrc, rectangle.size()));
+//
+//      ::image::image_drawing_options imagedrawingoptions(rectangle);
+//
+//      ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
+//
+//      pdraw2dgraphics->draw(imagedrawing);
+////      ::draw2d::bitmap_pointer bitmap;
+////      bitmap->CreateCompatibleBitmap(pdraw2dgraphics, 1, 1);
+////      auto estatus = pdraw2dgraphics->set(bitmap);
+////      if(!estatus)
+////         return false;
+////      ::i32_size size = bitmap->get_size();
+////      if(!create(size))
+////      {
+////         pdraw2dgraphics->set(bitmap);
+////         return false;
+////      }
+////      throw ::exception(todo);
+////      // xxx bool bOk = GetDIBits(LNX_HDC(pdraw2dgraphics), (HBITMAP) pdraw2dbitmap->get_os_data(), 0, cy, m_pcolorrefMap, &(m_info), DIB_RGB_COLORS) != false;
+////      // xxx pdraw2dgraphics->SelectObject(pdraw2dbitmap);
+////      // xxx return bOk;
+//   }
+
+
+//   bool image::from(const ::i32_point & pointDest, ::draw2d::graphics * pdraw2dgraphics, const ::i32_point & point, const ::i32_size & size)
+//   {
+//
+//      return m_spgraphics->BitBlt(pointDest.x, pointDest.y, sz.cx, sz.cy, pdraw2dgraphics, point.x, point.y);
 //
 //   }
 
 
-   //void image::Fill ( int R, int G, int B )
+   //void image::Fill ( ::i32 R, ::i32 G, ::i32 B )
    //{
    //   color32_t color=rgb ( B, G, R );
-   //   int size=cx*cy;
+   //   ::i32 size=cx*cy;
 
    //   color32_t * pcr;
 
-   //   int iSize32 = size / 32;
-   //   int i;
+   //   ::i32 iSize32 = size / 32;
+   //   ::i32 i;
    //   for (i=0; i < iSize32; i+=32 )
    //   {
    //      pcr = &m_pcolorrefMap[i];
@@ -377,41 +397,41 @@ namespace draw2d_cairo
    //      pcr[31] = color;
    //   }
 
-   //   for (i=0; i<int_size; i++ )
+   //   for (i=0; i<i32_size; i++ )
    //   {
    //      m_pcolorrefMap[i]=color;
    //   }
    //}
 
-   //void image::set_rgb(int R, int G, int B)
+   //void image::set_rgb(::i32 R, ::i32 G, ::i32 B)
    //{
 
    //   map();
 
-   //   int size = scan*cy;
+   //   ::i32 size = scan*cy;
 
-   //   unsigned char * pbyte = (unsigned char *) m_pcolorrefMap;
+   //   ::u8 * pbyte = (::u8 *) m_pcolorrefMap;
 
-   //   int i;
-   //   int j;
-   //   int rectangle = scan - cx * sizeof(color32_t);
+   //   ::i32 i;
+   //   ::i32 j;
+   //   ::i32 rectangle = scan - cx * sizeof(color32_t);
    //   for (i=0; i<cy; i++ )
    //   {
    //      for (j=0; j<cx; j++ )
    //      {
-   //         *pbyte++ = (unsigned char) R * pbyte[3] / 255;
-   //         *pbyte++ = (unsigned char) G * pbyte[2] / 255;
-   //         *pbyte++ = (unsigned char) B * pbyte[1] / 255;
+   //         *pbyte++ = (::u8) R * pbyte[3] / 255;
+   //         *pbyte++ = (::u8) G * pbyte[2] / 255;
+   //         *pbyte++ = (::u8) B * pbyte[1] / 255;
    //         pbyte++;
    //      }
    //      j+= rectangle;
    //   }
    //}
 
-   //void image::ToAlpha(int i)
+   //void image::ToAlpha(::i32 i)
    //{
-   //   unsigned char *dst=(unsigned char*)m_pcolorrefMap;
-   //   int size=cx*cy;
+   //   ::u8 *dst=(::u8*)m_pcolorrefMap;
+   //   ::i32 size=cx*cy;
 
    //   while ( size-- )
    //   {
@@ -422,8 +442,8 @@ namespace draw2d_cairo
 
    //void image::from_alpha()
    //{
-   //   unsigned char *dst=(unsigned char*)m_pcolorrefMap;
-   //   long long size = cx * cy;
+   //   ::u8 *dst=(::u8*)m_pcolorrefMap;
+   //   ::i64 size = cx * cy;
 
    //   while ( size-- )
    //   {
@@ -486,17 +506,38 @@ namespace draw2d_cairo
    //}
 
 
-   void image::_map(bool bApplyAlphaTransform)
+   ::image_pixmap_lease image::_map(::image::enum_map emap, const ::i32_rectangle & rectangle)
    {
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      if (m_bMapped)
+      // Until graphics acquisition creates a surface, map the persistent CPU
+      // backing. Loaders write through this lease before installing a bitmap.
+      if (!m_pdraw2dbitmap)
       {
 
-         return;
+         return ::image::image::_map(emap, rectangle);
 
       }
+
+      _tidy_map(rectangle);
+
+      // image_pixmap_lease maps again using the image's logical rectangle.
+      // Keep it in sync with this request, as the CPU-backed _map path does.
+      if (!rectangle.is_null())
+      {
+
+         m_point = rectangle.origin();
+         m_size = rectangle.size();
+
+      }
+
+      // if (m_bMapped)
+      // {
+      //
+      //    return {};
+      //
+      // }
 
 //      if (m_pimage32Raw == nullptr)
 //      {
@@ -505,41 +546,101 @@ namespace draw2d_cairo
 //
 //      }
 //
-      if (m_pbitmap.is_null())
+      //if (m_pdraw2dbitmap.is_null())
+
+      ::cast < ::draw2d_cairo::bitmap > pdraw2dbitmap;
+
+      if (!m_pdraw2dbitmap)
       {
 
-         return;
+         constructø(m_pdraw2dbitmap);
+
+         pdraw2dbitmap = m_pdraw2dbitmap;
+
+         // Decoded images may still have only CPU pixels. Preserve those pixels
+         // when creating the Cairo surface for the first mapping.
+         pdraw2dbitmap->create_bitmap(nullptr, this->raw_size(), m_ppixmapOwned);
 
       }
 
-      cairo_surface_t * surface = m_pbitmap.cast < ::draw2d_cairo::bitmap>()->m_psurface;
+      cairo_surface_t * psurface = m_pdraw2dbitmap.cast < ::draw2d_cairo::bitmap>()->m_pcairosurface;
 
-      if (surface == nullptr)
+      // A descriptor resize does not resize an existing Cairo allocation.
+      // Mapping must use the current dimensions, just like graphics acquisition.
+      if (psurface
+         && (cairo_image_surface_get_width(psurface) != raw_size().cx
+            || cairo_image_surface_get_height(psurface) != raw_size().cy))
       {
 
-         return;
+         auto pbitmap = m_pdraw2dbitmap.cast < ::draw2d_cairo::bitmap>();
+         pbitmap->create_bitmap(nullptr, raw_size());
+         psurface = pbitmap->m_pcairosurface;
 
       }
 
-      cairo_surface_flush (surface);
+      if (psurface == nullptr)
+      {
 
-      unsigned char  * pdata = (unsigned char *) cairo_image_surface_get_data(surface);
+         return {};
 
-      m_pimage32Raw = (image32_t * ) pdata;
+      }
 
-//      if(pdata != (unsigned char *) m_pimage32Raw && pdata != nullptr)
+      cairo_surface_flush (psurface);
+
+      ::u8  * pdata = (::u8 *) cairo_image_surface_get_data(psurface);
+
+      // 1. Get Stride (scanline size in bytes)
+      int stride = cairo_image_surface_get_stride(psurface);
+
+      // 2. Get Dimensions
+      int width = cairo_image_surface_get_width(psurface);
+
+      int height = cairo_image_surface_get_height(psurface);
+
+      // 3. Calculate Total Byte Size
+      size_t total_bytes = (size_t)stride * height;
+
+      auto ppixmapLease = create_newø<::pixmap>();
+
+      ppixmapLease->m_memoryPixmap.reference_data(pdata, total_bytes);
+
+      ppixmapLease->m_pimage32Raw = (::image32_t *) pdata;
+
+      ppixmapLease->m_iScan = stride;
+      ppixmapLease->m_bTopLeft = true;
+
+      ppixmapLease->m_size = this->m_size;
+
+      ppixmapLease->m_sizeRaw.cx = width;
+
+      ppixmapLease->m_sizeRaw.cy = height;
+
+      if (rectangle.is_set())
+      {
+
+         ppixmapLease->pixmap_map(rectangle);
+
+      }
+      else
+      {
+
+         ppixmapLease->pixmap_map({this->m_point, this->m_size});
+
+      }
+
+//      if(pdata != (::u8 *) m_pimage32Raw && pdata != nullptr)
 //      {
 //
 //         ::memory_copy(m_pimage32Raw, pdata, m_sizeRaw.cy * m_iScan);
 //
 //      }
 
-      //pdata = (unsigned char *) m_pimage32Raw;
+      //pdata = (::u8 *) m_pimage32Raw;
 
 //      if(!bApplyAlphaTransform)
 //      {
 //
-//         int size = m_iScan * m_sizeRaw.cy / sizeof(color32_t);
+//         ::i32 size = m_iScan * m_sizeRaw.cy / sizeof(color32_t);
 //
 //         while(size > 0)
 //         {
@@ -569,40 +670,46 @@ namespace draw2d_cairo
 //
 //      }
 
-      ((image *) this)->m_bMapped = true;
+      //((image *) this)->m_bMapped = true;
 
-      //return true;
+      return {this, ppixmapLease};
 
    }
 
 
-   void image::_unmap()
+   void image::_unmap(::image_pixmap_lease * pimagepixmaplease)
    {
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      if (!m_bMapped)
+      //_tidy_unmap(pimagepixmaplease);
+
+      const bool readOnly = m_eActiveAlphaMap == ::image::e_map_read_only;
+      ::image::image::_unmap(pimagepixmaplease);
+      if (readOnly) return;
+
+      // if (!m_bMapped)
+      // {
+      //
+      //    return;
+      //
+      // }
+
+      // if (m_pimage32Raw == nullptr)
+      // {
+      //
+      //    return;
+      //
+      // }
+      //
+      if (m_pdraw2dbitmap.is_null())
       {
 
          return;
 
       }
 
-      if (m_pimage32Raw == nullptr)
-      {
-
-         return;
-
-      }
-
-      if (m_pbitmap.is_null())
-      {
-
-         return;
-
-      }
-
-      cairo_surface_t * surface = m_pbitmap.cast < ::draw2d_cairo::bitmap> ()->m_psurface;
+      cairo_surface_t * surface = m_pdraw2dbitmap.cast < ::draw2d_cairo::bitmap> ()->m_pcairosurface;
 
       if (surface == nullptr)
       {
@@ -611,13 +718,13 @@ namespace draw2d_cairo
 
       }
 
-//      unsigned char * pdata =  (unsigned char *) m_pimage32Raw;
+//      ::u8 * pdata =  (::u8 *) m_pimage32Raw;
 //
-//      int size = m_iScan * m_sizeRaw.cy / sizeof(color32_t);
+//      ::i32 size = m_iScan * m_sizeRaw.cy / sizeof(color32_t);
 //
-//      pdata =  (unsigned char *) cairo_image_surface_get_data(surface);
+//      pdata =  (::u8 *) cairo_image_surface_get_data(surface);
 //
-//      if(pdata != (unsigned char *)m_pimage32Raw && pdata != nullptr)
+//      if(pdata != (::u8 *)m_pimage32Raw && pdata != nullptr)
 //      {
 //
 //         ::memory_copy(pdata, m_pimage32Raw, m_sizeRaw.cy * m_iScan);
@@ -629,16 +736,16 @@ namespace draw2d_cairo
 //      if(m_pgraphics.is_set())
 //      {
 //
-//         m_pgraphics->set(m_pbitmap);
+//         m_pgraphics->set(m_pdraw2dbitmap);
 //
 //      }
 
-      ((image *) this)->m_bMapped = false;
+      //((image *) this)->m_bMapped = false;
 
    }
 
 
-   void image::SetIconMask(::image::icon * picon, int cx, int cy)
+   void image::set_image_icon(::image::icon * picon, ::i32 cx, ::i32 cy)
    {
 
       throw ::exception(todo);
@@ -671,7 +778,7 @@ namespace draw2d_cairo
 //
 //      pimage1->set_rgb(255, 255, 255);
 //
-//      pimage1->g()->stretch(::int_size(cx, cy), picon);
+//      pdraw2dgraphicsImage1->stretch(::i32_size(cx, cy), picon);
 //
 //      // Black blend image_impl
 //      auto pimage2 = create_image({cx, cy});
@@ -685,7 +792,7 @@ namespace draw2d_cairo
 //
 //      pimage2->fill(0, 0, 0, 0);
 //
-//      pimage2->g()->stretch(::int_size(cx, cy), picon);
+//      pdraw2dgraphicsImage2->stretch(::i32_size(cx, cy), picon);
 //
 //      // Mask image_impl
 //      auto pimageM = create_image({cx, cy});
@@ -697,16 +804,16 @@ namespace draw2d_cairo
 //
 //      }
 //
-//      pimageM->g()->stretch(::int_size(cx, cy), picon);
+//      pdraw2dgraphicsImageM->stretch(::i32_size(cx, cy), picon);
 //
-//      unsigned char * r1=(unsigned char*)pimage1->colorref();
-//      unsigned char * r2=(unsigned char*)pimage2->get_data();
-//      unsigned char * srcM=(unsigned char*)pimageM->colorref();
-//      unsigned char * dest=(unsigned char*)m_pimage32;
-//      int iSize = cx*cy;
+//      ::u8 * r1=(::u8*)pimage1->colorref();
+//      ::u8 * r2=(::u8*)pimage2->get_data();
+//      ::u8 * srcM=(::u8*)pimageM->colorref();
+//      ::u8 * dest=(::u8*)m_pimage32;
+//      ::i32 iSize = cx*cy;
 //
-//      unsigned char b;
-//      unsigned char bMax;
+//      ::u8 b;
+//      ::u8 bMax;
 //      while ( iSize-- > 0)
 //      {
 //         if(srcM[0] == 255)
@@ -716,11 +823,11 @@ namespace draw2d_cairo
 //         else
 //         {
 //            bMax = 0;
-//            b =(unsigned char)(r1[0]  - r2[0]);
+//            b =(::u8)(r1[0]  - r2[0]);
 //            bMax = maximum(b, bMax);
-//            b =(unsigned char)(r1[1]  - r2[1]);
+//            b =(::u8)(r1[1]  - r2[1]);
 //            bMax = maximum(b, bMax);
-//            b =(unsigned char)(r1[2]  - r2[2]);
+//            b =(::u8)(r1[2]  - r2[2]);
 //            bMax = maximum(b, bMax);
 //            bMax = 255 - bMax;
 //         }
@@ -741,7 +848,7 @@ namespace draw2d_cairo
    //bool image::stretch(const ::image::image *pimage)
    //{
 
-   //   if (!get_graphics()->stretch(this->rectangle(), pimage->g(), pimage->rectangle()))
+   //   if (!get_graphics()->stretch(this->rectangle(), pdraw2dgraphicsImage, pimage->rectangle()))
    //   {
 
    //      return false;
@@ -753,12 +860,12 @@ namespace draw2d_cairo
    //}
 
 
-   ::draw2d::graphics * image::_get_graphics() const
-   {
+   //::draw2d::graphics * image::_get_graphics() const
+   //{
 
-      return m_pgraphics;
+   //   return m_pgraphics;
 
-   }
+   //}
 
 
 //#if defined(WINDOWS)
@@ -767,7 +874,7 @@ namespace draw2d_cairo
 //   bool image::update_window(::aura::draw_interface * puserinteraction,::message::message * pmessage,bool bTransferBuffer)
 //   {
 //
-//      long_long_rectangle rectangleWindow;
+//      i64_rectangle rectangleWindow;
 //
 //      puserinteraction->window_rectangle(rectangleWindow);
 //
@@ -775,7 +882,7 @@ namespace draw2d_cairo
 //
 //      map_base(true);
 //
-//      ::int_rectangle rectangle(rectangleWindow);
+//      ::i32_rectangle rectangle(rectangleWindow);
 //
 //      //papp->window_graphics_update_window(puserinteraction->get_window_graphics(), puserinteraction->get_handle(), m_pcolorrefMap, rectangle,m_size.cx, m_size.cy, m_iScan);
 //
@@ -794,14 +901,14 @@ namespace draw2d_cairo
 //
 //      m_spgraphics->attach((HDC) pusermessage->m_wparam);
 //
-//      ::int_rectangle rectx;
+//      ::i32_rectangle rectx;
 //
-//      ::draw2d::bitmap * pbitmap = m_spgraphics->get_current_bitmap();
+//      ::draw2d::bitmap * pdraw2dbitmap = m_spgraphics->get_current_bitmap();
 //
 //      ::GetCurrentObject((HDC) pusermessage->m_wparam, OBJ_BITMAP);
 //
-//      //      unsigned int dw = ::get_last_error();
-//      ::int_size size = pbitmap->get_size();
+//      //      ::u32 dw = ::get_last_error();
+//      ::i32_size size = pdraw2dbitmap->get_size();
 //
 //      rectx.left = 0;
 //      rectx.top = 0;
@@ -811,47 +918,47 @@ namespace draw2d_cairo
 //      try
 //      {
 //
-//         ::int_rectangle rectangleWindow;
+//         ::i32_rectangle rectangleWindow;
 //
 //         puserinteraction->window_rectangle(rectangleWindow);
 //
 //         ::image::image_pointer pimage1(this);
 //
-//         if (!pimage1->create(rectangleWindow.bottom_right()))
+//         if (!pimage1->create_as_descriptor(rectangleWindow.bottom_right()))
 //         {
 //
 //            return false;
 //
 //         }
 //
-//         ::draw2d::graphics * pgraphics = pimage1->g();
+//         ::draw2d::graphics * pdraw2dgraphics = pdraw2dgraphicsImage1;
 //
-//         if (pgraphics->get_os_data() == nullptr)
+//         if (pdraw2dgraphics->nok())
 //         {
 //
 //            return false;
 //
 //         }
 //
-//         ::int_rectangle rectanglePaint;
-//         ::int_rectangle rectangleUpdate;
+//         ::i32_rectangle rectanglePaint;
+//         ::i32_rectangle rectangleUpdate;
 //         rectangleUpdate = rectangleWindow;
 //         rectanglePaint = rectangleWindow;
 //         rectanglePaint.offset(-rectanglePaint.top_left());
 //         m_spgraphics->SelectClipRgn(nullptr);
-//         puserinteraction->_001OnDeferPaintLayeredWindowBackground(pimage1->g());
+//         puserinteraction->_001OnDeferPaintLayeredWindowBackground(pdraw2dgraphicsImage1);
 //         m_spgraphics->SelectClipRgn(nullptr);
-//         m_spgraphics-> set_origin(::int_point());
-//         puserinteraction->_000OnDraw(pimage1->g());
-//         m_spgraphics->set_origin(::int_point());
-//         //(dynamic_cast<::win::graphics * >(pgraphics))->FillSolidRect(rectangleUpdate.left, rectangleUpdate.top, 100, 100, 255);
+//         m_spgraphics-> set_origin(::i32_point());
+//         puserinteraction->_000OnDraw(pdraw2dgraphicsImage1);
+//         m_spgraphics->set_origin(::i32_point());
+//         //(dynamic_cast<::win::graphics * >(pdraw2dgraphics))->FillSolidRect(rectangleUpdate.left, rectangleUpdate.top, 100, 100, 255);
 //         m_spgraphics->SelectClipRgn(nullptr);
-//         m_spgraphics->set_origin(::int_point());
+//         m_spgraphics->set_origin(::i32_point());
 //
 //         m_spgraphics->SelectClipRgn( nullptr);
 //         m_spgraphics->BitBlt(rectanglePaint.left, rectanglePaint.top,
 //                              rectanglePaint.width(), rectanglePaint.height(),
-//                              pgraphics, rectangleUpdate.left, rectangleUpdate.top,
+//                              pdraw2dgraphics, rectangleUpdate.left, rectangleUpdate.top,
 //                              SRCCOPY);
 //
 //      }
@@ -880,7 +987,7 @@ namespace draw2d_cairo
 ////   {
 ////
 ////
-////      long_long_rectangle rectangleWindow;
+////      i64_rectangle rectangleWindow;
 ////
 ////      puserinteraction->window_rectangle(rectangleWindow);
 ////
@@ -888,7 +995,7 @@ namespace draw2d_cairo
 ////
 ////      map_base(true);
 ////
-////      ::int_rectangle rectangle(rectangleWindow);
+////      ::i32_rectangle rectangle(rectangleWindow);
 ////
 //////      papp->window_graphics_update_window(puserinteraction->get_window_graphics(), puserinteraction->get_handle(), m_pcolorrefMap, rectangle, m_size.cx, m_size.cy, m_iScan, bTransferBuffer);
 ////
@@ -913,7 +1020,7 @@ namespace draw2d_cairo
 //   {
 //
 //
-//      long_long_rectangle rectangleWindow;
+//      i64_rectangle rectangleWindow;
 //
 //      puserinteraction->window_rectangle(rectangleWindow);
 //
@@ -921,7 +1028,7 @@ namespace draw2d_cairo
 //
 //      map_base(false);
 //
-//      ::int_rectangle rectangle(rectangleWindow);
+//      ::i32_rectangle rectangle(rectangleWindow);
 //
 //      //papp->window_graphics_update_window(puserinteraction->get_window_graphics(), puserinteraction->get_handle(), m_pcolorrefMap, rectangle, m_size.cx, m_size.cy, m_iScan, bTransferBuffer);
 //
@@ -934,331 +1041,331 @@ namespace draw2d_cairo
 //#endif
 
 
-   void image::blend(const ::int_point & pointDstParam, ::image::image *pimplSrc,  const ::int_point & pointSrcParam, const ::int_size & sizeParam, unsigned char bA)
-   {
-
-      auto size = sizeParam;
-
-      auto pointDst = pointDstParam;
-
-      auto pointSrc = pointSrcParam;
-
-      ::image::image *pimplDst = this;
-
-      pimplDst->map();
-
-      pimplSrc->map();
-
-      pointDst += m_point;
-
-      if (pointDst.x < 0)
-      {
-         pointDst.x -= pointSrc.x;
-         pointSrc.x = 0;
-      }
-
-      if (pointSrc.y < 0)
-      {
-         pointDst.y -= pointSrc.y;
-         pointSrc.y = 0;
-      }
-
-      if (pointDst.x < 0)
-      {
-         size.cx += pointDst.x;
-         pointDst.x = 0;
-      }
-
-      if (size.cx < 0)
-      {
-
-         return;
-
-      }
-
-      if (pointDst.y < 0)
-      {
-         size.cy += pointDst.y;
-         pointDst.y = 0;
-      }
-
-      if (size.cy < 0)
-      {
-
-         return;
-
-      }
-
-      int xEnd = minimum(size.cx, minimum(pimplSrc->width() - pointSrc.x, pimplDst->width() - pointDst.x));
-
-      int yEnd = minimum(size.cy, minimum(pimplSrc->height() - pointSrc.y, pimplDst->height() - pointDst.y));
-
-      if (xEnd < 0)
-      {
-
-         return;
-
-      }
-
-      if (yEnd < 0)
-      {
-
-         return;
-
-      }
-
-      int scanDst = pimplDst->scan_size();
-
-      int scanSrc = pimplSrc->scan_size();
-
-      unsigned char * pdst2;
-
-      unsigned char * psrc2;
-
-#ifdef APPLEOS
-      unsigned char * pdst = &((unsigned char *)imageDst.m_pcolorrefMap)[scanDst * (imageDst.height() - ptDst.y - yEnd) + ptDst.x * sizeof(color32_t)];
-
-      unsigned char * psrc = &((unsigned char *)imageSrc.m_pcolorrefMap)[scanSrc * (imageSrc.height() - ptSrc.y - yEnd) + ptSrc.x * sizeof(color32_t)];
-
-#else
-
-      unsigned char * pdst = &((unsigned char *)pimplDst->m_pimage32)[scanDst * pointDst.y + pointDst.x * sizeof(color32_t)];
-
-      unsigned char * psrc = &((unsigned char *)pimplSrc->m_pimage32)[scanSrc *  pointSrc.y + pointSrc.x * sizeof(color32_t)];
-
-#endif
-
-//      bool bFontListBlend = true;
+//    void image::blend(const ::i32_point & pointDstParam, ::image::image *pimplSrc,  const ::i32_point & pointSrcParam, const ::i32_size & sizeParam, ::u8 bA)
+//    {
 //
-//      if (bFontListBlend)
-//      {
+//       auto size = sizeParam;
 //
-//         if (bA == 0)
-//         {
+//       auto pointDst = pointDstParam;
 //
-//         }
-//         else if (bA == 255)
-//         {
+//       auto pointSrc = pointSrcParam;
 //
-//            for (int y = 0; y < yEnd; y++)
-//            {
+//       ::image::image *pimplDst = this;
 //
-//               pdst2 = &pdst[scanDst * y];
+//       pimplDst->map();
 //
-//               psrc2 = &psrc[scanSrc * y];
+//       pimplSrc->map();
 //
-//               //::memory_copy(pdst2, psrc2, xEnd * 4);
-//               for (int x = 0; x < xEnd; x++)
-//               {
+//       pointDst += m_point;
 //
-//                  //*pdst2 = *psrc2;
+//       if (pointDst.x < 0)
+//       {
+//          pointDst.x -= pointSrc.x;
+//          pointSrc.x = 0;
+//       }
 //
-//                  //pdst2[0] = (psrc2[0] + (pdst2[0] * (255 - psrc2[3])) / 255);
-//                  //pdst2[1] = (psrc2[1] + (pdst2[1] * (255 - psrc2[3])) / 255);
-//                  //pdst2[2] = (psrc2[2] + (pdst2[2] * (255 - psrc2[3])) / 255);
-//                  //pdst2[3] = (psrc2[3] + (pdst2[3] * (255 - psrc2[3])) / 255);
-//                  unsigned char acomplement = ~psrc2[3];
-//                  pdst2[0] = psrc2[0] + ((pdst2[0] * (acomplement)) >> 8);
-//                  pdst2[1] = psrc2[1] + ((pdst2[1] * (acomplement)) >> 8);
-//                  pdst2[2] = psrc2[2] + ((pdst2[2] * (acomplement)) >> 8);
-//                  pdst2[3] = psrc2[3] + ((pdst2[3] * (acomplement)) >> 8);
+//       if (pointSrc.y < 0)
+//       {
+//          pointDst.y -= pointSrc.y;
+//          pointSrc.y = 0;
+//       }
+//
+//       if (pointDst.x < 0)
+//       {
+//          size.cx += pointDst.x;
+//          pointDst.x = 0;
+//       }
+//
+//       if (size.cx < 0)
+//       {
+//
+//          return;
+//
+//       }
+//
+//       if (pointDst.y < 0)
+//       {
+//          size.cy += pointDst.y;
+//          pointDst.y = 0;
+//       }
+//
+//       if (size.cy < 0)
+//       {
+//
+//          return;
+//
+//       }
+//
+//       ::i32 xEnd = minimum(size.cx, minimum(pimplSrc->width() - pointSrc.x, pimplDst->width() - pointDst.x));
+//
+//       ::i32 yEnd = minimum(size.cy, minimum(pimplSrc->height() - pointSrc.y, pimplDst->height() - pointDst.y));
+//
+//       if (xEnd < 0)
+//       {
+//
+//          return;
+//
+//       }
+//
+//       if (yEnd < 0)
+//       {
+//
+//          return;
+//
+//       }
+//
+//       ::i32 scanDst = pimplDst->scan_size();
+//
+//       ::i32 scanSrc = pimplSrc->scan_size();
+//
+//       ::u8 * pdst2;
+//
+//       ::u8 * psrc2;
+//
+// #ifdef APPLEOS
+//       ::u8 * pdst = &((::u8 *)imageDst.m_pcolorrefMap)[scanDst * (imageDst.height() - ptDst.y - yEnd) + ptDst.x * sizeof(color32_t)];
+//
+//       ::u8 * psrc = &((::u8 *)imageSrc.m_pcolorrefMap)[scanSrc * (imageSrc.height() - ptSrc.y - yEnd) + ptSrc.x * sizeof(color32_t)];
+//
+// #else
+//
+//       ::u8 * pdst = &((::u8 *)pimplDst->m_pimage32)[scanDst * pointDst.y + pointDst.x * sizeof(color32_t)];
+//
+//       ::u8 * psrc = &((::u8 *)pimplSrc->m_pimage32)[scanSrc *  pointSrc.y + pointSrc.x * sizeof(color32_t)];
+//
+// #endif
+//
+// //      bool bFontListBlend = true;
+// //
+// //      if (bFontListBlend)
+// //      {
+// //
+// //         if (bA == 0)
+// //         {
+// //
+// //         }
+// //         else if (bA == 255)
+// //         {
+// //
+// //            for (::i32 y = 0; y < yEnd; y++)
+// //            {
+// //
+// //               pdst2 = &pdst[scanDst * y];
+// //
+// //               psrc2 = &psrc[scanSrc * y];
+// //
+// //               //::memory_copy(pdst2, psrc2, xEnd * 4);
+// //               for (::i32 x = 0; x < xEnd; x++)
+// //               {
+// //
+// //                  //*pdst2 = *psrc2;
+// //
+// //                  //pdst2[0] = (psrc2[0] + (pdst2[0] * (255 - psrc2[3])) / 255);
+// //                  //pdst2[1] = (psrc2[1] + (pdst2[1] * (255 - psrc2[3])) / 255);
+// //                  //pdst2[2] = (psrc2[2] + (pdst2[2] * (255 - psrc2[3])) / 255);
+// //                  //pdst2[3] = (psrc2[3] + (pdst2[3] * (255 - psrc2[3])) / 255);
+// //                  ::u8 acomplement = ~psrc2[3];
+// //                  pdst2[0] = psrc2[0] + ((pdst2[0] * (acomplement)) >> 8);
+// //                  pdst2[1] = psrc2[1] + ((pdst2[1] * (acomplement)) >> 8);
+// //                  pdst2[2] = psrc2[2] + ((pdst2[2] * (acomplement)) >> 8);
+// //                  pdst2[3] = psrc2[3] + ((pdst2[3] * (acomplement)) >> 8);
+// //
+// //
+// //
+// //                  pdst2 += 4;
+// //
+// //                  psrc2 += 4;
+// //
+// //               }
+// //               //pdst2 += xEnd;
+// //               //psrc2 += xEnd;
+// //
+// //            }
+// //         }
+// //         else
+// //         {
+// //            for (::i32 y = 0; y < yEnd; y++)
+// //            {
+// //
+// //               pdst2 = &pdst[scanDst * y];
+// //
+// //               psrc2 = &psrc[scanSrc * y];
+// //
+// //               //::memory_copy(pdst2, psrc2, xEnd * 4);
+// //               for (::i32 x = 0; x < xEnd; x++)
+// //               {
+// //
+// //                  //*pdst2 = *psrc2;
+// //
+// //                  //pdst2[0] = (psrc2[0] + (pdst2[0] * (255 - psrc2[3])) / 255);
+// //                  //pdst2[1] = (psrc2[1] + (pdst2[1] * (255 - psrc2[3])) / 255);
+// //                  //pdst2[2] = (psrc2[2] + (pdst2[2] * (255 - psrc2[3])) / 255);
+// //                  //pdst2[3] = (psrc2[3] + (pdst2[3] * (255 - psrc2[3])) / 255);
+// //                  //::u8 acomplement = (~psrc2[3] * bA) >> 8;
+// //                  //pdst2[0] = psrc2[0] + ((pdst2[0] * (acomplement)) >> 8);
+// //                  //pdst2[1] = psrc2[1] + ((pdst2[1] * (acomplement)) >> 8);
+// //                  //pdst2[2] = psrc2[2] + ((pdst2[2] * (acomplement)) >> 8);
+// //                  //pdst2[3] = psrc2[3] + ((pdst2[3] * (acomplement)) >> 8);
+// //                  ::u8 acomplement = (~psrc2[3] * bA) >> 8;
+// //                  pdst2[0] = clip_byte(((psrc2[0] * bA) + (pdst2[0] * acomplement)) >> 8);
+// //                  pdst2[1] = clip_byte(((psrc2[1] * bA) + (pdst2[1] * acomplement)) >> 8);
+// //                  pdst2[2] = clip_byte(((psrc2[2] * bA) + (pdst2[2] * acomplement)) >> 8);
+// //                  pdst2[3] = clip_byte(((psrc2[3] * bA) + (pdst2[3] * acomplement)) >> 8);
+// //
+// //
+// //
+// //                  pdst2 += 4;
+// //
+// //                  psrc2 += 4;
+// //
+// //               }
+// //               //pdst2 += xEnd;
+// //               //psrc2 += xEnd;
+// //
+// //            }
+// //
+// //         }
+// //
+// //         // bFontListData
+// //
+// //      }
+// //      else
+//       {
+//
+//          // !bFontListData
+//          // bBouncingBall...
+//
+//          if (bA == 0)
+//          {
+//
+//          }
+//          else if (bA == 255)
+//          {
+//
+//             for (::i32 y = 0; y < yEnd; y++)
+//             {
+//
+//                pdst2 = &pdst[scanDst * y];
+//
+//                psrc2 = &psrc[scanSrc * y];
+//
+//                //::memory_copy(pdst2, psrc2, xEnd * 4);
+//                for (::i32 x = 0; x < xEnd; x++)
+//                {
+//
+//                   //*pdst2 = *psrc2;
+//
+//                   //pdst2[0] = (psrc2[0] + (pdst2[0] * (255 - psrc2[3])) / 255);
+//                   //pdst2[1] = (psrc2[1] + (pdst2[1] * (255 - psrc2[3])) / 255);
+//                   //pdst2[2] = (psrc2[2] + (pdst2[2] * (255 - psrc2[3])) / 255);
+//                   //pdst2[3] = (psrc2[3] + (pdst2[3] * (255 - psrc2[3])) / 255);
+//                   ::u8 a = pdst2[3];
+//                   ::u8 alpha = psrc2[3];
+//                   if (a == 0)
+//                   {
+//
+//                   }
+//                   else if(alpha == 0)
+//                   {
+//
+//                      *((image32_t *)pdst2) = {};
+//
+//                   }
+//                   else
+//                   {
+//
+//                      //::i32 d0 = pdst2[0] * 255 / a;
+//                      //::i32 d1 = pdst2[1] * 255 / a;
+//                      //::i32 d2 = pdst2[2] * 255 / a;
+//
+//                      //::i32 s0 = psrc2[0] * 255 / alpha;
+//                      //::i32 s1 = psrc2[1] * 255 / alpha;
+//                      //::i32 s2 = psrc2[2] * 255 / alpha;
+//
+//                      //d0 = ((s0 * a) + (d0 * alpha)) >> 8;
+//                      //d1 = ((s1 * a) + (d1 * alpha)) >> 8;
+//                      //d2 = ((s2 * a) + (d2 * alpha)) >> 8;
+//                      //pdst2[3] = ((psrc2[3] * a) + (pdst2[3] * alpha)) >> 8;
+//
+//                      //pdst[0] = (d0 * pdst2[3]) >> 8;
+//                      //pdst[1] = (d1 * pdst2[3]) >> 8;
+//                      //pdst[2] = (d2 * pdst2[3]) >> 8;
+//
+//                      //pdst2[0] = psrc2[0] + ((pdst2[0] * (acomplement)) >> 8);
+//                      //pdst2[1] = psrc2[1] + ((pdst2[1] * (acomplement)) >> 8);
+//                      //pdst2[2] = psrc2[2] + ((pdst2[2] * (acomplement)) >> 8);
+//                      //pdst2[3] = psrc2[3] + ((pdst2[3] * (acomplement)) >> 8);
+//
+//                      pdst2[0] = (pdst2[0] * alpha) >> 8;
+//                      pdst2[1] = (pdst2[1] * alpha) >> 8;
+//                      pdst2[2] = (pdst2[2] * alpha) >> 8;
+//                      pdst2[3] = (pdst2[3] * alpha) >> 8;
+//                   }
 //
 //
 //
-//                  pdst2 += 4;
+//                   pdst2 += 4;
 //
-//                  psrc2 += 4;
+//                   psrc2 += 4;
 //
-//               }
-//               //pdst2 += xEnd;
-//               //psrc2 += xEnd;
+//                }
+//                //pdst2 += xEnd;
+//                //psrc2 += xEnd;
 //
-//            }
-//         }
-//         else
-//         {
-//            for (int y = 0; y < yEnd; y++)
-//            {
+//             }
+//          }
+//          else
+//          {
+//             for (::i32 y = 0; y < yEnd; y++)
+//             {
 //
-//               pdst2 = &pdst[scanDst * y];
+//                pdst2 = &pdst[scanDst * y];
 //
-//               psrc2 = &psrc[scanSrc * y];
+//                psrc2 = &psrc[scanSrc * y];
 //
-//               //::memory_copy(pdst2, psrc2, xEnd * 4);
-//               for (int x = 0; x < xEnd; x++)
-//               {
+//                //::memory_copy(pdst2, psrc2, xEnd * 4);
+//                for (::i32 x = 0; x < xEnd; x++)
+//                {
 //
-//                  //*pdst2 = *psrc2;
+//                   //*pdst2 = *psrc2;
 //
-//                  //pdst2[0] = (psrc2[0] + (pdst2[0] * (255 - psrc2[3])) / 255);
-//                  //pdst2[1] = (psrc2[1] + (pdst2[1] * (255 - psrc2[3])) / 255);
-//                  //pdst2[2] = (psrc2[2] + (pdst2[2] * (255 - psrc2[3])) / 255);
-//                  //pdst2[3] = (psrc2[3] + (pdst2[3] * (255 - psrc2[3])) / 255);
-//                  //unsigned char acomplement = (~psrc2[3] * bA) >> 8;
-//                  //pdst2[0] = psrc2[0] + ((pdst2[0] * (acomplement)) >> 8);
-//                  //pdst2[1] = psrc2[1] + ((pdst2[1] * (acomplement)) >> 8);
-//                  //pdst2[2] = psrc2[2] + ((pdst2[2] * (acomplement)) >> 8);
-//                  //pdst2[3] = psrc2[3] + ((pdst2[3] * (acomplement)) >> 8);
-//                  unsigned char acomplement = (~psrc2[3] * bA) >> 8;
-//                  pdst2[0] = clip_byte(((psrc2[0] * bA) + (pdst2[0] * acomplement)) >> 8);
-//                  pdst2[1] = clip_byte(((psrc2[1] * bA) + (pdst2[1] * acomplement)) >> 8);
-//                  pdst2[2] = clip_byte(((psrc2[2] * bA) + (pdst2[2] * acomplement)) >> 8);
-//                  pdst2[3] = clip_byte(((psrc2[3] * bA) + (pdst2[3] * acomplement)) >> 8);
+//                   //pdst2[0] = (psrc2[0] + (pdst2[0] * (255 - psrc2[3])) / 255);
+//                   //pdst2[1] = (psrc2[1] + (pdst2[1] * (255 - psrc2[3])) / 255);
+//                   //pdst2[2] = (psrc2[2] + (pdst2[2] * (255 - psrc2[3])) / 255);
+//                   //pdst2[3] = (psrc2[3] + (pdst2[3] * (255 - psrc2[3])) / 255);
+//                   //::u8 acomplement = (~psrc2[3] * bA) >> 8;
+//                   //pdst2[0] = psrc2[0] + ((pdst2[0] * (acomplement)) >> 8);
+//                   //pdst2[1] = psrc2[1] + ((pdst2[1] * (acomplement)) >> 8);
+//                   //pdst2[2] = psrc2[2] + ((pdst2[2] * (acomplement)) >> 8);
+//                   //pdst2[3] = psrc2[3] + ((pdst2[3] * (acomplement)) >> 8);
 //
+//                   ::u8 acomplement = (~psrc2[3] * bA) >> 8;
 //
+//                   pdst2[0] = byte_clip(((psrc2[0] * bA) + (pdst2[0] * acomplement)) >> 8);
+//                   pdst2[1] = byte_clip(((psrc2[1] * bA) + (pdst2[1] * acomplement)) >> 8);
+//                   pdst2[2] = byte_clip(((psrc2[2] * bA) + (pdst2[2] * acomplement)) >> 8);
+//                   pdst2[3] = byte_clip(((psrc2[3] * bA) + (pdst2[3] * acomplement)) >> 8);
 //
-//                  pdst2 += 4;
+//                   pdst2 += 4;
 //
-//                  psrc2 += 4;
+//                   psrc2 += 4;
 //
-//               }
-//               //pdst2 += xEnd;
-//               //psrc2 += xEnd;
+//                }
+//                //pdst2 += xEnd;
+//                //psrc2 += xEnd;
 //
-//            }
+//             }
 //
-//         }
+//          }
 //
-//         // bFontListData
+//       }
 //
-//      }
-//      else
-      {
-
-         // !bFontListData
-         // bBouncingBall...
-
-         if (bA == 0)
-         {
-
-         }
-         else if (bA == 255)
-         {
-
-            for (int y = 0; y < yEnd; y++)
-            {
-
-               pdst2 = &pdst[scanDst * y];
-
-               psrc2 = &psrc[scanSrc * y];
-
-               //::memory_copy(pdst2, psrc2, xEnd * 4);
-               for (int x = 0; x < xEnd; x++)
-               {
-
-                  //*pdst2 = *psrc2;
-
-                  //pdst2[0] = (psrc2[0] + (pdst2[0] * (255 - psrc2[3])) / 255);
-                  //pdst2[1] = (psrc2[1] + (pdst2[1] * (255 - psrc2[3])) / 255);
-                  //pdst2[2] = (psrc2[2] + (pdst2[2] * (255 - psrc2[3])) / 255);
-                  //pdst2[3] = (psrc2[3] + (pdst2[3] * (255 - psrc2[3])) / 255);
-                  unsigned char a = pdst2[3];
-                  unsigned char alpha = psrc2[3];
-                  if (a == 0)
-                  {
-
-                  }
-                  else if(alpha == 0)
-                  {
-
-                     *((image32_t *)pdst2) = {};
-
-                  }
-                  else
-                  {
-
-                     //int d0 = pdst2[0] * 255 / a;
-                     //int d1 = pdst2[1] * 255 / a;
-                     //int d2 = pdst2[2] * 255 / a;
-
-                     //int s0 = psrc2[0] * 255 / alpha;
-                     //int s1 = psrc2[1] * 255 / alpha;
-                     //int s2 = psrc2[2] * 255 / alpha;
-
-                     //d0 = ((s0 * a) + (d0 * alpha)) >> 8;
-                     //d1 = ((s1 * a) + (d1 * alpha)) >> 8;
-                     //d2 = ((s2 * a) + (d2 * alpha)) >> 8;
-                     //pdst2[3] = ((psrc2[3] * a) + (pdst2[3] * alpha)) >> 8;
-
-                     //pdst[0] = (d0 * pdst2[3]) >> 8;
-                     //pdst[1] = (d1 * pdst2[3]) >> 8;
-                     //pdst[2] = (d2 * pdst2[3]) >> 8;
-
-                     //pdst2[0] = psrc2[0] + ((pdst2[0] * (acomplement)) >> 8);
-                     //pdst2[1] = psrc2[1] + ((pdst2[1] * (acomplement)) >> 8);
-                     //pdst2[2] = psrc2[2] + ((pdst2[2] * (acomplement)) >> 8);
-                     //pdst2[3] = psrc2[3] + ((pdst2[3] * (acomplement)) >> 8);
-
-                     pdst2[0] = (pdst2[0] * alpha) >> 8;
-                     pdst2[1] = (pdst2[1] * alpha) >> 8;
-                     pdst2[2] = (pdst2[2] * alpha) >> 8;
-                     pdst2[3] = (pdst2[3] * alpha) >> 8;
-                  }
+//       //return true;
+//
+//    }
 
 
-
-                  pdst2 += 4;
-
-                  psrc2 += 4;
-
-               }
-               //pdst2 += xEnd;
-               //psrc2 += xEnd;
-
-            }
-         }
-         else
-         {
-            for (int y = 0; y < yEnd; y++)
-            {
-
-               pdst2 = &pdst[scanDst * y];
-
-               psrc2 = &psrc[scanSrc * y];
-
-               //::memory_copy(pdst2, psrc2, xEnd * 4);
-               for (int x = 0; x < xEnd; x++)
-               {
-
-                  //*pdst2 = *psrc2;
-
-                  //pdst2[0] = (psrc2[0] + (pdst2[0] * (255 - psrc2[3])) / 255);
-                  //pdst2[1] = (psrc2[1] + (pdst2[1] * (255 - psrc2[3])) / 255);
-                  //pdst2[2] = (psrc2[2] + (pdst2[2] * (255 - psrc2[3])) / 255);
-                  //pdst2[3] = (psrc2[3] + (pdst2[3] * (255 - psrc2[3])) / 255);
-                  //unsigned char acomplement = (~psrc2[3] * bA) >> 8;
-                  //pdst2[0] = psrc2[0] + ((pdst2[0] * (acomplement)) >> 8);
-                  //pdst2[1] = psrc2[1] + ((pdst2[1] * (acomplement)) >> 8);
-                  //pdst2[2] = psrc2[2] + ((pdst2[2] * (acomplement)) >> 8);
-                  //pdst2[3] = psrc2[3] + ((pdst2[3] * (acomplement)) >> 8);
-
-                  unsigned char acomplement = (~psrc2[3] * bA) >> 8;
-
-                  pdst2[0] = byte_clip(((psrc2[0] * bA) + (pdst2[0] * acomplement)) >> 8);
-                  pdst2[1] = byte_clip(((psrc2[1] * bA) + (pdst2[1] * acomplement)) >> 8);
-                  pdst2[2] = byte_clip(((psrc2[2] * bA) + (pdst2[2] * acomplement)) >> 8);
-                  pdst2[3] = byte_clip(((psrc2[3] * bA) + (pdst2[3] * acomplement)) >> 8);
-
-                  pdst2 += 4;
-
-                  psrc2 += 4;
-
-               }
-               //pdst2 += xEnd;
-               //psrc2 += xEnd;
-
-            }
-
-         }
-
-      }
-
-      //return true;
-
-   }
-
-
-//   void image::blend2(const ::int_point& pointDstParam, ::image::image* pimageSrc, const ::int_point& pointSrcParam, const ::int_size& sizeParam, unsigned char bA)
+//   void image::blend2(const ::i32_point& pointDstParam, ::image::image* pimageSrc, const ::i32_point& pointSrcParam, const ::i32_size& sizeParam, ::u8 bA)
 //   {
 //
 //      ::image::image* pimageDst = this;
@@ -1267,11 +1374,11 @@ namespace draw2d_cairo
 //
 //      pimageSrc->map();
 //
-//      ::int_point pointDst(pointDstParam);
+//      ::i32_point pointDst(pointDstParam);
 //
-//      ::int_point pointSrc(pointSrcParam);
+//      ::i32_point pointSrc(pointSrcParam);
 //
-//      ::int_size size(sizeParam);
+//      ::i32_size size(sizeParam);
 //
 //      pointDst += m_point;
 //
@@ -1314,9 +1421,9 @@ namespace draw2d_cairo
 //         return;
 //      }
 //
-//      int xEnd = minimum(size.cx, minimum(pimageSrc->width() - pointSrc.x, pimageDst->width() - pointDst.x));
+//      ::i32 xEnd = minimum(size.cx, minimum(pimageSrc->width() - pointSrc.x, pimageDst->width() - pointDst.x));
 //
-//      int yEnd = minimum(size.cy, minimum(pimageSrc->height() - pointSrc.y, pimageDst->height() - pointDst.y));
+//      ::i32 yEnd = minimum(size.cy, minimum(pimageSrc->height() - pointSrc.y, pimageDst->height() - pointDst.y));
 //
 //      if (xEnd < 0)
 //      {
@@ -1332,17 +1439,17 @@ namespace draw2d_cairo
 //
 //      }
 //
-//      int scanDst = pimageDst->m_iScan;
+//      ::i32 scanDst = pimageDst->m_iScan;
 //
-//      int scanSrc = pimageSrc->m_iScan;
+//      ::i32 scanSrc = pimageSrc->m_iScan;
 //
-//      unsigned char * pdst = ((unsigned char *) pimageDst->colorref()) + (scanDst * pointDst.y) + (pointDst.x * sizeof(color32_t));
+//      ::u8 * pdst = ((::u8 *) pimageDst->colorref()) + (scanDst * pointDst.y) + (pointDst.x * sizeof(color32_t));
 //
-//      unsigned char * psrc = ((unsigned char *) pimageSrc->colorref()) + (scanSrc * pointSrc.y) + (pointSrc.x * sizeof(color32_t));
+//      ::u8 * psrc = ((::u8 *) pimageSrc->colorref()) + (scanSrc * pointSrc.y) + (pointSrc.x * sizeof(color32_t));
 //
-//      unsigned char * pdst2;
+//      ::u8 * pdst2;
 //
-//      unsigned char * psrc2;
+//      ::u8 * psrc2;
 //
 //      if (bA == 0)
 //      {
@@ -1351,19 +1458,19 @@ namespace draw2d_cairo
 //      else if (bA == 255)
 //      {
 //
-//         for (int y = 0; y < yEnd; y++)
+//         for (::i32 y = 0; y < yEnd; y++)
 //         {
 //
 //            pdst2 = pdst + scanDst * y;
 //
 //            psrc2 = psrc + scanSrc * y;
 //
-//            for (int x = 0; x < xEnd; x++)
+//            for (::i32 x = 0; x < xEnd; x++)
 //            {
 //
-//               int aDst = pdst2[3];
+//               ::i32 aDst = pdst2[3];
 //
-//               int aSrc = psrc2[3];
+//               ::i32 aSrc = psrc2[3];
 //
 //               if (aDst == 0)
 //               {
@@ -1378,11 +1485,11 @@ namespace draw2d_cairo
 //               else
 //               {
 //
-////                  int r = (pdst2[0] * 255) / aDst;
-////                  int g = (pdst2[1] * 255) / aDst;
-////                  int b = (pdst2[2] * 255) / aDst;
+////                  ::i32 r = (pdst2[0] * 255) / aDst;
+////                  ::i32 g = (pdst2[1] * 255) / aDst;
+////                  ::i32 b = (pdst2[2] * 255) / aDst;
 //
-//                  //int a = (aSrc * aDst) / 255;
+//                  //::i32 a = (aSrc * aDst) / 255;
 //
 //                  pdst2[0] = pdst2[0] * aSrc / 255;
 //                  pdst2[1] = pdst2[1] * aSrc / 255;
@@ -1404,7 +1511,7 @@ namespace draw2d_cairo
 //      else
 //      {
 //
-//         for (int y = 0; y < yEnd; y++)
+//         for (::i32 y = 0; y < yEnd; y++)
 //         {
 //
 //            pdst2 = &pdst[scanDst * y];
@@ -1412,7 +1519,7 @@ namespace draw2d_cairo
 //            psrc2 = &psrc[scanSrc * y];
 //
 //            //::memory_copy(pdst2, psrc2, xEnd * 4);
-//            for (int x = 0; x < xEnd; x++)
+//            for (::i32 x = 0; x < xEnd; x++)
 //            {
 //
 //               //*pdst2 = *psrc2;
@@ -1421,12 +1528,12 @@ namespace draw2d_cairo
 //               //pdst2[1] = (psrc2[1] + (pdst2[1] * (255 - psrc2[3])) / 255);
 //               //pdst2[2] = (psrc2[2] + (pdst2[2] * (255 - psrc2[3])) / 255);
 //               //pdst2[3] = (psrc2[3] + (pdst2[3] * (255 - psrc2[3])) / 255);
-//               //unsigned char acomplement = (~psrc2[3] * bA) >> 8;
+//               //::u8 acomplement = (~psrc2[3] * bA) >> 8;
 //               //pdst2[0] = psrc2[0] + ((pdst2[0] * (acomplement)) >> 8);
 //               //pdst2[1] = psrc2[1] + ((pdst2[1] * (acomplement)) >> 8);
 //               //pdst2[2] = psrc2[2] + ((pdst2[2] * (acomplement)) >> 8);
 //               //pdst2[3] = psrc2[3] + ((pdst2[3] * (acomplement)) >> 8);
-//               unsigned char acomplement = (~psrc2[3] * bA) >> 8;
+//               ::u8 acomplement = (~psrc2[3] * bA) >> 8;
 //               pdst2[0] = byte_clip(((psrc2[0] * bA) + (pdst2[0] * acomplement)) >> 8);
 //               pdst2[1] = byte_clip(((psrc2[1] * bA) + (pdst2[1] * acomplement)) >> 8);
 //               pdst2[2] = byte_clip(((psrc2[2] * bA) + (pdst2[2] * acomplement)) >> 8);
@@ -1449,7 +1556,7 @@ namespace draw2d_cairo
 //   }
 
 
-//   void image::blend2(const ::int_point & pointDstParam, ::image::image *pimplSrc,  const ::int_point & pointSrcParam, const ::int_size & sizeParam, unsigned char bA)
+//   void image::blend2(const ::i32_point & pointDstParam, ::image::image *pimplSrc,  const ::i32_point & pointSrcParam, const ::i32_size & sizeParam, ::u8 bA)
 //   {
 //
 //      auto size = sizeParam;
@@ -1504,9 +1611,9 @@ namespace draw2d_cairo
 //
 //      }
 //
-//      int xEnd = minimum(size.cx, minimum(pimplSrc->width() - pointSrc.x, pimplDst->width() - pointDst.x));
+//      ::i32 xEnd = minimum(size.cx, minimum(pimplSrc->width() - pointSrc.x, pimplDst->width() - pointDst.x));
 //
-//      int yEnd = minimum(size.cy, minimum(pimplSrc->height() - pointSrc.y, pimplDst->height() - pointDst.y));
+//      ::i32 yEnd = minimum(size.cy, minimum(pimplSrc->height() - pointSrc.y, pimplDst->height() - pointDst.y));
 //
 //      if (xEnd < 0)
 //      {
@@ -1522,24 +1629,24 @@ namespace draw2d_cairo
 //
 //      }
 //
-//      int scanDst = pimplDst->scan_size();
+//      ::i32 scanDst = pimplDst->scan_size();
 //
-//      int scanSrc = pimplSrc->scan_size();
+//      ::i32 scanSrc = pimplSrc->scan_size();
 //
-//      unsigned char * pdst2;
+//      ::u8 * pdst2;
 //
-//      unsigned char * psrc2;
+//      ::u8 * psrc2;
 //
 //#ifdef APPLEOS
-//      unsigned char * pdst = &((unsigned char *)imageDst.m_pcolorrefMap)[scanDst * (imageDst.height() - ptDst.y - yEnd) + ptDst.x * sizeof(color32_t)];
+//      ::u8 * pdst = &((::u8 *)imageDst.m_pcolorrefMap)[scanDst * (imageDst.height() - ptDst.y - yEnd) + ptDst.x * sizeof(color32_t)];
 //
-//      unsigned char * psrc = &((unsigned char *)imageSrc.m_pcolorrefMap)[scanSrc * (imageSrc.height() - ptSrc.y - yEnd) + ptSrc.x * sizeof(color32_t)];
+//      ::u8 * psrc = &((::u8 *)imageSrc.m_pcolorrefMap)[scanSrc * (imageSrc.height() - ptSrc.y - yEnd) + ptSrc.x * sizeof(color32_t)];
 //
 //#else
 //
-//      unsigned char * pdst = &((unsigned char *)pimplDst->m_pimage32)[scanDst * pointDst.y + pointDst.x * sizeof(color32_t)];
+//      ::u8 * pdst = &((::u8 *)pimplDst->m_pimage32)[scanDst * pointDst.y + pointDst.x * sizeof(color32_t)];
 //
-//      unsigned char * psrc = &((unsigned char *)pimplSrc->m_pimage32)[scanSrc *  pointSrc.y + pointSrc.x * sizeof(color32_t)];
+//      ::u8 * psrc = &((::u8 *)pimplSrc->m_pimage32)[scanSrc *  pointSrc.y + pointSrc.x * sizeof(color32_t)];
 //
 //#endif
 //
@@ -1555,7 +1662,7 @@ namespace draw2d_cairo
 ////         else if (bA == 255)
 ////         {
 ////
-////            for (int y = 0; y < yEnd; y++)
+////            for (::i32 y = 0; y < yEnd; y++)
 ////            {
 ////
 ////               pdst2 = &pdst[scanDst * y];
@@ -1563,7 +1670,7 @@ namespace draw2d_cairo
 ////               psrc2 = &psrc[scanSrc * y];
 ////
 ////               //::memory_copy(pdst2, psrc2, xEnd * 4);
-////               for (int x = 0; x < xEnd; x++)
+////               for (::i32 x = 0; x < xEnd; x++)
 ////               {
 ////
 ////                  //*pdst2 = *psrc2;
@@ -1572,7 +1679,7 @@ namespace draw2d_cairo
 ////                  //pdst2[1] = (psrc2[1] + (pdst2[1] * (255 - psrc2[3])) / 255);
 ////                  //pdst2[2] = (psrc2[2] + (pdst2[2] * (255 - psrc2[3])) / 255);
 ////                  //pdst2[3] = (psrc2[3] + (pdst2[3] * (255 - psrc2[3])) / 255);
-////                  unsigned char acomplement = ~psrc2[3];
+////                  ::u8 acomplement = ~psrc2[3];
 ////                  pdst2[0] = psrc2[0] + ((pdst2[0] * (acomplement)) >> 8);
 ////                  pdst2[1] = psrc2[1] + ((pdst2[1] * (acomplement)) >> 8);
 ////                  pdst2[2] = psrc2[2] + ((pdst2[2] * (acomplement)) >> 8);
@@ -1592,7 +1699,7 @@ namespace draw2d_cairo
 ////         }
 ////         else
 ////         {
-////            for (int y = 0; y < yEnd; y++)
+////            for (::i32 y = 0; y < yEnd; y++)
 ////            {
 ////
 ////               pdst2 = &pdst[scanDst * y];
@@ -1600,7 +1707,7 @@ namespace draw2d_cairo
 ////               psrc2 = &psrc[scanSrc * y];
 ////
 ////               //::memory_copy(pdst2, psrc2, xEnd * 4);
-////               for (int x = 0; x < xEnd; x++)
+////               for (::i32 x = 0; x < xEnd; x++)
 ////               {
 ////
 ////                  //*pdst2 = *psrc2;
@@ -1609,12 +1716,12 @@ namespace draw2d_cairo
 ////                  //pdst2[1] = (psrc2[1] + (pdst2[1] * (255 - psrc2[3])) / 255);
 ////                  //pdst2[2] = (psrc2[2] + (pdst2[2] * (255 - psrc2[3])) / 255);
 ////                  //pdst2[3] = (psrc2[3] + (pdst2[3] * (255 - psrc2[3])) / 255);
-////                  //unsigned char acomplement = (~psrc2[3] * bA) >> 8;
+////                  //::u8 acomplement = (~psrc2[3] * bA) >> 8;
 ////                  //pdst2[0] = psrc2[0] + ((pdst2[0] * (acomplement)) >> 8);
 ////                  //pdst2[1] = psrc2[1] + ((pdst2[1] * (acomplement)) >> 8);
 ////                  //pdst2[2] = psrc2[2] + ((pdst2[2] * (acomplement)) >> 8);
 ////                  //pdst2[3] = psrc2[3] + ((pdst2[3] * (acomplement)) >> 8);
-////                  unsigned char acomplement = (~psrc2[3] * bA) >> 8;
+////                  ::u8 acomplement = (~psrc2[3] * bA) >> 8;
 ////                  pdst2[0] = clip_byte(((psrc2[0] * bA) + (pdst2[0] * acomplement)) >> 8);
 ////                  pdst2[1] = clip_byte(((psrc2[1] * bA) + (pdst2[1] * acomplement)) >> 8);
 ////                  pdst2[2] = clip_byte(((psrc2[2] * bA) + (pdst2[2] * acomplement)) >> 8);
@@ -1650,7 +1757,7 @@ namespace draw2d_cairo
 //         else if (bA == 255)
 //         {
 //
-//            for (int y = 0; y < yEnd; y++)
+//            for (::i32 y = 0; y < yEnd; y++)
 //            {
 //
 //               pdst2 = &pdst[scanDst * y];
@@ -1658,7 +1765,7 @@ namespace draw2d_cairo
 //               psrc2 = &psrc[scanSrc * y];
 //
 //               //::memory_copy(pdst2, psrc2, xEnd * 4);
-//               for (int x = 0; x < xEnd; x++)
+//               for (::i32 x = 0; x < xEnd; x++)
 //               {
 //
 //                  //*pdst2 = *psrc2;
@@ -1667,8 +1774,8 @@ namespace draw2d_cairo
 //                  //pdst2[1] = (psrc2[1] + (pdst2[1] * (255 - psrc2[3])) / 255);
 //                  //pdst2[2] = (psrc2[2] + (pdst2[2] * (255 - psrc2[3])) / 255);
 //                  //pdst2[3] = (psrc2[3] + (pdst2[3] * (255 - psrc2[3])) / 255);
-//                  unsigned char a = pdst2[3];
-//                  unsigned char alpha = psrc2[3];
+//                  ::u8 a = pdst2[3];
+//                  ::u8 alpha = psrc2[3];
 //                  if (a == 0)
 //                  {
 //
@@ -1682,13 +1789,13 @@ namespace draw2d_cairo
 //                  else
 //                  {
 //
-//                     //int d0 = pdst2[0] * 255 / a;
-//                     //int d1 = pdst2[1] * 255 / a;
-//                     //int d2 = pdst2[2] * 255 / a;
+//                     //::i32 d0 = pdst2[0] * 255 / a;
+//                     //::i32 d1 = pdst2[1] * 255 / a;
+//                     //::i32 d2 = pdst2[2] * 255 / a;
 //
-//                     //int s0 = psrc2[0] * 255 / alpha;
-//                     //int s1 = psrc2[1] * 255 / alpha;
-//                     //int s2 = psrc2[2] * 255 / alpha;
+//                     //::i32 s0 = psrc2[0] * 255 / alpha;
+//                     //::i32 s1 = psrc2[1] * 255 / alpha;
+//                     //::i32 s2 = psrc2[2] * 255 / alpha;
 //
 //                     //d0 = ((s0 * a) + (d0 * alpha)) >> 8;
 //                     //d1 = ((s1 * a) + (d1 * alpha)) >> 8;
@@ -1704,7 +1811,7 @@ namespace draw2d_cairo
 //                     //pdst2[2] = psrc2[2] + ((pdst2[2] * (acomplement)) >> 8);
 //                     //pdst2[3] = psrc2[3] + ((pdst2[3] * (acomplement)) >> 8);
 //
-//                     int alpha2 = alpha * a;
+//                     ::i32 alpha2 = alpha * a;
 //
 //                     pdst2[0] = (pdst2[0] * alpha2) >> 8;
 //                     pdst2[1] = (pdst2[1] * alpha2) >> 8;
@@ -1726,7 +1833,7 @@ namespace draw2d_cairo
 //         }
 //         else
 //         {
-//            for (int y = 0; y < yEnd; y++)
+//            for (::i32 y = 0; y < yEnd; y++)
 //            {
 //
 //               pdst2 = &pdst[scanDst * y];
@@ -1734,7 +1841,7 @@ namespace draw2d_cairo
 //               psrc2 = &psrc[scanSrc * y];
 //
 //               //::memory_copy(pdst2, psrc2, xEnd * 4);
-//               for (int x = 0; x < xEnd; x++)
+//               for (::i32 x = 0; x < xEnd; x++)
 //               {
 //
 //                  //*pdst2 = *psrc2;
@@ -1743,13 +1850,13 @@ namespace draw2d_cairo
 //                  //pdst2[1] = (psrc2[1] + (pdst2[1] * (255 - psrc2[3])) / 255);
 //                  //pdst2[2] = (psrc2[2] + (pdst2[2] * (255 - psrc2[3])) / 255);
 //                  //pdst2[3] = (psrc2[3] + (pdst2[3] * (255 - psrc2[3])) / 255);
-//                  //unsigned char acomplement = (~psrc2[3] * bA) >> 8;
+//                  //::u8 acomplement = (~psrc2[3] * bA) >> 8;
 //                  //pdst2[0] = psrc2[0] + ((pdst2[0] * (acomplement)) >> 8);
 //                  //pdst2[1] = psrc2[1] + ((pdst2[1] * (acomplement)) >> 8);
 //                  //pdst2[2] = psrc2[2] + ((pdst2[2] * (acomplement)) >> 8);
 //                  //pdst2[3] = psrc2[3] + ((pdst2[3] * (acomplement)) >> 8);
 //
-//                  unsigned char acomplement = (~psrc2[3] * bA) >> 8;
+//                  ::u8 acomplement = (~psrc2[3] * bA) >> 8;
 //
 //                  pdst2[0] = byte_clip(((psrc2[0] * bA) + (pdst2[0] * acomplement)) >> 8);
 //                  pdst2[1] = byte_clip(((psrc2[1] * bA) + (pdst2[1] * acomplement)) >> 8);
@@ -1775,12 +1882,12 @@ namespace draw2d_cairo
 //   }
 
 
-   bool image::on_host_read_pixels(::pixmap * ppixmap) const
-   {
+   //bool image::on_host_read_pixels(::pixmap_t * ppixmap) const
+   //{
 
-      return false;
+   //   return false;
 
-   }
+   //}
 
 
 } // namespace draw2d_cairo

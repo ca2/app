@@ -1,5 +1,5 @@
 // Created by camilo on 2022-05-31 05:57 AM <3ThomasLikesNumber5 (really will he raise ca-square)
-#include "framework.h"
+#include "platform.h"
 
 
 class ::time time::now()
@@ -22,7 +22,7 @@ class ::time time::now()
 CLASS_DECL_ACME void preempt(const class time& time)
 {
 
-   preempt((integral_millisecond)((long long)(time.unsigned int())));
+   preempt((integral_millisecond)((::i64)(time.::u32())));
 
 }
 

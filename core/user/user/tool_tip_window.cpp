@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "tool_tip_window.h"
 #include "tool_tip_tool.h"
 #include "acme/constant/user_message.h"
@@ -85,7 +85,7 @@ namespace user
 
 
    void tool_tip_window::ShowTip(
-   int iTool,    // [in] item selected
+   ::i32 iTool,    // [in] item selected
    bool bForce)
    {
       if(!IsTipEnabled())
@@ -112,15 +112,15 @@ namespace user
       if(!GetToolText(iTool, m_strTip))
          return;
 
-      set_timer(1, 5_s, nullptr);
+      set_timer(e_timer_hide_tooltip, 5_s);
 
-      ::int_rectangle rectangle;
+      ::i32_rectangle rectangle;
 
       auto psystem = system();
 
       auto pdraw2d = psystem->draw2d();
 
-      auto pgraphics = pdraw2d->create_memory_graphics(this);
+      auto pdraw2dgraphics = pdraw2d->create_memory_graphics({}, draw2d_domain());
 
       GetToolRect(iTool, &rectangle);
 
@@ -158,15 +158,15 @@ namespace user
             m_pointOffset.y = - (rectangle.height() == 0 ? 0 : rectangle.height() * 3 / 5);
          }
          
-         ::int_rectangle rectangleToolScreen;
+         ::i32_rectangle rectangleToolScreen;
          
          ptool->BaseToolTipGetRect(&rectangleToolScreen);
          
          ptool->BaseToolTipGetWnd()->client_to_screen()(rectangleToolScreen);
          
-         CalcRect(pgraphics, &rectangle, rectangleToolScreen, m_strTip);
+         CalcRect(pdraw2dgraphics, &rectangle, rectangleToolScreen, m_strTip);
 
-         ::int_rectangle rectangleScreen;
+         ::i32_rectangle rectangleScreen;
 
          auto pwindowing = windowing();
 
@@ -174,7 +174,7 @@ namespace user
 
          pdisplay->get_main_monitor(rectangle);
 
-         ::int_size sizeScreen;
+         ::i32_size sizeScreen;
 
          sizeScreen = rectangleScreen.size();
 
@@ -218,30 +218,30 @@ namespace user
    // Function Name: CalcRect
    //
    // Purpose:
-   // Calculate the int_rectangle of the tip string.
+   // Calculate the i32_rectangle of the tip string.
    //
    // Output:
    // True if successfull.
    //
    //
    ///////////////////////////////////////////////////////////
-   bool tool_tip_window::CalcRect(::draw2d::graphics_pointer & pgraphics, ::int_rectangle * prectangle, const ::int_rectangle & rectangleTool, const ::scoped_string & scopedstr)
+   bool tool_tip_window::CalcRect(::draw2d::graphics_pointer & pdraw2dgraphics, ::i32_rectangle * prectangle, const ::i32_rectangle & rectangleTool, const ::scoped_string & scopedstr)
    {
       
-      pgraphics->set(m_pfont);
+      pdraw2dgraphics->set(m_pwritetextfont);
       
-      auto size = pgraphics->get_text_extent(scopedstr);
+      auto size = pdraw2dgraphics->get_text_extent(scopedstr);
 
       if(((m_ealign & AlignLeft) == AlignLeft) &&
             ((m_ealign & AlignTop) == AlignTop))
       {
          prectangle->right = m_point.x - (m_point.x - rectangleTool.left) / 2;
 
-         prectangle->left = (int) (prectangle->right - size.cx - m_sizeArrow.cx - 4);
+         prectangle->left = (::i32) (prectangle->right - size.cx - m_sizeArrow.cx - 4);
 
          prectangle->bottom = m_point.y - (m_point.y - rectangleTool.top) / 2;
 
-         prectangle->top = (int) (prectangle->bottom - size.cy - m_sizeArrow.cy - 4);
+         prectangle->top = (::i32) (prectangle->bottom - size.cy - m_sizeArrow.cy - 4);
 
       }
       else if(((m_ealign & AlignRight) == AlignRight) &&
@@ -251,9 +251,9 @@ namespace user
 
          prectangle->bottom = m_point.y - (m_point.y - rectangleTool.top) / 2;
 
-         prectangle->right = (int) (prectangle->left + size.cx + m_sizeArrow.cx + 4);
+         prectangle->right = (::i32) (prectangle->left + size.cx + m_sizeArrow.cx + 4);
 
-         prectangle->top = (int) (prectangle->bottom - size.cy - m_sizeArrow.cy - 4);
+         prectangle->top = (::i32) (prectangle->bottom - size.cy - m_sizeArrow.cy - 4);
 
       }
       else
@@ -262,9 +262,9 @@ namespace user
 
          prectangle->top = prectangle->bottom + m_pointOffset.y;
 
-         prectangle->right = (int)(prectangle->left + size.cx + m_sizeArrow.cx + 4);
+         prectangle->right = (::i32)(prectangle->left + size.cx + m_sizeArrow.cx + 4);
 
-         prectangle->bottom = (int) (prectangle->top + size.cy + m_sizeArrow.cy + 4);
+         prectangle->bottom = (::i32) (prectangle->top + size.cy + m_sizeArrow.cy + 4);
 
       }
       return true;
@@ -286,51 +286,51 @@ namespace user
    {
       throw ::interface_only();
       /*CPaintDC spgraphics(this);
-      ::draw2d::graphics_pointer & pgraphics = &spgraphics;
-      pgraphics->set(m_pfont);
+      ::draw2d::graphics_pointer & pdraw2dgraphics = &spgraphics;
+      pdraw2dgraphics->set(m_pwritetextfont);
       auto rectangleX = this->rectangle();
-      ::int_rectangle rectangleText;
-      pgraphics->SetBkMode(TRANSPARENT);
+      ::i32_rectangle rectangleText;
+      pdraw2dgraphics->SetBkMode(TRANSPARENT);
       if(((m_ealign & AlignLeft) == AlignLeft) &&
         ((m_ealign & AlignTop) == AlignTop))
       {
-        ::int_rectangle rectangleArrow(rectangleX.right - m_sizeArrow.cx * 2, rectangleX.bottom - m_sizeArrow.cy * 2, rectangleX.right, rectangleX.bottom);
+        ::i32_rectangle rectangleArrow(rectangleX.right - m_sizeArrow.cx * 2, rectangleX.bottom - m_sizeArrow.cy * 2, rectangleX.right, rectangleX.bottom);
         rectangleX.right -= m_sizeArrow.cx;
         rectangleX.bottom -= m_sizeArrow.cy;
-        pgraphics->fill_rectangle(rectangleArrow, rgb(0, 120, 180));
-        pgraphics->fill_rectangle(rectangleX, rgb(220, 240, 250));
-        pgraphics->draw_inset_3d_rectangle(rectangleX, rgb(0, 120, 180), rgb(0, 120, 180));
-        pgraphics->set_text_color(rgb(0, 60, 90));
+        pdraw2dgraphics->fill_rectangle(rectangleArrow, rgb(0, 120, 180));
+        pdraw2dgraphics->fill_rectangle(rectangleX, rgb(220, 240, 250));
+        pdraw2dgraphics->draw_inset_3d_rectangle(rectangleX, rgb(0, 120, 180), rgb(0, 120, 180));
+        pdraw2dgraphics->set_solid_color(rgb(0, 60, 90));
         rectangleText = rectangleX;
         rectangleText.deflate(2, 2, 2, 2);
-        pgraphics->draw_text(m_strTip, rectangleText, e_align_bottom_left, e_draw_text_end_ellipsis);
+        pdraw2dgraphics->draw_text(m_strTip, rectangleText, e_align_bottom_left, e_draw_text_end_ellipsis);
       }
       else if(((m_ealign & AlignRight) == AlignRight) &&
         ((m_ealign & AlignTop) == AlignTop))
       {
-        ::int_rectangle rectangleArrow(0, rectangleX.bottom - m_sizeArrow.cy * 2, m_sizeArrow.cx * 2, rectangleX.bottom);
+        ::i32_rectangle rectangleArrow(0, rectangleX.bottom - m_sizeArrow.cy * 2, m_sizeArrow.cx * 2, rectangleX.bottom);
         rectangleX.left = m_sizeArrow.cx;
         rectangleX.bottom -= m_sizeArrow.cy;
-        pgraphics->fill_rectangle(rectangleArrow, rgb(0, 120, 180));
-        pgraphics->fill_rectangle(rectangleX, rgb(220, 240, 250));
-        pgraphics->draw_inset_3d_rectangle(rectangleX, rgb(0, 120, 180), rgb(0, 120, 180));
-        pgraphics->set_text_color(rgb(0, 60, 90));
+        pdraw2dgraphics->fill_rectangle(rectangleArrow, rgb(0, 120, 180));
+        pdraw2dgraphics->fill_rectangle(rectangleX, rgb(220, 240, 250));
+        pdraw2dgraphics->draw_inset_3d_rectangle(rectangleX, rgb(0, 120, 180), rgb(0, 120, 180));
+        pdraw2dgraphics->set_solid_color(rgb(0, 60, 90));
         rectangleText = rectangleX;
         rectangleText.deflate(2, 2, 2, 2);
-        pgraphics->draw_text(m_strTip, rectangleText, e_align_bottom_left, e_draw_text_end_ellipsis);
+        pdraw2dgraphics->draw_text(m_strTip, rectangleText, e_align_bottom_left, e_draw_text_end_ellipsis);
       }
       else
       {
-        ::int_rectangle rectangleArrow(0, 0, m_sizeArrow.cx * 2, m_sizeArrow.cy * 2);
+        ::i32_rectangle rectangleArrow(0, 0, m_sizeArrow.cx * 2, m_sizeArrow.cy * 2);
         rectangleX.left = m_sizeArrow.cx;
         rectangleX.top = m_sizeArrow.cy;
-        pgraphics->fill_rectangle(rectangleArrow, rgb(0, 120, 180));
-        pgraphics->fill_rectangle(rectangleX, rgb(220, 240, 250));
-        pgraphics->draw_inset_3d_rectangle(rectangleX, rgb(0, 120, 180), rgb(0, 120, 180));
-        pgraphics->set_text_color(rgb(0, 60, 90));
+        pdraw2dgraphics->fill_rectangle(rectangleArrow, rgb(0, 120, 180));
+        pdraw2dgraphics->fill_rectangle(rectangleX, rgb(220, 240, 250));
+        pdraw2dgraphics->draw_inset_3d_rectangle(rectangleX, rgb(0, 120, 180), rgb(0, 120, 180));
+        pdraw2dgraphics->set_solid_color(rgb(0, 60, 90));
         rectangleText = rectangleX;
         rectangleText.deflate(2, 2, 2, 2);
-        pgraphics->draw_text(m_strTip, rectangleText, e_align_bottom_left, e_draw_text_end_ellipsis);
+        pdraw2dgraphics->draw_text(m_strTip, rectangleText, e_align_bottom_left, e_draw_text_end_ellipsis);
       }*/
    }
 
@@ -346,21 +346,23 @@ namespace user
    //
    //
    ///////////////////////////////////////////////////////////
-   void tool_tip_window::OnTimer(unsigned int uEvent)
+   void tool_tip_window::operator()(::timer * ptimer)
    {
-      switch(uEvent)
+      switch(ptimer->m_etimer.m_eenum)
       {
       case e_timer_hide_window:
       {
          display(e_display_none);
-         kill_timer(uEvent);
+         //kill_timer(uEvent);
+          ptimer->cancel();
       }
       break;
       case e_timer_show_delayed:
       {
          m_iTool = m_iEventTool;
          ShowTip();
-         kill_timer(uEvent);
+          ptimer->cancel();
+         //kill_timer(uEvent);
       }
       default:
          break;
@@ -375,7 +377,7 @@ namespace user
    //   
    //   m_puserinteraction = puserinteraction;
 
-   //   m_pfont->create_point_font(pnode->font_name(e_font_sans), 10.0);
+   //   m_pwritetextfont->create_point_font(pnode->font_name(e_font_sans), 10.0);
 
    //   auto pusersystem = allocateø ::user::system();
 
@@ -395,7 +397,7 @@ namespace user
    //
    //
    ///////////////////////////////////////////////////////////
-   void tool_tip_window::OnSize(unsigned int nType, int cx, int cy)
+   void tool_tip_window::OnSize(::u32 nType, ::i32 cx, ::i32 cy)
    {
       update_drawing_objects();
    }
@@ -512,15 +514,15 @@ namespace user
    ///////////////////////////////////////////////////////////
    void tool_tip_window::update_drawing_objects()
    {
-      constructø(m_pfont);
+      constructø(m_pwritetextfont);
 
       /*::draw2d::region rgn;
       auto rectangleX = this->rectangle();
-      ::int_rectangle rectangleWindow;
+      ::i32_rectangle rectangleWindow;
       window_rectangle(rectangleWindow);
       screen_to_client(rectangleWindow);
       rectangleX.offset(-rectangleWindow.top_left());
-      const ::int_point & pointa[6];
+      const ::i32_point & pointa[6];
 
       if(((m_ealign & AlignLeft) == AlignLeft) &&
          ((m_ealign & AlignTop) == AlignTop))
@@ -578,7 +580,7 @@ namespace user
 
 
 
-   bool tool_tip_window::GetToolRect(int iTool, ::int_rectangle * prectangle)
+   bool tool_tip_window::GetToolRect(::i32 iTool, ::i32_rectangle * prectangle)
 
    {
       GetTool(iTool)->BaseToolTipGetRect(prectangle);
@@ -599,7 +601,7 @@ namespace user
       set_at(ptool->BaseToolTipGetIndex(), ptool);
    }
 
-   bool tool_tip_window::GetToolText(int iTool, string &str)
+   bool tool_tip_window::GetToolText(::i32 iTool, string &str)
    {
       ::user::tool_tip_tool * ptool = GetTool(iTool);
 
@@ -633,7 +635,7 @@ namespace user
       return true;
    }
 
-   ::user::tool_tip_tool * tool_tip_window::GetTool(int iTool)
+   ::user::tool_tip_tool * tool_tip_window::GetTool(::i32 iTool)
    {
       return m_toolmap[iTool];
    }
@@ -648,11 +650,11 @@ namespace user
    void tool_tip_window::SetPositionHint(::user::interaction * puserinteraction, enum_position eposition)
    {
 
-      ::int_rectangle rectangle;
+      ::i32_rectangle rectangle;
 
       puserinteraction->window_rectangle(rectangle);
 
-      ::int_point point;
+      ::i32_point point;
 
       switch(eposition)
       {

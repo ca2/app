@@ -23,7 +23,7 @@
   		for porting to *nix.
   Mod history:	05/08/02 RSB	Created.
 */
-#include "framework.h"
+#include "platform.h"
 #ifdef WITH_X
 
 //#include "graphics.h"
@@ -31,10 +31,10 @@
 //----------------------------------------------------------------------------
 
 void
-setvisualpage (int page)
+setvisualpage (::i32 page)
 {
-  int OldWritemode;
-  int Left, Top, Right, Bottom, Clip;
+  ::i32 OldWritemode;
+  ::i32 Left, Top, Right, Bottom, Clip;
   if (page == TcVisualPage)
     return;
   OldWritemode = TcWritemode;
@@ -61,7 +61,7 @@ setvisualpage (int page)
 //----------------------------------------------------------------------------
 
 void
-setactivepage (int page)
+setactivepage (::i32 page)
 {
   TcActivePage = page;
 }

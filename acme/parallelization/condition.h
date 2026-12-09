@@ -12,17 +12,17 @@ class CLASS_DECL_ACME condition :
 {
 public:
 
-#if defined(LINUX) || defined(__APPLE__) || defined(SOLARIS) || defined(__BSD__)
+#if defined(LINUX) || defined(__APPLE__) || defined(SOLARIS) || defined(__BSD__) || defined(__SUNOS__) || defined(__HAIKU__)
 
    iptr           m_hsync;
    bool              m_bManualEvent;
    bool              m_bSignaled;  // meaningful only when m_bManualEvent
-   int           m_iSignalId;  // meaningful only when m_bManualEvent
+   ::i32           m_iSignalId;  // meaningful only when m_bManualEvent
 
 #elif defined(__ANDROID__)
 
    bool              m_bSignaled;
-   int               m_iHold;
+   ::i32               m_iHold;
    pthread_mutex_t   m_mutex;
    pthread_cond_t    m_cond;
 

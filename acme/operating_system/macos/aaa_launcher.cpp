@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #undef USE_MISC
 
 
@@ -25,7 +25,7 @@ bool launcher::start()
    infoa.pDirectory    = strDir;*/
 
 
-    execlp(strPath, strPath, (char *) 0);
+    execlp(strPath, strPath, (char_pointer ) 0);
 
    return true;
 

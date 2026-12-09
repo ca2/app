@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include <math.h>
 
 
@@ -126,7 +126,7 @@ namespace turboc
    }
 
 
-   void impact::on_layout(::draw2d::graphics_pointer & pgraphics)
+   void impact::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       if(m_strNewHelloMultiverse.is_empty())
@@ -148,13 +148,13 @@ namespace turboc
       if(m_bHelloLayoutOn001Layout)
       {
 
-         ::turboc::impact::on_layout(pgraphics);
+         ::turboc::impact::on_layout(pdraw2dgraphics);
 
       }
       else
       {
 
-         on_layout(pgraphics);
+         on_layout(pdraw2dgraphics);
 
       }
 
@@ -181,11 +181,11 @@ namespace turboc
 /*   void impact::_006OnDraw(::image::image *pimage)
    {
 
-      ::int_rectangle rectangleX;
+      ::i32_rectangle rectangleX;
 
       GetClientRect(rectangleX);
 
-/*      pgraphics->BitBlt(rectangleX,papp->m_papplication->m_pimage->g());
+/*      pdraw2dgraphics->BitBlt(rectangleX,papp->m_papplication->m_pgraphicsImage->);
 
 
       if(papp->m_etype == application::type_mili)
@@ -196,20 +196,20 @@ namespace turboc
          if(m_bNewLayout)
          {
 
-            float fHeight = 100.0;
+            ::f32 fHeight = 100.0;
 
 
 
 
             m_pfont->create_pixel_font(pnode->font_name(e_font_sans),fHeight,e_font_weight_bold);
 
-            pgraphics->set_font(m_pfont);
+            pdraw2dgraphics->set_font(m_pfont);
 
-            pgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias);
+            pdraw2dgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias);
 
-            ::int_size size = pgraphics->get_text_extent(strHelloMultiverse);
+            ::i32_size size = pdraw2dgraphics->get_text_extent(strHelloMultiverse);
 
-            double ratey = fHeight * 0.84 / size.cy;
+            ::f64 ratey = fHeight * 0.84 / size.cy;
 
             m_pfont->create_pixel_font(pnode->font_name(e_font_sans),minimum(m_cy * ratey,m_cx * size.cy * ratey / size.cx),e_font_weight_bold);
 
@@ -219,9 +219,9 @@ namespace turboc
 
             //m_pimageFast->Fill(0,0,0,0);
 
-            //pgraphics->set_font(m_pfont);
+            //pdraw2dgraphics->set_font(m_pfont);
 
-            //size = pgraphics->get_text_extent(strHelloMultiverse);
+            //size = pdraw2dgraphics->get_text_extent(strHelloMultiverse);
 
             //::draw2d::path_pointer path(this_create);
 
@@ -231,11 +231,11 @@ namespace turboc
 
             //ppen->create_solid(1.0,argb(255,84 / 2,84 / 2,77 / 2));
 
-            //pgraphics->FillSolidRect(0,0,m_cx,m_cy,argb(0,0,0,0));
+            //pdraw2dgraphics->FillSolidRect(0,0,m_cx,m_cy,argb(0,0,0,0));
 
-            //pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+            //pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-            //pgraphics->draw(path,pen);
+            //pdraw2dgraphics->draw(path,pen);
 
             m_bNewLayout = false;
 
@@ -244,7 +244,7 @@ namespace turboc
 
          ::color::color ca;
 
-         double dPeriod = (500) * 11;
+         ::f64 dPeriod = (500) * 11;
 
          ca.set_hls(fmod(::get_tick(),dPeriod) / dPeriod,0.49,0.84);
 
@@ -252,17 +252,17 @@ namespace turboc
 
          pbrush->create_solid(argb(255,ca.m_iR,ca.m_iG,ca.m_iB));
 
-         pgraphics->SelectObject(brush);
+         pdraw2dgraphics->SelectObject(brush);
 
-         pgraphics->set_font(m_pfont);
+         pdraw2dgraphics->set_font(m_pfont);
 
-         pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+         pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-         pgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias);
+         pdraw2dgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias);
 
-         ::int_size size = pgraphics->get_text_extent(strHelloMultiverse);
+         ::i32_size size = pdraw2dgraphics->get_text_extent(strHelloMultiverse);
 
-         pgraphics->text_out((m_cx - size.cx) / 2,(m_cy - size.cy) / 2,strHelloMultiverse);
+         pdraw2dgraphics->text_out((m_cx - size.cx) / 2,(m_cy - size.cy) / 2,strHelloMultiverse);
 
          return;
 
@@ -291,9 +291,9 @@ namespace turboc
 
          }
 
-         pgraphics->BitBlt(::int_point(),int_size(m_cx,m_cy),m_pimageFast->get_graphics());
+         pdraw2dgraphics->BitBlt(::i32_point(),i32_size(m_cx,m_cy),m_pimageFast->get_graphics());
 
-         //pgraphics->FillSolidRect(400,400,100,100,argb(128,0,0,128));
+         //pdraw2dgraphics->FillSolidRect(400,400,100,100,argb(128,0,0,128));
 
          m_bOkPending = true;
 
@@ -338,42 +338,42 @@ namespace turboc
 /*      if(pimage->area() <= 0)
          return;
 
-      pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
       if(m_timeLastOk.elapsed() < m_timeAnime)
       {
 
-         unsigned char uchAlpha = maximum(0,minimum(255,(m_timeLastOk.elapsed()) * 255 / m_timeAnime));
+         ::u8 uchAlpha = maximum(0,minimum(255,(m_timeLastOk.elapsed()) * 255 / m_timeAnime));
 
-         ::int_rectangle rectangleX;
+         ::i32_rectangle rectangleX;
 
          GetClientRect(rectangleX);
 
-         //pgraphics->FillSolidRect(rectangleX,0);
+         //pdraw2dgraphics->FillSolidRect(rectangleX,0);
 
-/*         pdraw2d->imaging().bitmap_blend(pgraphics,::int_point(),pimage->get_size(),pimage->g(),::int_point(),uchAlpha);
+/*         pdraw2d->imaging().bitmap_blend(pdraw2dgraphics,::i32_point(),pimage->get_size(),pdraw2dgraphicsImage,::i32_point(),uchAlpha);
 
-         pdraw2d->imaging().bitmap_blend(pgraphics,::int_point(),imageFast.m_size,imageFast.get_graphics(),::int_point(),255 - uchAlpha);
+         pdraw2d->imaging().bitmap_blend(pdraw2dgraphics,::i32_point(),imageFast.m_size,imageFast.get_graphics(),::i32_point(),255 - uchAlpha);
 
       }
       else
       {
 
-/*         pgraphics->from(pimage->get_size(),pimage->g());
+/*         pdraw2dgraphics->from(pimage->get_size(),pdraw2dgraphicsImage);
 
       }
 
-      //pdraw2d->imaging().bitmap_blend(pgraphics,::int_point(),imageFast.m_size,imageFast.get_graphics(),::int_point(),255);
+      //pdraw2d->imaging().bitmap_blend(pdraw2dgraphics,::i32_point(),imageFast.m_size,imageFast.get_graphics(),::i32_point(),255);
 
 
-      //pgraphics->FillSolidRect(100,100,100,100,argb(128,0,128,0));
+      //pdraw2dgraphics->FillSolidRect(100,100,100,100,argb(128,0,128,0));
 
    }
 
-   void impact::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void impact::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::int_rectangle rectangleX;
+      ::i32_rectangle rectangleX;
 
       GetClientRect(rectangleX);
 
@@ -384,15 +384,15 @@ namespace turboc
 
       m_pimagePost->Fill(0,0,0,0);
 
-      ::draw2d::graphics_pointer & pgraphics = m_pimagePost->get_graphics();
+      ::draw2d::graphics_pointer & pdraw2dgraphics = m_pimagePost->get_graphics();
 
-      _006OnDraw(pgraphics);
+      _006OnDraw(pdraw2dgraphics);
 
       _001OnPostProcess(m_pimagePost);
 
       pdcScreen->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-      pdcScreen->from(::int_point(),m_pimagePost->m_size,m_pimagePost.get_graphics(),::int_point());
+      pdcScreen->from(::i32_point(),m_pimagePost->m_size,m_pimagePost.get_graphics(),::i32_point());
 
 //      pdcScreen->FillSolidRect(500,200,100,100,argb(255,255,210,0));
 
@@ -408,7 +408,7 @@ namespace turboc
 
       synchronous_lock slDraw(m_pmutexDraw, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      ::int_size sizeNew = ::int_size(m_cx,m_cy) + ::int_size(100,100);
+      ::i32_size sizeNew = ::i32_size(m_cx,m_cy) + ::i32_size(100,100);
 
       bool bNewSize = m_pimageFast->width() < sizeNew->cx || m_pimageFast->height() < sizeNew->cy;
 
@@ -421,19 +421,19 @@ namespace turboc
 
       m_pimageFast->Fill(0,0,0,0);
 
-      ::draw2d::graphics_pointer & pgraphics = m_pimageFast->get_graphics();
+      ::draw2d::graphics_pointer & pdraw2dgraphics = m_pimageFast->get_graphics();
 
-      float fHeight = 100.0;
+      ::f32 fHeight = 100.0;
 
       m_pfont->create_pixel_font(pnode->font_name(e_font_sans),fHeight,e_font_weight_bold);
 
-      pgraphics->set_font(m_pfont);
+      pdraw2dgraphics->set_font(m_pfont);
 
-      pgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias);
+      pdraw2dgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias);
 
-      ::int_size size = pgraphics->get_text_extent(strHelloMultiverse);
+      ::i32_size size = pdraw2dgraphics->get_text_extent(strHelloMultiverse);
 
-      double ratey = fHeight * 0.84 / size.cy;
+      ::f64 ratey = fHeight * 0.84 / size.cy;
 
       m_pfont->create_pixel_font(pnode->font_name(e_font_sans),minimum(m_cy * ratey,m_cx * size.cy * ratey / size.cx),e_font_weight_bold);
 
@@ -443,9 +443,9 @@ namespace turboc
 
 
 
-      pgraphics->set_font(m_pfont);
+      pdraw2dgraphics->set_font(m_pfont);
 
-      size = pgraphics->get_text_extent(strHelloMultiverse);
+      size = pdraw2dgraphics->get_text_extent(strHelloMultiverse);
 
       ::draw2d::path_pointer path(this_create);
 
@@ -457,14 +457,14 @@ namespace turboc
 
       ppen->create_solid(1.0,argb(255,84 / 2,84 / 2,77 / 2));
 
-      pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_set);
+      pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_set);
 
-      //pgraphics->FillSolidRect(0, 0, m_cx, m_cy, argb(0,0,0,0));
+      //pdraw2dgraphics->FillSolidRect(0, 0, m_cx, m_cy, argb(0,0,0,0));
 
-      pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-      pgraphics->draw(path,pen);
-      //pgraphics->FillSolidRect(00,00,100,100,argb(128,128,0,0));
+      pdraw2dgraphics->draw(path,pen);
+      //pdraw2dgraphics->FillSolidRect(00,00,100,100,argb(128,128,0,0));
 
    }
 
@@ -499,7 +499,7 @@ namespace turboc
    void impact::full_render()
    {
 
-      int_size sizeNew = int_size(m_cx, m_cy) + size(100,100);
+      i32_size sizeNew = i32_size(m_cx, m_cy) + size(100,100);
 
       if(m_bNewLayout)
       {
@@ -517,10 +517,10 @@ namespace turboc
          {
 
 
-            //          unsigned int dwTime2= ::time::now();
+            //          ::u32 dwTime2= ::time::now();
 
             //informationf("message_handler call time0= %d ms",dwTime2 - t_time1.operator DWORD_PTR());
-//            informationf("hello_impact::lyot call timeA= %d ms",(unsigned long long) (dwTime2 - t_time1.operator DWORD_PTR()));
+//            informationf("hello_impact::lyot call timeA= %d ms",(::u64) (dwTime2 - t_time1.operator DWORD_PTR()));
 
          }
 
@@ -568,7 +568,7 @@ namespace turboc
          }
          {
 
-//            unsigned int dwTime2= ::time::now();
+//            ::u32 dwTime2= ::time::now();
 
             //informationf("message_handler call time0= %d ms",dwTime2 - t_time1.operator DWORD_PTR());
             //informationf("hello_impact::lyot call timeB= %d ms",dwTime2 - t_time1.operator DWORD_PTR());
@@ -602,29 +602,29 @@ namespace turboc
       if(m_eeffect == effect_crt)
       {
 
-         int iFactor = 3;
-         int iMult = 1 << iFactor;
+         ::i32 iFactor = 3;
+         ::i32 iMult = 1 << iFactor;
 
-/*         pimage->g()->StretchBlt(0,0,pimage->width() / iMult,pimage->height() / iMult,pimage->g(),0,0,pimage->width(),pimage->height());
-/*         pimage->g()->StretchBlt(0,0,pimage->width(),pimage->height(),pimage->g(),0,0,pimage->width() / iMult,pimage->height() / iMult);
+/*         pdraw2dgraphicsImage->StretchBlt(0,0,pimage->width() / iMult,pimage->height() / iMult,pdraw2dgraphicsImage,0,0,pimage->width(),pimage->height());
+/*         pdraw2dgraphicsImage->StretchBlt(0,0,pimage->width(),pimage->height(),pdraw2dgraphicsImage,0,0,pimage->width() / iMult,pimage->height() / iMult);
 
          color32_t color32;
 
-         unsigned char a,r,g,b,rm,gm,bm;
+         ::u8 a,r,g,b,rm,gm,bm;
 
-/*         int h = (pimage->height() / 3) * 3;
+/*         ::i32 h = (pimage->height() / 3) * 3;
 
-/*         int w = (pimage->width() / 3) * 3;
+/*         ::i32 w = (pimage->width() / 3) * 3;
 
-         for(int i = 0; i < h; i+=3)
+         for(::i32 i = 0; i < h; i+=3)
          {
-            for(int j = 0; j < w; j+=3)
+            for(::i32 j = 0; j < w; j+=3)
             {
 /*               color32 = pimage->get_data()[i * pimage->width() + j];
-               a = color32_byte_opacity(color32);
-               r = color32_byte_red(color32);
-               g = color32_byte_green(color32);
-               b = color32_byte_blue(color32);
+               a = color32_u8_opacity(color32);
+               r = color32_u8_red(color32);
+               g = color32_u8_green(color32);
+               b = color32_u8_blue(color32);
                rm = (g + b) / 4;
                gm = (r + b) / 4;
                bm = (r + g) / 4;
@@ -644,12 +644,12 @@ namespace turboc
 
          ppen->create_solid(0.5,argb(84,0,0,0));
 
-/*         pimage->g()->SelectObject(pen);
+/*         pdraw2dgraphicsImage->SelectObject(pen);
 
-/*         for(int i = 0; i < pimage->height(); i+=3)
+/*         for(::i32 i = 0; i < pimage->height(); i+=3)
          {
 
-/*            pimage->g()->draw_line(0,i,pimage->width(),i);
+/*            pdraw2dgraphicsImage->draw_line(0,i,pimage->width(),i);
 
          }
 
@@ -700,7 +700,7 @@ namespace turboc
    }
 
 
-   unsigned int impact::thread_proc_render(void * pparam)
+   ::u32 impact::thread_proc_render(void * pparam)
    {
 
       impact * pviewParam = (impact *)pparam;
@@ -741,10 +741,10 @@ namespace turboc
    }
 
 
-   void impact::on_layout(::draw2d::graphics_pointer & pgraphics)
+   void impact::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::int_rectangle rectangleX;
+      ::i32_rectangle rectangleX;
 
       GetClientRect(rectangleX);
 
@@ -874,12 +874,12 @@ namespace turboc
 
          m_bFirstDone = true;
 
-         ::int_rectangle rectangleWork(0,0,m_pimageWork->width(),m_pimageWork->height());
-         ::int_rectangle rectangleImage(0,0,m_pimageImage->width(),m_pimageImage->height());
+         ::i32_rectangle rectangleWork(0,0,m_pimageWork->width(),m_pimageWork->height());
+         ::i32_rectangle rectangleImage(0,0,m_pimageImage->width(),m_pimageImage->height());
 
          rectangleImage.FitOnCenterOf(rectangleWork);
 
-/*         pimage->g()->StretchBlt(rectangleImage.left,rectangleImage.top,rectangleImage.width(),rectangleImage.height(),m_pimagepimage->g(),0,0,m_pimageImage->width(),m_pimageImage->height());
+/*         pdraw2dgraphicsImage->StretchBlt(rectangleImage.left,rectangleImage.top,rectangleImage.width(),rectangleImage.height(),m_pgraphicsImagepimage->,0,0,m_pimageImage->width(),m_pimageImage->height());
 
 
       }
@@ -887,13 +887,13 @@ namespace turboc
       if(m_bLite)
       {
 
-/*         turboc_render_lite_impact(pimage->g());
+/*         turboc_render_lite_impact(pdraw2dgraphicsImage);
 
       }
       else
       {
 
-/*         turboc_render_full_impact(pimage->g());
+/*         turboc_render_full_impact(pdraw2dgraphicsImage);
 
       }
 

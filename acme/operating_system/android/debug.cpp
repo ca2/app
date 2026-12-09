@@ -1,7 +1,9 @@
-#include "framework.h"
+#include "platform.h"
 #include "acme/parallelization/synchronous_lock.h"
 
 #include <android/log.h>
+#include <stdlib.h>
+#include <string.h>
 
 
 //static string * m_pstrOutputDebugStringA = nullptr;
@@ -40,7 +42,34 @@ void output_debug_string(const ::scoped_string & scopedstr)
 
    //__android_log_print(ANDROID_LOG_INFO, "information", str);
 
-   __android_log_print(ANDROID_LOG_INFO,"information", "%s", ::string(scopedstr).c_str());
+   if (::is_null(scopedstr.m_begin) || ::is_null(scopedstr.m_end) || scopedstr.m_end < scopedstr.m_begin)
+   {
+
+      return;
+
+   }
+
+   if (*scopedstr.m_end)
+   {
+
+      auto psz = strndup(scopedstr.m_begin, scopedstr.m_end - scopedstr.m_begin);
+
+      if (::is_set(psz))
+      {
+
+         __android_log_print(ANDROID_LOG_INFO, "information", "%s", psz);
+
+         free(psz);
+
+      }
+
+   }
+   else
+   {
+
+      __android_log_print(ANDROID_LOG_INFO, "information", "%s", scopedstr.m_begin);
+
+   }
 
    //      }
 
@@ -77,7 +106,7 @@ void output_debug_string(const ::wide_character * lpOutputString)
 }
 
 
-CLASS_DECL_ACME int os_trace_level(enum_trace_level elevel)
+CLASS_DECL_ACME ::i32 os_trace_level(enum_trace_level elevel)
 {
 
    switch(elevel)
@@ -98,7 +127,7 @@ CLASS_DECL_ACME int os_trace_level(enum_trace_level elevel)
 CLASS_DECL_ACME void os_trace(enum_trace_level elevel, const ::scoped_string & scopedstrTag, const ::scoped_string & scopedstrMessage)
 {
 
-   int iLevel = os_trace_level(elevel);
+   ::i32 iLevel = os_trace_level(elevel);
 
    __android_log_print(iLevel, ::string(scopedstrTag).c_str(), "%s", ::string(scopedstrMessage).c_str());
 
@@ -107,15 +136,15 @@ CLASS_DECL_ACME void os_trace(enum_trace_level elevel, const ::scoped_string & s
 
 
 
-unsigned int
+::u32
 WINAPI
 FormatMessage(
-unsigned int dwFlags,
+::u32 dwFlags,
 const void * lpSource,
-unsigned int dwMessageId,
-unsigned int dwLanguageId,
-char * lpBuffer,
-unsigned int nSize,
+::u32 dwMessageId,
+::u32 dwLanguageId,
+char_pointer lpBuffer,
+::u32 nSize,
 va_list *Arguments
 )
 {
@@ -136,11 +165,9 @@ va_list *Arguments
 //
 //#else
 //
-//   asm("int $3");
+//   asm("::i32 $3");
 //
 //#endif
 //
 //}
-
-
 

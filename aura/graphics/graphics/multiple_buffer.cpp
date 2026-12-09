@@ -1,4 +1,5 @@
-#include "framework.h"
+#include "platform.h"
+#include "buffer_item.h"
 #include "multiple_buffer.h"
 #include "acme/parallelization/mutex.h"
 #include "acme/parallelization/synchronous_lock.h"
@@ -83,7 +84,7 @@ namespace graphics
    //}
 
 
-   bool multiple_buffer::_on_begin_draw(::graphics::buffer_item * pitem)
+   bool multiple_buffer::_on_begin(::graphics::buffer_item * pitem)
    {
 
       //auto pitem = get_buffer_item();
@@ -114,7 +115,7 @@ namespace graphics
       //if (m_imageaBuffer[m_iBuffer]->size() != sizeBuffer)
       {
 
-         pitem->m_pimage2->create(pitem->m_sizeBufferItemDraw);
+         pitem->m_pimageBufferItem->create_as_descriptor(pitem->m_sizeBufferItem, draw2d_domain());
 
          //if (!m_imageaBuffer[m_iBuffer]->create(sizeBuffer))
          //{
@@ -125,7 +126,7 @@ namespace graphics
 
       }
 
-      ::image::image_pointer & pimage = m_bufferitema[m_iBuffer]->m_pimage2;
+      ::image::image_pointer & pimage = m_bufferitema[m_iBuffer]->m_pimageBufferItem;
 
       if (!pimage)
       {
@@ -139,7 +140,7 @@ namespace graphics
    }
 
 
-   ::collection::index multiple_buffer::find_best_buffer(const ::int_size & size)
+   ::collection::index multiple_buffer::find_best_buffer(const ::i32_size & size)
    {
 
       synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -161,12 +162,12 @@ namespace graphics
 
       }
 
-      if (m_bufferitema[m_iDone]->m_pimage2)
+      if (m_bufferitema[m_iDone]->m_pimageBufferItem)
       {
 
          iFound = m_iDone;
 
-         ::int_size sizeBuffer = m_bufferitema[iFound]->m_pimage2->size();
+         ::i32_size sizeBuffer = m_bufferitema[iFound]->m_pimageBufferItem->size();
 
          bBigger = sizeBuffer.cx > size.cx || sizeBuffer.cy > size.cy;
 
@@ -182,14 +183,14 @@ namespace graphics
 
          }
 
-         if (!m_bufferitema[i]->m_pimage2)
+         if (!m_bufferitema[i]->m_pimageBufferItem)
          {
 
             break;
 
          }
 
-         ::int_size sizeBuffer = m_bufferitema[i]->m_pimage2->size();
+         ::i32_size sizeBuffer = m_bufferitema[i]->m_pimageBufferItem->size();
 
          if (size == sizeBuffer)
          {
@@ -230,14 +231,14 @@ namespace graphics
 
             }
 
-            if (!m_bufferitema[i]->m_pimage2)
+            if (!m_bufferitema[i]->m_pimageBufferItem)
             {
 
                break;
 
             }
 
-            ::int_size sizeBuffer = m_bufferitema[i]->m_pimage2->get_size();
+            ::i32_size sizeBuffer = m_bufferitema[i]->m_pimageBufferItem->get_size();
 
             if (sizeBuffer == size)
             {
@@ -276,7 +277,7 @@ namespace graphics
 
       }
 
-      //int iAge;
+      //::i32 iAge;
 
       //if (iGot < 0)
       //{
@@ -287,13 +288,13 @@ namespace graphics
       //else if (iGot <= m_iDone)
       //{
 
-      //   //iAge = (int)(m_iDone - iGot);
+      //   //iAge = (::i32)(m_iDone - iGot);
 
       //}
       //else
       //{
 
-      //   //iAge = (int)(m_bufferitema.size() - iGot + m_iDone);
+      //   //iAge = (::i32)(m_bufferitema.size() - iGot + m_iDone);
 
       //}
 
@@ -306,7 +307,7 @@ namespace graphics
       if (!bFoundExact)
       {
 
-         strFormat.formatf(" buffer int_size %d, %d", pimageBuffer2->width(), pimageBuffer2->height());
+         strFormat.formatf(" buffer i32_size %d, %d", pimageBuffer2->width(), pimageBuffer2->height());
 
          s_iLastExact = -1;
 
@@ -408,7 +409,9 @@ namespace graphics
 
       //bool bOk = false;
 
-      ipc_copy(pitem->m_pimage2);
+      auto ppixmapImageBufferItem = pitem->m_pimageBufferItem->map();
+
+      ipc_copy(ppixmapImageBufferItem);
 
       //return bOk;
 

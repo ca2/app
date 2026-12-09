@@ -6,8 +6,9 @@
 //
 // From interprocess*.h/*.cpp by camilo on 2022-10-11 00:18 <3ThomasBorregaardSorensen!!
 // reengaged on 2024-10-25 02:49 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "handler.h"
+#include "startup_delay_debug.h"
 #include "request.h"
 #include "topic.h"
 #include "extended_topic.h"
@@ -54,10 +55,10 @@ namespace handler
          new_main_loop_happening()->set_happening();
 
       }
-      else
+      else if(m_pmanualresethappeningMainLoop)
       {
 
-         new_main_loop_happening()->reset_happening();
+         m_pmanualresethappeningMainLoop->reset_happening();
 
       }
 
@@ -69,14 +70,7 @@ namespace handler
 
       m_requestaPosted.clear();
 
-      for (auto & r : m_requestaHistory)
-      {
-
-         r.defer_destroy();
-
-      }
-
-      m_requestaHistory.clear();
+      m_requestaHistory.defer_destroy_and_release();
 
       ::matter::destroy();
 
@@ -86,10 +80,21 @@ namespace handler
    ::manual_reset_happening * handler::new_main_loop_happening()
    {
 
-      defer_construct_newø(m_pmanualresethappeningMainLoop);
+      if (defer_construct_newø(m_pmanualresethappeningMainLoop))
+      {
+
+         on_new_main_loop_happening_creation();
+
+      }
 
       return m_pmanualresethappeningMainLoop;
 
+   }
+
+
+   void handler::on_new_main_loop_happening_creation()
+   {
+   
    }
 
 
@@ -118,8 +123,14 @@ namespace handler
    }
 
 
-   void handler::post_request(::request* prequest)
+   void handler::_post_request(::request* prequest)
    {
+
+      if (prequest && prequest->m_strAppId == "app/app")
+      {
+         STARTUP_DELAY_TRACE_EVENT("Startup request queue: enqueue handler=%p ready=%d request=%p",
+            this, (int)m_bReadyToAttendRequests, prequest);
+      }
 
       {
 
@@ -185,6 +196,12 @@ namespace handler
 
             continue;
 
+         }
+
+         if (prequest->m_strAppId == "app/app")
+         {
+            STARTUP_DELAY_TRACE_EVENT("Startup request queue: dequeue handler=%p ready=%d request=%p",
+               this, (int)m_bReadyToAttendRequests, prequest.get());
          }
 
          //if (m_requestaPosted.is_empty())
@@ -287,7 +304,7 @@ namespace handler
    }
 
 
-   // CLASS_DECL_ACME void __call(handler* phandler, const ::atom& atom, long long wParam, long long lParam, ::matter* pmatter)
+   // CLASS_DECL_ACME void __call(handler* phandler, const ::atom& atom, ::i64 wParam, ::i64 lParam, ::matter* pmatter)
    // {
    //
    //    if (::is_null(pmatter))
@@ -341,7 +358,7 @@ namespace handler
 
 
    //
-   // void handler::call(enum_id eid, long long iData, ::matter* pmatter)
+   // void handler::call(enum_id eid, ::i64 iData, ::matter* pmatter)
    // {
    //
    //    return __call(this, eid, iData, pmatter);
@@ -349,7 +366,7 @@ namespace handler
    // }
    //
    //
-   // void handler::call(const ::atom& atom, long long wParam, long long lParam, ::matter* pmatter)
+   // void handler::call(const ::atom& atom, ::i64 wParam, ::i64 lParam, ::matter* pmatter)
    // {
    //
    //    return __call(this, eusermessage, wparam, lparam, pmatter);
@@ -374,6 +391,12 @@ namespace handler
    void handler::handle(::request * prequest)
    {
 
+      if (prequest && prequest->m_strAppId == "app/app")
+      {
+         STARTUP_DELAY_TRACE_EVENT("Startup request queue: handle handler=%p request=%p",
+            this, prequest);
+      }
+
       m_prequestHandling = prequest;
       
       request(prequest);
@@ -393,7 +416,7 @@ namespace handler
       else
       {
 
-         post_request(prequest);
+         _post_request(prequest);
 
       }
 
@@ -466,7 +489,7 @@ namespace handler
 
 
    // //
-   // void handler::call(enum_id eid, long long iData, ::matter* pmatter)
+   // void handler::call(enum_id eid, ::i64 iData, ::matter* pmatter)
    // {
    //
    //    return __call(this, eid, iData, pmatter);

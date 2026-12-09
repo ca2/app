@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "listener.h"
 
 
@@ -54,7 +54,7 @@ namespace data
    }
 
 
-   void listener::on_update_data(data *, int)
+   void listener::on_update_data(data *, ::i32)
    {
 
    }

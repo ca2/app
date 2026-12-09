@@ -1,4 +1,4 @@
-#include "framework.h" // #include "axis/net/sockets/bsd/sockets.h"
+#include "platform.h" // #include "axis/net/sockets/bsd/sockets.h"
 #include "aura/net/net_sockets.h"
 
 
@@ -126,7 +126,7 @@ namespace sip
    // --------------------------------------------------------------------------------------
    void transaction::SetContentLength(long value)
    {
-      header("content-length") = (long long) value;
+      header("content-length") = (::i64) value;
    }
 
 

@@ -1,5 +1,5 @@
 // Created by camilo on 2022-04-24 05:22 <3ThomasBorregaardSorensen!! (Thomas likes number 5!!)
-#include "framework.h"
+#include "platform.h"
 #include "acme/filesystem/filesystem/listing.h"
 
 #include "acme/prototype/string/str.h"
@@ -31,7 +31,7 @@ const_char_pointer wildcard_next_stop(const_char_pointer pszCriteria)
 }
 
 
-CLASS_DECL_ACME int_bool matches_wildcard_criteria_dup(const_char_pointer pszCriteriaParam, const_char_pointer pszValue)
+CLASS_DECL_ACME ::i32_bool matches_wildcard_criteria_dup(const_char_pointer pszCriteriaParam, const_char_pointer pszValue)
 {
 
    string strCriteria(normalize_wildcard_criteria(pszCriteriaParam));
@@ -118,7 +118,7 @@ CLASS_DECL_ACME int_bool matches_wildcard_criteria_dup(const_char_pointer pszCri
 }
 
 
-CLASS_DECL_ACME int_bool case_insensitive_matches_wildcard_criteria(const_char_pointer pszCriteriaParam, const_char_pointer pszValue)
+CLASS_DECL_ACME ::i32_bool case_insensitive_matches_wildcard_criteria(const_char_pointer pszCriteriaParam, const_char_pointer pszValue)
 {
 
    string strCriteria(normalize_wildcard_criteria(pszCriteriaParam));
@@ -212,7 +212,7 @@ CLASS_DECL_ACME int_bool case_insensitive_matches_wildcard_criteria(const_char_p
 }
 
 
-CLASS_DECL_ACME int_bool matches_wildcard_criteria(const_char_pointer pszCriteriaParam, const_char_pointer pszValue)
+CLASS_DECL_ACME ::i32_bool matches_wildcard_criteria(const_char_pointer pszCriteriaParam, const_char_pointer pszValue)
 {
 
    string strCriteria(normalize_wildcard_criteria(pszCriteriaParam));

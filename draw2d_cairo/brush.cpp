@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "brush.h"
 
 
@@ -9,7 +9,7 @@ namespace draw2d_cairo
    brush::brush()
    {
 
-      m_pthis = this;
+      //m_pthis = this;
 
    }
 
@@ -28,12 +28,12 @@ namespace draw2d_cairo
 //   }
 
 
-   bool brush::create(::draw2d::graphics * pgraphics)
+   void brush::update(::draw2d::graphics * pdraw2dgraphics)
    {
 
-      m_osdata[0] = this;
+      //m_osdata[0] = this;
 
-      return true;
+      //return true;
 
    }
 

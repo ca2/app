@@ -1,5 +1,5 @@
 // Created by camilo on 2023-11-26 20:50 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "task_message_queue.h"
 
 
@@ -13,7 +13,7 @@ task_message_queue::task_message_queue()
 #if REFERENCING_DEBUGGING
 
 
-   disable_referencing_debugging();
+   m_referencingdebugging.disable_referencing_debugging();
 
 
 #endif
@@ -173,7 +173,7 @@ namespace platform
 
       }
 
-      m_ptaskmessagequeue.defer_destroy();
+      m_ptaskmessagequeue.defer_destroy_and_release();
 
    }
 

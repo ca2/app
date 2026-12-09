@@ -1,5 +1,6 @@
 #pragma once
 
+#include <initializer_list>
 
 #include "acme/user/user/e_window_flag.h"
 #include "axis/platform/application.h"
@@ -12,6 +13,11 @@
 namespace berg
 {
 
+   struct authentication_provider
+   {
+      ::string m_strName;
+      ::api * m_papi = nullptr;
+   };
 
 
    class CLASS_DECL_BERG application :
@@ -54,6 +60,8 @@ namespace berg
       // ::berg::system* get_system();
       // ::berg::session* get_session();
 
+      ::pointer<::user::document_manager> create_user_document_manager() override;
+
 
       ::pointer<::user::document>defer_create_impact(const ::scoped_string & scopedstrImpact, ::user::interaction* puiParent = nullptr, e_window_flag ewindowflag = ::e_window_flag(), const ::atom& atom = ::atom()) override;
 
@@ -74,6 +82,14 @@ namespace berg
       void create_options_body(const ::atom &atom, ::user::interaction *pparent) override;
       void create_options_footer(const ::atom &atom, ::user::interaction *pparent) override;
 
+      // Creates a clear-authentication button and a status label with a reserved blank line.
+      virtual void create_clear_authentication_option(::user::interaction * pparent, ::api * papi);
+
+      // Each provider gets its own heading, button, and reserved status line.
+      // API pointers are retained by the buttons when this function is called.
+      virtual void create_clear_authentication_options(::user::interaction * pparent,
+         std::initializer_list<authentication_provider> providers);
+
       void create_auto_start_option(const ::atom &atom, ::user::interaction *pparent) override;
 
       void create_about_option(const ::atom &atom, ::user::interaction *pparent) override;
@@ -86,13 +102,14 @@ namespace berg
 
 
       void show_about_box(::user::activation_token * puseractivationtoken) override;
-      void show_lines_box(const ::string_array_base & straLines, const ::scoped_string & scopedstrIconUrl, ::user::activation_token *puseractivationtoken) override;
+      void show_lines_box(const ::string_array_base & straLines, const ::string_array_base & straIconUrl, ::user::activation_token *puseractivationtoken) override;
 
       
       void add_impact_system(const ::atom & atom, const ::pointer<::user::impact_system> & pimpactsystem) override;
-      virtual ::pointer<::user::impact_system> impact_system(const ::atom & atom) override;
+      ::pointer<::user::impact_system> impact_system(const ::atom & atom) override;
+      bool has_impact_system(const ::atom &atom) override;
 
-      int track_popup_menu(::menu::track_popup * ptrackpopup) override;
+      ::i32 track_popup_menu(::menu::track_popup * ptrackpopup) override;
 
 
    };

@@ -1,8 +1,9 @@
-#include "framework.h"
+#include "platform.h"
 #include "approach.h"
 //#include "context.h"
 //#include "device.h"
 //#include "types.h"
+#include "window_attachment.h"
 #include "acme/exception/interface_only.h"
 #include "acme/filesystem/filesystem/file_context.h"
 #include "acme/platform/application.h"
@@ -44,7 +45,16 @@ namespace gpu
    }
 
 
-   ::gpu::device* approach::get_gpu_device(::acme::windowing::window * pacmewindowingwindow)
+
+   ::pointer < ::apex::gpu::window_attachment > approach::allocate_gpu_window_attachment(::acme::windowing::window * pacmewindowingwindow)
+   {
+
+      return nullptr;
+
+   }
+
+
+   ::gpu::device* approach::get_gpu_device(::draw2d::domain * pdraw2ddomain)
    {
 
       return nullptr;
@@ -54,10 +64,10 @@ namespace gpu
 
       //   constructø(m_pgpudevice);
 
-      //   if (m_papplication->m_gpu.m_bUseSwapChainWindow)
+      //   if (m_papplication->use_gpu_swap_chain())
       //   {
 
-      //      m_pgpudevice->initialize_gpu_device_for_swap_chain(this, m_papplication->m_pacmeuserinteractionMain->window());
+      //      m_pgpudevice->initialize_gpu_device_for_swap_chain(this, m_pacmeuserinteractionMain->window());
 
       //   }
       //   else
@@ -97,7 +107,12 @@ namespace gpu
    //}
 
 
+   ::particle_pointer approach::_allocate_draw2d_window_attachment_for_gpu(::acme::windowing::window * pacmewindowingwindow)
+   {
 
+      return {};
+
+   }
 
 
    void approach::defer_init_gpu_library()
@@ -106,6 +121,167 @@ namespace gpu
       //return ::success;
 
    }
+
+
+   int approach::graphics3d_modes_step()
+   {
+
+      if (m_iGraphicsModeStep < 0)
+      {
+
+         ::i32 iStep = -1;
+
+         ::i32 iBase = -1;
+
+         ::i32 iSwapChain = -1;
+
+         ::string strGpu = system()->component_factory_implementation_name("gpu");
+
+         ::string strDraw2d = system()->component_factory_implementation_name("draw2d");
+
+         ::string_array straGpu;
+
+         straGpu.add("opengl");
+         straGpu.add("vulkan");
+         straGpu.add("directx11");
+         straGpu.add("directx12");
+
+         auto iGpu = straGpu.find_first(strGpu);
+
+         if (iGpu < 0 || strDraw2d.is_empty())
+         {
+
+            goto error;
+
+         }
+         
+         iSwapChain = m_papplication->use_gpu_swap_chain() ? 1 : 0;
+
+#ifdef WINDOWS
+
+         iBase = (::i32) ( iGpu * 4 + iSwapChain * 2);
+
+         iStep = iBase;
+
+         if (iSwapChain == 1)
+         {
+
+            if (strGpu != strDraw2d)
+            {
+
+               iStep++;
+
+            }
+
+         }
+         else
+         {
+
+            if (strDraw2d != "gdiplus")
+            {
+
+               iStep++;
+
+            }
+
+         }
+
+#elif defined(LINUX)
+
+         if (strGpu == "opengl")
+         {
+
+            iStep = iSwapChain ? 1 : 0;
+
+            if (iSwapChain)
+            {
+
+               if (strDraw2d == "nanovg")
+               {
+
+                  iStep++;
+
+               }
+               else if (strDraw2d != "opengl")
+               {
+
+                  goto error;
+
+               }
+
+            }
+
+         }
+         else if (strGpu == "vulkan")
+         {
+
+            iStep = iSwapChain ? 4 : 3;
+
+            if (iSwapChain)
+            {
+
+               if (strDraw2d == "vkvg")
+               {
+
+                  iStep++;
+
+               }
+               else if (strDraw2d != "vulkan")
+               {
+
+                  goto error;
+
+               }
+
+            }
+
+         }
+         else
+         {
+
+            goto error;
+
+         }
+
+#endif
+
+         m_iGraphicsModeStep = iStep + 1;
+
+         goto end;
+      error:
+
+         m_iGraphicsModeStep = -1;
+
+      }
+   end:
+
+      return m_iGraphicsModeStep;
+
+   }
+   
+   
+   int approach::graphics3d_modes_step_count()
+   {
+
+      if (m_iGraphicsModeStepCount < 0)
+      {
+
+#ifdef WINDOWS_DESKTOP
+
+         m_iGraphicsModeStepCount = 16;
+
+#elif defined(LINUX)
+
+         m_iGraphicsModeStepCount = 6;
+
+#endif
+
+      }
+
+      return m_iGraphicsModeStepCount;
+
+   }
+
 
 
    void approach::gpu_on_before_create_window(::acme::windowing::window* pwindow)

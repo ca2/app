@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "main_window.h"
 #include "acme/constant/id.h"
 #include "acme/constant/user_message.h"
@@ -12,7 +12,7 @@
 #include "aura/windowing/windowing.h"
 
 
-inline bool is_custom_size(enum_display edisplay)
+inline bool is_custom_size(const ::e_display & edisplay)
 {
 
    return edisplay == e_display_normal
@@ -32,7 +32,7 @@ namespace user
    main_window::main_window()
    {
 
-      m_flagNonClient -= e_non_client_focus_rect;
+      m_enonclient -= ::user::e_non_client_focus_rect;
 
       m_ewindowflag += ::e_window_flag_miniaturizable;
 
@@ -51,6 +51,18 @@ namespace user
       m_bDefaultParentMouseMessageHandling = true;
 
       m_bExtendOnParentIfOnlyClient = true;
+
+      if (::system()->m_papplication)
+      {
+
+         if (!::system()->m_papplication->main_acme_user_interaction())
+         {
+
+            ::system()->m_papplication->set_main_acme_user_interaction(this);
+
+         }
+
+      }
 
       //m_ewindowflag |= e_window_flag_desktop_window;
 
@@ -139,8 +151,14 @@ namespace user
 
 #endif
 
-      if (m_bEnableDefaultControlBox && should_show_platform_control_box()
-          && (!bMacOS || !should_use_desktop_ambient_like_control_box()))
+      auto bEnableDefaultControlBox = m_bEnableDefaultControlBox;
+
+      auto bShouldShowPlatformControlBox = should_show_platform_control_box();
+
+      auto bShouldUseDesktopAmbientLikeControlBox = should_use_desktop_ambient_like_control_box();
+
+      if (bEnableDefaultControlBox && bShouldShowPlatformControlBox
+          && (!bMacOS || !bShouldUseDesktopAmbientLikeControlBox))
       {
 
          {
@@ -178,15 +196,17 @@ namespace user
    }
 
 
-   void main_window::input_client_rectangle(::int_rectangle & rectangle, enum_layout elayout)
+   void main_window::input_client_rectangle(::i32_rectangle & rectangle, enum_layout elayout)
    {
       
       rectangle = this->rectangle(elayout);
+
+      bool bTopLevel = is_top_level();
    
-      if(is_top_level() && ::is_set(m_pacmewindowingwindow))
+      if(bTopLevel && ::is_set(m_pacmewindowingwindow))
       {
          
-         rectangle.top += (int)windowing_window()->get_top_margin();
+         rectangle.top += (::i32)windowing_window()->get_top_margin();
          
       }
       
@@ -233,7 +253,7 @@ namespace user
          if(sizeFrame.cx < sizeMinimum.cx || sizeFrame.cy < sizeMinimum.cy)
          {
 
-            ::double_rectangle rectangleRateOrSize = { 0.05, 0.05, 0.4, 0.4 };
+            ::f64_rectangle rectangleRateOrSize = { 0.05, 0.05, 0.4, 0.4 };
 
             place_rate_or_size(rectangleRateOrSize);
 
@@ -246,7 +266,7 @@ namespace user
    }
 
 
-   ::collection::index main_window::get_preferred_restore(::int_rectangle & rectanglePreferredRestore)
+   ::collection::index main_window::get_preferred_restore(::i32_rectangle & rectanglePreferredRestore)
    {
 
       //return calculate_window_rectangle_in_main_monitor(prectanglePreferredRestore, m_rectangleInitialRateOrSize);
@@ -274,7 +294,7 @@ namespace user
 
       }
 
-      //::int_rectangle rectangleWindow;
+      //::i32_rectangle rectangleWindow;
 
       //bool bInitialFramePosition = _001FancyInitialFramePlacement(rectangleWindow, m_rectangleInitialRateOrSize);
 
@@ -292,7 +312,7 @@ namespace user
       
       //create_host(e_parallelization_asynchronous);
 
-      create_window();
+      create_window(e_parallelization_asynchronous);
 
       //if (!bOk)
       //{

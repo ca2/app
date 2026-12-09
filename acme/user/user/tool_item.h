@@ -9,7 +9,7 @@
 
 
 #include "acme/user/user/_constant.h"
-#include "item.h"
+#include "acme/handler/item.h"
 
 
 namespace user
@@ -28,23 +28,23 @@ namespace user
       e_tool_item_style             m_estyle;
       string                        m_str;
       bool                          m_bEnableIfHasCommandHandler;
-      ::write_text::font_pointer    m_pfont;
+      ::write_text::font_pointer    m_pwritetextfont;
       
       
       tool_item();
       ~tool_item();
       
 
-      bool is_hidden() const; 
+      ::i32_boolean is_hidden() const;
       bool displayed() const;
 
       void hide();
 
-      bool should_wrap() const;
+      ::i32_boolean should_wrap() const;
       void set_should_wrap(bool bSet = true);
 
       
-      bool is_separator() const;
+      ::i32_boolean is_separator() const;
 
       bool is_custom_control() const;
 

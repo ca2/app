@@ -24,22 +24,22 @@ public:
    
    
    
-   size_type() {}
-   size_type(no_initialize_t) : sequence_type < NUMBER, 2 >(no_initialize_t{}) {}
+   constexpr size_type() {}
+   constexpr size_type(no_initialize_t) : sequence_type < NUMBER, 2 >(no_initialize_t{}) {}
    //size_type(nullptr_t) : sequence_type < NUMBER, 2 >(nullptr) {}
 
 //   sequence_type(const sequence_type&) = default;
 
 //   template <prototype_number T,
 //      std::enable_if_t<T::SIZE == SIZE &&
-//      std::is_same_v<typename T::COORDINATE, COORDINATE>, int> = 0>
+//      std::is_same_v<typename T::COORDINATE, COORDINATE>, ::i32> = 0>
 //   sequence_type(const T & a) {
 //      for (size_t i = 0; i < SIZE; ++i)
 //         m_coordinatea[i] = (COORDINATE)a[i];
 //   }
    
    template < prototype_number C >
-   size_type(C c)
+   constexpr size_type(C c)
    {
    
       this->set_all((NUMBER)c);
@@ -47,14 +47,14 @@ public:
    }
 
    template < prototype_number CX, prototype_number CY >
-   size_type(CX cx, CY cy)
+   constexpr size_type(CX cx, CY cy)
    {
       this->m_coordinatea[0] = (UNIT_TYPE) cx;
       this->m_coordinatea[1] = (UNIT_TYPE) cy;
    }
    
    template < prototype_number NUMBER1 >
-   size_type(const sequence_type < NUMBER1, 2 > & sequence) :
+   constexpr size_type(const sequence_type < NUMBER1, 2 > & sequence) :
       sequence_type < UNIT_TYPE, 2 >(sequence)
    {
       
@@ -72,11 +72,11 @@ public:
    //size_type(UNIT_TYPE cx, UNIT_TYPE cy) noexcept { this->cx = cx; this->cy = cy; }
 //   template < prototype_number NUMBER_TYPE >
 //   size_type(NUMBER_TYPE n) noexcept { this->cx = (UNIT_TYPE) n; this->cy = (UNIT_TYPE) n; }
-   //size_type(unsigned int u) noexcept { this->cx = (UNIT_TYPE) u; this->cy = (UNIT_TYPE) u; }
-   //size_type(long long i) noexcept { this->cx = (UNIT_TYPE) i; this->cy = (UNIT_TYPE) i; }
-   //size_type(unsigned long long u) noexcept { this->cx = (UNIT_TYPE) u; this->cy = (UNIT_TYPE) u; }
-   //size_type(float f) noexcept { this->cx = (UNIT_TYPE) f; this->cy = (UNIT_TYPE) f; }
-   //size_type(double d) noexcept { this->cx = (UNIT_TYPE) d; this->cy = (UNIT_TYPE) d; }
+   //size_type(::u32 u) noexcept { this->cx = (UNIT_TYPE) u; this->cy = (UNIT_TYPE) u; }
+   //size_type(::i64 i) noexcept { this->cx = (UNIT_TYPE) i; this->cy = (UNIT_TYPE) i; }
+   //size_type(::u64 u) noexcept { this->cx = (UNIT_TYPE) u; this->cy = (UNIT_TYPE) u; }
+   //size_type(::f32 f) noexcept { this->cx = (UNIT_TYPE) f; this->cy = (UNIT_TYPE) f; }
+   //size_type(::f64 d) noexcept { this->cx = (UNIT_TYPE) d; this->cy = (UNIT_TYPE) d; }
 //   explicit size_type(const lparam & lparam) noexcept : size_type(lparam.x, lparam.y) {}
    //template < prototype_point POINT >
 //   size_type(const sequence_type < UNIT_TYPE, 2 > & sequence) noexcept { this->cx = sequence.x; this->cy = sequence.y; }
@@ -84,21 +84,21 @@ public:
 //   size_type(const RECTANGLE & rectangle) noexcept { this->cx = (UNIT_TYPE)::width(rectangle); this->cy = (UNIT_TYPE)::height(rectangle); }
 //   template < prototype_size SIZE >
 //   size_type(const SIZE & size) noexcept : size_type((UNIT_TYPE)size.cx, (UNIT_TYPE)size.cy) {}
-   //size_type(const ::long_long_size& size) noexcept : size_type((UNIT_TYPE)size.cx, (UNIT_TYPE)size.cy) {}
-   //size_type(const ::float_size& size) noexcept : size_type((UNIT_TYPE)size.cx, (UNIT_TYPE)size.cy) {}
-   //size_type(const ::double_size& size) noexcept : size_type((UNIT_TYPE)size.cx, (UNIT_TYPE)size.cy) {}
-   //size_type(const ::int_size* psize) noexcept : size_type(*psize) {}
-   //size_type(const ::long_long_size* psize) noexcept : size_type(*psize) {}
-   //size_type(const ::float_size* psize) noexcept : size_type(*psize) {}
-   //size_type(const ::double_size* psize) noexcept : size_type(*psize) {}
+   //size_type(const ::i64_size& size) noexcept : size_type((UNIT_TYPE)size.cx, (UNIT_TYPE)size.cy) {}
+   //size_type(const ::f32_size& size) noexcept : size_type((UNIT_TYPE)size.cx, (UNIT_TYPE)size.cy) {}
+   //size_type(const ::f64_size& size) noexcept : size_type((UNIT_TYPE)size.cx, (UNIT_TYPE)size.cy) {}
+   //size_type(const ::i32_size* psize) noexcept : size_type(*psize) {}
+   //size_type(const ::i64_size* psize) noexcept : size_type(*psize) {}
+   //size_type(const ::f32_size* psize) noexcept : size_type(*psize) {}
+   //size_type(const ::f64_size* psize) noexcept : size_type(*psize) {}
 //#ifdef __APPLE__
 ////   size_type(const CGSize& size) noexcept : size_type((UNIT_TYPE)size.width, (UNIT_TYPE)size.height) {}
 ////   size_type(const CGSize *psize) noexcept : size_type(*psize) {}
 //#endif
 
 
-   //operator ::int_size* () noexcept { return this; }
-   //operator const ::int_size* () const noexcept { return this; }
+   //operator ::i32_size* () noexcept { return this; }
+   //operator const ::i32_size* () const noexcept { return this; }
    //operator bool () const noexcept { return is_set(); }
 
    // constexpr const NUMBER & cx() const { return this->x; }
@@ -124,12 +124,15 @@ public:
 
    consteval size2_t semantic_t() const { return {}; }
 
-   unsigned int as_unsigned_int() const noexcept { return as_unsigned_int(this->cx, this->cy); }
-   unsigned long long as_unsigned_long_long() const noexcept { return as_unsigned_long_long(this->cx, this->cy); }
-   class lparam lparam() const noexcept { return make_unsigned_int(this->cx, this->cy); }
+   ::u32 as_u32() const noexcept { return as_u32(this->cx, this->cy); }
+   ::u64 as_u64() const noexcept { return as_u64(this->cx, this->cy); }
+   class lparam lparam() const noexcept { return make_u32(this->cx, this->cy); }
 
    inline UNIT_TYPE width() const noexcept { return this->cx; }
    inline UNIT_TYPE height() const noexcept { return this->cy; }
+
+   template < prototype_floating FLOATING >
+   inline FLOATING aspect_ratio() const { return ((FLOATING) this->cx)/((FLOATING) this->cy); }
 
 //   inline UNIT_TYPE get_minimum_dimension() const noexcept { return ::minimum(this->cx, this->cy); }
 //   inline UNIT_TYPE get_maximum_dimension() const noexcept { return ::maximum(this->cx, this->cy); }
@@ -154,6 +157,19 @@ public:
    inline size_type minimum(const size_type & s)const noexcept { return size_type(::minimum(this->cx, s.cx), ::minimum(this->cy, s.cy)); }
    inline size_type maximum(const size_type& s)const noexcept { return size_type(::maximum(this->cx, s.cx), ::maximum(this->cy, s.cy)); }
 
+
+   inline size_type constrained(const sequence_type <UNIT_TYPE, 2> & p, const size_type& s)const noexcept
+   {
+
+      auto cx = this->cx - (s.cx + p.x);
+
+      auto cy = this->cy - (s.cy + p.y);
+
+      return size_type(cx >= 0 ? s.cx : s.cx + cx, cy >= 0 ? s.cy : s.cy + cy);
+
+   }
+
+
    inline size_type & ensure_at_most(const size_type & s) noexcept { this->cx = ::minimum(this->cx, s.cx); this->cy = ::minimum(this->cy, s.cy); return *this; }
    inline size_type & ensure_at_least(const size_type & s) noexcept { this->cx = ::maximum(this->cx, s.cx); this->cy = ::maximum(this->cy, s.cy); return *this; }
 
@@ -168,7 +184,7 @@ public:
    {
       if (get_fit(s) == ::design::e_fit_height) return aspect_height(s.cy); else return aspect_width(s.cx);
    }
-   inline ::design::enum_match get_expand(size_type s) { return (::design::enum_match)(-(int)get_fit(s)); }
+   inline ::design::enum_match get_expand(size_type s) { return (::design::enum_match)(-(::i32)get_fit(s)); }
    inline size_type expand(size_type s)
    {
       if (get_expand(s) == ::design::e_match_height) return aspect_height(s.cy); else return aspect_width(s.cx);
@@ -218,25 +234,25 @@ public:
    inline size_type operator-() const noexcept { return size_type(-this->cx, -this->cy); }
 
 //#ifdef WINDOWS
-//   inline size_type operator /(int i) const noexcept { return size_type((UNIT_TYPE)(this->cx / i), (UNIT_TYPE)(this->cy / i)); }
+//   inline size_type operator /(::i32 i) const noexcept { return size_type((UNIT_TYPE)(this->cx / i), (UNIT_TYPE)(this->cy / i)); }
 //#endif
    
    template < prototype_number NUMBER1 >
    inline size_type < largest_number < UNIT_TYPE, NUMBER1 > > operator /(NUMBER1 l) const noexcept { return size_type < largest_number < UNIT_TYPE, NUMBER1 > >((largest_number < UNIT_TYPE, NUMBER1 >)(this->cx / l), (largest_number < UNIT_TYPE, NUMBER1 >)(this->cy / l)); }
-//   inline size_type operator /(long long i) const noexcept { return size_type((UNIT_TYPE)(this->cx / i), (UNIT_TYPE)(this->cy / i)); }
-//   inline size_type operator /(float f) const noexcept { return size_type((UNIT_TYPE)(this->cx / f), (UNIT_TYPE)(this->cy / f)); }
-//   inline size_type operator /(double d) const noexcept { return size_type((UNIT_TYPE)(this->cx / d), (UNIT_TYPE)(this->cy / d)); }
+//   inline size_type operator /(::i64 i) const noexcept { return size_type((UNIT_TYPE)(this->cx / i), (UNIT_TYPE)(this->cy / i)); }
+//   inline size_type operator /(::f32 f) const noexcept { return size_type((UNIT_TYPE)(this->cx / f), (UNIT_TYPE)(this->cy / f)); }
+//   inline size_type operator /(::f64 d) const noexcept { return size_type((UNIT_TYPE)(this->cx / d), (UNIT_TYPE)(this->cy / d)); }
    template < prototype_number NUMBER1 >
    inline size_type < largest_number < UNIT_TYPE, NUMBER1 > > operator /(const sequence_type <NUMBER1, 2> & sequence) const { return size_type < largest_number < UNIT_TYPE, NUMBER1 > >((largest_number < UNIT_TYPE, NUMBER1 >)(this->cx / sequence.x), (largest_number < UNIT_TYPE, NUMBER1 >)(this->cy / sequence.y)); }
 
    template < prototype_number NUMBER1 >
    inline size_type < largest_number < UNIT_TYPE, NUMBER1 > > operator *(NUMBER1 d) const noexcept { return size_type < largest_number < UNIT_TYPE, NUMBER1 > >((largest_number < UNIT_TYPE, NUMBER1 >)(this->cx * d), (largest_number < UNIT_TYPE, NUMBER1 >)(this->cy * d)); }
 
-   //inline size_type operator +(int i) const noexcept { return size_type(this->cx + i, this->cy + i); }
+   //inline size_type operator +(::i32 i) const noexcept { return size_type(this->cx + i, this->cy + i); }
    template < prototype_number NUMBER1 >
    inline size_type<largest_number < UNIT_TYPE, NUMBER1 >> operator +(NUMBER1 d) const noexcept { return size_type < largest_number < UNIT_TYPE, NUMBER1 > >((largest_number < UNIT_TYPE, NUMBER1 >)(this->cx + d), (largest_number < UNIT_TYPE, NUMBER1 >)(this->cy + d)); }
 
-//   inline size_type operator -(int i) const noexcept { return size_type(this->cx - i, this->cy - i); }
+//   inline size_type operator -(::i32 i) const noexcept { return size_type(this->cx - i, this->cy - i); }
    template < prototype_number NUMBER1 >
    inline size_type < largest_number < UNIT_TYPE, NUMBER1 > > operator -(NUMBER1 d) const noexcept { return size_type < largest_number < UNIT_TYPE, NUMBER1 > >((largest_number < UNIT_TYPE, NUMBER1 >)(this->cx - d), (largest_number < UNIT_TYPE, NUMBER1 >)(this->cy - d)); }
 
@@ -311,8 +327,21 @@ public:
 
 template < prototype_size SIZE >
 inline auto abs(const SIZE & size) noexcept { return SIZE(abs(size.cx), abs(size.cy)); }
-//inline auto abs(const ::long_long_size& size) noexcept { return ::long_long_size(abs(size.cx), abs(size.cy)); }
-//inline auto abs(const ::float_size& size) noexcept { return ::float_size(abs(size.cx), abs(size.cy)); }
-//inline auto abs(const ::double_size& size) noexcept { return ::double_size(abs(size.cx), abs(size.cy)); }
+//inline auto abs(const ::i64_size& size) noexcept { return ::i64_size(abs(size.cx), abs(size.cy)); }
+//inline auto abs(const ::f32_size& size) noexcept { return ::f32_size(abs(size.cx), abs(size.cy)); }
+//inline auto abs(const ::f64_size& size) noexcept { return ::f64_size(abs(size.cx), abs(size.cy)); }
+
+
+
+
+
+constexpr ::i32_size lparam::size() const
+{
+
+   return {this->loword(), this->hiword()};
+
+}
+
+
 
 

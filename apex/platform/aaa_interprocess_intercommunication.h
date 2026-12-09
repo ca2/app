@@ -15,7 +15,7 @@ public:
    string                                                            m_strApp;
    ::atom                                                            m_atomApp;
    string_map < ::pointer<::interprocess::caller > >   m_callermap;
-   string_map < ::pointer< ::mutex > >                                m_mapAppMutex;
+   string_map < ::pointer< ::parallelization::mutex > >                                m_mapAppMutex;
    ::pointer<::interprocess::handler>                  m_phandler;
    string_array_base                                                      m_straModule;
 
@@ -43,7 +43,7 @@ public:
 
    virtual ::pointer<::interprocess::task>create_task(::interprocess::call* pcall, const ::atom& idPid);
 
-   virtual ::pointer<::interprocess::task>get_task(long long iTask);
+   virtual ::pointer<::interprocess::task>get_task(::i64 iTask);
 
    virtual ::pointer<::interprocess::call>create_call(const ::scoped_string & scopedstrApp, const ::scoped_string & scopedstrObject, const ::scoped_string & scopedstrMember);
 

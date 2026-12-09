@@ -1,5 +1,5 @@
 // Created by camilo on 2023-10-09 ~12:00 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "popup.h"
 #include "acme/constant/user_message.h"
 
@@ -50,7 +50,7 @@ namespace user
       if (m_bHideOnLostFocus)
       {
 
-         hide();
+         display(e_display_hide, {});
 
          set_need_redraw();
 
@@ -61,10 +61,10 @@ namespace user
    }
 
 
-   void popup::show_popup(const ::int_point & point)
+   void popup::show_popup(const ::i32_point & point)
    {
 
-      ::int_rectangle rectangleWindow;
+      ::i32_rectangle rectangleWindow;
 
       window_rectangle(rectangleWindow);
 
@@ -104,15 +104,15 @@ namespace user
 
             //   auto puser = psession->m_puser;
 
-            //   puser->will_use_impact_hint(COLORSEL_IMPACT);
+            //   puser->will_use_impact_hint("color_selection_impact");
 
-            //   m_pdocument = puser->m_mapimpactsystem[COLORSEL_IMPACT]->open_document_file(get_app(), ::e_type_null, __visible(false).is_true());
+            //   m_pdocument = puser->m_mapimpactsystem["color_selection_impact"]->open_document_file(get_app(), ::e_type_null, __visible(false).is_true());
 
             //   m_pimpact = m_pdocument->get_typed_impact < ::userex::color_impact >();
 
             //   m_pimpact->m_bCompact = true;
 
-            //   psession->set_bound_ui(COLORSEL_IMPACT, this);
+            //   psession->set_bound_ui("color_selection_impact", this);
 
             //   m_pframewindow = dynamic_cast <::simple_frame_window *> (m_pimpact->top_level_frame());
 
@@ -132,7 +132,7 @@ namespace user
             //if (bNew)
             //{
 
-            //   ::int_rectangle rectangleWindow;
+            //   ::i32_rectangle rectangleWindow;
 
             //   window_rectangle(rectangleWindow);
 
@@ -163,7 +163,7 @@ namespace user
    void popup::hide_popup()
    {
 
-      hide();
+      display(e_display_hide, {});
 
       set_need_redraw();
 

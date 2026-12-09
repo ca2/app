@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "app_core.h"
 #include "system_setup.h"
 #include "aura/os/_os.h"
@@ -10,7 +10,7 @@
 
 //extern string_map < ::pointer<::acme::library >> g_pmapLibrary ;
 //extern string_map < PFN_NEW_AURA_LIBRARY >* g_pmapNewAuraLibrary;
-//extern ::pointer < ::mutex >* ::auraacmesystem()->m_pmutexLibrary;
+//extern ::pointer < ::parallelization::mutex >* ::auraacmesystem()->m_pmutexLibrary;
 
 
 #ifdef RASPBERRYPIOS
@@ -60,7 +60,7 @@ void set_verbose(bool bVerbose)
 //extern bool g_bOutputDebugString;
 
 
-typedef int_bool DEFER_INIT();
+typedef i32_bool DEFER_INIT();
 
 
 typedef DEFER_INIT * PFN_DEFER_INIT;
@@ -72,7 +72,7 @@ void debug_context_object(::particle * pparticle);
 #ifdef __APPLE__
 
 
-char * ns_get_bundle_identifier();
+char_pointer ns_get_bundle_identifier();
 
 
 string apple_get_bundle_identifier();
@@ -340,30 +340,39 @@ void app_core::system_init()
 
       uid_t uid = atoi(strUid);
 
-      auto pmessageboxpayload = __initialize_new ::message_box_payload(nullptr, "going to seteuid to: " + as_string(uid), "going to seteuid", ::user::e_message_box_ok);
+      auto pmessagebox = createø < ::user_interface::message_box >();
+      pmessagebox->initialize_message_box("going to seteuid to: " + as_string(uid), "going to seteuid", ::user::e_message_box_ok);
 
-send(pmessageboxpayload);
+      pmessagebox->display(e_display_normal, {});
+
+      pmessagebox->wait_for_dialog_response();
 
       if (seteuid(uid) == 0)
       {
 
-         auto pmessageboxpayload = __initialize_new ::message_box_payload(nullptr, "uid=" + as_string(uid), "seteuid success", ::user::e_message_box_ok);
+         auto pmessagebox = createø < ::user_interface::message_box >();
+         pmessagebox->initialize_message_box("uid=" + as_string(uid), "seteuid success", ::user::e_message_box_ok);
 
-send(pmessageboxpayload);
+         pmessagebox->display(e_display_normal, {});
+
+         pmessagebox->wait_for_dialog_response();
 
       }
       else
       {
 
-         int iErr = errno;
+         ::i32 iErr = errno;
 
          string strError;
 
          strError.formatf("errno=%d uid=%d", iErr);
 
-         auto pmessageboxpayload = __initialize_new ::message_box_payload(nullptr, strError, "seteuid failed", ::user::e_message_box_icon_exclamation);
+         auto pmessagebox = createø < ::user_interface::message_box >();
+         pmessagebox->initialize_message_box(strError, "seteuid failed", ::user::e_message_box_icon_exclamation);
 
-send(pmessageboxpayload);
+         pmessagebox->display(e_display_normal, {});
+
+         pmessagebox->wait_for_dialog_response();
 
       }
 
@@ -434,9 +443,9 @@ send(pmessageboxpayload);
 //   const ::scoped_string & scopedstr = nullptr;
 //   const ::scoped_string & scopedstr2 = nullptr;
 //
-//   int iRef1 = -1;
-//   int iRef2 = -1;
-//   int iRef3 = -1;
+//   ::i32 iRef1 = -1;
+//   ::i32 iRef2 = -1;
+//   ::i32 iRef3 = -1;
 //
 //   string strX;
 //
@@ -740,13 +749,13 @@ void app_core::system_end()
    if (m_bShowApplicationInformation)
    {
 
-      char szEllapsed[MAX_PATH * 2];
+      ::i8 szEllapsed[MAX_PATH * 2];
 
       ansi_count_copy(szEllapsed, ::file::path(APP_CORE_BASE_DIR) / "show_elapsed.txt", sizeof(szEllapsed));
 
       auto tickEnd = ::duration::now();
 
-      char szTimeMessage[2108];
+      ::i8 szTimeMessage[2108];
 
       ::posix_time timet = ::time(nullptr);
 
@@ -765,7 +774,7 @@ void app_core::system_end()
       if (is_verbose())
       {
 
-         char szTime[2048];
+         ::i8 szTime[2048];
 
          sprintf(szTime, "%04d-%02d-%02d %02d:%02d:%02d", t.tm_year + 1900, t.tm_mon + 1, t.tm_mday, t.tm_hour, t.tm_min, t.tm_sec);
 
@@ -779,14 +788,14 @@ void app_core::system_end()
          ::information(szTimeMessage);
          printf("%s", szTimeMessage);
 
-         int i::durations = i::durationsTotal.m_i % 1000;
-         int iSecondsTotal = (int)(i::durationsTotal.m_i / 1000);
-         int iSeconds = iSecondsTotal % 60;
-         int iMinutesTotal = iSecondsTotal / 60;
-         int iMinutes = iMinutesTotal % 60;
-         int iHoursTotal = iMinutesTotal / 60;
-         int iHours = iHoursTotal % 24;
-         int iDays = iHoursTotal / 24;
+         ::i32 i::durations = i::durationsTotal.m_i % 1000;
+         ::i32 iSecondsTotal = (::i32)(i::durationsTotal.m_i / 1000);
+         ::i32 iSeconds = iSecondsTotal % 60;
+         ::i32 iMinutesTotal = iSecondsTotal / 60;
+         ::i32 iMinutes = iMinutesTotal % 60;
+         ::i32 iHoursTotal = iMinutesTotal / 60;
+         ::i32 iHours = iHoursTotal % 24;
+         ::i32 iDays = iHoursTotal / 24;
 
          if (iDays > 0)
          {
@@ -855,7 +864,7 @@ void app_core::system_end()
          if (file_exists_raw(szEllapsed))
          {
 
-            char szUTCTime[2048];
+            ::i8 szUTCTime[2048];
 
             posix_time rawtime;
 
@@ -867,7 +876,7 @@ void app_core::system_end()
 
             sprintf(szUTCTime, "%04d-%02d-%02d %02d:%02d:%02d UTC", g->tm_year + 1900, g->tm_mon, g->tm_mday, g->tm_hour, g->tm_min, g->tm_sec);
 
-            char szTimeMessage1[2048];
+            ::i8 szTimeMessage1[2048];
 
             sprintf(szTimeMessage1, " Just After First papp Request Completion %" PRId64 " ms", (m_durationAfterApplicationFirstRequest - m_durationStart).m_i);
 
@@ -884,7 +893,7 @@ void app_core::system_end()
 
             file_add_contents_raw(szEllapsed, "\n");
 
-            char szTimeMessage2[2048];
+            ::i8 szTimeMessage2[2048];
 
             sprintf(szTimeMessage2, " Total Elapsed Time " __prtick, (tickEnd - m_durationStart).m_i);
 
@@ -909,16 +918,16 @@ void app_core::system_end()
 }
 
 
-typedef int_bool DEFER_INIT();
+typedef i32_bool DEFER_INIT();
 
 
 typedef DEFER_INIT * PFN_DEFER_INIT;
 
 
-//CLASS_DECL_AURA int aura_entry_point(int argc, char * argv[], const ::scoped_string & scopedstrMainAppId)
+//CLASS_DECL_AURA ::i32 aura_entry_point(::i32 argc, char_pointer argv[], const ::scoped_string & scopedstrMainAppId)
 //{
 //
-//   int iResult = 0;
+//   ::i32 iResult = 0;
 //
 //   {
 //
@@ -935,7 +944,7 @@ typedef DEFER_INIT * PFN_DEFER_INIT;
 //
 //      psystem->m_XstrAppId = pszMainAppId;
 //
-//      iResult = (int) ::aura_aura(psystem);
+//      iResult = (::i32) ::aura_aura(psystem);
 //
 //   }
 //
@@ -1020,7 +1029,7 @@ struct heap_test_struct :
    virtual public object
 {
 
-   unsigned char m_ucha[1024];
+   ::u8 m_u8a[1024];
 
 };
 
@@ -1048,7 +1057,7 @@ string_array_base get_c_args_from_string(const ::scoped_string & scopedstr)
 
    string str;
 
-   int i = 0;
+   ::i32 i = 0;
 
    bool bColon = false;
 
@@ -1170,7 +1179,7 @@ string_array_base get_c_args_from_c(const ::scoped_string & scopedstr)
 
    string str;
 
-   int i = 0;
+   ::i32 i = 0;
 
    bool bColon = false;
 
@@ -1357,7 +1366,7 @@ string_array_base get_c_args_for_c(const ::scoped_string & scopedstr)
 }
 
 
-string_array_base get_c_args(int argc, char ** argv)
+string_array_base get_c_args(::i32 argc, char_pointer * argv)
 {
 
    string_array_base straBeforeColon;
@@ -1373,7 +1382,7 @@ string_array_base get_c_args(int argc, char ** argv)
 
    bool bColon = false;
 
-   for(int i = 1; i < argc; i++)
+   for(::i32 i = 1; i < argc; i++)
    {
 
       if(strcmp(argv[i], ":") == 0)
@@ -1417,7 +1426,7 @@ string_array_base get_c_args(int argc, char ** argv)
 }
 
 
-typedef size_t FN_GET_STRING(char * psz, size_t s);
+typedef size_t FN_GET_STRING(char_pointer psz, size_t s);
 
 
 typedef FN_GET_STRING * PFN_GET_STRING;
@@ -1444,7 +1453,7 @@ string transform_to_c_arg(const ::scoped_string & scopedstr)
 
    const ::scoped_string & scopedstrParse = psz;
 
-   char chQuote = '\0';
+   ::i8 chQuote = '\0';
 
    while(*pszParse)
    {
@@ -1479,7 +1488,7 @@ string transform_to_c_arg(const ::scoped_string & scopedstr)
 
       }
       else if(unicode_is_whitespace(scopedstrParse)
-         || character_isspace((unsigned char) *pszParse)
+         || character_isspace((::u8) *pszParse)
               || *pszParse == ':')
       {
 
@@ -1779,7 +1788,7 @@ bool app_core::has_aura_application_factory() const
 #else
 
 
-//unsigned int app_core::system_main()
+//::u32 app_core::system_main()
 //{
 //
 //   ::e_status estatus = ::auraacmesystem()->__thread_procedure();
@@ -2014,7 +2023,7 @@ bool app_core::has_aura_application_factory() const
 
    WCHAR wsz[1024];
 
-   unsigned int dwSize = sizeof(wsz) / sizeof(WCHAR);
+   ::u32 dwSize = sizeof(wsz) / sizeof(WCHAR);
 
    GetUserNameW(wsz, &dwSize);
 
@@ -2056,8 +2065,8 @@ bool app_core::has_aura_application_factory() const
    if (!papp->is_serviceable() || papp->is_user_service())
    {
 
-      ::auraacmesystem()->m_spmutexUserAppData = allocateø ::pointer < ::mutex > (e_create_new, false, "Local\\ca2.UserAppData");
-      ::auraacmesystem()->m_spmutexSystemAppData = allocateø ::pointer < ::mutex > (e_create_new, false, "Local\\ca2.SystemAppData");
+      ::auraacmesystem()->m_spmutexUserAppData = allocateø ::pointer < ::parallelization::mutex > (e_create_new, false, "Local\\ca2.UserAppData");
+      ::auraacmesystem()->m_spmutexSystemAppData = allocateø ::pointer < ::parallelization::mutex > (e_create_new, false, "Local\\ca2.SystemAppData");
 
    }
 
@@ -2304,10 +2313,10 @@ void set_apex_system_as_thread()
 ::app_core * g_pappcore = nullptr;
 
 
-static const char * g_pszCubeAppId = nullptr;
+static const_char_pointer g_pszCubeAppId = nullptr;
 
 
-const char * get_cube_app_id()
+const_char_pointer get_cube_app_id()
 {
 
    return g_pszCubeAppId;
@@ -2343,5 +2352,4 @@ void cube_set_app_id(const ::scoped_string & scopedstrAppId)
 //
 //}
 //
-
 

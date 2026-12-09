@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "frame.h"
 
 
@@ -44,7 +44,7 @@ namespace app_build
    }
 
 
-//   bool frame::get_translucency(::user::enum_translucency & etranslucency, ::enum_element eelement, ::user::style_context * pinteraction)
+//   bool frame::get_translucency(::user::enum_translucency & etranslucency, const ::e_element & eelement, ::user::style_context * pinteraction)
 //   {
 //
 //      etranslucency = ::user::e_translucency_present;

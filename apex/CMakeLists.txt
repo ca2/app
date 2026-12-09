@@ -2,6 +2,9 @@ cmake_minimum_required(VERSION 3.16)
 project(apex CXX)
 
 
+message("PROJECT_NAME = ${PROJECT_NAME}")
+
+
 if (${LINUX})
    set(USE_OPENSSL TRUE)
    set(PTHREAD TRUE)
@@ -107,11 +110,16 @@ list(APPEND apex_source
         gpu/_.h
         gpu/approach.cpp
         gpu/approach.h
+   gpu/window_attachment.cpp
+   gpu/window_attachment.h
+        graphics/early_configuration.cpp
+graphics/early_configuration.h
+
    handler/manager.cpp
    handler/manager.h
    handler/manager_room.cpp
    handler/manager_room.h
-   #handler/process.cpp
+   #handler/process_process.cpp
    #handler/promise.cpp
    handler/promise.h
    #handler/routine.cpp
@@ -152,6 +160,7 @@ list(APPEND apex_source
    inline/console.h
    inline/console_common.h
    #inline/library.h
+
    innate_ui/button.cpp
    innate_ui/button.h
    innate_ui/dialog.cpp
@@ -160,6 +169,8 @@ list(APPEND apex_source
    innate_ui/icon.h
    innate_ui/innate_ui.cpp
    innate_ui/innate_ui.h
+   innate_ui/menu.cpp
+   innate_ui/menu.h
    innate_ui/still.cpp
    innate_ui/still.h
    innate_ui/window.cpp
@@ -267,6 +278,8 @@ list(APPEND apex_source
    networking/sockets/base/base_socket.h
    networking/sockets/base/base_socket_handler.cpp
    networking/sockets/base/base_socket_handler.h
+   networking/sockets/base/pooled_socket_thread.cpp
+   networking/sockets/base/pooled_socket_thread.h
    networking/sockets/base/socket_thread.cpp
    networking/sockets/base/socket_thread.h
    networking/sockets/basic/_.h
@@ -408,7 +421,7 @@ list(APPEND apex_source
    #operating_system/ansios/file_c.h
    #operating_system/ansi/language.cpp
    #operating_system/ansi/parallelization.h
-   #operating_system/ansios/process.cpp
+   #operating_system/ansios/process_process.cpp
    #operating_system/ansi/win.cpp
    #operating_system/_.h
    #operating_system/_application.cpp
@@ -428,7 +441,7 @@ list(APPEND apex_source
    #operating_system/operating_system.h
    #operating_system/operating_system.cpp#
    #operating_system/os_windowing2.h
-   #operating_system/process.h
+   #operating_system/process_process.h
    #operating_system/text.h
    #operating_system/thread.cpp
    #operating_system/thread.h
@@ -574,8 +587,8 @@ list(APPEND apex_source
    #process/_.h
    operating_system/department.cpp
    operating_system/department.h
-   #operating_system/process.cpp
-   #operating_system/process.h
+   #operating_system/process_process.cpp
+   #operating_system/process_process.h
    progress/integer.cpp
    progress/integer.h
    progress/listener.cpp
@@ -623,8 +636,8 @@ list(APPEND apex_source
    #console.h
    #console_slim.h
    #   context_glx.cpp
-   framework.cpp
-   framework.h
+   platform.cpp
+   platform.h
    #framework_c.h
    #future.h
    #id.h
@@ -666,8 +679,8 @@ if (WIN32)
       #operating_system/windows/ip_enum.h
       ##operating_system/windows/os_context.cpp
       ##operating_system/windows/os_context.h
-      #operating_system/windows/process.cpp
-      #operating_system/windows/process.h
+      #operating_system/windows/process_process.cpp
+      #operating_system/windows/process_process.h
       #operating_system/windows/thread.cpp
       #operating_system/windows/thread.h
       #operating_system/windows/timer.cpp
@@ -700,6 +713,7 @@ if (WIN32)
       #operating_system/win32/font.h
       #operating_system/win32/window.cpp
       #operating_system/win32/window.h
+
    )
 else ()
 
@@ -856,8 +870,8 @@ if (UWP)
       #            operating_system/universal_windows/metrowin_metrowin.h
       #            operating_system/universal_windows/parallelization.cpp
       #            operating_system/universal_windows/parallelization.h
-      #            #operating_system/universal_windows/process.cpp
-      #            #operating_system/universal_windows/process.h
+      #            #operating_system/universal_windows/process_process.cpp
+      #            #operating_system/universal_windows/process_process.h
       #            operating_system/universal_windows/simple_app.cpp
       #            operating_system/universal_windows/simple_hold_handle.h
       #            operating_system/universal_windows/simple_shell_launcher.cpp
@@ -1026,7 +1040,7 @@ if (MACOS)
       #operating_system/macos/NSPasteboard++.mm
       #operating_system/macos/os.cpp
       #operating_system/macos/os.h
-      ##operating_system/macos/process.cpp
+      ##operating_system/macos/process_process.cpp
       ##operating_system/macos/process_c.h
       ##operating_system/macos/process_pid.cpp
       #operating_system/macos/simple_app.cpp
@@ -1047,7 +1061,7 @@ if (MACOS)
 endif ()
 
 
-if (${LINUX} OR ${FREEBSD} OR ${OPENBSD} OR ${NETBSD} OR ${MACOS})
+if (${LINUX} OR ${FREEBSD} OR ${OPENBSD} OR ${NETBSD} OR ${MACOS} OR ${__SUNOS__})
 
    list(APPEND apex_source
       operating_system/freedesktop/desktop_file.cpp
@@ -1141,8 +1155,8 @@ if (IOS)
       #            operating_system/ios/parallelization.h
       #            operating_system/ios/oswindow_data.cpp
       #            operating_system/ios/oswindow_data.h
-      #            #operating_system/ios/process.cpp
-      #            #operating_system/ios/process.h
+      #            #operating_system/ios/process_process.cpp
+      #            #operating_system/ios/process_process.h
       #            #operating_system/ios/process_pid.cpp
       #            operating_system/ios/simple_shell_launcher.cpp
       #            operating_system/ios/small_ipca_channel.cpp
@@ -1161,7 +1175,7 @@ if (IOS)
 endif ()
 
 
-if (ANDROID)
+if (__ANDROID__)
    list(APPEND apex_source
       #            operating_system/android/Kerr/kerr.h
       #            operating_system/android/Kerr/LocalMemory.h
@@ -1195,7 +1209,7 @@ if (ANDROID)
       #            operating_system/android/main.cpp
       #            operating_system/android/os_context.cpp
       #            operating_system/android/os_context.h
-      #            operating_system/android/process.cpp
+      #            operating_system/android/process_process.cpp
       #            operating_system/android/shell.cpp
       #            operating_system/android/shell.h
       #            operating_system/android/thread.cpp
@@ -1238,8 +1252,8 @@ if (ANDROID)
       #            operating_system/android/main_android.cpp
       #            operating_system/android/message_loop.cpp
       #            operating_system/android/parallelization.cpp
-      #            #operating_system/android/process.cpp
-      #            #operating_system/android/process.h
+      #            #operating_system/android/process_process.cpp
+      #            #operating_system/android/process_process.h
       #            #operating_system/android/process_pid.cpp
       #            operating_system/android/simple_shell_launcher.cpp
       #            operating_system/android/small_ipca_channel.cpp
@@ -1280,8 +1294,8 @@ if (${FREEBSD})
       #            operating_system/freebsd/freebsd.cpp
       #            #operating_system/freebsd/os_context.cpp
       #            #operating_system/freebsd/os_context.h
-      #            #operating_system/freebsd/process.cpp
-      #            #operating_system/freebsd/process.h
+      #            #operating_system/freebsd/process_process.cpp
+      #            #operating_system/freebsd/process_process.h
       #            operating_system/freebsd/root_tools.cpp
       #            operating_system/freebsd/root_tools.h
       #            operating_system/freebsd/thread.cpp
@@ -1321,8 +1335,8 @@ if (${FREEBSD})
       #            operating_system/freebsd/message_loop.cpp
       #            operating_system/freebsd/parallelization.cpp
       #            operating_system/freebsd/os.cpp
-      #            #operating_system/freebsd/process.cpp
-      #            #operating_system/freebsd/process.h
+      #            #operating_system/freebsd/process_process.cpp
+      #            #operating_system/freebsd/process_process.h
       #            #operating_system/freebsd/process_pid.cpp
       #            operating_system/freebsd/simple_app.cpp
       #            operating_system/freebsd/shell_launcher.cpp
@@ -1342,8 +1356,8 @@ if (APPLE)
    list(APPEND apex_source
       #timer.mm
       #operating_system/apple/apple_timer.cpp
-      #operating_system/apple/process.cpp
-      #operating_system/apple/process.h
+      #operating_system/apple/process_process.cpp
+      #operating_system/apple/process_process.h
       #operating_system/apple/_.cpp
       #operating_system/apple/_.h
       #operating_system/apple/_apple.h
@@ -1362,7 +1376,7 @@ if (APPLE)
       #operating_system/apple/multihreading.cpp
       #operating_system/apple/ns_exception.cpp
       #operating_system/apple/ns_exception.h
-      ##operating_system/apple/process.cpp
+      ##operating_system/apple/process_process.cpp
       #operating_system/apple/time.cpp
       #operating_system/apple/time.h
    )
@@ -1458,10 +1472,10 @@ add_library(${PROJECT_NAME} SHARED ${apex_source})
 add_library(static_${PROJECT_NAME} STATIC ${apex_source})
 
 
-if (NOT ${NO_PRECOMPILED_HEADER})
+if (${USE_PRECOMPILED_HEADER})
 
-   target_precompile_headers(${PROJECT_NAME} PRIVATE framework.h)
-   target_precompile_headers(static_${PROJECT_NAME} PRIVATE framework.h)
+   target_precompile_headers(${PROJECT_NAME} PRIVATE platform.h)
+   target_precompile_headers(static_${PROJECT_NAME} PRIVATE platform.h)
 
 endif ()
 
@@ -1472,21 +1486,43 @@ target_compile_definitions(static_${PROJECT_NAME} PRIVATE CUBE)
 
 
 if(${WIN32})
-   target_compile_options(${PROJECT_NAME} PRIVATE "/MD$<$<CONFIG:Debug>:d>")
-   target_link_options(${PROJECT_NAME} PRIVATE "/DEFAULTLIB:msvcrt$<$<CONFIG:Debug>:d>")
-   target_link_options(${PROJECT_NAME} PRIVATE "/IMPLIB:${LIBRARY_OUTPUT_PATH}/apex.lib")
-   #target_link_options(apex PRIVATE "/DEF:${CMAKE_CURRENT_SOURCE_DIR}/apex.def")
-
    message(STATUS "\${library_references} ${global_library_references} is ${library_references} ${global_library_references}")
+
+
+
+
+   if(MSVC)
+
+
+      target_compile_options(${PROJECT_NAME} PRIVATE    "/MD$<$<CONFIG:Debug>:d>")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/DEFAULTLIB:msvcrt$<$<CONFIG:Debug>:d>")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/SUBSYSTEM:WINDOWS")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/bigobj")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/IMPLIB:${LIBRARY_OUTPUT_PATH}/${PROJECT_NAME}.lib")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/DEF:${CMAKE_CURRENT_SOURCE_DIR}/${PROJECT_NAME}.def")
+
+
+   else()
+
+
+      target_link_options(${PROJECT_NAME} PRIVATE "-mwindows")
+      target_sources(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/${PROJECT_NAME}.def")
+
+
+   endif()
+
+
 
    target_link_libraries(${PROJECT_NAME} PRIVATE zlib libcrypto libssl dwrite d2d1 d3d11 dxgi Dxva2 dbghelp imagehlp dwmapi Setupapi Windowscodecs Winmm ws2_32 Crypt32 Normaliz version Secur32 gdiplus Shlwapi Imm32 ${library_references} ${global_library_references})
 
 
-elseif (${LINUX} OR ${__BSD__} OR ${ANDROID})
+elseif (${LINUX} OR ${__BSD__} OR ${__ANDROID__} OR ${__SUNOS__} OR ${__HAIKU__})
 
 
    target_compile_features(${PROJECT_NAME} PRIVATE cxx_std_20)
    #set_target_properties(${PROJECT_NAME} PROPERTIES CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
+
+
 
 
    #   if (${USE_PKGCONFIG})
@@ -1505,10 +1541,17 @@ elseif (${LINUX} OR ${__BSD__} OR ${ANDROID})
       list(APPEND this_system_libraries pthread z)
    elseif (${FREEBSD})
       list(APPEND this_system_libraries dl pthread z)
-   elseif (${ANDROID})
+   elseif (${__ANDROID__})
       list(APPEND this_system_libraries dl z)
+   elseif (__SUNOS__)
+      # IDN conversion is provided by nano_idn_libidn.
+      list(APPEND this_system_libraries dl pthread z)
    else ()
+      if(__HAIKU__)
+         list(APPEND this_system_libraries pthread idn z)
+      else()
       list(APPEND this_system_libraries dl pthread idn z)
+      endif()
    endif ()
 
    target_link_libraries(${PROJECT_NAME} PRIVATE ${library_references} ${global_library_references} ${${PROJECT_NAME}_PKGCONFIG_LIBRARIES} ${this_system_libraries})

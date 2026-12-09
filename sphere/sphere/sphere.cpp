@@ -1,11 +1,11 @@
-#include "framework.h"
+#include "platform.h"
 
 #ifdef WINDOWS
 
 #ifdef UNIVERSAL_WINDOWS
 [MTAThread]
 #endif
-extern "C" int WINAPI DllMain(HINSTANCE hInstance, unsigned int dwReason, LPVOID)
+extern "C" ::i32 WINAPI DllMain(HINSTANCE hInstance, ::u32 dwReason, LPVOID)
 {
 
    if (dwReason == DLL_PROCESS_ATTACH)

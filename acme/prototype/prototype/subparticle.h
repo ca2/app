@@ -24,53 +24,61 @@ class sequence;
 #include "quantum.h"
 
 
-typedef bool FUNCTION_CONTINUE(::subparticle * psubparticle);
-using PFN_FUNCTION_CONTINUE = FUNCTION_CONTINUE *;
+//typedef bool FUNCTION_CONTINUE(::subparticle * psubparticle);
+//using PFN_FUNCTION_CONTINUE = FUNCTION_CONTINUE *;
+//
+//
+//struct continue_predicate_t
+//{
+//
+//
+//   PFN_FUNCTION_CONTINUE         m_pfnContinue;
+//   ::pointer<::subparticle>      m_psubparticle;
+//
+//
+//   continue_predicate_t() : m_pfnContinue(nullptr) {}
+//   continue_predicate_t(const continue_predicate_t &predicate) :
+//       m_pfnContinue(predicate.m_pfnContinue), m_psubparticle(predicate.m_psubparticle)
+//   {
+//   }
+//   continue_predicate_t(PFN_FUNCTION_CONTINUE pfnContinue, ::subparticle *psubparticle) :
+//       m_pfnContinue(pfnContinue), m_psubparticle(psubparticle)
+//   {
+//   }
+//
+//   bool should_continue() const
+//   {
+//
+//      bool bShouldContinue = true;
+//
+//      if (m_pfnContinue)
+//      {
+//
+//         bShouldContinue = m_pfnContinue(m_psubparticle);
+//
+//      }
+//
+//      return bShouldContinue;
+//
+//   }
+//
+//   bool operator()() const
+//   {
+//
+//      return this->should_continue();
+//
+//   }
+//
+//
+//};
 
 
-struct continue_predicate_t
-{
+// #define SUBPARTICLE_TRANSFER(a) \
+// ::quantum(::transfer(a))
+//
 
-   
-   PFN_FUNCTION_CONTINUE         m_pfnContinue;
-   ::pointer<::subparticle>      m_psubparticle;
-
-
-   continue_predicate_t() : m_pfnContinue(nullptr) {}
-   continue_predicate_t(const continue_predicate_t &predicate) :
-       m_pfnContinue(predicate.m_pfnContinue), m_psubparticle(predicate.m_psubparticle)
-   {
-   }
-   continue_predicate_t(PFN_FUNCTION_CONTINUE pfnContinue, ::subparticle *psubparticle) :
-       m_pfnContinue(pfnContinue), m_psubparticle(psubparticle)
-   {
-   }
-
-   bool should_continue() const
-   {
-
-      bool bShouldContinue = true;
-
-      if (m_pfnContinue)
-      {
-
-         bShouldContinue = m_pfnContinue(m_psubparticle);
-
-      }
-
-      return bShouldContinue;
-
-   }
-
-   bool operator()() const
-   {
-
-      return this->should_continue();
-
-   }
-
-
-};
+#define SUBPARTICLE_COPY_CONSTRUCT(a) \
+::quantum(a)
 
 
 class CLASS_DECL_ACME subparticle :
@@ -126,6 +134,9 @@ public:
    ~subparticle() override;
 
 
+   ::subparticle& operator = (const ::subparticle& subparticle);
+
+
 #if REFERENCING_DEBUGGING
 
    void subparticle_referencing_debugging_construct();
@@ -147,13 +158,13 @@ public:
    
 ///   virtual bool should_create_sequence_on_synchronicity();
 
-   virtual bool defer_consume_main_arguments(int argc, char ** argv, int & iArgument);
+   virtual bool defer_consume_main_arguments(::i32 argc, char_pointer * argv, ::i32 & iArgument);
 
    virtual void call();
 
-   virtual void get_debug_title(char * sz, character_count c) const;
+   virtual void get_debug_title(char_pointer sz, character_count c) const;
 
-   virtual ::string get_short_debug_text(int i) const;
+   virtual ::string get_short_debug_text(::i32 i) const;
 
    virtual void operator()();
    virtual void run();
@@ -166,22 +177,24 @@ public:
    inline ::collection::count reference_count() const { return m_countReference; }
 
 
+   inline ::i64 _increment_reference_count();
+   inline ::i64 _decrement_reference_count();
+   inline ::i64 _release();
+
 #ifdef _DEBUG
 
 
-   virtual long long increment_reference_count();
-   virtual long long decrement_reference_count();
-   virtual long long replace_reference();
-   virtual long long release();
-
+   virtual ::i64 increment_reference_count();
+   virtual ::i64 decrement_reference_count();
+   virtual ::i64 replace_reference();
+   virtual ::i64 release();
 
 #else
 
-
-   inline long long increment_reference_count();
-   inline long long decrement_reference_count();
-   inline long long replace_reference();
-   inline long long release();
+   inline ::i64 increment_reference_count();
+   inline ::i64 decrement_reference_count();
+   inline ::i64 replace_reference();
+   inline ::i64 release();
 
 
 #endif
@@ -193,65 +206,94 @@ public:
    ::subparticle* refdbg_this() const { return (::subparticle*)this; }
 
 
-protected:
-
-
-   ::subparticle* m_psubparticleTopTrack = nullptr;
-
-
-public:
-
-   ::subparticle * get_top_track() const;
-   void add_top_track(::subparticle* psubparticle);
-   void erase_top_track(::subparticle* psubparticle);
-   bool contains_top_track(::subparticle* psubparticle) const;
-   bool find_top_track(::subparticle* psubparticle, ::subparticle** ppsubparticleeParent) const;
-
-
-   class ::time                        m_timeAllocation;
-   class reference_item_array *        m_preferenceitema = nullptr;
-   bool                                m_bHeapAllocation = false;
-   void *                              m_pType = nullptr;
-   memsize                             m_sType = sizeof(::subparticle);
-   ::reference_referer *               m_prefererTransfer2 = nullptr;
-   ::reference_referer *               m_prefererLast2 = nullptr;
-   bool                                m_bReferencingDebuggingEnabled5 = true;
-   bool                                m_bIncludeCallStackTrace = false;
-
-   void set_size_type(memsize s) { m_sType = s; }
-
-   bool contains_object_in_address_space(::subparticle * psubparticle) const
+   struct CLASS_DECL_ACME referencing_debugging
    {
 
-      return
-         ::is_set(this->m_pType)
-         && this->m_sType >= sizeof(::subparticle)
-         && ((unsigned char *)psubparticle >= this->m_pType
-         && (((unsigned char *)psubparticle) + psubparticle->m_sType)
-         <= (((unsigned char *)this->m_pType) + this->m_sType));
+      ::subparticle *                     m_psubparticle;
+      ::subparticle *                     m_psubparticleTopTrack;
 
-   }
 
-   class reference_item_array * reference_itema();
+      class ::time                        m_timeAllocation;
+      class reference_item_array *        m_preferenceitema;
+      bool                                m_bHeapAllocation;
+      void *                              m_pType;
+      memsize                             m_sType;
+      ::reference_referer *               m_prefererTransfer2;
+      ::reference_referer *               m_prefererLast2;
+      bool                                m_bReferencingDebuggingEnabled5;
+      bool                                m_bIncludeCallStackTrace;
+
+
+      referencing_debugging(::subparticle * psubparticle);
+      referencing_debugging(referencing_debugging && referencingdebugging)
+      {
+
+         memcpy(this, &referencingdebugging, sizeof(*this));
+         memset(&referencingdebugging, 0, sizeof(referencingdebugging));
+
+      }
+
+
+      ::subparticle* get_top_track() const;
+      void add_top_track(::subparticle* psubparticle);
+      void erase_top_track(::subparticle* psubparticle);
+      bool contains_top_track(::subparticle* psubparticle) const;
+      bool find_top_track(::subparticle* psubparticle, ::subparticle** ppsubparticleeParent) const;
+
+
+      bool is_referencing_debugging_enable();
+
+      
+
+      void set_size_type(memsize s) { m_sType = s; }
+
+      bool contains_object_in_address_space(::subparticle* psubparticle) const
+      {
+
+         return
+            ::is_set(this->m_pType)
+            && this->m_sType >= sizeof(::subparticle)
+            && ((::u8*)psubparticle >= this->m_pType
+               && (((::u8*)psubparticle) + psubparticle->m_referencingdebugging.m_sType)
+               <= (((::u8*)this->m_pType) + this->m_sType));
+
+      }
+
+      class reference_item_array* reference_itema();
+
+      //virtual void on_after_construct(::reference_referer* preferer);
+
+
+      void disable_referencing_debugging();
+
+      //void add_initial_reference_item();
+      void add_reference_item(bool bConstructing, bool bIncludeCallStackTrace);
+      void add_referer(::reference_referer* preferer);
+      //void _add_reference_item();
+      void erase_reference_item();
+      void check_pending_releases();
+
+   } ;
+
+
+   referencing_debugging m_referencingdebugging;
+
 
    bool is_referencing_debugging_enabled() const
    {
 
-      return !this->should_disable_referencing_debugging() && m_bReferencingDebuggingEnabled5;
+      return !this->should_disable_referencing_debugging() && m_referencingdebugging.m_bReferencingDebuggingEnabled5;
 
    }
 
-   virtual void on_after_construct(::reference_referer* preferer);
+   
+   void check_pending_releases()
+   {
 
+      m_referencingdebugging.check_pending_releases();
 
-   void disable_referencing_debugging();
+   }
 
-   //void add_initial_reference_item();
-   void add_reference_item(bool bConstructing, bool bIncludeCallStackTrace);
-   void add_referer(::reference_referer * preferer);
-   //void _add_reference_item();
-   void erase_reference_item();
-   void check_pending_releases();
 
 #else
 
@@ -273,7 +315,8 @@ public:
 
    virtual void destroy();
    virtual void destroy_impl_data();
-   virtual void destroy_os_data();
+   virtual void clear_node_data();
+
 
    template < typename TYPE >
    ::cast < TYPE > cast() { return this; }
@@ -314,7 +357,7 @@ public:
 
    virtual ::e_status wait();
    virtual ::e_status wait(const class time& timeWait);
-   virtual ::e_status wait(const continue_predicate_t &predicate);
+   virtual ::e_status wait(const ::function < bool() > & functionShouldContinue);
 
    virtual void _lock();
    virtual bool _lock(const class time& timeWait);
@@ -325,7 +368,7 @@ public:
    virtual bool is_locked() const;
 
    virtual void unlock();
-   virtual void unlock(int lCount, int* pPrevCount=nullptr);
+   virtual void unlock(::i32 lCount, ::i32* pPrevCount=nullptr);
 
 
    virtual void init_wait();
@@ -337,8 +380,11 @@ public:
 
 
    [[nodiscard]] virtual character_count sz_len() const;
-   virtual void to_sz(char * sz, character_count len) const;
+   virtual void to_sz(char_pointer sz, character_count len) const;
 
+#if REFERENCING_DEBUGGING
+   virtual void on_after_construct(::reference_referer* preferer);
+#endif
 
    virtual void on_timed_out();
 
@@ -363,12 +409,12 @@ public:
 // {
 // public:
 //
-//    int flag = 0;
+//    ::i32 flag = 0;
 //
 // };
 //
 //
-// template < typename TYPE, int t_iFlag >
+// template < typename TYPE, ::i32 t_iFlag >
 // class make_particle :
 // public TYPE,
 // virtual public ::particle

@@ -1,5 +1,5 @@
 // From fs/raw_folder by camilo on 2025-03-10 20:24 <3ThomasBorregaardSorensen!!s
-#include "framework.h"
+#include "platform.h"
 #include "raw_folder.h"
 #include "acme/filesystem/file/file.h"
 #include "acme/filesystem/filesystem/directory_system.h"
@@ -171,7 +171,7 @@ namespace fs
 
 
 
-   int raw_folder::is_dir(const ::file::path & path)
+   ::i32 raw_folder::is_dir(const ::file::path & path)
    {
 
       return directory()->is(raw_path(path)) ? 1 : 0;
@@ -226,7 +226,7 @@ namespace fs
    //}
 
 
-   //string raw_folder::eat_end_level(const ::file::path & path, int iCount)
+   //string raw_folder::eat_end_level(const ::file::path & path, ::i32 iCount)
    //{
 
    //   string strPath(scopedstrPath);
@@ -309,6 +309,18 @@ namespace fs
 
       return file()->exists(raw_path(path));
 
+   }
+
+
+   ::file::path raw_folder::create_folder(const ::file::path & pathParent, const ::scoped_string & scopedstrName)
+   {
+      ::string strName(scopedstrName);
+      strName.trim();
+      if (strName.is_empty() || strName == "." || strName == ".." || strName.contains("/") || strName.contains("\\"))
+         throw ::exception(error_bad_argument, "Enter a folder name without path separators");
+      auto path = pathParent / strName;
+      directory()->create(path);
+      return path;
    }
 
 

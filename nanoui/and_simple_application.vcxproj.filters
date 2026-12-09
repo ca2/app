@@ -13,9 +13,10 @@
     <ClCompile Include="simple_drawing.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="framework.cpp">
+    <ClCompile Include="platform.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="platform_platform.cpp" />
     <ClCompile Include=".\simple_drawing_application.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -60,7 +61,7 @@
     <ClInclude Include="simple_drawing.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="framework.h">
+    <ClInclude Include="platform.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="simple_drawing_application.h">

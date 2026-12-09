@@ -1,7 +1,7 @@
 //
 // Created by camilo on 2024-10-28 03:32 <3ThomasBorregaardSorensen!!
 //
-#include "framework.h"
+#include "platform.h"
 #include "user_aura.h"
 
 
@@ -147,7 +147,7 @@ namespace user
    }
 
 
-   bool aura_user_layer::on_ui_mouse_message(::message::mouse_base* pmouse)
+   bool aura_user_layer::on_ui_mouse_message(::user::mouse* pmouse)
    {
       return false;
    }
@@ -181,15 +181,15 @@ namespace user
    }
 
 
-   void aura_user_layer::add_impact_system(const ::atom& atom, ::user::impact_system* pimpactsystem)
-   {
-   }
+   //void aura_user_layer::add_impact_system(const ::atom& atom, ::user::impact_system* pimpactsystem)
+   //{
+   //}
 
 
-   ::pointer<::user::impact_system> aura_user_layer::impact_system(const ::atom& atom)
-   {
-      return {};
-   }
+   //::pointer<::user::impact_system> aura_user_layer::impact_system(const ::atom& atom)
+   //{
+   //   return {};
+   //}
 
 
    ::pointer<::menu::menu> aura_user_layer::menu_from_xml(::particle* pparticleContext,

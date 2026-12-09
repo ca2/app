@@ -1,7 +1,8 @@
 //
 // Created by camilo on 2026-01-06 23:41 <3ThomasBorregaardSørensen!!
 //
-#include "framework.h"
+#include "platform.h"
+#include "device.h"
 #include "fence.h"
 
 
@@ -12,7 +13,7 @@ namespace gpu
    fence::fence()
    {
 
-
+      m_uFence = 0;
 
    }
 
@@ -28,8 +29,13 @@ namespace gpu
    void fence::initialize_gpu_fence(::gpu::context * pgpucontext, bool bCreateSignaled)
    {
 
+      m_pgpucontextGpuFence = pgpucontext;
 
-      ::gpu::fence::initialize_gpu_context_object(pgpucontext);
+   }
+
+
+   void fence::signal_gpu_fence(::gpu::queue * pgpuqueue)
+   {
 
 
    }
@@ -49,4 +55,15 @@ namespace gpu
    }
 
 
+   bool fence::has_finished()
+   {
+
+      return true;
+
+   }
+
+
 } // gpu
+
+
+

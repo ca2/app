@@ -1,7 +1,8 @@
-#include "framework.h"
+#include "platform.h"
 #include "style.h"
 #include "acme/user/user/tool_item.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/graphics/draw2d/brush.h"
 #include "aura/graphics/draw2d/pen.h"
 #include "aura/graphics/draw2d/path.h"
@@ -19,7 +20,7 @@
 #include "berg/user/user/user.h"
 #include "berg/platform/system.h"
 #include "aura/platform/node.h"
-// pgraphics->get_text_extent("->:<-"); // oh no!! omg!! The int_size is the int_size of the alien!!
+// pdraw2dgraphics->get_text_extent("->:<-"); // oh no!! omg!! The i32_size is the i32_size of the alien!!
 #define MAGIC_PALACE_TAB_SPLT "->:<-"
 #define MAGIC_PALACE_TAB_SIZE "-/-"
 #define MAGIC_PALACE_TAB_TEXT "/"
@@ -46,18 +47,18 @@ namespace experience_anthill
 
       ::berg::style::initialize_theme();
 
-      defer_constructø(m_pfont);
+      defer_constructø(m_pwritetextfont);
 
 //      auto psystem = system();
 //
 //      auto pnode = psystem->node();
 
-      m_pfont->create_font(e_font_sans_ui, 12_pt);
+      m_pwritetextfont->create_font(e_font_sans_ui, 12_pt);
 
    }
 
 
-   ::color::color style::get_color(::user::interaction * pinteraction, ::enum_element eelement, ::user::enum_state estate)
+   ::color::color style::get_color(::user::interaction * pinteraction, const ::e_element & eelement, const ::user::e_state & estate)
    {
 
       if (::is_set(pinteraction))
@@ -933,51 +934,51 @@ namespace experience_anthill
    }
 
 
-   bool style::_001TabOnDrawSchema01(::draw2d::graphics_pointer & pgraphics, ::user::tab * ptab)
+   bool style::_001TabOnDrawSchema01(::draw2d::graphics_pointer & pdraw2dgraphics, ::user::tab * ptab)
    {
 
-      ::int_rectangle rectangle;
-      ::int_rectangle rectangleBorder;
-      ::int_rectangle rectangleText;
-      ::int_rectangle rectangleX;
-      ::int_rectangle rectangleIcon;
-      ::int_rectangle rectangleClose;
+      ::i32_rectangle rectangle;
+      ::i32_rectangle rectangleBorder;
+      ::i32_rectangle rectangleText;
+      ::i32_rectangle rectangleX;
+      ::i32_rectangle rectangleIcon;
+      ::i32_rectangle rectangleClose;
 
-      ::int_rectangle r1 = ptab->rectangle();
+      ::i32_rectangle r1 = ptab->rectangle();
 
-      ::double_rectangle r2;
+      ::f64_rectangle r2;
 
-      pgraphics->get_clip_box(r2);
+      pdraw2dgraphics->get_clip_box(r2);
 
-      auto pstyle = ptab->get_style(pgraphics);
+      auto pstyle = ptab->get_style(pdraw2dgraphics);
 
       {
 
          ::color::color colorBack = ptab->get_color(pstyle, ::e_element_background);
 
-         pgraphics->fill_rectangle(r1, colorBack);
+         pdraw2dgraphics->fill_rectangle(r1, colorBack);
 
       }
 
-      ptab->get_data()->m_ppen->create_solid(1, rgb(32, 32, 32));
+      ptab->get_data()->m_pdraw2dpen->create_solid(1, rgb(32, 32, 32));
 
-      pgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias_grid_fit);
+      pdraw2dgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias_grid_fit);
 
-      pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-      ::int_rectangle rcTab;
+      ::i32_rectangle rcTab;
 
       rcTab = ptab->get_data()->m_rectangleTab;
 
-      ::int_rectangle rcTabs(rcTab);
+      ::i32_rectangle rcTabs(rcTab);
 
-      ::int_rectangle rcClient;
+      ::i32_rectangle rcClient;
 
       rcClient = ptab->get_data()->m_rectangleHosting;
 
-      int iTabHeight = ptab->get_data()->m_iTabHeight;
+      ::i32 iTabHeight = ptab->get_data()->m_iTabHeight;
 
-      //int iB = rcClient.top;
+      //::i32 iB = rcClient.top;
 
       rcTabs.bottom = rcTabs.top + iTabHeight - ptab->get_data()->m_rectangleBorder.bottom;
 
@@ -988,7 +989,7 @@ namespace experience_anthill
       if (colorBack.is_ok())
       {
 
-         pgraphics->fill_rectangle(rcTabs, colorBack);
+         pdraw2dgraphics->fill_rectangle(rcTabs, colorBack);
 
       }
 
@@ -997,7 +998,7 @@ namespace experience_anthill
       if (colorBack.is_ok())
       {
 
-         pgraphics->fill_rectangle(rcClient, colorBack);
+         pdraw2dgraphics->fill_rectangle(rcClient, colorBack);
 
       }
 
@@ -1013,7 +1014,7 @@ namespace experience_anthill
 
       auto ppenBorder = createø < ::draw2d::pen >();
 
-      for (int iPane = 0; iPane < ptab->get_data()->m_tabpanea.get_size(); iPane++)
+      for (::i32 iPane = 0; iPane < ptab->get_data()->m_tabpanea.get_size(); iPane++)
       {
 
          auto ppane = ptab->get_data()->m_tabpanea[iPane].get();
@@ -1058,7 +1059,7 @@ namespace experience_anthill
             if (ptab->get_element_rectangle(iTab, rectangleIcon, ::e_element_icon))
             {
 
-               pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+               pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
                ::image::image_source imagesource(ppane->m_pimage);
 
@@ -1066,7 +1067,7 @@ namespace experience_anthill
 
                ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-               pgraphics->draw(imagedrawing);
+               pdraw2dgraphics->draw(imagedrawing);
 
             }
 
@@ -1096,28 +1097,32 @@ namespace experience_anthill
 
                   ppane->m_pbrushFillSel->CreateLinearGradientBrush(rectangleBorder.top_left(), rectangleBorder.bottom_left(), colorSel1, colorSel2);
 
-                  pgraphics->set(ppane->m_pbrushFillSel);
+                  pdraw2dgraphics->set(ppane->m_pbrushFillSel);
 
-                  pgraphics->fill(ppath);
+                  pdraw2dgraphics->fill(ppath);
 
                   ppenBorder->create_solid(1.0, ptab->get_color(pstyle, ::e_element_border, ::user::e_state_selected));
 
-                  pgraphics->set(ppenBorder);
+                  pdraw2dgraphics->set(ppenBorder);
 
-                  pgraphics->draw(ppath);
+                  pdraw2dgraphics->draw(ppath);
 
                   if (::is_item(ptab->m_pitemHover, iTab)
                      && !::is_element(ptab->m_pitemHover, ::e_element_close_tab_button)
                      && !::in_element_range(ptab->m_pitemHover, ::e_element_split, 100))
                   {
 
-                     pgraphics->set(ptab->get_font(pstyle, ::user::e_state_selected | ::user::e_state_hover));
+                     auto pfont = pstyle->get_font(ptab, ::e_element_tab, ::user::e_state_selected | ::user::e_state_hover);
+
+                     pdraw2dgraphics->set(pfont);
 
                   }
                   else
                   {
 
-                     pgraphics->set(ptab->get_font(pstyle, ::user::e_state_selected));
+                     auto pfont = pstyle->get_font(ptab, ::e_element_tab, ::user::e_state_selected);
+
+                     pdraw2dgraphics->set(pfont);
 
                   }
 
@@ -1144,17 +1149,20 @@ namespace experience_anthill
 
                      ppane->m_pbrushFillHover->CreateLinearGradientBrush(rectangleBorder.top_left(), rectangleBorder.bottom_left(), argb(230, 215, 215, 210), argb(250, 235, 235, 230));
 
-                     pgraphics->set(ppane->m_pbrushFillHover);
+                     pdraw2dgraphics->set(ppane->m_pbrushFillHover);
 
-                     pgraphics->fill(ppath);
+                     pdraw2dgraphics->fill(ppath);
 
                      ppenBorder->create_solid(1.0, ptab->get_color(pstyle, ::e_element_border, ::user::e_state_hover));
 
-                     pgraphics->set(ppenBorder);
+                     pdraw2dgraphics->set(ppenBorder);
 
-                     auto pstyle = ptab->get_style(pgraphics);
+                     auto pstyle = ptab->get_style(pdraw2dgraphics);
 
-                     pgraphics->set(ptab->get_font(pstyle, ::user::e_state_hover));
+
+                     auto pfont = pstyle->get_font(ptab, ::e_element_tab, ::user::e_state_hover);
+
+                     pdraw2dgraphics->set(pfont);
 
                      pbrushText->create_solid(ptab->get_color(pstyle, ::e_element_border, ::user::e_state_selected));
 
@@ -1164,19 +1172,21 @@ namespace experience_anthill
 
                      ppane->m_pbrushFill->CreateLinearGradientBrush(rectangleBorder.top_left(), rectangleBorder.bottom_left(), argb(230, 175, 175, 170), argb(250, 195, 195, 190));
 
-                     pgraphics->set(ppane->m_pbrushFill);
+                     pdraw2dgraphics->set(ppane->m_pbrushFill);
 
-                     pgraphics->fill(ppath);
+                     pdraw2dgraphics->fill(ppath);
 
                      ppenBorder->create_solid(1.0, ptab->get_color(pstyle, ::e_element_border));
 
-                     pgraphics->set(ppenBorder);
+                     pdraw2dgraphics->set(ppenBorder);
 
-                     pgraphics->draw(ppath);
+                     pdraw2dgraphics->draw(ppath);
 
-                     auto pstyle = ptab->get_style(pgraphics);
+                     auto pstyle = ptab->get_style(pdraw2dgraphics);
 
-                     pgraphics->set(ptab->get_font(pstyle));
+                     auto pfont = pstyle->get_font(ptab, ::e_element_tab);
+
+                     pdraw2dgraphics->set(pfont);
 
                      pbrushText->create_solid(ptab->get_color(pstyle, ::e_element_item_text));
 
@@ -1193,7 +1203,7 @@ namespace experience_anthill
             if (ptab->get_element_rectangle(iTab, rectangleIcon, ::e_element_icon))
             {
 
-               pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+               pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
                ::image::image_source imagesource(ppane->m_pimage);
 
@@ -1201,7 +1211,7 @@ namespace experience_anthill
 
                ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-               pgraphics->draw(imagedrawing);
+               pdraw2dgraphics->draw(imagedrawing);
 
             }
             if (iPane == 0)
@@ -1212,9 +1222,9 @@ namespace experience_anthill
 
                   ppenBorder->create_solid(1.0, ptab->get_color(pstyle, ::e_element_border));
 
-                  pgraphics->set(ppenBorder);
+                  pdraw2dgraphics->set(ppenBorder);
 
-                  pgraphics->line(rcTab.left, rectangleX.bottom, rectangleBorder.left, rectangleX.bottom);
+                  pdraw2dgraphics->line(rcTab.left, rectangleX.bottom, rectangleBorder.left, rectangleX.bottom);
 
                }
 
@@ -1227,43 +1237,43 @@ namespace experience_anthill
 
                ::color::color colorBackground = ptab->get_color(pstyle, ::e_element_item_background, estate);
 
-               pgraphics->fill_rectangle(rectangleBorder, colorBackground);
+               pdraw2dgraphics->fill_rectangle(rectangleBorder, colorBackground);
 
                ::color::color colorBorder = ptab->get_color(pstyle, ::e_element_item_border, estate);
 
                ppenBorder->create_solid(2.0, colorBorder);
 
-               pgraphics->set(ppenBorder);
+               pdraw2dgraphics->set(ppenBorder);
 
-               ::int_size sizeTopOffset(0, 2);
+               ::i32_size sizeTopOffset(0, 2);
 
-               pgraphics->line(rectangleBorder.bottom_right(),rectangleBorder.top_right() + sizeTopOffset);
+               pdraw2dgraphics->line(rectangleBorder.bottom_right(),rectangleBorder.top_right() + sizeTopOffset);
 
                if (estate & ::user::e_state_selected)
                {
 
-                  pgraphics->line(rectangleBorder.top_right() + sizeTopOffset, rectangleBorder.top_left() + sizeTopOffset);
+                  pdraw2dgraphics->line(rectangleBorder.top_right() + sizeTopOffset, rectangleBorder.top_left() + sizeTopOffset);
 
                }
 
-               //pgraphics->set(ppenBorder);
+               //pdraw2dgraphics->set(ppenBorder);
 
-               //pgraphics->draw(ppath);
+               //pdraw2dgraphics->draw(ppath);
 
-               //auto pstyle = ptab->get_style(pgraphics);
+               //auto pstyle = ptab->get_style(pdraw2dgraphics);
 
                //if (::is_item(ptab->m_pitemHover, iTab)
                //   && !::is_element(ptab->m_pitemHover, ::e_element_close_tab_button)
                //   && !::in_element_range(ptab->m_pitemHover, ::e_element_split, 100))
                //{
 
-               //   pgraphics->set(ptab->get_font(pstyle, ::user::e_state_selected | ::user::e_state_hover));
+               //   pdraw2dgraphics->set(ptab->get_font(pstyle, ::user::e_state_selected | ::user::e_state_hover));
 
                //}
                //else
                //{
 
-               //   pgraphics->set(ptab->get_font(pstyle, ::user::e_state_selected));
+               //   pdraw2dgraphics->set(ptab->get_font(pstyle, ::user::e_state_selected));
 
                //}
 
@@ -1301,19 +1311,19 @@ namespace experience_anthill
 
                //      ppane->m_pbrushFillHover->CreateLinearGradientBrush(rectangleBorder.top_left(),rectangleBorder.bottom_left(),argb(230,215,215,210),argb(250,235,235,230));
 
-               //      pgraphics->set(ppane->m_pbrushFillHover);
+               //      pdraw2dgraphics->set(ppane->m_pbrushFillHover);
 
-               //      //pgraphics->fill(ppath);
+               //      //pdraw2dgraphics->fill(ppath);
 
                //      ppenBorder->create_solid(1.0, ptab->get_color(pstyle, ::e_element_border, ::user::e_state_hover));
 
-               //      pgraphics->set(ppenBorder);
+               //      pdraw2dgraphics->set(ppenBorder);
 
-               //      //pgraphics->draw(ppath);
+               //      //pdraw2dgraphics->draw(ppath);
 
                //      auto pfont = ptab->get_font(pstyle, ::user::e_state_hover);
 
-               //      pgraphics->set(pfont);
+               //      pdraw2dgraphics->set(pfont);
 
                //      pbrushText->create_solid(ptab->get_color(pstyle, ::e_element_item_text, ::user::e_state_hover));
 
@@ -1323,19 +1333,19 @@ namespace experience_anthill
 
                //      ppane->m_pbrushFill->CreateLinearGradientBrush(rectangleBorder.top_left(),rectangleBorder.bottom_left(), color1, color2);
 
-               //      pgraphics->set(ppane->m_pbrushFill);
+               //      pdraw2dgraphics->set(ppane->m_pbrushFill);
 
-               //      //pgraphics->fill(ppath);
+               //      //pdraw2dgraphics->fill(ppath);
 
                //      ppenBorder->create_solid(1.0, ptab->get_color(pstyle, ::e_element_border));
 
-               //      pgraphics->set(ppenBorder);
+               //      pdraw2dgraphics->set(ppenBorder);
 
-               //      //pgraphics->draw(ppath);
+               //      //pdraw2dgraphics->draw(ppath);
 
                //      auto pfont = ptab->get_font(pstyle);
 
-               //      pgraphics->set(pfont);
+               //      pdraw2dgraphics->set(pfont);
 
                //      pbrushText->create_solid(ptab->get_color(pstyle, ::e_element_item_text, ::user::e_state_hover));
 
@@ -1353,9 +1363,9 @@ namespace experience_anthill
 
                   ppenBorder->create_solid(1.0, ptab->get_color(pstyle, ::e_element_border));
 
-                  pgraphics->set(ppenBorder);
+                  pdraw2dgraphics->set(ppenBorder);
 
-                  pgraphics->line(rectangleBorder.right - 1, rectangleX.bottom, rcTab.right, rectangleX.bottom);
+                  pdraw2dgraphics->line(rectangleBorder.right - 1, rectangleX.bottom, rcTab.right, rectangleX.bottom);
 
                }
 
@@ -1369,7 +1379,29 @@ namespace experience_anthill
             if (ptab->get_element_rectangle(iTab, rectangleText, ::e_element_text))
             {
 
-               _001OnTabPaneDrawTitle(*ppane, ptab, pgraphics, rectangleText, pbrushText, estate);
+               ::user::e_state estateTitle = ::user::e_state_none;
+
+               if (estate & ::user::e_state_selected)
+               {
+
+                  estateTitle |= ::user::e_state_selected;
+
+               }
+
+               if (::is_item(ptab->m_pitemHover, iTab)
+                  && !::is_element(ptab->m_pitemHover, ::e_element_close_tab_button)
+                  && !::in_element_range(ptab->m_pitemHover, ::e_element_split, 100))
+               {
+
+                  estateTitle |= ::user::e_state_hover;
+
+               }
+
+               auto pfont = pstyle->get_font(ptab, ::e_element_tab, estateTitle);
+
+               pdraw2dgraphics->set(pfont);
+
+               _001OnTabPaneDrawTitle(*ppane, ptab, pdraw2dgraphics, rectangleText, pbrushText, estate);
 
             }
 
@@ -1381,7 +1413,9 @@ namespace experience_anthill
             if (ptab->get_element_rectangle(iTab, rectangleClose, ::e_element_close_tab_button))
             {
 
-               pgraphics->set(ptab->get_font(pstyle, ::e_element_close_tab_button));
+               auto pfont = pstyle->get_font(ptab, ::e_element_close_tab_button);
+
+               pdraw2dgraphics->set(pfont);
 
                if (::is_item(ptab->m_pitemHover, iTab)
                   && ::is_element(ptab->m_pitemHover, ::e_element_close_tab_button))
@@ -1397,9 +1431,9 @@ namespace experience_anthill
 
                }
 
-               pgraphics->set(pbrushText);
+               pdraw2dgraphics->set(pbrushText);
 
-               pgraphics->draw_text("x", rectangleClose, e_align_center);
+               pdraw2dgraphics->draw_text("x", rectangleClose, e_align_center);
 
             }
 
@@ -1412,34 +1446,34 @@ namespace experience_anthill
    }
 
 
-   void style::_001OnTabPaneDrawTitle(::user::tab_pane & pane, ::user::tab * ptab, ::draw2d::graphics_pointer & pgraphics, const ::int_rectangle & rectangle, ::draw2d::brush_pointer & pbrushText, const ::user::e_state & estate)
+   void style::_001OnTabPaneDrawTitle(::user::tab_pane & pane, ::user::tab * ptab, ::draw2d::graphics_pointer & pdraw2dgraphics, const ::i32_rectangle & rectangle, ::draw2d::brush_pointer & pbrushText, const ::user::e_state & estate)
    {
 
-      auto pstyle = ptab->get_style(pgraphics);
+      auto pstyle = ptab->get_style(pdraw2dgraphics);
 
       string_array_base & straTitle = pane.m_straTitle;
 
-      pgraphics->set(pbrushText);
+      pdraw2dgraphics->set(pbrushText);
 
       if (straTitle.get_count() <= 1)
       {
 
-         pgraphics->_DrawText(pane.get_title(), rectangle, e_align_bottom_left, e_draw_text_no_prefix);
+         pdraw2dgraphics->_DrawText(pane.get_title(), rectangle, e_align_bottom_left, e_draw_text_no_prefix);
 
       }
       else
       {
 
-         ::int_rectangle rectangleText(rectangle);
+         ::i32_rectangle rectangleText(rectangle);
 
          ::write_text::font_pointer pfont;
-         pfont = pgraphics->get_current_font();
-         int_size sSep = ptab->get_data()->m_sizeSep;
-         ::int_rectangle rectangleEmp;
+         pfont = pdraw2dgraphics->get_current_font();
+         i32_size sSep = ptab->get_data()->m_sizeSep;
+         ::i32_rectangle rectangleEmp;
          for (::collection::index i = 0; i < straTitle.get_size(); i++)
          {
             string str = straTitle[i];
-            int_size s = pane.m_sizeaText[i];
+            i32_size s = pane.m_sizeaText[i];
             rectangleText.right = rectangleText.left + s.cx;
 
             if (estate & ::user::e_state_selected)
@@ -1457,23 +1491,23 @@ namespace experience_anthill
 
             pfont->set_modified();
 
-            pgraphics->_DrawText(str, rectangleText, e_align_bottom_left, e_draw_text_no_prefix);
+            pdraw2dgraphics->_DrawText(str, rectangleText, e_align_bottom_left, e_draw_text_no_prefix);
             rectangleText.left += s.cx;
             if (i < straTitle.get_upper_bound())
             {
                rectangleText.right = rectangleText.left + sSep.cx;
                rectangleEmp = rectangleText;
                rectangleEmp.deflate(1, 1);
-               ::draw2d::enum_alpha_mode emode = pgraphics->alpha_mode();
-               pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
-               if (::is_element(ptab->m_pitemHover, (::enum_element)(::e_element_split + i)))
+               ::draw2d::enum_alpha_mode emode = pdraw2dgraphics->alpha_mode();
+               pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+               if (::is_element(ptab->m_pitemHover, ::e_element_split + i))
                {
 
-                  pgraphics->fill_rectangle(rectangleEmp, argb(128, 150, 184, 255));
+                  pdraw2dgraphics->fill_rectangle(rectangleEmp, argb(128, 150, 184, 255));
 
                   pbrushText->create_solid(ptab->get_color(pstyle, ::e_element_item_text, ::user::e_state_hover));
 
-                  pgraphics->set(pbrushText);
+                  pdraw2dgraphics->set(pbrushText);
 
                }
                else
@@ -1481,15 +1515,17 @@ namespace experience_anthill
 
                   pbrushText->create_solid(ptab->get_color(pstyle, ::e_element_item_text));
 
-                  pgraphics->set(pbrushText);
+                  pdraw2dgraphics->set(pbrushText);
 
                }
 
-               pgraphics->set(ptab->get_font(pstyle, ::e_element_close_tab_button));
+               auto pfont = pstyle->get_font(ptab, ::e_element_close_tab_button);
 
-               pgraphics->set_alpha_mode(emode);
+               pdraw2dgraphics->set(pfont);
 
-               pgraphics->_DrawText(MAGIC_PALACE_TAB_TEXT, rectangleText, e_align_center, e_draw_text_no_prefix);
+               pdraw2dgraphics->set_alpha_mode(emode);
+
+               pdraw2dgraphics->_DrawText(MAGIC_PALACE_TAB_TEXT, rectangleText, e_align_center, e_draw_text_no_prefix);
 
                rectangleText.left += sSep.cx;
 
@@ -1502,10 +1538,10 @@ namespace experience_anthill
    }
 
 
-   bool style::_001OnTabLayout(::draw2d::graphics_pointer & pgraphics, ::user::tab * ptab)
+   bool style::_001OnTabLayout(::draw2d::graphics_pointer & pdraw2dgraphics, ::user::tab * ptab)
    {
 
-      auto pstyle = ptab->get_style(pgraphics);
+      auto pstyle = ptab->get_style(pdraw2dgraphics);
 
       if (!ptab->get_data()->m_bCreated)
       {
@@ -1520,7 +1556,9 @@ namespace experience_anthill
 
       //ptab->defer_handle_auto_hide_tabs(false);
 
-      pgraphics->set(ptab->get_font(pstyle, ::user::e_state_selected));
+      auto pfontSelected = pstyle->get_font(ptab, ::e_element_tab, ::user::e_state_selected);
+
+      pdraw2dgraphics->set(pfontSelected);
 
       pdata->m_rectangleMargin = ptab->get_margin(pstyle);
 
@@ -1528,7 +1566,7 @@ namespace experience_anthill
 
       pdata->m_rectangleTextMargin = ptab->get_padding(pstyle);
 
-      int iTextLeftMargin = 4;
+      ::i32 iTextLeftMargin = 4;
 
       pdata->m_rectangleTextMargin.left += iTextLeftMargin;
 
@@ -1553,17 +1591,17 @@ namespace experience_anthill
 
       }
 
-      ptab->m_pgraphicsextension->get_text_extent(pgraphics, MAGIC_PALACE_TAB_SIZE, ptab->get_data()->m_sizeSep);
+      ptab->m_pgraphicsextension->get_text_extent(pdraw2dgraphics, MAGIC_PALACE_TAB_SIZE, ptab->get_data()->m_sizeSep);
 
       if (ptab->get_data()->m_bVertical)
       {
 
-         int iTabWidth = 16;
-         int iTabHeight = 8;
-         int cx;
-         int cy;
+         ::i32 iTabWidth = 16;
+         ::i32 iTabHeight = 8;
+         ::i32 cx;
+         ::i32 cy;
 
-         for (int iPane = 0; iPane < ptab->get_data()->m_tabpanea.get_size(); iPane++)
+         for (::i32 iPane = 0; iPane < ptab->get_data()->m_tabpanea.get_size(); iPane++)
          {
 
             auto ppane = ptab->get_data()->m_tabpanea[iPane].get();
@@ -1577,11 +1615,11 @@ namespace experience_anthill
 
             string str = ppane->get_title();
 
-            ppane->do_split_layout(ptab->m_pgraphicsextension, pgraphics);
+            ppane->do_split_layout(ptab->m_pgraphicsextension, pdraw2dgraphics);
 
-            ::double_size size;
+            ::f64_size size;
 
-            ptab->m_pgraphicsextension->get_text_extent(pgraphics, str, size);
+            ptab->m_pgraphicsextension->get_text_extent(pdraw2dgraphics, str, size);
 
             if (ppane->m_pimage->is_set())
             {
@@ -1589,9 +1627,9 @@ namespace experience_anthill
                size.cy = maximum(size.cy, ppane->m_pimage->height());
             }
 
-            int iTextLeftMargin = 4;
+            ::i32 iTextLeftMargin = 4;
 
-            cx = (int) ( size.cx + 2 + iTextLeftMargin);
+            cx = (::i32) ( size.cx + 2 + iTextLeftMargin);
 
             if (!ppane->m_bPermanent)
             {
@@ -1607,7 +1645,7 @@ namespace experience_anthill
 
             }
 
-            cy = (int) (size.cy + 2);
+            cy = (::i32) (size.cy + 2);
 
             if (cy > iTabHeight)
             {
@@ -1637,7 +1675,7 @@ namespace experience_anthill
 
          ptab->get_data()->m_iTabHeight = iTabHeight;
 
-         ::int_rectangle rectangleX = ptab->rectangle(::user::e_layout_lading);
+         ::i32_rectangle rectangleX = ptab->rectangle(::user::e_layout_lading);
 
          ptab->get_data()->m_rectangleTab.left = rectangleX.left;
          ptab->get_data()->m_rectangleTab.top = rectangleX.top;
@@ -1652,7 +1690,7 @@ namespace experience_anthill
          m_rectangleTab.height(),
          0);*/
 
-         ptab->get_data()->m_rectangleHosting.left = ptab->m_bEffectiveVisibleControl ? ptab->get_data()->m_rectangleTab.right : rectangleX.left;
+         ptab->get_data()->m_rectangleHosting.left = ptab->m_pAutoHide->m_bEffectiveVisibleControl ? ptab->get_data()->m_rectangleTab.right : rectangleX.left;
          ptab->get_data()->m_rectangleHosting.top = ptab->get_data()->m_rectangleTab.top;
          ptab->get_data()->m_rectangleHosting.right = rectangleX.right;
          ptab->get_data()->m_rectangleHosting.bottom = ptab->get_data()->m_rectangleTab.bottom;
@@ -1660,21 +1698,23 @@ namespace experience_anthill
       }
       else
       {
-         int iTabHeight = 16;
-         int cy;
+         ::i32 iTabHeight = 16;
+         ::i32 cy;
          //         ::draw2d::graphics_pointer graphics(e_create);
-           //       pgraphics->create_compatible_graphics(nullptr);
-             //     ::draw2d::graphics_pointer & pgraphics = graphics;
+           //       pdraw2dgraphics->create_memory_graphics({}, nullptr); // create_compatible_graphics(nullptr);
+             //     ::draw2d::graphics_pointer & pdraw2dgraphics = graphics;
 
-         pgraphics->set(ptab->get_font(pstyle, ::user::e_state_selected));
+             auto pfont = pstyle->get_font(ptab, ::e_element_tab, ::user::e_state_selected);
 
-         ::int_rectangle rectangleX = ptab->rectangle(::user::e_layout_lading);
+         pdraw2dgraphics->set(pfont);
 
-         int x = rectangleX.left;
+         ::i32_rectangle rectangleX = ptab->rectangle(::user::e_layout_lading);
 
-         int ixAdd;
+         ::i32 x = rectangleX.left;
 
-         for (int iPane = 0; iPane < ptab->get_data()->m_tabpanea.get_size(); iPane++)
+         ::i32 ixAdd;
+
+         for (::i32 iPane = 0; iPane < ptab->get_data()->m_tabpanea.get_size(); iPane++)
          {
 
             auto ppane = ptab->get_data()->m_tabpanea[iPane].get();
@@ -1688,11 +1728,11 @@ namespace experience_anthill
 
             string str = ppane->get_title();
 
-            ppane->do_split_layout(ptab->m_pgraphicsextension, pgraphics);
+            ppane->do_split_layout(ptab->m_pgraphicsextension, pdraw2dgraphics);
 
-            double_size size;
+            ::f64_size size;
 
-            ptab->m_pgraphicsextension->get_text_extent(pgraphics, str, size);
+            ptab->m_pgraphicsextension->get_text_extent(pdraw2dgraphics, str, size);
 
             if (ppane->m_pimage)
             {
@@ -1701,7 +1741,7 @@ namespace experience_anthill
 
             }
 
-            cy = (int) (size.cy + 2);
+            cy = (::i32) (size.cy + 2);
 
             if (cy > iTabHeight)
             {
@@ -1716,7 +1756,7 @@ namespace experience_anthill
 
             //            string str = ppane->get_title();
 
-            //            int_size size;
+            //            i32_size size;
 
             ixAdd = 5;
 
@@ -1735,7 +1775,7 @@ namespace experience_anthill
 
             }
 
-            ppane->m_size.cx = (int) (size.cx + ixAdd
+            ppane->m_size.cx = (::i32) (size.cx + ixAdd
                + ptab->get_data()->m_rectangleBorder.left + ptab->get_data()->m_rectangleBorder.right
                + ptab->get_data()->m_rectangleMargin.left + ptab->get_data()->m_rectangleMargin.right
                + ptab->get_data()->m_rectangleTextMargin.left + ptab->get_data()->m_rectangleTextMargin.right);
@@ -1762,7 +1802,7 @@ namespace experience_anthill
 
          pdata->m_iTabHeight = iTabHeight;
 
-         for (int iPane = 0; iPane < ptab->get_data()->m_tabpanea.get_size(); iPane++)
+         for (::i32 iPane = 0; iPane < ptab->get_data()->m_tabpanea.get_size(); iPane++)
          {
 
             auto ppane = ptab->get_data()->m_tabpanea[iPane].get();
@@ -1790,7 +1830,7 @@ namespace experience_anthill
          auto & rectangleHosting = ptab->get_data()->m_rectangleHosting;
 
          rectangleHosting.left = ptab->get_data()->m_rectangleTab.left;
-         rectangleHosting.top = ptab->m_bEffectiveVisibleControl ? ptab->get_data()->m_rectangleTab.bottom : rectangleX.top;
+         rectangleHosting.top = ptab->m_pAutoHide->m_bEffectiveVisibleControl ? ptab->get_data()->m_rectangleTab.bottom : rectangleX.top;
          rectangleHosting.right = ptab->get_data()->m_rectangleTab.right;
          rectangleHosting.bottom = rectangleX.bottom;
 
@@ -1798,7 +1838,7 @@ namespace experience_anthill
 
       }
 
-      for (int iPane = 0; iPane < ptab->get_data()->m_tabpanea.get_size(); iPane++)
+      for (::i32 iPane = 0; iPane < ptab->get_data()->m_tabpanea.get_size(); iPane++)
       {
 
          if (iPane != ptab->get_current_tab_index())
@@ -1834,26 +1874,26 @@ namespace experience_anthill
    //   }
 
 
-   bool style::_001DrawToolbarItem(::draw2d::graphics_pointer & pgraphics, ::collection::index iItem, ::user::toolbar * ptoolbar)
+   bool style::_001DrawToolbarItem(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iItem, ::user::toolbar * ptoolbar)
    {
 
-      _001DrawAnthillToolbarItem(pgraphics, iItem, ptoolbar);
+      _001DrawAnthillToolbarItem(pdraw2dgraphics, iItem, ptoolbar);
 
       return true;
 
    }
 
 
-   void style::_001DrawSimpleToolbarItem(::draw2d::graphics_pointer & pgraphics, ::collection::index iItem, ::user::toolbar * ptoolbar)
+   void style::_001DrawSimpleToolbarItem(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iItem, ::user::toolbar * ptoolbar)
    {
 
-      pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-      ::int_rectangle rectangleItem;
+      ::i32_rectangle rectangleItem;
 
-      ::int_rectangle rectangleImage;
+      ::i32_rectangle rectangleImage;
 
-      pgraphics->set_font(ptoolbar, ::e_element_none);
+      pdraw2dgraphics->set_font(ptoolbar, ::e_element_none);
 
       auto ptoolitem = ptoolbar->tool_item_at(iItem);
 
@@ -1863,11 +1903,11 @@ namespace experience_anthill
 
       ::pointer<::user::menu_central>pmenucentral = puser->menu();
 
-      unsigned int uImage = pmenucentral->command_image(ptoolitem->id());
+      ::u32 uImage = pmenucentral->command_image(ptoolitem->id());
 
-      ::user::enum_state estate = ptoolbar->tool_item_user_state(iItem);
+      const ::user::e_state & estate = ptoolbar->tool_item_user_state(iItem);
 
-      //      ::user::toolbar::enum_element eelement = ::user::toolbar::e_element_item;
+      //      ::user::toolbarconst ::e_element & eelement = ::user::toolbar::e_element_item;
       //      ::user::toolbar::enum_element eelementImage = ::user::toolbar::element_image;
       //      ::user::toolbar::enum_element eelementText = ::user::toolbar::e_element_text;
       //      if ((nStyle & e_tool_item_style_separator) == 0)
@@ -1916,22 +1956,22 @@ namespace experience_anthill
       //      }
 
 
-            //int iOffsetX = 0;
-            //int iOffsetY = 0;
+            //::i32 iOffsetX = 0;
+            //::i32 iOffsetY = 0;
 
       rectangleItem = ptoolbar->index_element_rectangle(iItem, ::e_element_item, estate);
 
       rectangleImage = ptoolbar->index_element_rectangle(iItem, ::e_element_image, estate);
 
-      if ((estyle & e_tool_item_style_separator) != 0)
+      if (estyle & e_tool_item_style_separator)
       {
-         ::int_rectangle rectangleSeparator;
+         ::i32_rectangle rectangleSeparator;
          rectangleSeparator.left = (rectangleImage.left + rectangleImage.right) / 2 - 1;
          rectangleSeparator.right = rectangleSeparator.left + 2;
          rectangleSeparator.top = rectangleImage.top;
          rectangleSeparator.bottom = rectangleImage.bottom;
 
-         pgraphics->draw_inset_3d_rectangle(rectangleSeparator, argb(255, 92, 92, 92), argb(255, 255, 255, 255), 1.0);
+         pdraw2dgraphics->draw_inset_3d_rectangle(rectangleSeparator, argb(255, 92, 92, 92), argb(255, 255, 255, 255), 1.0);
 
       }
       else
@@ -1950,9 +1990,9 @@ namespace experience_anthill
                if ((ptoolbar->m_dwCtrlStyle & TBSTYLE_FLAT) == TBSTYLE_FLAT)
                {
 
-                  pgraphics->fill_inset_rectangle(rectangleItem, argb(208, 255, 255, 250));
+                  pdraw2dgraphics->fill_inset_rectangle(rectangleItem, argb(208, 255, 255, 250));
 
-                  pgraphics->draw_inset_rectangle(rectangleItem, argb(255, 127, 127, 127), 1.0);
+                  pdraw2dgraphics->draw_inset_rectangle(rectangleItem, argb(255, 127, 127, 127), 1.0);
 
                }
 
@@ -1963,14 +2003,14 @@ namespace experience_anthill
                   {
 
                      // button is enabled
-                     pmenucentral->MenuV033GetImageListBlend()->draw(pgraphics, uImage, rectangleImage.top_left(), 0);
+                     pmenucentral->MenuV033GetImageListBlend()->draw(pdraw2dgraphics, uImage, rectangleImage.top_left(), 0);
 
                   }
                   else
                   {
 
                      // button is disabled
-                     pmenucentral->MenuV033GetImageListHueLight()->draw(pgraphics, uImage, rectangleImage.top_left(), 0);
+                     pmenucentral->MenuV033GetImageListHueLight()->draw(pdraw2dgraphics, uImage, rectangleImage.top_left(), 0);
 
                   }
 
@@ -1991,9 +2031,9 @@ namespace experience_anthill
                   auto pbrush = createø < ::draw2d::brush >();
 
                   pbrush->create_solid(argb(123, 180, 184, 255));
-                  pgraphics->set(ppen);
-                  pgraphics->set(pbrush);
-                  pgraphics->rectangle(rectangleItem);
+                  pdraw2dgraphics->set(ppen);
+                  pdraw2dgraphics->set(pbrush);
+                  pdraw2dgraphics->rectangle(rectangleItem);
 
                }
 
@@ -2002,7 +2042,7 @@ namespace experience_anthill
 
                   auto rectangle = ptoolbar->index_element_rectangle(iItem, ::e_element_image, ::user::e_state_hover);
 
-                  ::image::image_source imagesource(ptoolitem->m_pimage, ::double_rectangle(rectangle.size()));
+                  ::image::image_source imagesource(ptoolitem->m_pimage, ::f64_rectangle(rectangle.size()));
 
                   ::image::image_drawing_options imagedrawingoptions(rectangle);
 
@@ -2010,7 +2050,7 @@ namespace experience_anthill
 
                   ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-                  pgraphics->draw(imagedrawing);
+                  pdraw2dgraphics->draw(imagedrawing);
 
                }
                else if (uImage != 0xffffffffu)
@@ -2018,9 +2058,9 @@ namespace experience_anthill
 
                   auto rectangle = ptoolbar->index_element_rectangle(iItem, ::e_element_item, ::user::e_state_hover);
 
-                  pmenucentral->MenuV033GetImageListHue()->draw(pgraphics, uImage, rectangle.top_left(), 0);
+                  pmenucentral->MenuV033GetImageListHue()->draw(pdraw2dgraphics, uImage, rectangle.top_left(), 0);
 
-                  pmenucentral->MenuV033GetImageList()->draw(pgraphics, uImage, rectangleImage.top_left(), 0);
+                  pmenucentral->MenuV033GetImageList()->draw(pdraw2dgraphics, uImage, rectangleImage.top_left(), 0);
                }
 
             }
@@ -2038,9 +2078,9 @@ namespace experience_anthill
                auto pbrush = createø < ::draw2d::brush >();
 
                pbrush->create_solid(argb(255, 255, 255, 255));
-               pgraphics->set(ppen);
-               pgraphics->set(pbrush);
-               pgraphics->rectangle(rectangleItem);
+               pdraw2dgraphics->set(ppen);
+               pdraw2dgraphics->set(pbrush);
+               pdraw2dgraphics->rectangle(rectangleItem);
 
             }
 
@@ -2049,19 +2089,19 @@ namespace experience_anthill
 
                auto rectangle = ptoolbar->index_element_rectangle(iItem, ::e_element_image, ::user::e_state_pressed);
 
-               ::image::image_source imagesource(ptoolitem->m_pimage, ::double_rectangle(rectangle.size()));
+               ::image::image_source imagesource(ptoolitem->m_pimage, ::f64_rectangle(rectangle.size()));
 
                ::image::image_drawing_options imagedrawingoptions(rectangle);
 
                ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-               pgraphics->draw(imagedrawing);
+               pdraw2dgraphics->draw(imagedrawing);
 
             }
             else if (uImage != 0xffffffff)
             {
 
-               pmenucentral->MenuV033GetImageList()->draw(pgraphics, uImage, rectangleImage.top_left(), 0);
+               pmenucentral->MenuV033GetImageList()->draw(pdraw2dgraphics, uImage, rectangleImage.top_left(), 0);
 
             }
 
@@ -2074,14 +2114,14 @@ namespace experience_anthill
 
                rectangleItem = ptoolbar->index_element_rectangle(iItem, ::e_element_item, ::user::e_state_none);
 
-               pgraphics->fill_rectangle(rectangleItem, argb(190, 255, 255, 255));
+               pdraw2dgraphics->fill_rectangle(rectangleItem, argb(190, 255, 255, 255));
 
             }
 
             if (estate & ::user::e_state_checked)
             {
 
-               pgraphics->draw_inset_3d_rectangle(rectangleItem, argb(255, 127, 127, 127), argb(255, 255, 255, 255), 1.0);
+               pdraw2dgraphics->draw_inset_3d_rectangle(rectangleItem, argb(255, 127, 127, 127), argb(255, 255, 255, 255), 1.0);
 
             }
 
@@ -2090,7 +2130,7 @@ namespace experience_anthill
 
                auto rectangle = ptoolbar->index_element_rectangle(iItem, ::e_element_image, ::user::e_state_none);
 
-               ::image::image_source imagesource(ptoolitem->m_pimage, ::double_rectangle(rectangle.size()));
+               ::image::image_source imagesource(ptoolitem->m_pimage, ::f64_rectangle(rectangle.size()));
 
                ::image::image_drawing_options imagedrawingoptions(rectangle);
 
@@ -2098,7 +2138,7 @@ namespace experience_anthill
 
                ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-               pgraphics->draw(imagedrawing);
+               pdraw2dgraphics->draw(imagedrawing);
 
             }
             else if (uImage != 0xffffffff)
@@ -2107,13 +2147,13 @@ namespace experience_anthill
                if (!(estate & ::user::e_state_disabled))
                {
 
-                  pmenucentral->MenuV033GetImageListBlend()->draw(pgraphics, uImage, rectangleImage.top_left(), 0);
+                  pmenucentral->MenuV033GetImageListBlend()->draw(pdraw2dgraphics, uImage, rectangleImage.top_left(), 0);
 
                }
                else
                {
 
-                  pmenucentral->MenuV033GetImageListHueLight()->draw(pgraphics, uImage, rectangleImage.top_left(), 0);
+                  pmenucentral->MenuV033GetImageListHueLight()->draw(pdraw2dgraphics, uImage, rectangleImage.top_left(), 0);
 
                }
 
@@ -2126,9 +2166,9 @@ namespace experience_anthill
       if (ptoolitem->m_str.has_character())
       {
 
-         pgraphics->set_font(ptoolbar, ::e_element_none);
+         pdraw2dgraphics->set_font(ptoolbar, ::e_element_none);
 
-         ::status < ::int_rectangle > rectangleText;
+         ::status < ::i32_rectangle > rectangleText;
 
          auto pbrushText = createø < ::draw2d::brush >();
 
@@ -2145,14 +2185,14 @@ namespace experience_anthill
 
          }
 
-         pgraphics->set(pbrushText);
+         pdraw2dgraphics->set(pbrushText);
 
          rectangleText = ptoolbar->index_element_rectangle(iItem, ::e_element_text, ::user::e_state_none);
 
          if (rectangleText.ok() && rectangleText.right > 0)
          {
 
-            pgraphics->_DrawText(ptoolitem->m_str, rectangleText, e_align_bottom_left, e_draw_text_no_prefix);
+            pdraw2dgraphics->_DrawText(ptoolitem->m_str, rectangleText, e_align_bottom_left, e_draw_text_no_prefix);
 
          }
 
@@ -2160,18 +2200,18 @@ namespace experience_anthill
 
    }
 
-   void style::_001DrawAnthillToolbarItem(::draw2d::graphics_pointer & pgraphics, ::collection::index iItem, ::user::toolbar * ptoolbar)
+   void style::_001DrawAnthillToolbarItem(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iItem, ::user::toolbar * ptoolbar)
    {
 
-      auto pstyle = ptoolbar->get_style(pgraphics);
+      auto pstyle = ptoolbar->get_style(pdraw2dgraphics);
 
-      pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-      ::int_rectangle rectangleItem;
+      ::i32_rectangle rectangleItem;
 
-      ::int_rectangle rectangleImage;
+      ::i32_rectangle rectangleImage;
 
-      pgraphics->set_font(ptoolbar, ::e_element_none);
+      pdraw2dgraphics->set_font(ptoolbar, ::e_element_none);
 
       auto ptoolitem = ptoolbar->tool_item_at(iItem);
 
@@ -2183,9 +2223,9 @@ namespace experience_anthill
 
       ::pointer<::user::menu_central>pmenucentral = puser->menu();
 
-      unsigned int uImage = pmenucentral->command_image(ptoolitem->id());
+      ::u32 uImage = pmenucentral->command_image(ptoolitem->id());
 
-      ::user::enum_state estate = ptoolbar->tool_item_user_state(iItem);
+      const ::user::e_state & estate = ptoolbar->tool_item_user_state(iItem);
 
       rectangleItem = ptoolbar->index_element_rectangle(iItem, ::e_element_item, estate);
 
@@ -2193,12 +2233,12 @@ namespace experience_anthill
 
       if (ptoolitem->id().case_insensitive_order("separator") == 0)
       {
-         /*::int_rectangle rectangleSeparator;
+         /*::i32_rectangle rectangleSeparator;
          rectangleSeparator.left = (rectangleImage.left + rectangleImage.right) / 2 - 1;
          rectangleSeparator.right = rectangleSeparator.left + 2;
          rectangleSeparator.top = rectangleImage.top;
          rectangleSeparator.bottom = rectangleImage.bottom;*/
-         //pgraphics->Draw3dRect(rectangleSeparator, argb(255, 92, 92, 92), argb(255, 255, 255, 255));
+         //pdraw2dgraphics->Draw3dRect(rectangleSeparator, argb(255, 92, 92, 92), argb(255, 255, 255, 255));
       }
       else
       {
@@ -2216,9 +2256,9 @@ namespace experience_anthill
                if ((ptoolbar->m_dwCtrlStyle & TBSTYLE_FLAT) == TBSTYLE_FLAT)
                {
 
-                  pgraphics->fill_rectangle(rectangleItem, argb(208, 255, 255, 250));
+                  pdraw2dgraphics->fill_rectangle(rectangleItem, argb(208, 255, 255, 250));
 
-                  pgraphics->draw_inset_3d_rectangle(rectangleItem, argb(255, 127, 127, 127), argb(255, 255, 255, 255), 1.0);
+                  pdraw2dgraphics->draw_inset_3d_rectangle(rectangleItem, argb(255, 127, 127, 127), argb(255, 255, 255, 255), 1.0);
 
                }
 
@@ -2229,14 +2269,14 @@ namespace experience_anthill
                   {
 
                      // button is enabled
-                     pmenucentral->MenuV033GetImageListBlend()->draw(pgraphics, uImage, rectangleImage.top_left(), 0);
+                     pmenucentral->MenuV033GetImageListBlend()->draw(pdraw2dgraphics, uImage, rectangleImage.top_left(), 0);
 
                   }
                   else
                   {
 
                      // button is disabled
-                     pmenucentral->MenuV033GetImageListHueLight()->draw(pgraphics, uImage, rectangleImage.top_left(), 0);
+                     pmenucentral->MenuV033GetImageListHueLight()->draw(pdraw2dgraphics, uImage, rectangleImage.top_left(), 0);
 
                   }
 
@@ -2257,9 +2297,9 @@ namespace experience_anthill
                   auto pbrush = createø < ::draw2d::brush >();
 
                   pbrush->create_solid(ptoolbar->get_color(pstyle, ::e_element_face, ::user::e_state_hover));
-                  pgraphics->set(ppen);
-                  pgraphics->set(pbrush);
-                  pgraphics->rectangle(rectangleItem);
+                  pdraw2dgraphics->set(ppen);
+                  pdraw2dgraphics->set(pbrush);
+                  pdraw2dgraphics->rectangle(rectangleItem);
 
                }
 
@@ -2268,7 +2308,7 @@ namespace experience_anthill
 
                   auto rectangle = ptoolbar->index_element_rectangle(iItem, ::e_element_image, ::user::e_state_hover);
 
-                  ::image::image_source imagesource(ptoolitem->m_pimage, ::double_rectangle(rectangle.size()));
+                  ::image::image_source imagesource(ptoolitem->m_pimage, ::f64_rectangle(rectangle.size()));
 
                   ::image::image_drawing_options imagedrawingoptions(rectangle);
 
@@ -2276,7 +2316,7 @@ namespace experience_anthill
 
                   ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-                  pgraphics->draw(imagedrawing);
+                  pdraw2dgraphics->draw(imagedrawing);
 
                }
                else if (uImage != 0xffffffffu)
@@ -2284,9 +2324,9 @@ namespace experience_anthill
 
                   auto rectangle = ptoolbar->index_element_rectangle(iItem, ::e_element_item, ::user::e_state_hover);
 
-                  pmenucentral->MenuV033GetImageListHue()->draw(pgraphics, uImage, rectangle.top_left(), 0);
+                  pmenucentral->MenuV033GetImageListHue()->draw(pdraw2dgraphics, uImage, rectangle.top_left(), 0);
 
-                  pmenucentral->MenuV033GetImageList()->draw(pgraphics, uImage, rectangleImage.top_left(), 0);
+                  pmenucentral->MenuV033GetImageList()->draw(pdraw2dgraphics, uImage, rectangleImage.top_left(), 0);
 
                }
 
@@ -2305,9 +2345,9 @@ namespace experience_anthill
                auto pbrush = createø < ::draw2d::brush >();
 
                pbrush->create_solid(ptoolbar->get_color(pstyle, ::e_element_face, ::user::e_state_pressed));
-               pgraphics->set(ppen);
-               pgraphics->set(pbrush);
-               pgraphics->rectangle(rectangleItem);
+               pdraw2dgraphics->set(ppen);
+               pdraw2dgraphics->set(pbrush);
+               pdraw2dgraphics->rectangle(rectangleItem);
 
             }
 
@@ -2322,13 +2362,13 @@ namespace experience_anthill
 
                ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-               pgraphics->draw(imagedrawing);
+               pdraw2dgraphics->draw(imagedrawing);
 
             }
             else if (uImage != 0xffffffff)
             {
 
-               pmenucentral->MenuV033GetImageList()->draw(pgraphics, uImage, rectangleImage.top_left(), 0);
+               pmenucentral->MenuV033GetImageList()->draw(pdraw2dgraphics, uImage, rectangleImage.top_left(), 0);
 
             }
 
@@ -2341,14 +2381,14 @@ namespace experience_anthill
 
             //   ptoolbar->index_element_rectangle(iItem, rectangleItem, ::e_element_item, ::user::e_state_none);
 
-            //   pgraphics->fill_rectangle(rectangleItem, ptoolbar->get_color(pstyle, ::e_element_background));
+            //   pdraw2dgraphics->fill_rectangle(rectangleItem, ptoolbar->get_color(pstyle, ::e_element_background));
 
             //}
 
             if (estate & ::user::e_state_checked)
             {
 
-               pgraphics->draw_inset_3d_rectangle(rectangleItem, argb(255, 127, 127, 127), argb(255, 255, 255, 255), 1.0);
+               pdraw2dgraphics->draw_inset_3d_rectangle(rectangleItem, argb(255, 127, 127, 127), argb(255, 255, 255, 255), 1.0);
 
             }
 
@@ -2361,9 +2401,9 @@ namespace experience_anthill
                auto pbrush = createø < ::draw2d::brush >();
 
                pbrush->create_solid(ptoolbar->get_color(pstyle, ::e_element_face, estate));
-               pgraphics->set(ppen);
-               pgraphics->set(pbrush);
-               pgraphics->rectangle(rectangleItem);
+               pdraw2dgraphics->set(ppen);
+               pdraw2dgraphics->set(pbrush);
+               pdraw2dgraphics->rectangle(rectangleItem);
 
             }
 
@@ -2380,7 +2420,7 @@ namespace experience_anthill
 
                ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-               pgraphics->draw(imagedrawing);
+               pdraw2dgraphics->draw(imagedrawing);
 
             }
             else if (uImage != 0xffffffff)
@@ -2389,13 +2429,13 @@ namespace experience_anthill
                if (!(estate & ::user::e_state_disabled))
                {
 
-                  pmenucentral->MenuV033GetImageListBlend()->draw(pgraphics, uImage, rectangleImage.top_left(), 0);
+                  pmenucentral->MenuV033GetImageListBlend()->draw(pdraw2dgraphics, uImage, rectangleImage.top_left(), 0);
 
                }
                else
                {
 
-                  pmenucentral->MenuV033GetImageListHueLight()->draw(pgraphics, uImage, rectangleImage.top_left(), 0);
+                  pmenucentral->MenuV033GetImageListHueLight()->draw(pdraw2dgraphics, uImage, rectangleImage.top_left(), 0);
 
                }
 
@@ -2408,9 +2448,9 @@ namespace experience_anthill
       if (ptoolitem->m_str.has_character())
       {
 
-         pgraphics->set_font(ptoolbar, ::e_element_none);
+         pdraw2dgraphics->set_font(ptoolbar, ::e_element_none);
 
-         ::status < ::int_rectangle > rectangleText;
+         ::status < ::i32_rectangle > rectangleText;
 
          auto pbrushText = createø < ::draw2d::brush >();
 
@@ -2419,7 +2459,7 @@ namespace experience_anthill
 
             pbrushText->create_solid(argb(255, 255, 255, 255));
 
-            pgraphics->set_text_color(argb(255, 255, 255, 255));
+            pdraw2dgraphics->set_solid_color(argb(255, 255, 255, 255));
 
          }
          else
@@ -2428,7 +2468,7 @@ namespace experience_anthill
             pbrushText->create_solid(ptoolbar->get_color(pstyle, ::e_element_background,
                ::user::e_state_disabled));
 
-            pgraphics->set_text_color(ptoolbar->get_color(pstyle, ::e_element_text,
+            pdraw2dgraphics->set_solid_color(ptoolbar->get_color(pstyle, ::e_element_text,
                ::user::e_state_disabled));
 
          }
@@ -2438,9 +2478,9 @@ namespace experience_anthill
          if (rectangleText.ok() && rectangleText.right > 0)
          {
 
-            pgraphics->set(pbrushText);
+            pdraw2dgraphics->set(pbrushText);
 
-            pgraphics->draw_text(ptoolitem->m_str, rectangleText, e_align_bottom_left, e_draw_text_no_prefix);
+            pdraw2dgraphics->draw_text(ptoolitem->m_str, rectangleText, e_align_bottom_left, e_draw_text_no_prefix);
 
          }
 
@@ -2449,12 +2489,12 @@ namespace experience_anthill
    }
 
 
-   bool style::_001OnDrawSplitLayout(::draw2d::graphics_pointer & pgraphics, ::user::split_layout * psplitlayout)
+   bool style::_001OnDrawSplitLayout(::draw2d::graphics_pointer & pdraw2dgraphics, ::user::split_layout * psplitlayout)
    {
 
-      ::int_rectangle rectangleX = psplitlayout->rectangle();
+      ::i32_rectangle rectangleX = psplitlayout->rectangle();
 
-      pgraphics->fill_rectangle(rectangleX, argb(255, 255, 255, 255));
+      pdraw2dgraphics->fill_rectangle(rectangleX, argb(255, 255, 255, 255));
 
       return true;
 
@@ -2469,10 +2509,10 @@ namespace experience_anthill
    //   }
 
    //
-   //   bool style::get_double(double & d, ::user::e_double edouble, ::user::style_context * pcontext)
+   //   bool style::get_f64(::f64 & d, ::user::e_f64 ef64, ::user::style_context * pcontext)
    //   {
    //
-   //      if (edouble == ::user::double_list_item_height_rate)
+   //      if (ef64 == ::user::f64_list_item_height_rate)
    //      {
    //
    //         d = 1.65;
@@ -2481,7 +2521,7 @@ namespace experience_anthill
    //
    //      }
    //
-   //      return ::user::style::get_double(d, edouble, pcontext);
+   //      return ::user::style::get_f64(d, ef64, pcontext);
    //
    //   }
 

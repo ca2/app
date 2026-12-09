@@ -5,18 +5,18 @@
 //  Created by Camilo Sasuke Thomas Borregaard Soerensen on 21/09/20.
 //  Copyright (c) 2020 Camilo Sasuke Thomas Borregaard Soerensen. All rights reserved.
 //
-#include "framework.h"
+#include "platform.h"
 #include "acme/platform/system_setup.h"
 #include "acme/prototype/prototype/factory.h"
 ////#include "acme/prototype/prototype/matter.h"
 #include "acme/platform/application.h"
-//CLASS_DECL_ACME void destroy_pointer(int_handle i)
+//CLASS_DECL_ACME void destroy_pointer(i32_handle i)
 //{
 //
 //   if(i >= 0)
 //   {
 //
-//      ::close(i.m_i);
+//      ::close(i.m_i32);
 //
 //   }
 //

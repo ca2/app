@@ -8,6 +8,20 @@
 namespace user
 {
 
+   enum enum_button_style
+   {
+      e_button_style_none,
+      e_button_style_normal,
+      e_button_style_simple,
+      e_button_style_image,
+      e_button_style_image_and_text,
+      e_button_style_push,
+      e_button_style_push_group,
+      e_button_style_list,
+      e_button_style_stock_icon,
+   };
+
+
 
    class CLASS_DECL_AURA button :
       virtual public ::user::interaction,
@@ -15,19 +29,6 @@ namespace user
    {
    public:
 
-
-      enum enum_style
-      {
-         e_style_none,
-         e_style_normal,
-         e_style_simple,
-         e_style_image,
-         e_style_image_and_text,
-         e_style_push,
-         e_style_push_group,
-         e_style_list,
-         e_style_stock_icon,
-      };
 
       class bitmap :
          virtual public ::particle
@@ -51,9 +52,9 @@ namespace user
          ::image::image_list_pointer          m_pimagelistNormal;
          ::image::image_list_pointer          m_pimagelistItemHover;
          ::image::image_list_pointer          m_pimagelistSubItemHover;
-         int                              m_iImageNormal;
-         int                              m_iImageItemHover;
-         int                              m_iImageSubItemHover;
+         ::i32                              m_iImageNormal;
+         ::i32                              m_iImageItemHover;
+         ::i32                              m_iImageSubItemHover;
 
       };
 
@@ -62,15 +63,18 @@ namespace user
       //e_rect                            m_erectMargin;
       //e_rect                            m_erectBorder;
       //e_rect                            m_erectPadding;
+      ::write_text::font_pointer m_pwritetextfont;
       ::e_align                           m_ealignText;
       ::e_draw_text                       m_edrawtext;
-      enum_style                          m_estyle;
-      //::int_rectangle                     m_rectangleText;
+      enum_button_style                   m_ebuttonstyle;
+      //::i32_rectangle                     m_rectangleText;
       ::collection::index                               m_iClick;
       enum_stock_icon                     m_estockicon;
-      ::int_rectangle                     m_rectangleCheckBox;
-      ::pointer < bitmap >                m_pbitmap;
+      ::pointer < ::draw2d::stock_icon >  m_pstockicon;
+      ::i32_rectangle                     m_rectangleCheckBox;
+      ::pointer < bitmap >                m_pdraw2dbitmap;
       ::pointer < list_base >                  m_plist;
+      ::i32_size                          m_sizeFixed;
 
 
       button();
@@ -86,28 +90,28 @@ namespace user
       //virtual bool create_interaction(::user::interaction * pinteractionParent, const ::atom & atom) override;
 
 
-      ::write_text::font_pointer get_font(style* pstyle, enum_element eelement = e_element_none, ::user::enum_state estate = e_state_none) override;
+      ::write_text::font_pointer get_font(style* pstyle, const ::e_element & eelement = e_element_none, const ::user::e_state & estate = e_state_none) override;
       enum_translucency get_translucency(style * pstyle) override;
 
-      //virtual void resize_to_fit(::draw2d::graphics_pointer& pgraphics) override;
+      //virtual void resize_to_fit(::draw2d::graphics_pointer& pdraw2dgraphics) override;
 
       void install_message_routing(::channel * pchannel) override;
       
-      virtual void _001OnNcDraw(::draw2d::graphics_pointer & pgraphics) override;
+      virtual void _001OnNcDraw(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
-      virtual void _001OnButtonDrawPush(::draw2d::graphics_pointer & pgraphics);
-      virtual void _001OnButtonDrawList(::draw2d::graphics_pointer & pgraphics);
-      virtual void _001OnButtonDrawBitmap(::draw2d::graphics_pointer & pgraphics);
-      virtual void _001OnButtonDrawImageAndText(::draw2d::graphics_pointer & pgraphics, bool bDecoration);
-      virtual void _001OnButtonDrawBackground(::draw2d::graphics_pointer & pgraphics);
-      virtual void _001OnButtonDrawTextLayer(::draw2d::graphics_pointer & pgraphics, ::int_rectangle & rectText);
+      virtual void _001OnButtonDrawPush(::draw2d::graphics_pointer & pdraw2dgraphics);
+      virtual void _001OnButtonDrawList(::draw2d::graphics_pointer & pdraw2dgraphics);
+      virtual void _001OnButtonDrawBitmap(::draw2d::graphics_pointer & pdraw2dgraphics);
+      virtual void _001OnButtonDrawImageAndText(::draw2d::graphics_pointer & pdraw2dgraphics, bool bDecoration);
+      virtual void _001OnButtonDrawBackground(::draw2d::graphics_pointer & pdraw2dgraphics);
+      virtual void _001OnButtonDrawTextLayer(::draw2d::graphics_pointer & pdraw2dgraphics, ::i32_rectangle & rectText);
 
-      virtual void _001OnButtonDrawNormal(::draw2d::graphics_pointer & pgraphics);
+      virtual void _001OnButtonDrawNormal(::draw2d::graphics_pointer & pdraw2dgraphics);
 
       virtual ::color::color _001GetButtonBackgroundColor();
 
-      virtual void _001OnDraw(::draw2d::graphics_pointer & pgraphics) override;
-      virtual void _002OnDraw(::draw2d::graphics_pointer & pgraphics);
+      virtual void _001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics) override;
+      virtual void _002OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics);
 
       virtual bool is_custom_draw() override;
 
@@ -122,7 +126,7 @@ namespace user
       //virtual bool is_pressed();
 
 
-      //virtual ::item_pointer on_hit_test(const ::int_point & point, ::user::e_zorder ezorder) override;
+      //virtual ::item_pointer on_hit_test(const ::i32_point & point, ::user::e_zorder ezorder) override;
 
       DECLARE_MESSAGE_HANDLER(on_message_key_down);
       DECLARE_MESSAGE_HANDLER(on_message_key_up);
@@ -130,8 +134,8 @@ namespace user
       DECLARE_MESSAGE_HANDLER(on_message_left_button_double_click);
 
 
-      ::double_size get_fitting_size(::draw2d::graphics_pointer & pgraphics) override;
-      ::double_size get_preferred_size(::draw2d::graphics_pointer & pgraphics) override;
+      interaction_metrics get_fitting_size(::draw2d::graphics_pointer & pdraw2dgraphics) override;
+      ::f64_size get_preferred_size(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
       bool keyboard_focus_is_focusable() override;
 
@@ -140,20 +144,20 @@ namespace user
       bool LoadBitmaps(::payload payload,::payload varSel = ::e_type_null,::payload varFocus = ::e_type_null,::payload varDisabled = ::e_type_null,::payload varHover = ::e_type_null);
 
 
-      virtual void set_button_style(enum_style estyle);
-      virtual void on_enter_button_style(enum_style estyle);
-      virtual void on_exit_button_style(enum_style estyle);
+      virtual void set_button_style(enum_button_style estyle);
+      virtual void on_enter_button_style(enum_button_style estyle);
+      virtual void on_exit_button_style(enum_button_style estyle);
 
       virtual void BaseToolTipRelayEvent(::message::message * pmessage);
-      virtual void BaseToolTipGetRect(::int_rectangle & rectangle);
+      virtual void BaseToolTipGetRect(::i32_rectangle & rectangle);
 
-      virtual int BaseToolTipGetIndex();
+      virtual ::i32 BaseToolTipGetIndex();
 
       virtual void pre_translate_message(::message::message * pmessage) override;
 
       void on_set_window_text() override;
 
-      bool on_perform_layout(::draw2d::graphics_pointer& pgraphics) override;
+      bool on_perform_layout(::draw2d::graphics_pointer& pdraw2dgraphics) override;
 
 
       void set_stock_icon(enum_stock_icon eicon) override;

@@ -1,15 +1,17 @@
-#include "framework.h"
+#include "platform.h"
 #include "tree_data.h"
 #include "document.h"
 #include "data.h"
+#include "provider_path.h"
 #include "context_menu.h"
 #include "acme/constant/id.h"
+#include "acme/constant/timer.h"
 #include "acme/constant/user_message.h"
 #include "acme/handler/topic.h"
 #include "acme/platform/application.h"
 #include "acme/platform/session.h"
 #include "acme/platform/system.h"
-#include "acme/platform/timer.h"
+//#include "acme/platform/timer.h"
 #include "acme/filesystem/filesystem/directory_context.h"
 #include "acme/filesystem/filesystem/file_context.h"
 #include "apex/filesystem/fs/set.h"
@@ -157,7 +159,7 @@ namespace filemanager
 #ifdef _DEBUG
 
 
-   long long tree_data::increment_reference_count()
+   ::i64 tree_data::increment_reference_count()
    {
 
       return ::object::increment_reference_count();
@@ -165,7 +167,7 @@ namespace filemanager
    }
 
 
-   long long tree_data::decrement_reference_count()
+   ::i64 tree_data::decrement_reference_count()
    {
 
       return ::object::decrement_reference_count();
@@ -173,7 +175,7 @@ namespace filemanager
    }
 
 
-   long long tree_data::release()
+   ::i64 tree_data::release()
    {
 
       return ::object::release();
@@ -299,9 +301,23 @@ namespace filemanager
 
          strDir = pathUser;
 
-         listing.set_listing(pathUser);
-
-         directory()->enumerate(listing);
+         auto pdata = filemanager_data();
+         if (pdata->m_pitem && pdata->m_pitem->user_path() == pathUser)
+         {
+            // The browse worker already fetched this folder. Do not fetch it again while drawing/updating the tree.
+            listing = pdata->m_listingFolderUser2;
+         }
+         else if (::filemanager::is_provider_folder_path(pathUser))
+         {
+            // Never enumerate remote providers synchronously on the UI thread (may perform network I/O or OAuth).
+            filemanager_document()->browse(pathUser, context);
+            return;
+         }
+         else
+         {
+            listing.set_folder_listing(pathUser);
+            filemanager_data()->fs_data()->enumerate(listing);
+         }
 
       }
 
@@ -425,6 +441,19 @@ namespace filemanager
 
          add_path(true, filemanager_item()->user_path(), "");
 
+      }
+
+      // Remove vanished direct children while preserving surviving subtrees.
+      if (auto parent = find_item_by_user_path(filemanager_item()->user_path()))
+      {
+         ::data::tree_item_ptr_array<::userfs::item> children;
+         parent->get_children(children);
+         for (auto & child : children)
+         {
+            auto item = child->m_pitem;
+            if (item && !filemanager_data()->m_listingFolderUser2.contains(item->user_path()))
+               child->erase_item_from_parent();
+         }
       }
 
       // add sibling folders
@@ -794,18 +823,24 @@ namespace filemanager
 //
 //      }
 //
-//      //queue_graphics_call([this, pointOffset](::draw2d::graphics_pointer & pgraphics)
+//      //queue_graphics_call([this, pointOffset](::draw2d::graphics_pointer & pdraw2dgraphics)
 //        // {
 //
-////            set_context_offset(pgraphics, pointOffset.x, pointOffset.y);
+////            set_context_offset(pdraw2dgraphics, pointOffset.x, pointOffset.y);
 //
 //         //});
 //
       //set_context_offset(pointOffset);
 
-auto path = filemanager_data()->m_pitem->user_path();
-auto pchild = find_item_by_user_path(path);
-_001SelectItem(pchild);
+      auto path = filemanager_data()->m_pitem->user_path();
+      auto pchild = find_item_by_user_path(path);
+      if (pchild)
+      {
+         _001SelectItem(pchild);
+         // Expand the destination and its ancestors without triggering another
+         // provider enumeration or moving keyboard focus out of the file list.
+         if (context.is_user_source()) _001EnsureVisible(pchild);
+      }
 
       auto puser = user();
 
@@ -898,7 +933,11 @@ return;
 
             pitemNew->set_final_path(pathFinal);
 
-            if (filemanager_data()->fs_data()->is_dir(pitemNew->final_path()))
+            auto pfilemanagerdata = filemanager_data();
+
+            auto pfsdata = pfilemanagerdata->fs_data();
+
+            if (pathFinal.is_folder() || (pathFinal.not_file_or_folder() && pfsdata->is_dir(pathFinal) > 0))
             {
 
                pitemNew->m_flags |= ::file::e_flag_folder;
@@ -914,15 +953,13 @@ return;
             else
             {
 
-               pitemNew->m_strName = path.name();
+               pitemNew->m_strName = filemanager_data()->display_name(path);
 
             }
 
             pchild = insert_item(pitemNew, ::data::e_relative_last_child, pparent);
 
             pparent->m_etreeitemstate |= ::data::e_tree_item_state_expandable;
-
-            auto pfsdata = filemanager_data()->fs_data();
 
             if (pfsdata->fast_has_subdir(pitemNew->final_path()))
             {
@@ -931,6 +968,14 @@ return;
 
             }
 
+         }
+
+         if (pchild)
+         {
+            auto pfileitem = pchild->m_pitem.cast<::file::item>();
+            if (pfileitem)
+               pfileitem->m_strName = i == patha.get_upper_bound() && scopedstrName.has_character()
+                  ? string(scopedstrName) : filemanager_data()->display_name(path);
          }
 
          pparent = pchild;
@@ -977,6 +1022,12 @@ return;
 
                      }*/
 
+
+                     auto item1 = p1->m_pitem.template cast < ::userfs::item >();
+                     auto item2 = p2->m_pitem.template cast < ::userfs::item >();
+                     bool special1 = item1 && item1->special_folder_icon_path();
+                     bool special2 = item2 && item2->special_folder_icon_path();
+                     if (special1 != special2) return special1;
 
                      return pfileitem1->m_strName
                         .case_insensitive_order(pfileitem2->m_strName) < 0;
@@ -1173,7 +1224,7 @@ return;
 
       get_selection(itemptraSelected);
 
-      for(int i = 0; i < itemptraSelected.get_size(); i++)
+      for(::i32 i = 0; i < itemptraSelected.get_size(); i++)
       {
 
          stra.add(((itemptraSelected[0]->m_pitem.cast < ::userfs::item > ()))->user_path());
@@ -1198,11 +1249,11 @@ return;
             
          puserinteraction->set_need_redraw();
 
-         puserinteraction->kill_timer(123);
+         puserinteraction->kill_timer(e_timer_redraw);
 
          /*
-         ::int_rectangle rectangle;
-         int iArrange = (int) lparam;
+         ::i32_rectangle rectangle;
+         ::i32 iArrange = (::i32) lparam;
 
          if(_001IsItemVisible(iArrange))
          {
@@ -1240,7 +1291,7 @@ return;
       
       m_iAnimate = 1;
       
-      m_usertreea[0]->set_timer(1234567, 50_ms, nullptr);
+      m_usertreea[0]->set_timer(e_timer_animation, 50_ms, nullptr);
 
    }
 
@@ -1264,7 +1315,7 @@ return;
 //      }
 //      else
 //      {
-//         int iCSIDL = MapToCSIDL(efolder);
+//         ::i32 iCSIDL = MapToCSIDL(efolder);
 //
 //         ASSERT(iCSIDL >= 0);
 //
@@ -1304,7 +1355,7 @@ return;
 //
 //   }
 
-   //int tree_data::MapToCSIDL(EFolder efolder)
+   //::i32 tree_data::MapToCSIDL(EFolder efolder)
    //{
    //   switch(efolder)
    //   {
@@ -1373,12 +1424,12 @@ return;
    //}
 
 
-   void tree_data::on_timer(::timer * ptimer)
+   void tree_data::operator()(::timer * ptimer)
    {
 
-      ::userfs::tree_data::on_timer(ptimer);
+      ::userfs::tree_data::operator()(ptimer);
 
-      if (ptimer->m_uTimer == 1234567)
+      if (ptimer->m_etimer == e_timer_animation)
       {
 
          m_iAnimate += 2;
@@ -1388,14 +1439,14 @@ return;
 
             m_iAnimate = 0;
 
-            ptimer->m_ptimercallback->erase_timer(ptimer);
+            ptimer->cancel();
 
          }
 
-         ptimer->m_ptimercallback->get_user_interaction()->set_need_redraw();
+         //ptimer->m_ptimercallback->get_user_interaction()->set_need_redraw();
 
       }
-      else if (ptimer->m_uTimer == 123)
+      else if (ptimer->m_etimer == e_timer_redraw)
       {
 
          m_usertreea.predicate_each([](auto & ptree)
@@ -1405,9 +1456,10 @@ return;
 
             });
 
-         m_bTimer123 = false;
+         m_bTimerRedraw = false;
 
-         ptimer->m_ptimercallback->get_user_interaction()->kill_timer(123);
+         //ptimer->m_ptimercallback->get_user_interaction()->kill_timer(123);
+         ptimer->cancel();
 
       }
 

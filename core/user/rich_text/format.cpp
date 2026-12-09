@@ -1,8 +1,9 @@
-#include "framework.h"
+#include "platform.h"
 #include "format.h"
 #include "format_host.h"
 #include "acme/platform/flags.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/graphics/write_text/font.h"
 #include "aura/platform/system.h"
 #include "aura/platform/node.h"
@@ -283,13 +284,13 @@ namespace user
       }
 
 
-      ::write_text::font * format::get_font(::draw2d::graphics_pointer & pgraphics) const
+      ::write_text::font * format::get_font(::draw2d::graphics_pointer & pdraw2dgraphics) const
       {
 
-         if (!m_bUpdated || m_pfont.is_null())
+         if (!m_bUpdated || m_pwritetextfont.is_null())
          {
 
-            pgraphics->defer_constructø(((format*)this)->m_pfont);
+            pdraw2dgraphics->defer_constructø(((format*)this)->m_pwritetextfont);
 
             if (m_dFontSize < 6.0)
             {
@@ -298,7 +299,7 @@ namespace user
 
             }
 
-            double dFontSize = m_dFontSize;
+            ::f64 dFontSize = m_dFontSize;
 
             if (m_escript == e_script_subscript || m_escript == e_script_superscript)
             {
@@ -307,7 +308,7 @@ namespace user
 
             }
 
-            m_pfont->create_font(
+            m_pwritetextfont->create_font(
                m_strFontFamily, 
                write_text::font_size(dFontSize, e_unit_point),
                m_bBold ? e_font_weight_bold : e_font_weight_normal,
@@ -318,7 +319,7 @@ namespace user
 
          }
 
-         return m_pfont;
+         return m_pwritetextfont;
 
       }
 
@@ -355,11 +356,11 @@ namespace user
       //   stream.exchange("italic", m_bItalic);
       //   stream.exchange("underline", m_bUnderline);
       //   stream.exchange("family", m_strFontFamily);
-      //   stream.exchange("int_size", m_dFontSize);
-      //   stream.exchange("foreground", (unsigned int &)m_colorForeground);
-      //   stream.exchange("background", (unsigned int &)m_colorBackground);
-      //   stream.exchange("script", (int &)m_escript);
-      //   stream.exchange("lineheight", (int &)m_elineheight);
+      //   stream.exchange("i32_size", m_dFontSize);
+      //   stream.exchange("foreground", (::u32 &)m_colorForeground);
+      //   stream.exchange("background", (::u32 &)m_colorBackground);
+      //   stream.exchange("script", (::i32 &)m_escript);
+      //   stream.exchange("lineheight", (::i32 &)m_elineheight);
 
       //}
 

@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "select.h"
 #include "axis/user/user/combo_box.h"
 #include "aura/user/user/check_box.h"
@@ -169,9 +169,9 @@ namespace html
 
          }
 
-         string strSize = m_pelemental->m_phtmlbase->get_tag()->get_attr_value("int_size");
+         string strSize = m_pelemental->m_phtmlbase->get_tag()->get_attr_value("i32_size");
 
-         int iSize = 20;
+         ::i32 iSize = 20;
 
          if (strSize.has_character())
             iSize = maximum(1, atoi(strSize));
@@ -212,19 +212,19 @@ namespace html
 
          }
 
-         ::draw2d::graphics_pointer & pgraphics = pdata->m_pcoredata->m_pgraphics;
+         ::draw2d::graphics_pointer & pdraw2dgraphics = pdata->m_pcoredata->m_pgraphics;
 
-         //::int_rectangle rectangleWindow;
+         //::i32_rectangle rectangleWindow;
 
          //m_pcombo->window_rectangle(rectangleWindow);
 
          //m_pcombo->screen_to_client(rectangleWindow);
 
-         //::draw2d::save_context savecontext(pgraphics);
+         //::draw2d::save_context savecontext(pdraw2dgraphics);
 
-         //pgraphics->set_origin(rectangleWindow.top_left());
+         //pdraw2dgraphics->set_origin(rectangleWindow.top_left());
 
-         m_pcombo->_000CallOnDraw(pgraphics);
+         m_pcombo->_000CallOnDraw(pdraw2dgraphics);
 
       }
 

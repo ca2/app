@@ -1,5 +1,5 @@
 // Created by camilo on 2021-06-08 02:30 BRT <3ThomasBorregaardSorensen__!!
-#include "framework.h"
+#include "platform.h"
 #include "drawer.h"
 #include "text_out.h"
 #include "text_out_array.h"
@@ -26,18 +26,30 @@ namespace write_text
    }
 
 
+
+   void drawer::destroy()
+   {
+
+      m_pwritetextfont.release();
+      m_pwritetextfontDevice.release();
+
+      ::object::destroy();
+
+   }
+      
+
    ::write_text::font * drawer::get_current_font()
    {
 
-      return m_pfont;
+      return m_pwritetextfont;
 
    }
 
 
-   void drawer::set(::write_text::font * pfont)
+   void drawer::set(::write_text::font * pwritetextfont)
    {
 
-      if (::is_null(pfont))
+      if (::is_null(pwritetextfont))
       {
 
          throw ::exception(error_null_pointer);
@@ -50,7 +62,7 @@ namespace write_text
       // OASOWO - otherwise a stack overflow will occur
       // BTAIOM - because these are interface only methods
 
-      m_pfont = pfont;
+      m_pwritetextfont = pwritetextfont;
 
       //return ::success;
 
@@ -60,10 +72,10 @@ namespace write_text
    void drawer::draw(const ::write_text::text_out * ptextout)
    {
 
-      if (ptextout->m_pfont && m_pfont != ptextout->m_pfont)
+      if (ptextout->m_pwritetextfont && m_pwritetextfont != ptextout->m_pwritetextfont)
       {
 
-         set(ptextout->m_pfont);
+         set(ptextout->m_pwritetextfont);
 
       }
 
@@ -96,10 +108,10 @@ namespace write_text
    }
 
 
-   ::double_size drawer::get_text_extent(const ::scoped_string & scopedstr)
+   ::f64_size drawer::get_text_extent(const ::scoped_string & scopedstr)
    {
 
-      return ::double_size();
+      return ::f64_size();
 
    }
 
@@ -126,7 +138,7 @@ namespace write_text
    }
 
 
-   void drawer::TextOutRaw(double x, double y, const ::scoped_string & scopedstr)
+   void drawer::TextOutRaw(::f64 x, ::f64 y, const ::scoped_string & scopedstr)
    {
 
       throw ::interface_only();
@@ -136,7 +148,7 @@ namespace write_text
    }
 
 
-   void drawer::split_text(string_array_base & stra, double w, enum_text_wrap etextwrap)
+   void drawer::split_text(string_array_base & stra, ::f64 w, enum_text_wrap etextwrap)
    {
 
       if (etextwrap == e_text_wrap_none)
@@ -162,7 +174,7 @@ namespace write_text
    }
 
 
-   ::collection::count drawer::_split_text(string_array_base & stra, ::collection::index i, double w, enum_text_wrap etextwrap)
+   ::collection::count drawer::_split_text(string_array_base & stra, ::collection::index i, ::f64 w, enum_text_wrap etextwrap)
    {
 
       switch (etextwrap)
@@ -180,7 +192,7 @@ namespace write_text
    }
 
 
-   ::collection::count drawer::_split_text_word(string_array_base & stra, ::collection::index i, double w)
+   ::collection::count drawer::_split_text_word(string_array_base & stra, ::collection::index i, ::f64 w)
    {
 
       return _split_text_character(stra, i, w);
@@ -188,7 +200,7 @@ namespace write_text
    }
 
 
-   ::collection::count drawer::_split_text_word_then_character(string_array_base & stra, ::collection::index i, double w)
+   ::collection::count drawer::_split_text_word_then_character(string_array_base & stra, ::collection::index i, ::f64 w)
    {
 
       ::collection::count c = 0;
@@ -316,7 +328,7 @@ namespace write_text
    }
 
 
-   ::collection::count drawer::_split_text_character(string_array_base & stra, ::collection::index i, double w)
+   ::collection::count drawer::_split_text_character(string_array_base & stra, ::collection::index i, ::f64 w)
    {
 
       ::collection::count c = 0;
@@ -395,33 +407,31 @@ namespace write_text
 
 
 
-   void drawer::create_simple_multiline_layout(::write_text::text_out_array & textouta, const ::scoped_string & scopedstr, const ::int_rectangle & rectangle, ::write_text::font * pfont, const ::e_align & ealign, enum_text_wrap etextwrap)
+   void drawer::create_simple_multiline_layout(::write_text::text_out_array & textouta, const ::scoped_string & scopedstr, const ::i32_rectangle & rectangle, ::write_text::font * pwritetextfont, const ::e_align & ealign, enum_text_wrap etextwrap)
    {
 
       string_array_base stra;
 
       stra.add_lines(scopedstr, true);
 
-      set(pfont);
+      set(pwritetextfont);
 
       auto textmetric = get_text_metrics();
 
-      double y = 0.;
+      ::f64 y = 0.;
 
-      double w = rectangle.width();
-      
-      w++;
+      ::f64 w = rectangle.width();
 
-      double h = rectangle.height();
-      
-      h++;
+      ::f64 h = rectangle.height();
 
-      double cx = 0.;
+      ::f64 cx = 0.;
 
       split_text(stra, w, etextwrap);
 
       for (auto & strLine : stra)
       {
+
+         auto dLineHeight = textmetric.get_line_height();
 
          if (strLine.has_character())
          {
@@ -436,24 +446,26 @@ namespace write_text
 
             ptextout->m_point.y = y;
 
-            ptextout->m_pfont = pfont;
+            ptextout->m_pwritetextfont = pwritetextfont;
 
             textouta.add_text_out(ptextout);
 
             cx = maximum(cx, ptextout->m_size.cx);
 
+            dLineHeight = maximum(dLineHeight, ptextout->m_size.cy);
+
          }
 
-         y += textmetric.get_line_height();
+         y += dLineHeight;
 
       }
 
-      double cy = y;
+      ::f64 cy = y;
 
       if (ealign & (e_align_horizontal_center | e_align_right))
       {
 
-         double dRate;
+         ::f64 dRate;
 
          if (ealign & e_align_horizontal_center)
          {
@@ -480,7 +492,7 @@ namespace write_text
       if (ealign & (e_align_vertical_center | e_align_bottom))
       {
 
-         double Δy = (h - cy);
+         ::f64 Δy = (h - cy);
 
          if (ealign & e_align_vertical_center)
          {

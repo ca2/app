@@ -1,11 +1,12 @@
 // From bred/gpu/shader.cpp by camilo on 2025-12-11 00:25 <3ThomasBorregaardSørensen!!
-#include "framework.h"
+#include "platform.h"
 #include "binding.h"
 #include "acme/exception/interface_only.h"
 #include "bred/gpu/empty_texture_source.h"
 #include "bred/gpu/input_layout.h"
 #include "bred/gpu/pixmap.h"
 #include "bred/gpu/texture.h"
+#include "bred/gpu/texture_site.h"
 #include "context.h"
 #include "renderer.h"
 #include "shader.h"
@@ -45,10 +46,10 @@ namespace gpu
    }
 
 
-   ::gpu::binding *binding_set::binding(int iSlot)
+   ::gpu::binding *binding_set::binding(::i32 iSlot)
    {
 
-      auto &pbinding = this->ø(iSlot);
+      auto &pbinding = this->atø(iSlot);
 
       if (!pbinding)
       {
@@ -156,10 +157,10 @@ namespace gpu
 
    }
 
-   ::gpu::binding_slot *binding_slot_set::binding_slot(int iSlot)
+   ::gpu::binding_slot *binding_slot_set::binding_slot(::i32 iSlot)
    {
 
-      auto &bindingslot = this->ø(iSlot);
+      auto &bindingslot = this->atø(iSlot);
 
       bindingslot.m_iSlot = iSlot;
 
@@ -168,7 +169,7 @@ namespace gpu
 
 
    
-   void binding_slot_set::update_binding_slots(int iSet)
+   void binding_slot_set::update_binding_slots(::i32 iSet)
    {
 
       if (::is_null(m_pbindingset))
@@ -182,7 +183,7 @@ namespace gpu
 
       this->set_size(this->m_pbindingset->size());
 
-      int iSlot = -1;
+      ::i32 iSlot = -1;
 
       for (auto &pbinding: *this->m_pbindingset)
       {
@@ -207,24 +208,24 @@ namespace gpu
    }
 
 
-   void binding_slot_set::set_texture(::pointer<::gpu::texture> *ppgputexture,
+   void binding_slot_set::set_texture(::pointer<::gpu::texture_site> *ppgputexturesite,
                                       ::gpu::empty_texture_source *pemptytexturesource) 
    {
    
       for (::collection::index iSlot = 0; iSlot < m_pbindingset->size(); iSlot++)
       {
 
-         auto pbindingslot = binding_slot((int) iSlot);
+         auto pbindingslot = binding_slot((::i32) iSlot);
 
-         auto &pgputextureSource = ppgputexture[iSlot];
+         auto &pgputexturesiteSource = ppgputexturesite[iSlot];
 
-         if (pgputextureSource)
+         if (pgputexturesiteSource && pgputexturesiteSource->gpu_texture())
          {
 
-            if (!pgputextureSource->is_ok())
+            if (!pgputexturesiteSource->gpu_texture()->is_ok())
             {
 
-               if (!pgputextureSource->is_ok())
+               if (!pgputexturesiteSource->gpu_texture()->is_ok())
                {
 
                   throw ::exception(error_wrong_state);
@@ -233,13 +234,15 @@ namespace gpu
 
             }
 
-            pbindingslot->m_ptexture = pgputextureSource;
+            pbindingslot->m_ptexturesite = pgputexturesiteSource;
 
          }
          else
          {
 
-            pbindingslot->m_ptexture = pemptytexturesource->empty_texture();
+            construct_newø(pbindingslot->m_ptexturesite);
+               
+            pbindingslot->m_ptexturesite->m_pgputextureSite = pemptytexturesource->empty_texture();
 
          }
 
@@ -279,7 +282,7 @@ namespace gpu
 
       this->set_size(this->m_pbindingseta->size());
 
-      int iSet = -1;
+      ::i32 iSet = -1;
 
       for (auto &pbindingset: *this->m_pbindingseta)
       {

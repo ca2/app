@@ -1,7 +1,7 @@
-#include "framework.h"
+#include "platform.h"
 
 
-void gdiplus_draw_text(::draw2d::graphics* pgraphicsParam, ::draw2d::path* ppathParam, const ::scoped_string & scopedstr, double_rectangle& rectangleParam, const ::e_align & ealign, const ::e_draw_text & edrawtext, ::write_text::font* pfontParam, double dFontWidth, ::draw2d::brush* pbrushParam, bool bMeasure)
+void gdiplus_draw_text(::draw2d::graphics* pgraphicsParam, ::draw2d::path* ppathParam, const ::scoped_string & scopedstr, ::f64_rectangle& rectangleParam, const ::e_align & ealign, const ::e_draw_text & edrawtext, ::write_text::font* pfontParam, ::f64 dFontWidth, ::draw2d::brush* pbrushParam, bool bMeasure)
 {
 
    if (str.is_empty())
@@ -27,12 +27,12 @@ void gdiplus_draw_text(::draw2d::graphics* pgraphicsParam, ::draw2d::path* ppath
 
    }
 
-   Gdiplus::Graphics* pgraphics = nullptr;
+   Gdiplus::Graphics* pdraw2dgraphics = nullptr;
 
    if (::is_set(pgraphicsParam))
    {
 
-      pgraphics = __graphics(pgraphicsParam)->m_pgraphics;
+      pdraw2dgraphics = __graphics(pgraphicsParam)->m_pgraphics;
 
    }
 
@@ -61,7 +61,7 @@ void gdiplus_draw_text(::draw2d::graphics* pgraphicsParam, ::draw2d::path* ppath
 
    }
 
-   ASSERT(pgraphics != nullptr || ppath != nullptr);
+   ASSERT(pdraw2dgraphics != nullptr || ppath != nullptr);
    ASSERT(pfont != nullptr);
    ASSERT(ppath != nullptr || pbrush != nullptr);
 
@@ -142,7 +142,7 @@ void gdiplus_draw_text(::draw2d::graphics* pgraphicsParam, ::draw2d::path* ppath
    {
 
       Gdiplus::FontFamily f;
-      int nStyle;
+      ::i32 nStyle;
       Gdiplus::REAL size;
       Gdiplus::Unit unit;
 
@@ -157,7 +157,7 @@ void gdiplus_draw_text(::draw2d::graphics* pgraphicsParam, ::draw2d::path* ppath
          if (unit == Gdiplus::UnitPoint)
          {
 
-            size = pgraphics->GetDpiY() * size / 73.0f;
+            size = pdraw2dgraphics->GetDpiY() * size / 73.0f;
 
          }
 
@@ -175,40 +175,40 @@ void gdiplus_draw_text(::draw2d::graphics* pgraphicsParam, ::draw2d::path* ppath
       if (dFontWidth == 1.0)
       {
 
-         Gdiplus::RectF float_rectangle((Gdiplus::REAL) rectangleParam.left, (Gdiplus::REAL) rectangleParam.top, (Gdiplus::REAL) (width(rectangleParam) * dFontWidth), (Gdiplus::REAL) (height(rectangleParam)));
+         Gdiplus::RectF ::f32_rectangle((Gdiplus::REAL) rectangleParam.left, (Gdiplus::REAL) rectangleParam.top, (Gdiplus::REAL) (width(rectangleParam) * dFontWidth), (Gdiplus::REAL) (height(rectangleParam)));
 
          character_count iSize = text.m_wstr.get_length();
 
          if (ppath)
          {
 
-            status = ppath->AddString(text.m_wstr, (INT)iSize, &f, nStyle, size, float_rectangle, &format);
+            status = ppath->AddString(text.m_wstr, (INT)iSize, &f, nStyle, size, ::f32_rectangle, &format);
 
             if (bMeasure)
             {
 
                Gdiplus::RectF box;
 
-               status = pgraphics->MeasureString(text.m_wstr, (INT)iSize, pfont, float_rectangle, &format, &box);
+               status = pdraw2dgraphics->MeasureString(text.m_wstr, (INT)iSize, pfont, ::f32_rectangle, &format, &box);
 
                copy(rectangleParam, box);
 
             }
 
          }
-         else if (pgraphics)
+         else if (pdraw2dgraphics)
          {
 
-            auto e = pgraphics->GetTextRenderingHint();
+            auto e = pdraw2dgraphics->GetTextRenderingHint();
 
-            status = pgraphics->DrawString(text.m_wstr, (INT)iSize, pfont, float_rectangle, &format, pbrush);
+            status = pdraw2dgraphics->DrawString(text.m_wstr, (INT)iSize, pfont, ::f32_rectangle, &format, pbrush);
 
             if (bMeasure)
             {
 
                Gdiplus::RectF box;
 
-               status = pgraphics->MeasureString(text.m_wstr, (INT)iSize, pfont, float_rectangle, &format, &box);
+               status = pdraw2dgraphics->MeasureString(text.m_wstr, (INT)iSize, pfont, ::f32_rectangle, &format, &box);
 
                copy(rectangleParam, box);
 
@@ -218,14 +218,14 @@ void gdiplus_draw_text(::draw2d::graphics* pgraphicsParam, ::draw2d::path* ppath
 
 
       }
-      else if (pgraphics)
+      else if (pdraw2dgraphics)
       {
 
-         g_keep k(pgraphics);
+         g_keep k(pdraw2dgraphics);
 
          Gdiplus::Matrix m;
 
-         status = pgraphics->GetTransform(&m);
+         status = pdraw2dgraphics->GetTransform(&m);
 
 
          ap(Gdiplus::Matrix) pmNew = m.Clone();
@@ -234,20 +234,20 @@ void gdiplus_draw_text(::draw2d::graphics* pgraphicsParam, ::draw2d::path* ppath
 
          status = pmNew->Scale((Gdiplus::REAL) dFontWidth, (Gdiplus::REAL) 1.0, Gdiplus::MatrixOrderAppend);
 
-         Gdiplus::RectF float_rectangle(0, 0, (Gdiplus::REAL) (width(rectangleParam) * dFontWidth), (Gdiplus::REAL) (height(rectangleParam)));
+         Gdiplus::RectF ::f32_rectangle(0, 0, (Gdiplus::REAL) (width(rectangleParam) * dFontWidth), (Gdiplus::REAL) (height(rectangleParam)));
 
-         status = pgraphics->SetTransform(pmNew);
+         status = pdraw2dgraphics->SetTransform(pmNew);
 
          character_count iSize = text.m_wstr.get_length();
 
-         status = pgraphics->DrawString(text.m_wstr, (INT)iSize, pfont, float_rectangle, &format, pbrush);
+         status = pdraw2dgraphics->DrawString(text.m_wstr, (INT)iSize, pfont, ::f32_rectangle, &format, pbrush);
 
          if (bMeasure)
          {
 
             Gdiplus::RectF box;
 
-            status = pgraphics->MeasureString(text.m_wstr, (INT)iSize, pfont, float_rectangle, &format, &box);
+            status = pdraw2dgraphics->MeasureString(text.m_wstr, (INT)iSize, pfont, ::f32_rectangle, &format, &box);
 
             copy(rectangleParam, box);
 
@@ -268,7 +268,7 @@ void gdiplus_draw_text(::draw2d::graphics* pgraphicsParam, ::draw2d::path* ppath
 
          //status = pmNew->Scale((Gdiplus::REAL) m_pfont->m_dFontWidth, (Gdiplus::REAL) 1.0, Gdiplus::MatrixOrderAppend);
 
-         //Gdiplus::RectF float_rectangle(0, 0, (Gdiplus::REAL) (width(rectangleParam) * m_pfont->m_dFontWidth), (Gdiplus::REAL) (height(rectangleParam)));
+         //Gdiplus::RectF ::f32_rectangle(0, 0, (Gdiplus::REAL) (width(rectangleParam) * m_pfont->m_dFontWidth), (Gdiplus::REAL) (height(rectangleParam)));
 
          //status = ppath->SetTransform(pmNew);
 
@@ -280,7 +280,7 @@ void gdiplus_draw_text(::draw2d::graphics* pgraphicsParam, ::draw2d::path* ppath
 
          //character_count iSize = text.m_wstr.get_length();
 
-         //status = ppath->AddString(text.m_wstr, (INT)iSize, f, nStyle, emSize, float_rectangle, &format);
+         //status = ppath->AddString(text.m_wstr, (INT)iSize, f, nStyle, emSize, ::f32_rectangle, &format);
 
          //status = ppath->SetTransform(m);
 

@@ -1,35 +1,43 @@
-#include "framework.h"
+#include "platform.h"
 #include "task.h"
-#include "waiting_call.h"
-#include "manual_reset_happening.h"
-#include "wait_for_end_of_sequence.h"
-#include "acme/handler/sequence.h"
-#include "acme/handler/task_handler.h"
-#include "acme/platform/scoped_restore.h"
-#include "acme/platform/acme.h"
-#include "acme/platform/application.h"
-#include "acme/platform/system.h"
+#include "startup_delay_debug.h"
+#include "shutdown_delay_debug.h"
+#include "acme/_operating_system.h"
+#include "acme/exception/_text_stream.h"
+#include "acme/exception/exception_pointer.h"
 #include "acme/exception/exit.h"
 #include "acme/exception/interface_only.h"
 #include "acme/exception/translator.h"
 #include "acme/handler/request.h"
+#include "acme/handler/sequence.h"
+#include "acme/handler/task_handler.h"
 #include "acme/nano/nano.h"
+#include "acme/operating_system/parallelization.h"
+#include "acme/parallelization/multiple_lock.h"
+#include "acme/parallelization/synchronous_lock.h"
+#include "acme/parallelization/task_message_queue.h"
+#include "acme/platform/acme.h"
+#include "acme/platform/application.h"
+#include "acme/platform/node.h"
+#include "acme/platform/scoped_restore.h"
+#include "acme/platform/system.h"
+#include "acme/user/interface/message_box.h"
 #include "acme/user/user/interaction.h"
 #include "acme/windowing/window.h"
-#include "acme/parallelization/synchronous_lock.h"
-#include "acme/parallelization/multiple_lock.h"
-#include "acme/parallelization/task_message_queue.h"
-#include "acme/platform/node.h"
-#include "acme/exception/_text_stream.h"
-#include "acme/_operating_system.h"
-#include "acme/operating_system/parallelization.h"
+#include "manual_reset_happening.h"
+#include "wait_for_end_of_sequence.h"
+#include "waiting_call.h"
 ///#include "acme/windowing/window_base.h"
 #include "acme/windowing/windowing.h"
 
 
+bool should_log_task_has_finishing_flag();
+void set_should_log_task_has_finishing_flag(bool bSet);
+
+
 #ifdef LINUX
 
-int SetThreadAffinityMask(htask h, unsigned int dwThreadAffinityMask);
+::i32 SetThreadAffinityMask(htask h, ::u32 dwThreadAffinityMask);
 
 #endif
 
@@ -72,22 +80,24 @@ extern bool g_bIntermediateThreadReferencingDebugging;
 
 CLASS_DECL_ACME void exception_message_box(::particle * pparticle, ::exception & exception, const ::scoped_string & scopedstrMoreDetails);
 
+::interlocked_count g_iTaskObjectSerialId;
 
 task::task()
 {
-
+   m_hnTaskFlag = 0;
+   m_iTaskObjectSerialId = g_iTaskObjectSerialId++;
    m_timeSample = 1_s;
    //m_bAutoRelease = false;
 
    m_pfnImplement = nullptr;
    m_iExitCode = 0;
-   m_hnTaskFlag = 0;
+   m_bAutoStartOnTimerAdded = true;
 
    m_timeDefaultPostedProcedureTimeout = 500_ms;
 
    m_bHandlingMessages = false;
    //m_bTaskPending = true;
-
+   m_ptaskhandler = nullptr;
    //m_bSetFinish = false;
    //m_bTaskTerminated = false;
    //m_bTaskStarted = false;
@@ -111,7 +121,7 @@ task::task()
    m_htask = nullptr;
    m_itask = nullptr;
    m_taskindex = 0;
-   m_bKeepRunningPostedProcedures = false;
+   m_bRunMainLoop = false;
 
 }
 
@@ -134,6 +144,15 @@ task::~task()
 }
 
 
+void task::on_new_main_loop_happening_creation()
+{
+
+   m_synchronizationaMainLoop.add(m_pmanualresethappeningMainLoop);
+
+}
+
+
+
 void task::on_initialize_particle()
 {
 
@@ -143,9 +162,12 @@ void task::on_initialize_particle()
 
    ::handler::handler::on_initialize_particle();
 
-   m_synchronizationaMainLoop.add(new_main_loop_happening());
+   // Install the main-loop wake event before task_wait snapshots the wait set.
+   new_main_loop_happening();
 
    update_new_main_loop_happening();
+
+   defer_create_synchronization();
 
    //m_pprintingformat);
 
@@ -376,11 +398,10 @@ bool task::is_current_task() const
 //}
 
 
-void task::post_request(::request * prequest)
+void task::_post_request(::request * prequest)
 {
 
-   ::handler::handler::post_request(prequest);
-
+   ::handler::handler::_post_request(prequest);
 
    //auto prequestHold =  __retain prequest;
 
@@ -440,7 +461,7 @@ bool task::task_set_name(const ::scoped_string & scopedstrTaskName)
 }
 
 
-bool task::task_get_run() const
+bool task::should_run() const
 {
 
    if(!has_finishing_flag())
@@ -459,13 +480,18 @@ bool task::task_get_run() const
 
    }
 
-   if (((::task*)this)->m_timeLastFinishingReport.has_timed_out_with_update(1_s))
+   if (should_log_task_has_finishing_flag() && m_pfinishing->has_finishing_timed_out(1_s))
    {
 
-      ::string strTaskName = m_strTaskName;
+      if (((::task*)this)->m_timeLastFinishingReport.has_timed_out_with_update(1_s))
+      {
 
-      information("Task \"{}\" has finishing flag.", strTaskName);
+         ::string strTaskName = m_strTaskName;
 
+         information("Task \"{}\" has finishing flag.", strTaskName);
+
+
+      }
 
    }
 
@@ -476,10 +502,15 @@ bool task::task_get_run() const
 
    }
 
-   if (m_procedurelistHandling.has_element())
+   if (!is_current_task())
    {
 
-      return true;
+      if (m_procedureHandling)
+      {
+
+         return true;
+
+      }
 
    }
 
@@ -541,7 +572,8 @@ bool task::is_task_set2() const
 {
 
    //return has_flag(e_flag_running) && m_htask.is_set();
-   return m_htask.is_set() && m_taskindex && m_itask.is_set();
+   //return m_htask.is_set() && m_taskindex && m_itask.is_set();
+   return m_htask.is_set();
 
 }
 
@@ -586,6 +618,22 @@ void task::kick_thread()
 //}
 
 
+void task::defer_branch_asynchronously(const create_task_attributes_t& createtaskattributes)
+{
+
+   _synchronous_lock synchronouslock(this->synchronization());
+
+   if (is_task_set2())
+   {
+
+      return;
+
+   }
+
+   branch_asynchronously(createtaskattributes);
+
+}
+
 
 void task::set_finish()
 {
@@ -598,11 +646,200 @@ void task::set_finish()
 
 }
 
+#if defined(WINDOWS_DESKTOP)
+void task::add_msg_translator(::function<bool(MSG*)> msgtranslator)
+{
+
+   critical_section_lock criticalsectionlock(&m_criticalsectionMsgTranslator);
+
+   m_msgtranslatora.add(msgtranslator);
+
+}
+#endif
+
+       void task::on_start_timers_handling_hint() {
+
+
+    if (m_bAutoStartOnTimerAdded) {
+        if (!is_task_set2()) {
+
+           _synchronous_lock synchronouslock(this->synchronization());
+
+           if (!is_task_set2())
+           {
+
+              session()->post([this]()
+              {
+
+                 defer_branch_asynchronously();
+
+              });
+
+           }
+
+        }
+    }
+
+}
+
+
+void task::on_stop_timers_handling_hint()
+{
+
+
+}
+
+
+#if defined(WINDOWS_DESKTOP)
+
+void task::erase_msg_translator(::function<bool(MSG *)> msgtranslator)
+{
+
+   critical_section_lock criticalsectionlock(&m_criticalsectionMsgTranslator);
+
+   m_msgtranslatora.erase(msgtranslator);
+
+}
+
+
+bool task::msg_translator_handlers(MSG* pmsg)
+{
+
+    // if (m_pmainwindow->m_pclientsite->m_pinplacesite->m_pinplaceframe->m_pinplaceactiveobject)
+   // {
+   //
+   //    HRESULT hr =
+   for (::i32 i = 0; i < m_msgtranslatora.size(); i++)
+   {
+
+      critical_section_lock criticalsectionlock(&m_criticalsectionMsgTranslator);
+
+      if (i < m_msgtranslatora.size())
+      {
+
+         auto ptranslator = m_msgtranslatora[i];
+
+         criticalsectionlock.unlock();
+
+         if ((*ptranslator)(pmsg))
+         {
+
+            return true;
+         }
+      }
+   }
+
+   return false;
+
+}
+
+
+//void task::erase_msg_translator(::function<bool(MSG *)> msgtranslator)
+//{
+//   
+//   
+//   
+//}
+
+
+
+#endif
+
+::pointer_array < ::task > task::get_task_array()
+{
+
+   ::pointer_array < ::task > taska;
+
+   taska.add(this);
+
+   auto pobject = m_pobjectParentTask;
+
+   if (::is_set(pobject))
+   {
+
+      taska.append_unique(pobject->get_task_array());
+
+   }
+
+   return { this };
+
+}
+
+
+::acme::user::interaction * task::affinity_acme_user_interaction()
+{
+
+   auto pacmeuserinteractionAffinity = main_acme_user_interaction();
+
+   auto taska = this->get_task_array();
+
+   for(auto & ptask : taska)
+   {
+
+      pacmeuserinteractionAffinity = ptask->main_acme_user_interaction();
+
+      if(::is_set(pacmeuserinteractionAffinity))
+      {
+
+         break;
+
+      }
+
+   }
+
+   return  pacmeuserinteractionAffinity;
+
+}
+
+
+::acme::user::interaction* task::main_acme_user_interaction()
+{
+
+   return m_pacmeuserinteractionMain;
+
+}
+
+
+void task::set_main_acme_user_interaction(::acme::user::interaction* pacmeuserinteractionMain)
+{
+
+   m_pacmeuserinteractionMain = pacmeuserinteractionMain;
+
+   on_set_main_acme_user_interaction(m_pacmeuserinteractionMain);
+
+}
+
+void task::on_set_main_acme_user_interaction(::acme::user::interaction* pacmeuserinteractionMain)
+{
+
+}
+
+::acme::user::interaction* task::active_acme_user_interaction()
+{
+
+   return m_pacmeuserinteractionActive;
+
+}
+
+void task::set_active_acme_user_interaction(::acme::user::interaction* pacmeuserinteractionActive)
+{
+
+   m_pacmeuserinteractionActive = pacmeuserinteractionActive;
+
+   on_set_active_acme_user_interaction(m_pacmeuserinteractionMain);
+
+}
+
+
+void task::on_set_active_acme_user_interaction(::acme::user::interaction* pacmeuserinteractionMain)
+{
+
+}
 
 
 
 void task::on_single_lock_lock(subparticle *psubparticleSynchronization, const subparticle *psubparticleContext,
-                         const_char_pointer pszFile, int iLine)
+                         const_char_pointer pszFile, ::i32 iLine)
 {
 
 #ifdef _DEBUG
@@ -677,7 +914,7 @@ void task::__priority_and_affinity()
 
 #if defined(WINDOWS_DESKTOP)
 
-      int_bool bOk = ::SetThreadAffinityMask((HANDLE) m_htask.m_h, (unsigned int)m_uThreadAffinityMask) != 0;
+      ::i32_bool bOk = ::SetThreadAffinityMask((HANDLE) m_htask.m_h, (::u32)m_uThreadAffinityMask) != 0;
 
       if (bOk)
       {
@@ -694,7 +931,7 @@ void task::__priority_and_affinity()
 
 #elif defined(LINUX)
 
-      int_bool bOk = ::SetThreadAffinityMask(m_htask, (unsigned int)m_uThreadAffinityMask) != 0;
+      ::i32_bool bOk = ::SetThreadAffinityMask(m_htask, (::u32)m_uThreadAffinityMask) != 0;
 
       if (bOk)
       {
@@ -938,7 +1175,18 @@ void task::set_task()
    if (bEmpty || bIsTaskName)
    {
 
-      m_strTaskName.formatf("task %" PRIdPTR, m_taskindex);
+      if (id().has_character())
+      {
+         
+         m_strTaskName = id();
+
+      }
+      else
+      {
+
+         m_strTaskName.formatf("task %" PRIdPTR, m_taskindex);
+
+      }
 
    }
 
@@ -1020,7 +1268,6 @@ void task::unset_task()
 }
 
 
-
 void task::main()
 {
 
@@ -1030,9 +1277,20 @@ void task::main()
 
    //__task_init();
 
-   call_init_task();
+   {
+      STARTUP_DELAY_TRACE_SCOPE_IF("task::main - call_init_task",
+         application() && application()->m_strAppId == "app/app");
+      call_init_task();
+   }
 
    m_bReadyToAttendRequests = true;
+
+#if STARTUP_DELAY_DEBUG
+   if (application() && application()->m_strAppId == "app/app")
+   {
+      STARTUP_DELAY_TRACE_EVENT("Startup request queue: task ready handler=%p", this);
+   }
+#endif
 
    if (defer_implement(application()))
    {
@@ -1079,10 +1337,45 @@ void task::main()
       run();
 
    }
+   catch (const ::exception_pointer& pexception)
+   {
+
+      if (pexception.m_type == typeid(::exit_exception))
+      {
+
+         ::cast < ::exit_exception > pexitexception = pexception;
+
+         pexitexception->finish(this);
+
+      }
+      else
+      {
+
+         error() << "Exception caught in task::main: " << *pexception;
+         error() << "Exception call stack: " << pexception->m_strCallStackTrace;
+
+         auto pmessagebox = createø < ::user_interface::message_box >();
+         pmessagebox->initialize_message_box(*pexception, application()->m_strAppId, pexception->m_strDetails);
+
+         pmessagebox->display(e_display_normal, {});
+
+         pmessagebox->wait_for_dialog_response();
+
+      }
+
+   }
    catch (::exception & exception)
    {
 
-      send(__initialize_new ::message_box_payload(exception, application()->m_strAppId, exception.m_strDetails));
+      error() << "Exception caught in task::main: " << exception;
+      error() << "Exception call stack: " << exception.m_strCallStackTrace;
+
+      auto pmessagebox = createø < ::user_interface::message_box >();
+      pmessagebox->initialize_message_box(exception, application()->m_strAppId, exception.m_strDetails);
+      
+      pmessagebox->display(e_display_normal, {});
+      
+      pmessagebox->wait_for_dialog_response();
 
    }
    catch (...)
@@ -1101,98 +1394,150 @@ void task::main()
 }
 
 
-void task::run_loop()
+void task::run_loop1(::task * ptask)
+{
+   
+   node()->run_loop1(ptask);
+
+}
+
+
+void task::run_loop2(::task * ptask)
 {
 
-   while (task_get_run())
+   auto pacmewindowing = system()->m_pacmewindowing;
+
+   if (::is_null(pacmewindowing))
    {
 
-      task_run(m_timeSample);
-      
-      if(m_pfinishing)
-      {
-         
-         if(has_child_task())
-         {
-            
-            if(m_pfinishing->has_finishing_timed_out(30_minute))
-            {
-               
-               break;
-               
-            }
-            
-         }
-         else
-         {
-            
-            if(m_pfinishing->has_finishing_timed_out(1_s))
-            {
-               
-               break;
-               
-            }
+      run_loop1(ptask);
 
-         }
-         
-      }
+   }
+   else
+   {
+
+      pacmewindowing->run_loop2(this);
 
    }
 
 }
 
 
+
+void task::run_loop()
+{
+
+   if (m_bMessageThread2)
+   {
+
+      run_loop2(this);
+
+   }
+   else
+   {
+
+      run_loop1(this);
+
+   }
+   
+}
+
+
+void task::run_default_loop1()
+{
+   
+   while (task_get_run())
+   {
+
+      task_run(m_timeSample);
+
+      if (m_pfinishing)
+      {
+
+         if (has_child_task())
+         {
+
+            if (m_pfinishing->has_finishing_timed_out(30_minute))
+            {
+
+               break;
+            }
+         }
+         else
+         {
+
+            if (m_pfinishing->has_finishing_timed_out(1_s))
+            {
+
+               break;
+            }
+         }
+      }
+   }
+
+}
+
+
+
 void task::run()
 {
 
-   at_end_of_scope
+   if (m_bRunMainLoop)
    {
 
-      m_eflagElement -= e_flag_running;
+      run_main_loop();
 
-   };
+   }
+
+}
+
+
+void task::run_main_loop()
+{
+
+   at_end_of_scope { m_eflagElement -= e_flag_running; };
 
    m_eflagElement += e_flag_running;
 
    try
    {
 
-      task_iteration();
+      //task_iteration();
 
-      bool b = m_bKeepRunningPostedProcedures;
+      //bool b = m_bKeepRunningPostedProcedures;
 
-      if (defer_implement(m_papplication))
-      {
+      //if (defer_implement(m_papplication))
+      //{
 
-         return;
+        // return;
+      //}
 
-      }
-
-      if (b)
-      {
+      //if (b)
+      //{
 
          run_loop();
-
-      }
-
+      //}
    }
-   catch (const ::exit_exception & e)
+   catch (const ::exit_exception &e)
    {
 
       set_finishing_flag();
 
       m_estatus = e.m_estatus;
-
    }
-   catch (::exception & exception)
+   catch (::exception &exception)
    {
 
       string strMoreDetails;
 
       strMoreDetails = "task::run";
 
-      send(__initialize_new ::message_box_payload(exception,  strMoreDetails));
-
+      auto pmessagebox = message_box(exception, strMoreDetails);
+      
+      pmessagebox->display(e_display_normal, {});
+      
+      pmessagebox->wait_for_dialog_response();
+      
    }
 
 }
@@ -1257,6 +1602,8 @@ bool task::task_iteration()
    handle_next_posted_request();
 
    handle_posted_procedures();
+
+    handle_timers();
    
    return true;
 
@@ -1325,7 +1672,26 @@ bool task::task_wait(const class ::time & timeRemaining)
 
    ::multiple_lock multiplelock(m_synchronizationaMainLoop);
 
+#if STARTUP_DELAY_DEBUG
+   auto bStartupAppTask = application() && application()->m_strAppId == "app/app";
+   auto bStartupRequestPendingBeforeWait = bStartupAppTask && has_main_loop_happening();
+   class ::time timeWaitStart;
+   timeWaitStart.Now();
+#endif
+
    auto estatus = multiplelock.lock(timeRemaining, false, QS_ALLINPUT);
+
+#if STARTUP_DELAY_DEBUG
+   auto bStartupRequestPendingAfterWait = bStartupAppTask && has_main_loop_happening();
+   if (estatus == error_wait_timeout &&
+       (bStartupRequestPendingBeforeWait || bStartupRequestPendingAfterWait))
+   {
+      auto dWaitSeconds = timeWaitStart.elapsed().floating_second();
+      STARTUP_DELAY_TRACE_EVENT("Startup request wait: task=%p waited=%.3f seconds timeout=%d pending_before=%d pending_after=%d",
+         this, dWaitSeconds, (int)(estatus == error_wait_timeout),
+         (int)bStartupRequestPendingBeforeWait, (int)bStartupRequestPendingAfterWait);
+   }
+#endif
 
    if (estatus == error_wait_timeout)
    {
@@ -1347,6 +1713,15 @@ bool task::task_wait(const class ::time & timeRemaining)
 
 bool task::handle_messages()
 {
+
+   auto pacmewindowing = system()->m_pacmewindowing;
+
+   if (pacmewindowing)
+   {
+      
+      return pacmewindowing->handle_messages();
+
+   }
 
    return true;
 
@@ -1443,6 +1818,8 @@ void task::stop_task()
 void task::destroy()
 {
 
+   SHUTDOWN_DELAY_TRACE_SCOPE("task::destroy");
+
    if (m_phappeningFinished2)
    {
 
@@ -1450,9 +1827,21 @@ void task::destroy()
 
    }
 
-   ::object::destroy();
+   //bool bHasFinishingFlag1 = has_finishing_flag();
 
-   ::data::property_container::destroy();
+   //set_finish();
+
+   //bool bHasFinishingFlag2 = has_finishing_flag();
+
+   {
+      SHUTDOWN_DELAY_TRACE_SCOPE("task::destroy: object destruction and child tasks");
+      ::object::destroy();
+   }
+
+   {
+      SHUTDOWN_DELAY_TRACE_SCOPE("task::destroy: property container");
+      ::data::property_container::destroy();
+   }
 
 #ifdef WINDOWS
 
@@ -1483,7 +1872,7 @@ void task::destroy()
 
    m_procedurea2.clear();
 
-   m_procedurelistHandling.clear();
+   m_procedureHandling.release();
 
    m_plocale.release();
 
@@ -1559,13 +1948,18 @@ bool task::is_thread_class() const
 
 
 #ifdef WINDOWS
-unsigned int WINAPI task::s_os_task(void * p)
+::u32 WINAPI task::s_os_task(void * p)
 #else
 void * task::s_os_task(void * p)
 #endif
 {
 
-   int iExitCode = 0;
+   ::i32 iExitCode = 0;
+
+#if defined(WINDOWS)
+   // Keep the runtime alive until the handler and thread-handle cleanup finish.
+   ::pointer<::task> tasklifetime;
+#endif
 
    {
 
@@ -1573,7 +1967,13 @@ void * task::s_os_task(void * p)
 
       auto ptaskhandler = ::transfer_as_pointer((::task_handler *)p);
 
+#if defined(WINDOWS)
+      tasklifetime = ptaskhandler->m_ptask;
+#endif
+
       __check_refdbg
+      
+      auto ptaskRaw_  = ptaskhandler->m_ptask.m_p;
 
       ptaskhandler->__task_handle();
 
@@ -1586,31 +1986,86 @@ void * task::s_os_task(void * p)
 
          auto itask = ptaskhandler->m_itaskHandler;
          
+#if defined(WINDOWS)
+         // The handler may have released and destroyed the system task.
+         // Windows allows closing this thread's handle before the thread exits.
+         _os_task_destroy(htask, itask);
+#else
          auto psystem = ::system();
-
-         psystem->post([htask, itask]()
+         
+         if(psystem == ptaskRaw_)
+         {
+            
+            try
             {
 
+               _os_task_destroy(htask, itask);
+
+            }
+            catch (...)
+            {
+
+
+            }
+            
+            try
+            {
+               
+               // System task is ending, so:
+               //    - Force release of all system references
+               //      because there maybe many references that weren't released.
+               
+               while(psystem->m_countReference > 0)
+               {
+                  
+                  try
+                  {
+                     
+                     psystem->release();
+
+                  }
+                  catch(...)
+                  {
+                     
+                     
+                  }
+                  
+               }
+            
+            }
+            catch(...)
+            {
+            
+            }
+
+         }
+         else
+         {
+            psystem->post([htask, itask]()
+                          {
+               
                try
                {
-
+                  
                   _os_task_destroy(htask, itask);
-
+                  
                }
                catch (...)
                {
-
-
+                  
+                  
                }
-
+               
             });
+         }
+#endif
 
       }
 
    }
 
 #ifdef WINDOWS
-   return (unsigned int) iExitCode;
+   return (::u32) iExitCode;
 #else
    return (void *)(iptr) iExitCode;
 #endif
@@ -1795,32 +2250,46 @@ CLASS_DECL_ACME bool os_on_init_thread();
 CLASS_DECL_ACME void os_on_term_thread();
 
 
-int task::__task_main()
+::i32 task::__task_main()
 //void task::__task_main(::procedure & procedureTaskEnded)
 //void task::__task_main()
 {
 
-   int iExitCode = -1;
+   ::i32 iExitCode = -1;
 
    //::pointer < manual_reset_happening > pmanualresethappeningFinished;
    ::os_on_init_thread();
 
+   iExitCode = call_main();
+   
+   ::os_on_term_thread();
+
+   return iExitCode;
+
+}
+
+
+::i32 task::call_main()
+{
+
+   ::i32 iExitCode = -1;
+   
    try
    {
 
       __check_refdbg
 
-      //os_task_init_term ostaskinitterm;
-      
+      // os_task_init_term ostaskinitterm;
+
       __task_init();
-         
-      //__check_refdbg
-
-         //::set_task(this);
 
       //__check_refdbg
 
-         //      ptask->_os_task();
+      //::set_task(this);
+
+      //__check_refdbg
+
+      //      ptask->_os_task();
 
 #if 0
 
@@ -1828,7 +2297,10 @@ int task::__task_main()
 
 #endif
 
-      //ptask->release(REFERENCING_DEBUGGING_P_FUNCTION_LINE(ptask));
+      // ptask->release(REFERENCING_DEBUGGING_P_FUNCTION_LINE(ptask));
+
+
+      auto taskindex = m_taskindex;
 
       try
       {
@@ -1836,33 +2308,29 @@ int task::__task_main()
          main();
 
          iExitCode = m_iExitCode;
-
       }
-      catch (::exit_exception & exitexception)
+      catch (::exit_exception &exitexception)
       {
 
          error() << "Exit Exception reached task procedure (1)";
 
          exitexception.finish(this);
-
       }
-      catch (::exception & exception)
+      catch (::exception &exception)
       {
 
          error() << "Exception reached task procedure : " << exception;
          error() << "Exception call stack : " << exception.m_strCallStackTrace;
-
       }
       catch (...)
       {
 
          error() << "Exception reached task procedure (...)";
-
       }
 
-      //auto psystem = system();
+      // auto psystem = system();
 
-      //if (psystem)
+      // if (psystem)
       //{
 
       //   auto ptaskmessagequeue = psystem->m_ptaskmessagequeue;
@@ -1876,7 +2344,7 @@ int task::__task_main()
 
       //}
 
-      ///release();
+      /// release();
 
       //::task_release(REFERENCING_DEBUGGING_P_FUNCTION_FILE_LINE(ptask));
 
@@ -1888,7 +2356,7 @@ int task::__task_main()
          if (m_countReference > 1)
          {
 
-            check_pending_releases();
+            m_referencingdebugging.check_pending_releases();
 
          }
 
@@ -1896,28 +2364,24 @@ int task::__task_main()
 
 #endif
 
-      //try
+      // try
       //{
 
       //   on_before_destroy_task();
 
       //}
-      //catch (...)
+      // catch (...)
       //{
 
       //}
 
-      //procedureTaskEnded = ::transfer(m_procedureTaskEnded);
+      // procedureTaskEnded = ::transfer(m_procedureTaskEnded);
 
       __task_term();
-
    }
    catch (...)
    {
-
    }
-   
-   ::os_on_term_thread();
 
    return iExitCode;
 
@@ -2070,8 +2534,10 @@ void task::post(const ::procedure & procedure)
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       m_procedurea2.add(procedure);
-
+      
       new_main_loop_happening()->set_happening();
+
+      //kick_idle();
 
       //update_new_main_loop_happening();
 
@@ -2156,7 +2622,7 @@ void task::send(const ::procedure & procedure)
 
    wait_for_end_of_sequence waitforendofsequence(pmanualresethappeningOnEndOfSequence, psequence, pwaitingcall);
 
-   ::pointer < ::exception > pexception;
+   ::exception_pointer pexception;
 
    if (pmanualresethappeningOnEndOfSequenceToSetInProcedure)
    {
@@ -2168,6 +2634,12 @@ void task::send(const ::procedure & procedure)
                {
 
                   procedure();
+
+               }
+               catch (::exception_pointer & pe)
+               {
+
+                  pexception = pe;
 
                }
                catch (::exception& e)
@@ -2242,14 +2714,14 @@ void task::send(const ::procedure & procedure)
    if (pexception)
    {
 
-      throw* pexception;
+      throw pexception;
 
    }
 
 }
 
 
-bool task::pick_next_posted_procedure()
+::procedure task::pick_next_posted_procedure()
 {
 
    ASSERT(is_current_task());
@@ -2262,11 +2734,16 @@ bool task::pick_next_posted_procedure()
       if (m_procedurea2.is_empty())
       {
 
-         return false;
+         return {};
 
       }
 
-      auto procedure = ::transfer(m_procedurea2.pick_first());
+      // procedure has copy semantics. pick_first() assumes a destructive move
+      // and does not destroy the removed slot, leaking its captured owners.
+      // Copy then erase so the queued reference is released on every dispatch.
+      auto procedure = m_procedurea2.first();
+
+      m_procedurea2.erase_at(0);
 
       defer_reset_main_loop_happening();
 
@@ -2284,9 +2761,9 @@ bool task::pick_next_posted_procedure()
 
       //}
 
-      m_procedurelistHandling.transfer_tail(::transfer(procedure));
+      m_procedureHandling = procedure;
 
-      return true;
+      return procedure;
 
    }
 
@@ -2319,13 +2796,22 @@ void task::handle_posted_procedures()
 
    ASSERT(is_current_task());
 
-   while (pick_next_posted_procedure())
+   while (true)
    {
+
+      auto procedure = pick_next_posted_procedure();
+
+      if (!procedure)
+      {
+
+         break;
+
+      }
 
       try
       {
 
-         m_procedurelistHandling.tail()();
+         procedure();
 
       }
       catch (...)
@@ -2334,7 +2820,18 @@ void task::handle_posted_procedures()
 
       }
 
-      m_procedurelistHandling.erase_tail();
+      {
+
+         _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+         if (procedure == m_procedureHandling)
+         {
+
+            m_procedureHandling.release();
+
+         }
+
+      }
 
    }
 
@@ -2383,7 +2880,7 @@ bool task::on_get_task_name(string & strTaskName)
       strTaskName = m_strTaskName;
 
    }
-   else
+   else if (::platform::type(this).name().has_character())
    {
 
       //::task_set_name(::platform::type(this).name());
@@ -2400,11 +2897,16 @@ bool task::on_get_task_name(string & strTaskName)
 void task::set_happened(e_happening ehappening)
 {
 
-   _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+   if (m_pmanualresethappeningMainLoop || ehappening != e_happening_finish)
+   {
 
-   m_ehappeninga.add(ehappening);
+      _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-   new_main_loop_happening()->set_happening();
+      m_ehappeninga.add(ehappening);
+
+      new_main_loop_happening()->set_happening();
+
+   }
 
    //update_new_main_loop_happening();
 
@@ -2452,7 +2954,25 @@ void task::call_init_task()
 void task::init_task()
 {
 
-   #ifdef WINDOWS
+   auto iTaskObjectSerialId = m_iTaskObjectSerialId;
+
+   string strTaskName;
+
+   if (id() == "timer_handler")
+   {
+
+      information("timer_handler");
+
+   }
+
+   if (on_get_task_name(strTaskName))
+   {
+
+      task_set_name(strTaskName);
+
+   }
+
+#ifdef WINDOWS
 
    if (m_bCoInitialize)
    {
@@ -2461,16 +2981,7 @@ void task::init_task()
 
    }
 
-   #endif
-
-   string strTaskName;
-
-   if (on_get_task_name(strTaskName))
-   {
-
-      task_set_name(strTaskName);
-
-   }
+#endif
 
    if (::platform::type(this).name().contains("synth_thread"))
    {
@@ -2502,6 +3013,8 @@ void task::init_task()
 
 void task::term_task()
 {
+
+   SHUTDOWN_DELAY_TRACE_SCOPE("task::term_task");
 
    //try
    //{
@@ -2648,8 +3161,8 @@ bool task::has_message() const
 //void task::branch(
 //   ::particle * pparticle,
 //   ::enum_priority epriority,
-//   unsigned int nStackSize,
-//   unsigned int uCreateFlags ARG_SEC_ATTRS)
+//   ::u32 nStackSize,
+//   ::u32 uCreateFlags ARG_SEC_ATTRS)
 //{
 //
 //   m_pelement = pelement;
@@ -2719,15 +3232,54 @@ void task::on_before_branch()
 }
 
 
-void task::branch(enum_parallelization eparallelization, const ::create_task_attributes_t & createtaskattributes)
+void task::branch_asynchronously(const ::create_task_attributes_t & createtaskattributes)
 {
 
-   if (eparallelization == e_parallelization_synchronous)
+   auto strType = ::type(*this).name();
+
+   if (strType.contains("graphics_thread"))
    {
 
-      return branch_synchronously(createtaskattributes);
+      information("graphics_thread");
 
    }
+
+   if (strType.contains("system"))
+   {
+
+      information("system");
+
+   }
+
+   defer_create_synchronization();
+
+   // if (eparallelization == e_parallelization_synchronous)
+   // {
+   //
+   //    return branch_synchronously(createtaskattributes);
+   //
+   // }
+   //
+
+   _synchronous_lock synchronouslock(this->synchronization());
+
+   clear_finishing_flag();
+
+   if (m_htask.is_set() || m_itask.is_set() || m_taskindex > 0)
+   {
+
+      throw ::exception(error_wrong_state, "it seems like the task is already branched");
+
+   }
+
+   if (m_bBranchCall)
+   {
+
+      return;
+
+   }
+
+   m_bBranchCall = true;
 
    if (id().is_empty())
    {
@@ -2747,8 +3299,17 @@ void task::branch(enum_parallelization eparallelization, const ::create_task_att
 
    }
 
+   if (strType.contains("system"))
+   {
+
+      information("system");
+
+   }
+
    if (id().is_empty() || id() == "task" || id() == "thread")
    {
+
+      m_bBranchCall = false;
 
       throw ::exception(error_bad_argument);
 
@@ -2782,19 +3343,19 @@ void task::branch(enum_parallelization eparallelization, const ::create_task_att
 
       dwDisplacement = 0;
 
-      unsigned int maxframes = sizeof(uia) / sizeof(uia[0]);
+      ::u32 maxframes = sizeof(uia) / sizeof(uia[0]);
 
       ULONG BackTraceHash;
 
-      int iAddressWrite = RtlCaptureStackBackTrace(0, maxframes, reinterpret_cast<PVOID *>(&uia), &BackTraceHash);
+      ::i32 iAddressWrite = RtlCaptureStackBackTrace(0, maxframes, reinterpret_cast<PVOID *>(&uia), &BackTraceHash);
 
-      char sz[1024];
+      ::i8 sz[1024];
 
       zero(sz);
 
       engine_symbol(sz, sizeof(sz), &dwDisplacement, uia[5]);
 
-      unsigned int uiLine = 0;
+      ::u32 uiLine = 0;
 
       {
          critical_section_lock csl(&::exception_engine().m_criticalsection);
@@ -2852,7 +3413,7 @@ void task::branch(enum_parallelization eparallelization, const ::create_task_att
 
 #if REFERENCING_DEBUGGING
 
-   m_prefererTransfer2 = __refdbg_add_referer
+   m_referencingdebugging.m_prefererTransfer2 = __refdbg_add_referer
 
 #endif
 
@@ -2896,6 +3457,8 @@ void task::branch(enum_parallelization eparallelization, const ::create_task_att
 
    ptaskhandler->m_ptask = this;
 
+   m_ptaskhandler = ptaskhandler;
+
 #ifdef WINDOWS
 
    DWORD dwThread = 0;
@@ -2930,7 +3493,7 @@ void task::branch(enum_parallelization eparallelization, const ::create_task_att
 
    }
 
-   int iError = pthread_create(
+   ::i32 iError = pthread_create(
       (pthread_t *)&m_htask,
       &taskAttr,
       &task::s_os_task,
@@ -2996,7 +3559,12 @@ void task::branch_synchronously(const ::create_task_attributes_t & createtaskatt
 
    clear_finishing_flag();
 
-   ENSURE(!m_htask);
+   if (m_htask.is_set())
+   {
+
+      throw ::exception(error_wrong_state);
+
+   }
 
    //if(id().is_empty())
    //{
@@ -3024,19 +3592,19 @@ void task::branch_synchronously(const ::create_task_attributes_t & createtaskatt
 //
 //      dwDisplacement = 0;
 //
-//      unsigned int maxframes = sizeof(uia) / sizeof(uia[0]);
+//      ::u32 maxframes = sizeof(uia) / sizeof(uia[0]);
 //
 //      ULONG BackTraceHash;
 //
-//      int iAddressWrite = RtlCaptureStackBackTrace(0, maxframes, reinterpret_cast<PVOID*>(&uia), &BackTraceHash);
+//      ::i32 iAddressWrite = RtlCaptureStackBackTrace(0, maxframes, reinterpret_cast<PVOID*>(&uia), &BackTraceHash);
 //
-//      char sz[1024];
+//      ::i8 sz[1024];
 //
 //      zero(sz);
 //
 //      engine_symbol(sz, sizeof(sz), &dwDisplacement, uia[5]);
 //
-//      unsigned int uiLine = 0;
+//      ::u32 uiLine = 0;
 //
 //      {
 //         critical_section_lock csl(&::exception_engine().m_criticalsection);
@@ -3075,7 +3643,7 @@ void task::branch_synchronously(const ::create_task_attributes_t & createtaskatt
 
    //auto estatus = branch(epriority, nStackSize, uiCreateFlags);
 
-   branch(e_parallelization_asynchronous, createtaskattributes);
+   branch_asynchronously(createtaskattributes);
 
    if (!m_htask)
    {
@@ -3111,7 +3679,7 @@ void task::branch_synchronously(const ::create_task_attributes_t & createtaskatt
 
          auto phappeningProtectionWhileWaiting = m_phappeningInitialization;
 
-         m_estatus = phappeningProtectionWhileWaiting->wait(::as_continue_predicate([this]()
+         m_estatus = phappeningProtectionWhileWaiting->wait([this]()->bool
             {
 
                if (has_finishing_flag())
@@ -3123,7 +3691,7 @@ void task::branch_synchronously(const ::create_task_attributes_t & createtaskatt
 
                return true;
 
-            }));
+            });
 
       }
 
@@ -3193,19 +3761,19 @@ void task::branch_synchronously(const ::create_task_attributes_t & createtaskatt
    //
    //      dwDisplacement = 0;
    //
-   //      unsigned int maxframes = sizeof(uia) / sizeof(uia[0]);
+   //      ::u32 maxframes = sizeof(uia) / sizeof(uia[0]);
    //
    //      ULONG BackTraceHash;
    //
-   //      int iAddressWrite = RtlCaptureStackBackTrace(0, maxframes, reinterpret_cast<PVOID *>(&uia), &BackTraceHash);
+   //      ::i32 iAddressWrite = RtlCaptureStackBackTrace(0, maxframes, reinterpret_cast<PVOID *>(&uia), &BackTraceHash);
    //
-   //      char sz[1024];
+   //      ::i8 sz[1024];
    //
    //      zero(sz);
    //
    //      engine_symbol(sz, sizeof(sz), &dwDisplacement, uia[5]);
    //
-   //      unsigned int uiLine = 0;
+   //      ::u32 uiLine = 0;
    //
    //      {
    //         critical_section_lock csl(&::exception_engine().m_criticalsection);
@@ -3424,7 +3992,7 @@ bool task::task_sleep(const class time & timeWait)
 //}
 
 
-//void task::branch(::particle * pparticle, ::enum_priority epriority, unsigned int nStackSize, unsigned int uCreateFlags ARG_SEC_ATTRS)
+//void task::branch(::particle * pparticle, ::enum_priority epriority, ::u32 nStackSize, ::u32 uCreateFlags ARG_SEC_ATTRS)
 //{
 //
 //   auto ptask = allocateø task();
@@ -3484,7 +4052,23 @@ bool task::task_sleep(const class time & timeWait)
 void task::kick_idle()
 {
 
-   post([]() {});
+#if defined(WINDOWS_DESKTOP)
+   if (m_bMessageThread2)
+   {
+
+      ::PostThreadMessage((DWORD) m_itask, ::user::e_message_kick_idle, 0, 0);
+
+   }
+   else
+#endif
+   if (m_pmanualresethappeningMainLoop)
+   {
+
+      m_pmanualresethappeningMainLoop->set_happening();
+
+   }
+
+   //post([]() {});
 
 }
 
@@ -3543,10 +4127,10 @@ void task::synchronous_procedure(bool bAtAnotherThread, const procedure & proced
 
 
 
-CLASS_DECL_ACME bool __task_sleep(task * task)
+CLASS_DECL_ACME bool __task_sleep(task * ptask)
 {
 
-   while (task->task_get_run())
+   while (ptask->should_run())
    {
 
       preempt(100_ms);
@@ -3564,7 +4148,7 @@ CLASS_DECL_ACME bool __task_sleep(task * ptask, const class time & timeWait)
    if (timeWait < 1000_ms)
    {
 
-      if (!ptask->task_get_run())
+      if (!ptask->should_run())
       {
 
          return false;
@@ -3573,7 +4157,7 @@ CLASS_DECL_ACME bool __task_sleep(task * ptask, const class time & timeWait)
 
       preempt(timeWait);
 
-      return ptask->task_get_run();
+      return ptask->should_run();
 
    }
 
@@ -3599,7 +4183,7 @@ CLASS_DECL_ACME bool __task_sleep(task * ptask, const class time & timeWait)
 
       }
 
-      if (!ptask->task_get_run())
+      if (!ptask->should_run())
       {
 
          return false;
@@ -3608,7 +4192,7 @@ CLASS_DECL_ACME bool __task_sleep(task * ptask, const class time & timeWait)
 
       ptask->m_pevSleep->wait(timeWait);
 
-      if (!ptask->task_get_run())
+      if (!ptask->should_run())
       {
 
          return false;
@@ -3621,7 +4205,7 @@ CLASS_DECL_ACME bool __task_sleep(task * ptask, const class time & timeWait)
 
    }
 
-   return ptask->task_get_run();
+   return ptask->should_run();
 
 }
 
@@ -3632,7 +4216,7 @@ CLASS_DECL_ACME bool __task_sleep(::task * ptask, ::particle * pparticle)
    try
    {
 
-      while (ptask->task_get_run())
+      while (ptask->should_run())
       {
 
          pparticle->_wait(100_ms);
@@ -3645,7 +4229,7 @@ CLASS_DECL_ACME bool __task_sleep(::task * ptask, ::particle * pparticle)
 
    }
 
-   return ptask->task_get_run();
+   return ptask->should_run();
 
 }
 
@@ -3656,7 +4240,7 @@ CLASS_DECL_ACME bool __task_sleep(task * ptask, const class time & timeWait, ::p
    if (timeWait < 1000_ms)
    {
 
-      if (!ptask->task_get_run())
+      if (!ptask->should_run())
       {
 
          return false;
@@ -3665,11 +4249,11 @@ CLASS_DECL_ACME bool __task_sleep(task * ptask, const class time & timeWait, ::p
 
       pparticle->_wait(timeWait);
 
-      return ptask->task_get_run();
+      return ptask->should_run();
 
    }
 
-   auto iTenths = (int)(timeWait.integral_millisecond() / 100);
+   auto iTenths = (::i32)(timeWait.integral_millisecond() / 100);
 
    try
    {
@@ -3678,7 +4262,7 @@ CLASS_DECL_ACME bool __task_sleep(task * ptask, const class time & timeWait, ::p
 
          ptask->m_pevSleep->_wait(100_ms);
 
-         if (!ptask->task_get_run())
+         if (!ptask->should_run())
          {
 
             return false;
@@ -3695,7 +4279,7 @@ CLASS_DECL_ACME bool __task_sleep(task * ptask, const class time & timeWait, ::p
 
    }
 
-   return ptask->task_get_run();
+   return ptask->should_run();
 
 }
 
@@ -3996,7 +4580,7 @@ CLASS_DECL_ACME bool __simple_task_sleep()
 //CLASS_DECL_ACME itask main_user_itask();
 
 
-CLASS_DECL_ACME bool predicate_Sleep(int iTime, ::function < bool(void) > functionOkToSleep)
+CLASS_DECL_ACME bool predicate_Sleep(::i32 iTime, ::function < bool(void) > functionOkToSleep)
 {
 
    if (iTime < 100)
@@ -4359,3 +4943,25 @@ bool cpp_task_get_run()
    return ::task_get_run();
    
 }
+
+
+bool g_bShouldLogTaskHasFinishingFlag = true;
+
+
+bool should_log_task_has_finishing_flag()
+{
+
+   return g_bShouldLogTaskHasFinishingFlag;
+
+}
+
+
+void set_should_log_task_has_finishing_flag(bool bSet)
+{
+
+   g_bShouldLogTaskHasFinishingFlag = false;
+
+}
+
+
+

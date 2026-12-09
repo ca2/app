@@ -1,7 +1,7 @@
 //
 // Created by camilo on 2024-10-29 08:25 <3ThomasBorregaardSorensen!!
 //
-#include "framework.h"
+#include "platform.h"
 #include "user_core.h"
 
 
@@ -22,7 +22,7 @@ namespace user
    }
 
 
-   bool core_user_layer::get_fs_size(long long& i64Size, const ::scoped_string & scopedstrPath, bool& bPending)
+   bool core_user_layer::get_fs_size(::i64& i64Size, const ::scoped_string & scopedstrPath, bool& bPending)
    {
 
       return false;
@@ -119,10 +119,25 @@ return {};
    }
 
 
+   void core_user_layer::on_will_use_impact_hint(::atom idImpact)
+   {
+
+
+   }
+
+
+   void core_user_layer::process_will_use_impact_hint()
+   {
+
+
+
+   }
+
+
    //void core_user_layer::term_instance() override{}
 
 
-   void core_user_layer::LoadStdProfileSettings(unsigned int nMaxMRU)
+   void core_user_layer::LoadStdProfileSettings(::u32 nMaxMRU)
    {
    }
 
@@ -152,7 +167,7 @@ return nullptr;
    //void core_user_layer::initialize(::particle * pparticle) override{}
 
 
-   //bool core_user_layer::do_prompt_file_name(::payload& payloadFile, const ::scoped_string & scopedstrTitle, unsigned int lFlags, bool bOpenFileDialog, ::user::impact_system* ptemplate, ::user::document* pdocument, const atom & atomFileManager = "file_manager_save"){}
+   //bool core_user_layer::do_prompt_file_name(::payload& payloadFile, const ::scoped_string & scopedstrTitle, ::u32 lFlags, bool bOpenFileDialog, ::user::impact_system* ptemplate, ::user::document* pdocument, const atom & atomFileManager = "file_manager_save"){}
 
 
    void core_user_layer::initialize_userex()

@@ -220,7 +220,7 @@ public:
 
    using BASE_ARRAY::equals;
 
-   bool equals(CONST_RAW_RANGE a) const
+   bool equals(const BASE_RANGE a) const
    {
 
       return BASE_ARRAY::equals(a, ::comparison::comparison < TYPE >());
@@ -228,14 +228,14 @@ public:
    }
 
 
-   bool operator ==(CONST_RAW_RANGE a) const
+   bool operator==(const BASE_RANGE &a) const
    {
 
       return this->equals(a);
 
    }
 
-
+   bool operator==(const comparable_eq_array_base &a) const { return this->equals(a); }
 };
 
 
@@ -424,7 +424,7 @@ template <class TYPE,class ARG_TYPE, class ARRAY_TYPE >
 
    ::collection::count cAdd = a.get_count();
 
-   for(int i = 0; i < cAdd; i++)
+   for(::i32 i = 0; i < cAdd; i++)
    {
       if(add_unique(a[i]))
          ca++;
@@ -736,5 +736,16 @@ bool comparable_eq_array_base < TYPE, ARG_TYPE, ARRAY_TYPE >::insert_unique_at(:
    }
 
    return false;
+
+}
+
+
+
+
+template <class TYPE, class ARG_TYPE, class ARRAY_TYPE >
+inline ::hash32 as_hash32(const comparable_eq_array_base < TYPE, ARG_TYPE, ARRAY_TYPE > & a)
+{
+
+   return ::as_hash32((const typename ::comparable_eq_array_base < TYPE, ARG_TYPE, ARRAY_TYPE >::BASE_ARRAY &) a);
 
 }

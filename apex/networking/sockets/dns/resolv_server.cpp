@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "resolv_server.h"
 #include "resolv_socket.h"
 #include "apex/networking/sockets/basic/listen_socket.h"
@@ -32,7 +32,7 @@ namespace sockets
 
       m_port = port;
 
-      branch();
+      branch_asynchronously();
 
       //return estatus;
 

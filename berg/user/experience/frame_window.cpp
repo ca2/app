@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "frame_window.h"
 #include "acme/constant/id.h"
 #include "acme/constant/user_message.h"
@@ -7,8 +7,10 @@
 #include "acme/handler/item.h"
 #include "acme/platform/application_menu.h"
 #include "acme/prototype/geometry2d/_text_stream.h"
+#include "acme/user/user/keyboard_state.h"
 #include "apex/handler/signal.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/user/user/system.h"
 #include "aura/windowing/windowing.h"
 #include "aura/windowing/window.h"
@@ -158,6 +160,9 @@ namespace experience
       m_bUseNc = false;
       m_bEnableMouse = true;
       m_bFullScreenEnable = false;
+      m_bFullScreenReturn = false;
+      m_bFullScreenAlt = false;
+      m_bFullScreenCtrl = false;
       m_bHoverModeOn = false;
       m_bHoverActive = false;
       m_bDockEnable = true;
@@ -175,7 +180,7 @@ namespace experience
 
       m_eupdown = e_updown_normal_frame;
 
-      m_pupdowntarget = nullptr;
+      //m_pupdowntarget = nullptr;
 
       m_bFullScreenOnZoom = false;
 
@@ -186,6 +191,7 @@ namespace experience
 
    frame_window::~frame_window()
    {
+      if (m_pAutoHide) m_pAutoHide->detach();
 
    }
 
@@ -193,11 +199,11 @@ namespace experience
 
 #ifdef _DEBUG
 
-   long long frame_window::increment_reference_count()
+   ::i64 frame_window::increment_reference_count()
    {
       return ::user::frame_window::increment_reference_count();
    }
-   long long frame_window::decrement_reference_count()
+   ::i64 frame_window::decrement_reference_count()
    {
       return ::user::frame_window::decrement_reference_count();
    }
@@ -232,7 +238,8 @@ namespace experience
          return;
 
       }
-      else if (pmessage->m_eusermessage == ::user::e_message_key_down
+
+      if (pmessage->m_eusermessage == ::user::e_message_key_down
          || pmessage->m_eusermessage == ::user::e_message_key_up
          || pmessage->m_eusermessage == ::user::e_message_sys_key_down
          || pmessage->m_eusermessage == ::user::e_message_sys_key_up)
@@ -240,55 +247,49 @@ namespace experience
 
          auto pkey = pmessage->m_union.m_pkey;
 
-         
-
-         if(pkey->user_interaction() == this)
+         if (::is_set(pkey))
          {
 
-            if (pmessage->m_eusermessage == ::user::e_message_key_down || pmessage->m_eusermessage == ::user::e_message_sys_key_down)
+            if (pmessage->m_eusermessage == ::user::e_message_key_down
+               || pmessage->m_eusermessage == ::user::e_message_sys_key_down)
             {
 
                if (!m_bFullScreenOnMaximize)
                {
 
-                  if (pkey->m_ekey == ::user::e_key_alt || pkey->m_ekey == ::user::e_key_left_alt || pkey->m_ekey == ::user::e_key_right_alt)
+                  if (pkey->m_ekey == ::user::e_key_alt
+                     || pkey->m_ekey == ::user::e_key_left_alt
+                     || pkey->m_ekey == ::user::e_key_right_alt)
                   {
 
                      m_bFullScreenAlt = false;
 
                   }
-                  else if (pkey->m_ekey == ::user::e_key_control || pkey->m_ekey == ::user::e_key_left_control || pkey->m_ekey == ::user::e_key_right_control)
+                  else if (pkey->m_ekey == ::user::e_key_control
+                     || pkey->m_ekey == ::user::e_key_left_control
+                     || pkey->m_ekey == ::user::e_key_right_control)
                   {
 
                      m_bFullScreenCtrl = false;
 
                   }
-                  else if (pkey->m_ekey == ::user::e_key_return)
+                  else if (pkey->m_ekey == ::user::e_key_return
+                     && session()->is_key_pressed(::user::e_key_control)
+                     && session()->is_key_pressed(::user::e_key_alt))
                   {
 
-                     if (session()->is_key_pressed(::user::e_key_control) && session()->is_key_pressed(::user::e_key_alt))
+                     m_bFullScreenReturn = true;
+                     m_bFullScreenAlt = true;
+                     m_bFullScreenCtrl = true;
+                     pkey->m_bRet = true;
+
+                     if (!layout().is_full_screen())
                      {
 
-                        m_bFullScreenReturn = true;
-
-                        m_bFullScreenAlt = true;
-
-                        m_bFullScreenCtrl = true;
-
-                        pkey->m_bRet = true;
-
-                        if (!layout().is_full_screen())
-                        {
-
-                           display(e_display_full_screen);
-
-                           set_need_redraw();
-
-                           post_redraw();
-
-                           return;
-
-                        }
+                        display(e_display_full_screen);
+                        set_need_redraw();
+                        post_redraw();
+                        return;
 
                      }
 
@@ -297,35 +298,28 @@ namespace experience
                }
 
             }
-            else if (pmessage->m_eusermessage == ::user::e_message_key_up || pmessage->m_eusermessage == ::user::e_message_sys_key_up)
+            else
             {
 
-               if (pkey->m_ekey == ::user::e_key_return)
+               if (pkey->m_ekey == ::user::e_key_alt
+                  || pkey->m_ekey == ::user::e_key_left_alt
+                  || pkey->m_ekey == ::user::e_key_right_alt)
                {
 
-               }
-               else if (pkey->m_ekey == ::user::e_key_alt || pkey->m_ekey == ::user::e_key_left_alt || pkey->m_ekey == ::user::e_key_right_alt)
-               {
-
-                  if (layout().is_full_screen() && session()->is_key_pressed(::user::e_key_control) && !m_bFullScreenAlt && !m_bFullScreenCtrl)
+                  if (layout().is_full_screen()
+                     && session()->is_key_pressed(::user::e_key_control)
+                     && !m_bFullScreenAlt
+                     && !m_bFullScreenCtrl)
                   {
 
                      pkey->m_bRet = true;
-
-                     good_move(&m_windowdisplayandlayout.m_rectangleNormal);
-
-                     display(e_display_normal);
-
+                     display_visible_trying_to_restore_last_visible(
+                        {::user::e_activation_default, pmessage->user_activation_token()});
                      set_reposition();
-
                      set_need_layout();
-
                      set_need_redraw();
-
                      post_redraw();
-
                      m_bFullScreenAlt = false;
-
                      return;
 
                   }
@@ -333,26 +327,25 @@ namespace experience
                   m_bFullScreenAlt = false;
 
                }
-               else if (pkey->m_ekey == ::user::e_key_control || pkey->m_ekey == ::user::e_key_left_control || pkey->m_ekey == ::user::e_key_right_control)
+               else if (pkey->m_ekey == ::user::e_key_control
+                  || pkey->m_ekey == ::user::e_key_left_control
+                  || pkey->m_ekey == ::user::e_key_right_control)
                {
 
-                  if (layout().is_full_screen() && session()->is_key_pressed(::user::e_key_alt) && !m_bFullScreenAlt && !m_bFullScreenCtrl)
+                  if (layout().is_full_screen()
+                     && session()->is_key_pressed(::user::e_key_alt)
+                     && !m_bFullScreenAlt
+                     && !m_bFullScreenCtrl)
                   {
 
                      pkey->m_bRet = true;
-
-                     display_visible_trying_to_restore_last_visible({::user::e_activation_set_active, pmessage->user_activation_token()});
-
+                     display_visible_trying_to_restore_last_visible(
+                        {::user::e_activation_default, pmessage->user_activation_token()});
                      set_reposition();
-
                      set_need_layout();
-
                      set_need_redraw();
-
                      post_redraw();
-
                      m_bFullScreenAlt = false;
-
                      return;
 
                   }
@@ -408,7 +401,14 @@ namespace experience
 
       }
 
-      auto pframe = pexperience->frame_experience(this, scopedstrExperience, scopedstrFrame);
+      auto pframe = pexperience->frame_experience(this, strExperienceRequest, scopedstrFrame);
+
+      if (!pframe)
+      {
+
+         throw ::exception(error_not_found, "The selected experience does not provide the requested frame schema");
+
+      }
 
       pframe->m_pframewindow = this;
 
@@ -459,7 +459,7 @@ namespace experience
    void frame_window::message_handler(::message::message * pusermessage)
    {
 
-      //      int iMessage = pusermessage->id();
+      //      ::i32 iMessage = pusermessage->id();
 
 
             //if (pusermessage->id() == WM_GETTEXT)
@@ -554,12 +554,12 @@ namespace experience
    }
 
 
-   void frame_window::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void frame_window::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::user::frame_window::_001OnDraw(pgraphics);
+      ::user::frame_window::_001OnDraw(pdraw2dgraphics);
 
-      pgraphics->payload("log_fill_rectangle") = 0;
+      pdraw2dgraphics->payload("log_fill_rectangle") = 0;
 
       if (is_frame_experience_enabled() && m_pframe != nullptr && !layout().is_full_screen())
       {
@@ -572,11 +572,11 @@ namespace experience
 
                m_pframe->m_bPendingStyleChange = false;
 
-               m_pframe->_on_style_change(pgraphics);
+               m_pframe->_on_style_change(pdraw2dgraphics);
 
             }
 
-            m_pframe->_001OnDraw(pgraphics);
+            m_pframe->_001OnDraw(pdraw2dgraphics);
 
          }
          catch (...)
@@ -586,7 +586,7 @@ namespace experience
 
       }
 
-      pgraphics->payload("log_fill_rectangle") = 1;
+      pdraw2dgraphics->payload("log_fill_rectangle") = 1;
 
 
    }
@@ -677,7 +677,7 @@ namespace experience
    }
 
 
-   //void frame_window::GetRegionClientRectangle(::int_rectangle * prectangle)
+   //void frame_window::GetRegionClientRectangle(::i32_rectangle * prectangle)
    //{
 
    //   ASSERT(m_pframe != nullptr);
@@ -847,6 +847,7 @@ namespace experience
 
    void frame_window::handle(::topic * ptopic, ::handler_context * phandlercontext)
    {
+      if (m_pAutoHide) m_pAutoHide->handle(ptopic, phandlercontext);
 
       if (ptopic->id() == ::id_click && m_pframe != nullptr
           && m_pframe
@@ -1203,7 +1204,7 @@ namespace experience
    //  define System flags que serao usados para posicionar ou
    //  dimensionar pelo uso da funcao set_window_position
 
-   void frame_window::SetSWPFlags(unsigned int uFlags)
+   void frame_window::SetSWPFlags(::u32 uFlags)
    {
 
       m_uiSWPFlags = uFlags;
@@ -1284,23 +1285,26 @@ namespace experience
    }
 
 
-   void frame_window::on_perform_top_down_layout(::draw2d::graphics_pointer & pgraphics)
+   void frame_window::on_perform_top_down_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
+      // The coordinator must run even when all chrome children skip layout.
+      if (m_pAutoHide) m_pAutoHide->auto_hide_calculate_control_visibility();
 
-      //::user::frame_window::on_perform_top_down_layout(pgraphics);
+
+      //::user::frame_window::on_perform_top_down_layout(pdraw2dgraphics);
 
       if (!is_frame_experience_enabled())
       {
 
-         ::user::frame_window::on_perform_top_down_layout(pgraphics);
+         ::user::frame_window::on_perform_top_down_layout(pdraw2dgraphics);
 
          return;
 
       }
 
-      ::user::main_window::on_perform_top_down_layout(pgraphics);
+      ::user::main_window::on_perform_top_down_layout(pdraw2dgraphics);
 
-      //::int_rectangle frame_window::rectangle(::user::enum_layout elayout)
+      //::i32_rectangle frame_window::rectangle(::user::enum_layout elayout)
       //{
 
          //information() << "experience::frame_experience::on_perform_top_down_layout (2)";
@@ -1310,9 +1314,12 @@ namespace experience
 
             //information() << "experience::frame_experience::on_perform_top_down_layout m_pframe is_set";
 
+            // Full-screen entry clears these margins/masks. Restore them before
+            // deriving the client area, rather than waiting for a later pass.
+            m_pframe->sync_dock_grip_border();
             auto rectangleHosting = this->rectangle(::user::e_layout_lading);
 
-            m_pframe->calculate_hosting_rectangle(&rectangleHosting, pgraphics);
+            m_pframe->calculate_hosting_rectangle(&rectangleHosting, pdraw2dgraphics);
 
             m_rectangleHosting = rectangleHosting;
 
@@ -1327,7 +1334,7 @@ namespace experience
       if (m_pframe != nullptr)
       {
 
-         m_pframe->on_perform_top_down_layout(pgraphics);
+         m_pframe->on_perform_top_down_layout(pdraw2dgraphics);
 
       }
 
@@ -1468,7 +1475,7 @@ namespace experience
    }
 
 
-   ::int_rectangle frame_window::outer_frame()
+   ::i32_rectangle frame_window::outer_frame()
    {
 
       return m_pframe->outer_frame();
@@ -1577,15 +1584,15 @@ namespace experience
       if (m_bWindowFrame.undefined())
       {
 
-         auto & bApplicationExperienceMainFrame = papp->m_bExperienceMainFrame;
+         auto euserexperience = papp->m_euserexperience;
 
-         if (bApplicationExperienceMainFrame.is_set())
+         if (euserexperience == e_user_experience_desktop)
          {
 
-            if (get_parent() == nullptr)
+            if (get_parent() == nullptr || wfi_has_up_down())
             {
 
-               m_bWindowFrame = bApplicationExperienceMainFrame;
+               m_bWindowFrame = true;
 
             }
             else
@@ -1602,10 +1609,10 @@ namespace experience
 //            m_bWindowFrame = false;
 //            
 //         }
-//         else
+         else
          {
 
-            m_bWindowFrame = get_parent() == nullptr || wfi_has_up_down();
+            m_bWindowFrame = false;
 
          }
 
@@ -1930,6 +1937,8 @@ namespace experience
          if (pitem->m_item.m_eelement == e_element_title_bar)
          {
 
+            information("on_message_right_button_up (title_bar) defer_show_system_menu");
+
             window()->defer_show_system_menu(pmouse);
 
          }
@@ -2041,6 +2050,11 @@ namespace experience
 
    void frame_window::_001OnNcMouseMove(::message::message * pmessage)
    {
+      // The physical top edge may be hit-tested as non-client chrome.
+      // Non-client LPARAM is the screen position recorded for this event.
+      if (m_pAutoHide)
+         m_pAutoHide->auto_hide_on_mouse_move(pmessage->m_lparam.point() - screen_origin());
+
 
       auto pmouse = pmessage->m_union.m_pmouse;
 
@@ -2112,8 +2126,36 @@ namespace experience
    }
 
 
-   void frame_window::on_timer(::timer * ptimer)
+   ::user::auto_hide * frame_window::full_screen_auto_hide()
    {
+      if (!m_pAutoHide)
+      {
+         m_pAutoHide = create_newø<::user::auto_hide>();
+         m_pAutoHide->attach(this);
+         m_pAutoHide->m_iKeepOpenHeight = 0;
+      }
+      return m_pAutoHide;
+   }
+
+   bool frame_window::on_window_mouse_move(const ::i32_point & point, const ::i32_point & pointAbsolute)
+   {
+      // The native owner receives this before child routing or mouse capture.
+      // Preserve the event position even if the cursor has already moved away.
+      if (m_pAutoHide)
+         m_pAutoHide->auto_hide_on_mouse_move(point - host_origin());
+      return ::user::frame_window::on_window_mouse_move(point, pointAbsolute);
+   }
+
+   void frame_window::route_as_parent_mouse_message(::message::mouse * pmouse)
+   {
+      if (pmouse->m_eusermessage == ::user::e_message_mouse_move && m_pAutoHide)
+         m_pAutoHide->auto_hide_on_message_mouse_move(pmouse);
+      ::user::frame_window::route_as_parent_mouse_message(pmouse);
+   }
+
+   void frame_window::operator()(::timer * ptimer)
+   {
+      if (m_pAutoHide) m_pAutoHide->operator()(ptimer);
 
       //if(!is_frame_experience_enabled())
       //{
@@ -2127,7 +2169,7 @@ namespace experience
       //if(m_pframe != nullptr)
       //{
 
-      //   if(!m_pframe->on_timer((unsigned int) ptimer->m_uTimer))
+      //   if(!m_pframe->on_timer((::u32) ptimer->m_etimer))
       //   {
 
       //      ptimer->destroy();
@@ -2139,7 +2181,7 @@ namespace experience
    }
 
 
-   void frame_window::OnNcCalcSize(::int_rectangle * prectangle)
+   void frame_window::OnNcCalcSize(::i32_rectangle * prectangle)
    {
 
       ASSERT(m_pframe != nullptr);
@@ -2149,9 +2191,9 @@ namespace experience
    }
 
 
-   // int_point should be in screen coordinates
-   ::experience::enum_frame frame_window::experience_frame_hit_test(const ::int_point & point, ::user::e_zorder ezorder)
-   //::item_pointer frame_window::experience_frame_hit_test(const ::int_point & point, ::user::e_zorder ezorder)
+   // i32_point should be in screen coordinates
+   ::experience::enum_frame frame_window::experience_frame_hit_test(const ::i32_point & point, ::user::e_zorder ezorder)
+   //::item_pointer frame_window::experience_frame_hit_test(const ::i32_point & point, ::user::e_zorder ezorder)
    {
 
       ASSERT(m_pframe != nullptr);
@@ -2330,12 +2372,12 @@ namespace experience
 #define ZONEING_COMPARE ::comparison
 
 
-   ::collection::index frame_window::get_best_zoneing(::e_display & edisplay, ::int_rectangle * prectangle, const ::int_rectangle & rectangleRequest, bool bPreserveSize)
+   ::collection::index frame_window::get_best_zoneing(::e_display & edisplay, ::i32_rectangle * prectangle, const ::i32_rectangle & rectangleRequest, bool bPreserveSize)
    {
 
-      //long long g_i_get_best_zoneing = 0;
+      //::i64 g_i_get_best_zoneing = 0;
 
-      ::int_rectangle rectangle;
+      ::i32_rectangle rectangle;
 
       if (rectangleRequest.is_set())
       {
@@ -2350,7 +2392,7 @@ namespace experience
 
       }
 
-      ::int_rectangle rectangleWorkspace;
+      ::i32_rectangle rectangleWorkspace;
 
       ::collection::index iBestWorkspace = get_best_workspace(&rectangleWorkspace, rectangle);
 
@@ -2384,7 +2426,7 @@ namespace experience
       if (iBestWorkspace >= 0)
       {
 
-         ::int_rectangle rectangleOld(rectangle);
+         ::i32_rectangle rectangleOld(rectangle);
 
          auto pwindowing = windowing();
 
@@ -2405,7 +2447,7 @@ namespace experience
 
       bool bCursorPosition = layout().is_moving();
 
-      ::int_point pointCursor(no_initialize_t{});
+      ::i32_point pointCursor(no_initialize_t{});
 
       if (bCursorPosition)
       {
@@ -2418,7 +2460,7 @@ namespace experience
 
       auto psystem = system();
 
-      double dMargin = psystem->m_dDpi * 0.75 * (1.0 - sqrt((double)rectangle.area() / (double)rectangleWorkspace.area()));
+      ::f64 dMargin = psystem->m_dDpi * 0.75 * (1.0 - sqrt((::f64)rectangle.area() / (::f64)rectangleWorkspace.area()));
 
       if (ZONEING_COMPARE::is_equal(rectangle.top, rectangleWorkspace.top, dMargin, !(edisplayPrevious & e_display_top)))
       {
@@ -2647,7 +2689,7 @@ namespace experience
    }
 
 
-   ::item_pointer frame_window::on_hit_test(const ::int_point & point, ::user::e_zorder ezorder)
+   ::item_pointer frame_window::on_hit_test(const ::i32_point & point, ::user::e_zorder ezorder)
    {
 
       if (!m_pframe)
@@ -2707,7 +2749,7 @@ namespace experience
    //
    //         dock_manager()->on_message_left_button_down(pmouse);
    //
-   //         //::int_rectangle rectangleWindow;
+   //         //::i32_rectangle rectangleWindow;
    //
    //         //ptopic->user_interaction()->window_rectangle(rectangleWindow);
    //
@@ -2759,10 +2801,14 @@ namespace experience
    void frame_window::frame_Attach()
    {
 
-      if (m_pupdowntarget != nullptr)
+      if (m_ewindowflag & e_window_flag_window_created)
       {
 
-         m_pupdowntarget->UpDownTargetAttach(this);
+         if (m_pupdowntarget != nullptr)
+         {
+
+            m_pupdowntarget->UpDownTargetAttach(this);
+         }
 
       }
 
@@ -2772,10 +2818,15 @@ namespace experience
    void frame_window::frame_Detach()
    {
 
-      if (m_pupdowntarget != nullptr)
+      if (m_ewindowflag & e_window_flag_window_created)
       {
 
-         m_pupdowntarget->UpDownTargetDetach(this);
+         if (m_pupdowntarget != nullptr)
+         {
+
+            m_pupdowntarget->UpDownTargetDetach(this);
+
+         }
 
       }
 
@@ -2970,29 +3021,34 @@ namespace experience
    }
 
 
-   void frame_window::place_set_need_redraw(const ::int_rectangle & rectangleAfter, const ::int_rectangle & rectangleBefore, ::draw2d::graphics * pgraphics)
+   void frame_window::place_set_need_redraw(const ::i32_rectangle & rectangleAfter, const ::i32_rectangle & rectangleBefore, ::draw2d::graphics * pdraw2dgraphics)
    {
 
       if (::is_null(m_pframe))
       {
 
-         ::user::frame_window::place_set_need_redraw(rectangleAfter, rectangleBefore, pgraphics);
+         ::user::frame_window::place_set_need_redraw(rectangleAfter, rectangleBefore, pdraw2dgraphics);
 
          return;
       }
-      m_pframe->place_set_need_redraw(rectangleAfter, rectangleBefore, pgraphics);
+      m_pframe->place_set_need_redraw(rectangleAfter, rectangleBefore, pdraw2dgraphics);
    }
 
 
    void frame_window::destroy()
    {
+      if (m_pAutoHide)
+      {
+         m_pAutoHide->detach();
+         m_pAutoHide.release();
+      }
 
-      m_pmovemanager.defer_destroy();
-      m_psizemanager.defer_destroy();
-      m_pdockmanager.defer_destroy();
-      m_pmenumanager.defer_destroy();
+      m_pmovemanager.defer_destroy_and_release();
+      m_psizemanager.defer_destroy_and_release();
+      m_pdockmanager.defer_destroy_and_release();
+      m_pmenumanager.defer_destroy_and_release();
 
-      m_pframe.defer_destroy();
+      m_pframe.defer_destroy_and_release();
 
 
       ::user::frame_window::destroy();
@@ -3010,7 +3066,7 @@ namespace experience
 
          m_pframe->m_pcontrolbox->hide_button(e_button_maximize);
 
-         m_pframe->m_pcontrolbox->layout_control_box_buttons();
+         m_pframe->m_pcontrolbox->set_need_layout();
 
       }
 
@@ -3027,7 +3083,7 @@ namespace experience
 
          m_pframe->m_pcontrolbox->hide_button(e_button_maximize, false);
 
-         m_pframe->m_pcontrolbox->layout_control_box_buttons();
+         m_pframe->m_pcontrolbox->set_need_layout();
 
       }
 

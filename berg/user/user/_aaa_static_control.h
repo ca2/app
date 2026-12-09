@@ -25,7 +25,7 @@
 //
 //      union
 //      {
-//         ::draw2d::bitmap *            m_pbitmap;
+//         ::draw2d::bitmap *            m_pdraw2dbitmap;
 //         ::image::icon *              m_picon;
 //         ::image::cursor *            m_pcursor;
 //      };
@@ -47,7 +47,7 @@
 //      //virtual bool create_interaction(::user::interaction * puiParent,atom atom);
 //
 //
-//      virtual ::write_text::font_pointer get_font(style* pstyle, enum_element eelement = e_element_none, ::user::enum_state estate = e_state_none) const override;
+//      virtual ::write_text::font_pointer get_font(style* pstyle, const ::e_element & eelement = e_element_none, const ::user::e_state & estate = e_state_none) const override;
 //
 ////#ifdef WINDOWS_DESKTOP
 ////      HENHMETAFILE SetEnhMetaFile(HENHMETAFILE hMetaFile);
@@ -55,7 +55,7 @@
 ////#endif
 //      void static_set_icon(::image::icon * picon);
 //      ::image::icon * static_get_icon();
-//      void static_set_bitmap(::draw2d::bitmap * pbitmap);
+//      void static_set_bitmap(::draw2d::bitmap * pdraw2dbitmap);
 //      ::draw2d::bitmap * static_get_bitmap();
 //      void static_set_cursor(::image::cursor * pcursor);
 //      ::image::cursor * static_get_cursor();
@@ -64,7 +64,7 @@
 //      enum_type get_type();
 //
 //
-//      virtual void _001OnDraw(::draw2d::graphics_pointer & pgraphics) override;
+//      virtual void _001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 //
 //
 ////      virtual bool OnChildNotify(::user::message * pusermessage) override;

@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "device.h"
 //#include "pipeline.h"
 #include "bred/graphics3d/class_set.h"
@@ -68,7 +68,7 @@ namespace graphics3d
    //    uniqueQueueFamilies.add(indexes.graphicsFamily);
    //    uniqueQueueFamilies.add(indexes.presentFamily);
    //
-   //    float queuePriority = 1.0f;
+   //    ::f32 queuePriority = 1.0f;
    //    for (uint32_t queueFamily : uniqueQueueFamilies) {
    //       VkDeviceQueueCreateInfo queueCreateInfo{};
    //       queueCreateInfo.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;

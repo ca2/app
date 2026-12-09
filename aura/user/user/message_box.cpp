@@ -1,7 +1,7 @@
 //
 // Created by camilo on 29/01/2021.  02:05 BRT <3ThomasBS_!!
 //
-#include "framework.h"
+#include "platform.h"
 #include "message_box.h"
 #include "button.h"
 #include "still.h"
@@ -13,6 +13,7 @@
 #include "acme/handler/topic.h"
 //#include "acme/handler/sequence.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/windowing/monitor.h"
 #include "aura/windowing/windowing.h"
 #include "aura/windowing/display.h"
@@ -50,7 +51,7 @@ namespace user
 
 
 
-   void message_box::add_button(const ::scoped_string & scopedstrTitle, enum_dialog_result edialogresult, char chLetter)
+   void message_box::add_button(const ::scoped_string & scopedstrTitle, enum_dialog_result edialogresult, ::i8 chLetter)
    {
 
       auto pbutton = __initialize_new ::user::button(scopedstrTitle, edialogresult);
@@ -74,7 +75,7 @@ namespace user
    }
 
 
-   void message_box::display(::dialog * pdialog)
+   void message_box::on_initialize_dialog()
    {
 
       //auto psequencer = allocateø ::sequencer <::conversation > ();
@@ -87,9 +88,9 @@ namespace user
 
       //m_strTitle = pmessa;
 
-      ::cast < ::message_box_payload > pmessageboxpayload = m_pdialog;
+//      ::cast < ::message_box_payload > pmessageboxpayload = m_pdialog;
 
-      ::string strMessage(pmessageboxpayload->m_strMessage);
+      ::string strMessage(::user_interface::message_box::get_message());
 
       strMessage.case_insensitive_replace_with(" \n", "<br>");
 
@@ -101,16 +102,19 @@ namespace user
 
       m_pbuttonClose = allocateø ::user::button("", e_dialog_result_close);
 
-      m_pbuttonClose->set_button_style(::user::button::e_style_stock_icon);
+      m_pbuttonClose->set_button_style(::user::e_button_style_stock_icon);
 
       m_pbuttonClose->set_stock_icon(::e_stock_icon_close);
 
-      m_pbuttonClose->m_flagNonClient -= e_non_client_background;
-      m_pbuttonClose->m_flagNonClient -= e_non_client_focus_rect;
+      m_pbuttonClose->m_enonclient -= ::user::e_non_client_background;
+      m_pbuttonClose->m_enonclient -= ::user::e_non_client_focus_rect;
 
       //::user::message_box::show(puserinteraction, strMessageParam, strTitle, emessagebox);
 
-      ::acme::user::message_box::display(pmessageboxpayload);
+      ///::user_interface::message_box::display_dialog(pmessageboxpayload);
+      ///
+
+      on_initialize_dialog();
 
       m_pbuttonClose->initialize(this);
 
@@ -126,7 +130,7 @@ namespace user
       
       //create_host(e_parallelization_synchronous);
 
-      create_window();
+      //create_window();
 
       //if (!estatus)
       //{
@@ -137,7 +141,7 @@ namespace user
 
       //}
 
-      do_show();
+      //do_show();
 
       //return psequencer;
 
@@ -148,7 +152,7 @@ namespace user
    {
 
       ::user::interaction::destroy();
-      ::acme::user::message_box::destroy();
+      ::user_interface::message_box::destroy();
 
    }
 
@@ -163,7 +167,15 @@ namespace user
    }
 
 
-   long long message_box::increment_reference_count()
+   void message_box::display(::e_display edisplay, const ::user::activation & useractivation)
+   {
+
+      ::user::interaction::display(edisplay, useractivation);
+
+   }
+
+
+   ::i64 message_box::increment_reference_count()
    {
 
       return ::user::interaction::increment_reference_count();
@@ -171,7 +183,7 @@ namespace user
    }
 
 
-   long long message_box::decrement_reference_count()
+   ::i64 message_box::decrement_reference_count()
    {
 
       return ::user::interaction::decrement_reference_count();
@@ -179,7 +191,7 @@ namespace user
    }
 
 
-   long long message_box::release()
+   ::i64 message_box::release()
    {
 
       return ::user::interaction::release();
@@ -248,7 +260,7 @@ namespace user
 
          //m_prealizable->m_payloadResult = ptopic->m_puserelement->user_interaction()->id();
 
-         ::acme::user::message_box::set_dialog_result(ptopic->m_puserelement->user_interaction()->id());
+         ::user_interface::message_box::set_dialog_response(ptopic->m_puserelement->user_interaction()->id());
 
          m_estatus = ::success;
 
@@ -281,15 +293,15 @@ namespace user
    }
 
 //
-//   void message_box::on_layout(::draw2d::graphics_pointer & pgraphics)
+//   void message_box::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
 //   {
 //
-//      int iMaxWidth = 100;
+//      ::i32 iMaxWidth = 100;
 //
 //      for (auto& pbutton : m_buttona)
 //      {
 //
-//         pbutton->resize_to_fit(pgraphics);
+//         pbutton->resize_to_fit(pdraw2dgraphics);
 //
 //         if (pbutton->width() > iMaxWidth)
 //         {
@@ -300,7 +312,7 @@ namespace user
 //
 //      }
 //
-//      ::int_rectangle rectangleMonitor;
+//      ::i32_rectangle rectangleMonitor;
 //
 //      
 //
@@ -308,17 +320,17 @@ namespace user
 //
 //      puser->windowing()->display()->get_main_monitor(rectangleMonitor);
 //
-//      int iButtonGroupWidth = (int) (iMaxWidth * 1.25 * m_buttona.get_count());
+//      ::i32 iButtonGroupWidth = (::i32) (iMaxWidth * 1.25 * m_buttona.get_count());
 //
-//      int iWidth = maximum((int)(iButtonGroupWidth * 1.1), rectangleMonitor.width() / 2);
+//      ::i32 iWidth = maximum((::i32)(iButtonGroupWidth * 1.1), rectangleMonitor.width() / 2);
 //
 //      m_pstill->place({ 10, 10, iWidth - 20, 200 });
 //
 //      m_pstill->display();
 //
-//      int right = (int) (iWidth - 10);
+//      ::i32 right = (::i32) (iWidth - 10);
 //
-//      int iButton = (int) m_buttona.get_upper_bound();
+//      ::i32 iButton = (::i32) m_buttona.get_upper_bound();
 //
 //      while(iButton>= 0)
 //      {
@@ -327,11 +339,11 @@ namespace user
 //
 //         pbutton->place({ right - iMaxWidth, 210, right, 280 });
 //         pbutton->display();
-//         right -= (int) (iMaxWidth * 1.25);
+//         right -= (::i32) (iMaxWidth * 1.25);
 //         iButton--;
 //      }
 //
-//      ::int_rectangle r;
+//      ::i32_rectangle r;
 //
 //      r.set_dim(0, 0, iWidth, 300);
 //
@@ -363,26 +375,26 @@ namespace user
    void message_box::do_layout()
    {
 
-      ::draw2d::graphics_pointer pgraphics;
+      ::draw2d::graphics_pointer pdraw2dgraphics;
 
-      constructø(pgraphics);
+      constructø(pdraw2dgraphics);
 
-      auto sizeModernOnePixel = ::int_size{ 1920, 1080 };
+      auto sizeModernOnePixel = ::i32_size{ 1920, 1080 };
 
-      pgraphics->create_memory_graphics(sizeModernOnePixel);
+      pdraw2dgraphics->create_memory_graphics(sizeModernOnePixel, draw2d_domain());
 
-      pgraphics->m_pdraw2dhost = this;
+      //pdraw2dgraphics->m_pdraw2dhost = this;
 
       m_pinteractionScaler = allocateø ::user::interaction_scaler();
 
       m_pinteractionScaler->on_display_change(this);
 
-      int iMaxWidth = 100;
+      ::i32 iMaxWidth = 100;
 
       for (auto& pbutton : m_buttona)
       {
 
-         pbutton->resize_to_fit(pgraphics);
+         pbutton->resize_to_fit(pdraw2dgraphics);
 
          if (pbutton->width() > iMaxWidth)
          {
@@ -393,37 +405,39 @@ namespace user
 
       }
 
-      ::int_rectangle rectangleMonitor;
+      ::i32_rectangle rectangleMonitor;
 
       system()->windowing()->display()->get_main_monitor(rectangleMonitor);
 
-      int iButtonGroupWidth = (int) ((iMaxWidth + 30 * screen_scaler()) * m_buttona.get_count());
+      auto fScaler = scaler();
 
-      int iWidth = maximum((int)(iButtonGroupWidth + 20 * screen_scaler()), rectangleMonitor.width() / 2);
+      ::i32 iButtonGroupWidth = (::i32) ((iMaxWidth + 30 * fScaler) * m_buttona.get_count());
 
-      m_pstill->place({ 30 * screen_scaler(), 10 * screen_scaler(), iWidth - 60 * screen_scaler(), 200 * screen_scaler() });
+      ::i32 iWidth = maximum((::i32)(iButtonGroupWidth + 20 * fScaler), rectangleMonitor.width() / 2);
+
+      m_pstill->place({ 30 * fScaler, 10 * fScaler, iWidth - 60 * fScaler, 200 * fScaler });
 
       m_pstill->display();
 
-      int right = (int) (iWidth - 20);
+      ::i32 right = (::i32) (iWidth - 20);
 
-      int iButton = (int) m_buttona.get_upper_bound();
+      ::i32 iButton = (::i32) m_buttona.get_upper_bound();
 
       while(iButton>= 0)
       {
 
          auto pbutton = m_buttona[iButton];
 
-         pbutton->place({ right - iMaxWidth, 230 * screen_scaler(), right, 280 * screen_scaler() });
+         pbutton->place({ right - iMaxWidth, 230 * fScaler, right, 280 * fScaler });
          pbutton->display();
-         right -= (int) (iMaxWidth + 20 * screen_scaler());
+         right -= (::i32) (iMaxWidth + 20 * fScaler);
          iButton--;
 
       }
 
-      ::int_rectangle r;
+      ::i32_rectangle r;
 
-      r.set_dimension(0, 0, iWidth, (int) (300 * screen_scaler()));
+      r.set_dimension(0, 0, iWidth, (::i32) (300 * fScaler));
 
       m_pbuttonClose->place({iWidth - 25, 1, iWidth - 1, 25});
 
@@ -463,7 +477,7 @@ namespace user
    //   if (ptopic->id() == ::id_click)
    //   {
 
-   //      m_edialogresult = (enum_dialog_result) ptopic->user_interaction_id().long_long;
+   //      m_edialogresult = (enum_dialog_result) ptopic->user_interaction_id().i64;
 
    //      ::extended::asynchronous <::conversation>::sequence()->set_status(::success);
 
@@ -481,7 +495,7 @@ namespace user
    }
 
 
-   bool message_box::on_click(int iResult)
+   bool message_box::on_click(::i32 iResult)
    {
 
       m_iResult = iResult;
@@ -493,20 +507,20 @@ namespace user
    }
 
 
-   void message_box::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void message_box::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::user::interaction::_001OnDraw(pgraphics);
+      ::user::interaction::_001OnDraw(pdraw2dgraphics);
 
       auto rectangleX = this->rectangle();
 
-      auto pstyle = get_style(pgraphics);
+      auto pstyle = get_style(pdraw2dgraphics);
 
       auto colorBorder = pstyle->get_color(this, e_element_border);
 
-      colorBorder.m_uchOpacity = 100;
+      colorBorder.m_u8Opacity = 100;
 
-      pgraphics->draw_inset_rectangle(rectangleX, colorBorder, 1.0);
+      pdraw2dgraphics->draw_inset_rectangle(rectangleX, colorBorder, 1.0);
 
    }
 

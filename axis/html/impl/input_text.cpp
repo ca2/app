@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "input_text.h"
 #include "aura/user/user/check_box.h"
 #include "axis/html/element/element.h"
@@ -127,7 +127,7 @@ namespace html
 
          string strSize = m_pelemental->m_phtmlbase->get_tag()->get_attr_value("ize");
 
-         int iSize = 20;
+         ::i32 iSize = 20;
 
          if (strSize.has_character())
          {
@@ -136,9 +136,9 @@ namespace html
 
          }
 
-         auto preferredDensity = m_pedit->preferred_density();
+         auto fScaler = m_pedit->scaler();
 
-         m_box.set_size(iSize * 10.f * preferredDensity, 23.f * preferredDensity);
+         m_box.set_size(iSize * 10.f * fScaler, 23.f * fScaler);
 
          return true;
 
@@ -167,17 +167,17 @@ namespace html
       void input_text::_001OnDraw(html_data * pdata)
       {
 
-         //::draw2d::graphics_pointer & pgraphics = pdata->m_pcoredata->m_pgraphics;
+         //::draw2d::graphics_pointer & pdraw2dgraphics = pdata->m_pcoredata->m_pgraphics;
 
-         //::int_rectangle rectangleWindow;
+         //::i32_rectangle rectangleWindow;
 
          //m_pedit->window_rectangle(rectangleWindow);
 
          //m_pedit->get_wnd()->screen_to_client(rectangleWindow);
 
-         //::draw2d::save_context savecontext(pgraphics);
+         //::draw2d::save_context savecontext(pdraw2dgraphics);
 
-         //pgraphics->set_origin(rectangleWindow.top_left());
+         //pdraw2dgraphics->set_origin(rectangleWindow.top_left());
 
          m_pedit->_000CallOnDraw(pdata->m_pcoredata->m_pgraphics);
 

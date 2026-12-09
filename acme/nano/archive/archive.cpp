@@ -1,7 +1,7 @@
 //
 // Created by camilo on 2024-05-26 21:30 <3ThomasBorregaardSorensen!!
 //
-#include "framework.h"
+#include "platform.h"
 #include "acme/nano/archive/archive.h"
 #include "acme/exception/interface_only.h"
 
@@ -26,7 +26,7 @@ namespace nano
       }
 
 
-      void archive::untar(const ::file::path & pathFolder, const ::payload & payloadTar, int iStripComponent, ::function<void(const::scoped_string& scopedstr) > functionCallback)
+      void archive::untar(const ::file::path & pathFolder, const ::payload & payloadTar, ::i32 iStripComponent, ::function<void(const::scoped_string& scopedstr) > functionCallback)
       {
 
          throw interface_only();

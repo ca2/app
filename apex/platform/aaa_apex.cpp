@@ -4,7 +4,7 @@
 
 //
 // Created by camilo on 2021-03-17 13:37 BRT. <3-<3ThomasBS!!
-#include "framework.h"
+#include "platform.h"
 #include "node.h"
 
 namespace apex
@@ -24,7 +24,7 @@ namespace apex
    }
 
    
-   void apex::shell_create_link(::file::path pathObj, ::file::path pathLnk, string strDesc, ::file::path pathIco, int iIcon)
+   void apex::shell_create_link(::file::path pathObj, ::file::path pathLnk, string strDesc, ::file::path pathIco, ::i32 iIcon)
    {
 
       throw ::interface_only();

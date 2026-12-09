@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "_gpu_opengl.h"
 #include "approach.h"
 #include "context.h"
@@ -9,22 +9,26 @@
 #include "acme/platform/application.h"
 #include "acme/windowing/display.h"
 #include "acme/windowing/windowing.h"
+#include "aura/graphics/draw2d/domain.h"
 #include "aura/platform/system.h"
 #include "aura/windowing/window.h"
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
+#include <atomic>
+#include <dlfcn.h>
+#include <mutex>
 
-int rotating_cube();
+::i32 rotating_cube();
 
 //#include "_opengl.h"
 //
 extern "C"
 {
-GLAPI int gladLoadEGL(void);
+GLAPI ::i32 gladLoadEGL(void);
 
 } // extern "C"
 
-const char* eglErrorString(EGLint error) {
+const_char_pointer eglErrorString(EGLint error) {
    switch (error) {
       case EGL_SUCCESS: return "EGL_SUCCESS";
       case EGL_NOT_INITIALIZED: return "EGL_NOT_INITIALIZED";
@@ -47,51 +51,179 @@ const char* eglErrorString(EGLint error) {
 namespace gpu_opengl
 {
 
+
+   bool has_required_gl_entry_points()
+   {
+
+      return glad_glGenTextures
+         && glad_glBindTexture
+         && glad_glTexParameteri
+         && glad_glTexImage2D
+         && glad_glDeleteTextures
+         && glad_glCreateShader
+         && glad_glShaderSource
+         && glad_glCompileShader
+         && glad_glGetShaderiv
+         && glad_glGetShaderInfoLog
+         && glad_glDeleteShader
+         && glad_glCreateProgram
+         && glad_glAttachShader
+         && glad_glLinkProgram
+         && glad_glGetProgramiv
+         && glad_glGetProgramInfoLog
+         && glad_glUseProgram
+         && glad_glGenBuffers
+         && glad_glBindBuffer
+         && glad_glBufferData
+         && glad_glBindBufferBase
+         && glad_glMapBufferRange
+         && glad_glUnmapBuffer;
+
+   }
+
+   // eglGetProcAddress is not required to return addresses for the original
+   // OpenGL 1.0 entry points. GLAD needs glGetString to bootstrap, so fall
+   // back to the OpenGL client library for core symbols when EGL has no
+   // address for a name.
+   void * get_egl_gl_proc(const char * pszName)
+   {
+
+      // libOpenGL provides the GLVND dispatch stubs shared by EGL and GLX.
+      // Prefer it for core functions so an EGL context is not routed through
+      // a GLX-only entry point from libGL.
+      static void * s_hLibOpenGL = dlopen("libOpenGL.so.0", RTLD_NOW | RTLD_LOCAL);
+
+      if (s_hLibOpenGL)
+      {
+
+         if (auto p = dlsym(s_hLibOpenGL, pszName))
+         {
+
+            return p;
+
+         }
+
+      }
+
+      auto pfn = eglGetProcAddress(pszName);
+
+      if (pfn)
+      {
+
+         return reinterpret_cast<void *>(pfn);
+
+      }
+
+      static void * s_hLibGL = dlopen("libGL.so.1", RTLD_NOW | RTLD_LOCAL);
+
+      if (s_hLibGL)
+      {
+
+         if (auto p = dlsym(s_hLibGL, pszName))
+         {
+
+            return p;
+
+         }
+
+      }
+
+      return nullptr;
+
+   }
+
    //bool g_bEglOpened = false;
    //EGLDisplay g_egldisplay = nullptr;
    //EGLConfig  g_eglconfig;
    thread_local bool t_bEglApiBound = false;
-   bool g_bGladGL = false;
+   ::std::atomic_bool g_bGladGL{false};
+   ::std::mutex g_mutexGladGL;
    //critical_section g_criticalsectionEgl;
 
    bool is_glad_gl_loaded()
    {
 
-      return g_bGladGL;
+      return g_bGladGL.load(::std::memory_order_acquire);
 
    }
 
    // should be called within a currently selected egl context
-   void load_glad_gl()
+   void load_glad_gl(::gpu::context * pgpucontext)
    {
 
-      if (g_bGladGL)
+      ::cast < ::gpu_opengl::context_egl > pcontextegl = pgpucontext;
+
+      if (!pcontextegl)
       {
 
-          return;
+         throw ::exception(error_wrong_type, "OpenGL/EGL initialization requires an EGL context");
 
       }
 
-      g_bGladGL = true;
+      pcontextegl->ensure_context_current_for_glad();
 
-      auto gl_version = gladLoadGLLoader((GLADloadproc)eglGetProcAddress);
+      if (g_bGladGL.load(::std::memory_order_acquire)
+         && has_required_gl_entry_points())
+      {
 
-      if (!gl_version)
+         return;
+
+      }
+
+      const ::std::lock_guard<::std::mutex> lock(g_mutexGladGL);
+
+      if (g_bGladGL.load(::std::memory_order_relaxed)
+         && has_required_gl_entry_points())
+      {
+
+         return;
+
+      }
+
+      auto gl_version = gladLoadGLLoader((GLADloadproc)get_egl_gl_proc);
+
+      auto pszGlVersion = glad_glGetString
+         ? (const_char_pointer) glad_glGetString(GL_VERSION)
+         : nullptr;
+
+      auto bRequiredEntryPoints = has_required_gl_entry_points();
+
+      // GLAD can finish loading the core functions and still return zero if
+      // optional extension enumeration fails. The renderer only needs the
+      // core version and the entry points checked above.
+      if ((!gl_version || !pszGlVersion || GLVersion.major == 0)
+         && (!pszGlVersion || GLVersion.major == 0 || !bRequiredEntryPoints))
       {
 
          printf("Unable to reload GL.\n");
 
-         throw ::exception(::error_failed);
+         ::string strError;
+         strError.formatf(
+            "Unable to initialize OpenGL for the current EGL context (current=%p, version=%s, required_entry_points=%s)",
+            eglGetCurrentContext(),
+            pszGlVersion ? pszGlVersion : "(unavailable)",
+            bRequiredEntryPoints ? "yes" : "no");
+
+         throw ::exception(::error_failed, strError);
 
       }
 
-      auto pszGlVersion = glGetString(GL_VERSION);
+      if (!bRequiredEntryPoints)
+      {
+
+         throw ::exception(
+            ::error_failed,
+            "GLAD did not resolve the OpenGL texture, shader, and buffer entry points required by gpu_opengl");
+
+      }
 
       auto pszGlRenderer = glGetString(GL_RENDERER);
 
-      printf("GL_VERSION = %s\n", pszGlVersion);
+      printf("GL_VERSION = %s\n", pszGlVersion ? (const_char_pointer) pszGlVersion : "(unknown)");
 
-      printf("GL_RENDERER = %s\n", pszGlRenderer);
+      printf("GL_RENDERER = %s\n", pszGlRenderer ? (const_char_pointer) pszGlRenderer : "(unknown)");
+
+      g_bGladGL.store(true, ::std::memory_order_release);
 
 
       //printf("has GLES3: %d\n", GLAD_GL_ES_VERSION_3_0);
@@ -172,7 +304,7 @@ namespace gpu_opengl
 //       if (!eglChooseConfig(egldisplay, configAttribs, &g_eglconfig, 1, &numConfigs))
 //       {
 //
-//          int iError = eglGetError();
+//          ::i32 iError = eglGetError();
 //
 //          const ::scoped_string & scopedstrError = eglQueryString(egldisplay, iError);
 //
@@ -291,49 +423,19 @@ namespace gpu_opengl
    }
 
 
-   void device_egl::initialize_gpu_device_for_swap_chain(::gpu::approach* papproach, ::windowing::window* pwindow)
+   void device_egl::initialize_gpu_device(::gpu::approach * papproach, ::draw2d::domain * pdraw2ddomain)
    {
 
-      ::gpu::device::initialize_gpu_device_for_swap_chain(papproach, pwindow);
+      ::gpu::device::initialize_gpu_device(papproach, pdraw2ddomain);
 
       m_pgpuapproach = papproach;
-      m_pwindow = pwindow;
-      //m_bAddSwapChainSupport = true;
-      //m_hwnd = (HWND) m_pwindow->operating_system_window();
-
-      //auto size = m_pwindow->get_window_rectangle().size();
+      set_draw2d_domain(pdraw2ddomain);
 
       _create_device({});
 
-
    }
 
-
-   void device_egl::initialize_gpu_device_for_off_screen(::gpu::approach* papproach, const ::int_rectangle& rectanglePlacement)
-   {
-
-      ::gpu::device::initialize_gpu_device_for_off_screen(papproach, rectanglePlacement);
-
-      m_pgpuapproach = papproach;
-      m_pwindow = m_papplication->m_pacmeuserinteractionMain->window();
-      //m_bAddSwapChainSupport = false;
-      //::cast < ::windowing_win32::window > pwin32window = m_pwindow;
-      //m_hwnd = pwin32window->m_hwnd;
-
-      _create_device(rectanglePlacement.size());
-
-
-      // fork([]()
-      // {
-      //
-      //
-      //    rotating_cube();
-      //
-      // });
-
-   }
-
-   void device_egl::_defer_create_offscreen_window(const ::int_size& size)
+   void device_egl::_defer_create_offscreen_window(const ::i32_size& size)
    {
 
    }
@@ -386,10 +488,10 @@ namespace gpu_opengl
 
 
 
-   ::pointer < ::gpu::context > device_egl::allocate_context()
+   ::gpu::context_pointer device_egl::allocate_gpu_context()
    {
 
-      ::pointer < ::gpu::context > pgpucontext;
+      ::gpu::context_pointer pgpucontext;
 
       pgpucontext=create_newø < ::gpu_opengl::context_egl>();
 
@@ -399,7 +501,7 @@ namespace gpu_opengl
 
 
    //void device_egl::create_context()
-   void device_egl::_create_device(const ::int_size & size)
+   void device_egl::_create_device(const ::i32_size & size)
    {
 
       if (m_egldisplay != EGL_NO_DISPLAY)
@@ -461,7 +563,11 @@ namespace gpu_opengl
 
       //m_display = eglGetDisplay((EGLNativeDisplayType)0);
       //auto egldisplay = eglGetDisplay(EGL_DEFAULT_DISPLAY);
-      auto egldisplay = eglGetDisplay(pDisplay);
+      auto pWaylandDisplay = pdisplay->native_wayland_display();
+      m_bWayland = pWaylandDisplay != nullptr;
+      auto egldisplay = m_bWayland
+         ? eglGetPlatformDisplay(EGL_PLATFORM_WAYLAND_KHR, pWaylandDisplay, nullptr)
+         : eglGetDisplay(pDisplay);
 
       if (egldisplay == EGL_NO_DISPLAY)
       {
@@ -504,7 +610,7 @@ namespace gpu_opengl
 //       if (!eglChooseConfig(egldisplay, configAttribs2, &m_eglconfigPrimary, 1, &numConfigs2))
 //       {
 //
-//          int iError = eglGetError();
+//          ::i32 iError = eglGetError();
 //
 //          const ::scoped_string & scopedstrError = eglQueryString(egldisplay, iError);
 //
@@ -544,7 +650,7 @@ namespace gpu_opengl
       // if (!eglChooseConfig(egldisplay, configAttribs2, &m_eglconfigWindow, 1, &numWindowConfig))
       // {
       //
-      //    int iError = eglGetError();
+      //    ::i32 iError = eglGetError();
       //
       //    const ::scoped_string & scopedstrError = eglQueryString(egldisplay, iError);
       //
@@ -568,7 +674,7 @@ namespace gpu_opengl
       // if (!eglGetConfigAttrib(egldisplay, m_eglconfigWindow, EGL_NATIVE_VISUAL_ID, &visualid))
       // {
       //
-      //    int iError = eglGetError();
+      //    ::i32 iError = eglGetError();
       //
       //    const ::scoped_string & scopedstrError = eglQueryString(egldisplay, iError);
       //
@@ -582,12 +688,24 @@ namespace gpu_opengl
 
       //long l = -1;
 
+      if (m_bWayland)
+      {
+         const EGLint attributes[] = {
+            EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
+            EGL_RENDERABLE_TYPE, EGL_OPENGL_BIT,
+            EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8,
+            EGL_ALPHA_SIZE, 8, EGL_DEPTH_SIZE, 24, EGL_STENCIL_SIZE, 8, EGL_NONE};
+         EGLint count = 0;
+         if (!eglChooseConfig(m_egldisplay, attributes, &m_eglconfigWindow, 1, &count) || count != 1)
+            throw ::exception(error_failed, "No compatible native Wayland EGL window configuration");
+      }
+
       if (!_find_config_for_pbuffer(m_eglconfigPBuffer, false))
       {
 
          warning("Couldn't find p-buffer config with transparent visual");
 
-         if (_find_config_for_pbuffer(m_eglconfigPBuffer, true))
+         if (!_find_config_for_pbuffer(m_eglconfigPBuffer, true))
          {
 
             warning("An couldn't find p-buffer config with opaque visual");
@@ -621,7 +739,7 @@ namespace gpu_opengl
       // if (m_eglsurface == EGL_NO_SURFACE)
       // {
       //
-      //    int iError = eglGetError();
+      //    ::i32 iError = eglGetError();
       //
       //    const ::scoped_string & scopedstrError = eglQueryString(m_egldisplay, iError);
       //
@@ -645,7 +763,7 @@ namespace gpu_opengl
       // if (m_eglcontext == EGL_NO_CONTEXT)
       // {
       //
-      //    int iError = eglGetError();
+      //    ::i32 iError = eglGetError();
       //
       //    const ::scoped_string & scopedstrError = eglQueryString(m_egldisplay, iError);
       //
@@ -714,7 +832,7 @@ namespace gpu_opengl
       //
       information("_simplified_find_config_for_x11_window2 X11 visual id = {}", lX11VisualId);
 
-      int depthFind;
+      ::i32 depthFind;
 
       if (bOpaque)
       {
@@ -793,6 +911,13 @@ namespace gpu_opengl
 
       auto pDisplay = (Display *) pdisplay->_get_x11_display();
 
+      eglconfig = EGL_NO_CONFIG_KHR;
+      if (!pDisplay || lX11VisualId <= 0)
+      {
+         warning("Cannot select an X11 EGL window config without a display and valid visual ID");
+         return false;
+      }
+
       auto egldisplay = m_egldisplay;
 
       if (egldisplay == EGL_NO_DISPLAY)
@@ -804,7 +929,7 @@ namespace gpu_opengl
 
       information("_find_config_for_x11_window X11 visual id = {}", m_lX11NativeVisualId);
 
-      int depthFind;
+      ::i32 depthFind;
 
       if (bOpaque)
       {
@@ -849,9 +974,9 @@ namespace gpu_opengl
 
       EGLint bestId = INT_MAX;
 
-      //int iBestVisualId = -1;
+      //::i32 iBestVisualId = -1;
 
-      for (int i = 0; i < count; ++i)
+      for (::i32 i = 0; i < count; ++i)
       {
 
          EGLint surfacetype = 0;
@@ -1111,7 +1236,7 @@ namespace gpu_opengl
             XVisualInfo visualinfoTemplate = {};
             visualinfoTemplate.visualid = visualid;
 
-            int n = 0;
+            ::i32 n = 0;
             XVisualInfo* pvisualinfo = XGetVisualInfo(
                 pDisplay,
                 VisualIDMask,
@@ -1126,7 +1251,7 @@ namespace gpu_opengl
 
             }
 
-            int iDepth =pvisualinfo->depth;
+            ::i32 iDepth =pvisualinfo->depth;
             XFree(pvisualinfo);
             pvisualinfo = nullptr;
 
@@ -1245,7 +1370,7 @@ namespace gpu_opengl
 
       information("_simplified_find_config_for_x11_window X11 visual id = {}", argbVisual.visualid);
 
-      int depthFind;
+      ::i32 depthFind;
 
       if (bOpaque)
       {
@@ -1269,7 +1394,7 @@ namespace gpu_opengl
          EGL_BLUE_SIZE,  8,
          EGL_ALPHA_SIZE, 8,
 
-         EGL_NATIVE_VISUAL_ID, argbVisual.visualid,
+         EGL_NATIVE_VISUAL_ID, (EGLint) argbVisual.visualid,
          EGL_NONE
      };
 
@@ -1333,7 +1458,7 @@ namespace gpu_opengl
          vtemplate.depth  = 32;
          vtemplate.c_class  = TrueColor;
 
-         int nvis = 0;
+         ::i32 nvis = 0;
          XVisualInfo* visuals = XGetVisualInfo(
              pDisplay,
              VisualScreenMask | VisualDepthMask | VisualClassMask,
@@ -1357,7 +1482,7 @@ namespace gpu_opengl
 
       information("_find_config_for_x11_window X11 visual id = {}", argbVisual.visualid);
 
-      int depthFind;
+      ::i32 depthFind;
 
       if (bOpaque)
       {
@@ -1402,9 +1527,9 @@ namespace gpu_opengl
 
       EGLint bestId = INT_MAX;
 
-      int iBestVisualId = -1;
+      ::i32 iBestVisualId = -1;
 
-      for (int i = 0; i < count; ++i)
+      for (::i32 i = 0; i < count; ++i)
       {
 
          EGLint surfacetype = 0;
@@ -1664,7 +1789,7 @@ namespace gpu_opengl
             XVisualInfo visualinfoTemplate = {};
             visualinfoTemplate.visualid = visualid;
 
-            int n = 0;
+            ::i32 n = 0;
             XVisualInfo* pvisualinfo = XGetVisualInfo(
                 pDisplay,
                 VisualIDMask,
@@ -1679,7 +1804,7 @@ namespace gpu_opengl
 
             }
 
-            int iDepth =pvisualinfo->depth;
+            ::i32 iDepth =pvisualinfo->depth;
             XFree(pvisualinfo);
             pvisualinfo = nullptr;
 
@@ -1775,7 +1900,7 @@ namespace gpu_opengl
    bool device_egl::_find_config_for_pbuffer(EGLConfig & eglconfig, bool bOpaque)
    {
 
-      int depthFind;
+      ::i32 depthFind;
 
       if (bOpaque)
       {
@@ -1832,7 +1957,7 @@ namespace gpu_opengl
 
       information("eglChooseConfig found {} of up to {} configs", count, 64);
 
-      for (int i = 0; i < count; ++i)
+      for (::i32 i = 0; i < count; ++i)
       {
 
          EGLint surfacetype = 0;
@@ -1973,7 +2098,7 @@ namespace gpu_opengl
          //    XVisualInfo visualinfoTemplate = {};
          //    visualinfoTemplate.visualid = visualid;
          //
-         //    int n = 0;
+         //    ::i32 n = 0;
          //    XVisualInfo* pvisualinfo = XGetVisualInfo(
          //        pDisplay,
          //        VisualIDMask,
@@ -2022,7 +2147,7 @@ namespace gpu_opengl
    }
 
 
-//   void device_egl::_create_offscreen_buffer(const ::int_size & size)
+//   void device_egl::_create_offscreen_buffer(const ::i32_size & size)
 //   {
 //
 //      auto psystem = system();
@@ -2083,12 +2208,12 @@ namespace gpu_opengl
 //
 //      eglBindAPI(EGL_OPENGL_ES_API);
 //
-//      int iConfigCount = 0;
+//      ::i32 iConfigCount = 0;
 //
 //      if (!eglChooseConfig(m_display, attribList, &m_config, 1, &iConfigCount))
 //      {
 //
-//         int iError = eglGetError();
+//         ::i32 iError = eglGetError();
 //
 //         const ::scoped_string & scopedstrError = eglQueryString(m_display, iError);
 //
@@ -2166,7 +2291,7 @@ namespace gpu_opengl
 
 
 
-   // void device_egl::initialize_gpu_device_for_off_screen(::gpu::approach* papproach, const ::int_rectangle& rectanglePlacement)
+   // void device_egl::initialize_gpu_device_for_off_screen(::gpu::approach* papproach, const ::i32_rectangle& rectanglePlacement)
    // {
    //
    //    auto psystem = system();
@@ -2227,12 +2352,12 @@ namespace gpu_opengl
    //
    //    eglBindAPI(EGL_OPENGL_ES_API);
    //
-   //    int iConfigCount = 0;
+   //    ::i32 iConfigCount = 0;
    //
    //    if (!eglChooseConfig(m_display, attribList, &m_config, 1, &iConfigCount))
    //    {
    //
-   //       int iError = eglGetError();
+   //       ::i32 iError = eglGetError();
    //
    //       const ::scoped_string & scopedstrError = eglQueryString(m_display, iError);
    //
@@ -2334,7 +2459,7 @@ namespace gpu_opengl
    // }
 
 
-//    void device_egl::resize_offscreen_buffer(const ::int_size& size)
+//    void device_egl::resize_offscreen_buffer(const ::i32_size& size)
 //    {
 //
 //       //auto estatus =
@@ -2412,13 +2537,13 @@ namespace gpu_opengl
 //       if(iFindPrecision >= 0)
 //       {
 //
-//          stra[iFindPrecision] = "precision highp float;";
+//          stra[iFindPrecision] = "precision highp ::f32;";
 //
 //       }
 //       else
 //       {
 //
-//          stra.insert_at(1, "precision highp float;");
+//          stra.insert_at(1, "precision highp ::f32;");
 //
 //          iFindPrecision = 1;
 //
@@ -2447,7 +2572,7 @@ namespace gpu_opengl
 //    void context::copy(::gpu::texture* pgputextureTarget, ::gpu::texture* pgputextureSource)
 //    {
 //
-//       //::cast < texture > ptextureDst = player->texture();
+//       //::cast < texture > ptextureDst = pgpulayer->texture();
 //
 //       //::cast < texture > ptextureSrc = m_pgpurendertarget->current_texture();
 //
@@ -2503,20 +2628,20 @@ namespace gpu_opengl
 //          //glBlendEquation(GL_FUNC_ADD); // default, can be omitted if unchanged
 //
 //          {
-//             float fOpacity = 0.5;
-//             float fRed = 0.5;
-//             float fGreen = 0.75;
-//             float fBlue = 0.95;
-//             auto f32Opacity = (float)fOpacity;
-//             auto f32Red = (float)(fRed * fOpacity);
-//             auto f32Green = (float)(fGreen * fOpacity);
-//             auto f32Blue = (float)(fBlue * fOpacity);
+//             ::f32 fOpacity = 0.5;
+//             ::f32 fRed = 0.5;
+//             ::f32 fGreen = 0.75;
+//             ::f32 fBlue = 0.95;
+//             auto f32Opacity = (::f32)fOpacity;
+//             auto f32Red = (::f32)(fRed * fOpacity);
+//             auto f32Green = (::f32)(fGreen * fOpacity);
+//             auto f32Blue = (::f32)(fBlue * fOpacity);
 //             ::glColor4f(f32Red, f32Green, f32Blue, f32Opacity);
 //          }
 //
-//          ::double_polygon polygon;
+//          ::f64_polygon polygon;
 //
-//          ::double_rectangle rectangle(300, 300, 400, 400);
+//          ::f64_rectangle rectangle(300, 300, 400, 400);
 //
 //          polygon = rectangle;
 //

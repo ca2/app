@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "impact_system.h"
 #include "document.h"
 #include "impact.h"
@@ -34,6 +34,14 @@ namespace user
       m_pAttachedFactory = nullptr;
 
       //load_impact_system();
+
+   }
+
+
+   void impact_system::for_each_document(const ::function < void(::user::document * puserdocument) > & foreachdocument)
+   {
+
+      throw ::interface_only();
 
    }
 
@@ -269,11 +277,18 @@ namespace user
 
       }
 
-      if (m_puserinteractionOwner != nullptr)
+      auto pdialogOwner = prequest->m_payloadArguments["dialog_owner"].cast < ::user::interaction >();
+      if (pdialogOwner)
       {
-
+         // Owned dialogs reuse their owner's UI thread. Creating a second UI thread
+         // while the owner waits can block CreateWindowEx activation/initialization.
+         pframe->set_owner(pdialogOwner);
+         pframe->m_ewindowflag += e_window_flag_satellite_window;
+         pframe->m_bAppWindow = false;
+      }
+      else if (m_puserinteractionOwner != nullptr)
+      {
          pframe->set_owner(m_puserinteractionOwner);
-
       }
 
       //if (prequest->m_bMakeVisible)
@@ -289,12 +304,12 @@ namespace user
       //}
 
 
-      //pframe->m_procedureOnAfterCreate=[this, pdocument, pframe, prequest]()
+      //pframe->m_procedureaOnAfterCreate.add([this, pdocument, pframe, prequest]()
       //{
 
       //   on_request_continuation(pdocument, pframe, prequest);
 
-      //};
+      //});
 
       ::pointer<::user::interaction>puserinteractionParent = prequest->m_puserelementParent;
 
@@ -319,7 +334,7 @@ namespace user
    }
 
 
-   void impact_system::prepare_frame(::user::frame_window * pframe, ::user::document * pdocument, bool bMakeVisible)
+   void impact_system::prepare_frame(::user::frame_window * pframe, ::user::document * pdocument, ::i32_boolean bMakeVisible)
    {
 
       pframe->prepare_frame(pdocument, bMakeVisible);
@@ -529,7 +544,6 @@ namespace user
 
 
 } // namespace user
-
 
 
 

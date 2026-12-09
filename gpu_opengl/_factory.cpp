@@ -1,10 +1,10 @@
-#include "framework.h"
+#include "platform.h"
 #include "_gpu_opengl.h"
 #include "approach.h"
 #include "block.h"
 #include "command_buffer.h"
 #include "context.h"
-#include "cpu_buffer.h"
+#include "buffer.h"
 //#include "cube.h"
 #include "device.h"
 #include "fence.h"
@@ -23,13 +23,15 @@
 #include "shader.h"
 #include "swap_chain.h"
 #include "texture.h"
+#include "viewport_scissor_restore.h"
 #include "gltf/mesh.h"
 #include "gltf/model.h"
-#include "bred/gpu/frame.h"
+#include "bred/gpu/layer.h"
 #include "bred/gpu/layer.h"
 #include "bred/gpu/pixmap.h"
 #include "bred/gpu/frame_ephemeral.h"
 #include "bred/gpu/frame_storage.h"
+#include "bred/gpu/texture_synchronization.h"
 #include "gpu/full_screen_quad.h"
 //#include "ibl/brdf_convolution_framebuffer.h"
 #include "ibl/diffuse_irradiance_map.h"
@@ -48,6 +50,7 @@
 #elif defined(LINUX) || defined(__BSD__)
 
 #include "device_egl.h"
+#include "context_egl.h"
 
 #else
 
@@ -63,8 +66,10 @@ __FACTORY_EXPORT void gpu_opengl_factory(::factory::factory * pfactory)
    pfactory->add_factory_item < ::gpu_opengl::context, ::gpu::context >();
    //pfactory->add_factory_item < ::gpu_opengl::program, ::gpu::program >();
    pfactory->add_factory_item < ::gpu_opengl::shader, ::gpu::shader >();
-   pfactory->add_factory_item < ::gpu_opengl::cpu_buffer, ::gpu::cpu_buffer >();
+   pfactory->add_factory_item < ::gpu_opengl::buffer, ::gpu::buffer >();
    pfactory->add_factory_item < ::gpu_opengl::renderer, ::gpu::renderer >();
+
+   pfactory->add_factory_item<::gpu::texture_synchronization>();
 
    //pfactory->add_factory_item < ::gpu_opengl::object, ::gpu::object >();
 
@@ -74,7 +79,9 @@ __FACTORY_EXPORT void gpu_opengl_factory(::factory::factory * pfactory)
 
    pfactory->add_factory_item < ::gpu::layer >();
 
-   pfactory->add_factory_item < ::gpu::frame >();
+   pfactory->add_factory_item < ::gpu_opengl::viewport_scissor_restore, ::gpu::viewport_scissor_restore >();
+
+   ///pfactory->add_factory_item < ::gpu::frame >();
 
    pfactory->add_factory_item < ::gpu_opengl::input_layout, ::gpu::input_layout >();
 
@@ -86,6 +93,7 @@ __FACTORY_EXPORT void gpu_opengl_factory(::factory::factory * pfactory)
 #elif defined(LINUX) || defined(__BSD__)
 
    pfactory->add_factory_item < ::gpu_opengl::device_egl, ::gpu::device >();
+   pfactory->add_factory_item < ::gpu_opengl::context_egl, ::gpu::context >();
 
 #else
 
@@ -99,6 +107,7 @@ __FACTORY_EXPORT void gpu_opengl_factory(::factory::factory * pfactory)
    //pfactory->add_factory_item < ::gpu_opengl::pixmap, ::gpu::pixmap >();
    pfactory->add_factory_item <  ::gpu::pixmap >();
    pfactory->add_factory_item < ::gpu_opengl::model_buffer, ::gpu::model_buffer >();
+
 
 
    pfactory->add_factory_item<::gpu_opengl::block, ::gpu::block>();

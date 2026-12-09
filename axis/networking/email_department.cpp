@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "email_department.h"
 #include "acme/platform/system.h"
 #include "acme/prototype/prototype/url.h"
@@ -32,7 +32,7 @@ namespace networking
       psocket->EnableSSL();
       // psocket->SetSSLNegotiate();
 
-      int iPort = 465;
+      ::i32 iPort = 465;
 
       if (!psocket->open(strHost, (port_t)iPort))
       {

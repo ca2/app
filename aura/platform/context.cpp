@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "context.h"
 #include "acme/platform/application.h"
 #include "apex/platform/system.h"
@@ -87,7 +87,7 @@ namespace aura
    void context::destroy()
    {
 
-      m_pimagecontext.defer_destroy();
+      m_pimagecontext.defer_destroy_and_release();
 
       ::platform::context::destroy();
 
@@ -1035,7 +1035,7 @@ namespace aura
    //}
 
 
-   //::image::image_pointer context::create_image(const ::int_size & size, const image32_t * pcolor, int iScan, ::enum_flag eflagCreate)
+   //::image::image_pointer context::create_image(const ::i32_size & size, const image32_t * pcolor, ::i32 iScan, ::enum_flag eflagCreate)
    //{
 
    //   auto pimage = m_papplication->createø < ::image::image >();
@@ -1048,7 +1048,7 @@ namespace aura
    //   }
 
    //   //auto estatus =
-   //   pimage->create(size, eflagCreate);
+   //   pimage->create_as_descriptor(size, eflagCreate);
 
    //   if (::is_set(pcolor))
    //   {

@@ -1,6 +1,6 @@
 // From github:/tristancalderbank/OpenGL-PBR-Renderer/mesh.h by
 // camilo on 2025-09-26 18:28 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "mesh.h"
 #include "bred/gltf/vertex.h"
 #include "bred/gpu/command_buffer.h"
@@ -130,7 +130,7 @@ namespace gpu
          //              GL_STATIC_DRAW); // copy over the vertex data
          //
          // glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_uEBO); // use this EBO for subsequent calls
-         // glBufferData(GL_ELEMENT_ARRAY_BUFFER, m_indexa.size() * sizeof(unsigned int), m_indexa.data(),
+         // glBufferData(GL_ELEMENT_ARRAY_BUFFER, m_indexa.size() * sizeof(::u32), m_indexa.data(),
          //              GL_STATIC_DRAW); // copy over the index data
          //
          // // setup the locations of vertex data

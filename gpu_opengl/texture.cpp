@@ -1,11 +1,14 @@
 // Created by camilo on 2025-06-08 18:14 < 3ThomasBorregaardSørensen!!
-#include "framework.h"
+#include "platform.h"
+#include "bred/gpu/command_buffer.h"
+#include "bred/gpu/command_buffer_lease.h"
 #include "texture.h"
 #include "_gpu_opengl.h"
 #include "acme/filesystem/filesystem/file_context.h"
 #include "acme/graphics/image/pixmap.h"
 #include "aura/graphics/image/image.h"
 #include "bred/gpu/context_lock.h"
+#include "bred/gpu/texture_site.h"
 #include "context.h"
 #include "device.h"
 #include "gpu/_ktx.h"
@@ -13,6 +16,104 @@
 #include "context.h"
 
 #include <stb/stb_image.h>
+
+
+namespace
+{
+
+
+   class scoped_pixel_transfer_state
+   {
+   public:
+
+
+      GLint m_iReadFramebuffer = 0;
+      GLint m_iDrawFramebuffer = 0;
+      GLint m_iRenderbuffer = 0;
+      GLint m_iReadBuffer = 0;
+      GLint m_iTexture2d = 0;
+      GLint m_iPackAlignment = 0;
+      GLint m_iPackRowLength = 0;
+      GLint m_iUnpackAlignment = 0;
+      GLint m_iUnpackRowLength = 0;
+      bool m_bUploadOnly = false;
+
+
+      scoped_pixel_transfer_state(bool bUploadOnly = false) : m_bUploadOnly(bUploadOnly)
+      {
+
+         if (!m_bUploadOnly)
+         {
+            glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &m_iReadFramebuffer);
+            glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &m_iDrawFramebuffer);
+            glGetIntegerv(GL_RENDERBUFFER_BINDING, &m_iRenderbuffer);
+            glGetIntegerv(GL_READ_BUFFER, &m_iReadBuffer);
+            glGetIntegerv(GL_TEXTURE_BINDING_2D, &m_iTexture2d);
+            glGetIntegerv(GL_PACK_ALIGNMENT, &m_iPackAlignment);
+            glGetIntegerv(GL_PACK_ROW_LENGTH, &m_iPackRowLength);
+         }
+         else
+         {
+            glGetIntegerv(GL_TEXTURE_BINDING_2D, &m_iTexture2d);
+         }
+         glGetIntegerv(GL_UNPACK_ALIGNMENT, &m_iUnpackAlignment);
+         glGetIntegerv(GL_UNPACK_ROW_LENGTH, &m_iUnpackRowLength);
+
+      }
+
+
+      ~scoped_pixel_transfer_state() noexcept
+      {
+
+         if (!m_bUploadOnly)
+         {
+            glBindFramebuffer(GL_READ_FRAMEBUFFER, m_iReadFramebuffer);
+            glReadBuffer(m_iReadBuffer);
+            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, m_iDrawFramebuffer);
+            glBindRenderbuffer(GL_RENDERBUFFER, m_iRenderbuffer);
+            glPixelStorei(GL_PACK_ALIGNMENT, m_iPackAlignment);
+            glPixelStorei(GL_PACK_ROW_LENGTH, m_iPackRowLength);
+         }
+         glBindTexture(GL_TEXTURE_2D, m_iTexture2d);
+         glPixelStorei(GL_UNPACK_ALIGNMENT, m_iUnpackAlignment);
+         glPixelStorei(GL_UNPACK_ROW_LENGTH, m_iUnpackRowLength);
+
+      }
+
+
+   };
+
+
+   GLenum pixmap_pixel_format(const ::pixmap_t * ppixmap)
+   {
+
+      const auto & indexes = ppixmap->m_colorindexes;
+
+      if (indexes.red() == 2 && indexes.green() == 1 &&
+          indexes.blue() == 0 && indexes.opacity() == 3)
+      {
+
+         return GL_BGRA;
+
+      }
+
+      if (indexes.red() == 0 && indexes.green() == 1 &&
+          indexes.blue() == 2 && indexes.opacity() == 3)
+      {
+
+         return GL_RGBA;
+
+      }
+
+      throw ::exception(
+         error_not_supported,
+         "Unsupported GPU image CPU pixel channel order.");
+
+   }
+
+
+} // namespace
+
 
 namespace gpu_opengl
 {
@@ -23,8 +124,10 @@ namespace gpu_opengl
 
       m_gluTextureID = 0;
       m_gluDepthStencilRBO = 0;
+      m_gluType = 0;
       //m_gluFbo = 0;
       m_glsyncGpuCommandsCompleteFence = 0;
+      trace_opengl_texture_object_delta(+1);
 
 
    }
@@ -33,17 +136,26 @@ namespace gpu_opengl
    texture::~texture()
    {
 
-      if (m_gluTextureID)
-      {
-         glDeleteTextures(1, &m_gluTextureID);
-         m_gluTextureID =0;
-      }
+      trace_opengl_texture_object_delta(-1);
 
+      // FBOs retain their attached texture/renderbuffer storage until deleted.
+      // Their names belong to individual native contexts, unlike textures.
+      for (auto & pair : m_mapContextHandleObject)
+         defer_delete_context_handle(pair.element1(), e_handle_fbo, pair.element2().m_handle);
+
+      // Destruction can run on a UI/capture thread with no GL context current.
+      // Queue shared objects alongside their FBOs for a valid owning context.
+      defer_delete_context_sync(m_pNativeAllocationContext, m_glsyncGpuCommandsCompleteFence);
+      defer_delete_context_handle(m_pNativeAllocationContext, e_handle_texture, m_gluTextureID);
+      defer_delete_context_handle(m_pNativeAllocationContext, e_handle_renderbuffer, m_gluDepthStencilRBO);
+      m_glsyncGpuCommandsCompleteFence = nullptr;
+      m_gluTextureID = 0;
+      m_gluDepthStencilRBO = 0;
 
    }
 
 
-   void texture::initialize_hdr_texture_on_memory(::gpu::context *pgpucontext, const ::block & block)
+   void texture::create_hdr_texture_on_memory(::gpu::context * pgpucontext, const ::block & block)
    {
 
       ::gpu::context_lock contextlock(pgpucontext);
@@ -54,11 +166,11 @@ namespace gpu_opengl
 
       auto size = block.size();
 
-      int width, height, channels;
+      ::i32 width, height, channels;
 
       stbi_set_flip_vertically_on_load(1);
 
-      auto imagedata = stbi_loadf_from_memory(data, (int) size, &width, &height, &channels, 0);
+      auto imagedata = stbi_loadf_from_memory(data, (::i32)size, &width, &height, &channels, 0);
 
       stbi_set_flip_vertically_on_load(0);
 
@@ -74,23 +186,25 @@ namespace gpu_opengl
       }
 
       // m_etexture = etype;
-      m_textureattributes.m_rectangleTarget = ::int_rectangle(::int_size(width, height));
+      m_textureattributes.m_size = { width, height };
 
       m_textureflags.m_bWithDepth = false;
 
       m_gluType = GL_TEXTURE_2D;
 
+      m_pNativeAllocationContext = m_pgpucontext->m_pgpudevice->current_operating_system_gpu_context();
       glGenTextures(1, &m_gluTextureID);
       ::opengl::check_error("");
+      trace_opengl_resource_created(e_handle_texture);
       glBindTexture(m_gluType, m_gluTextureID);
       ::opengl::check_error("");
 
-      float *rgbaData = nullptr;
+      ::f32 * rgbaData = nullptr;
       if (channels == 3)
       {
 
          size_t pixelCount = (size_t)width * height;
-         rgbaData = (float *)malloc(pixelCount * 4 * sizeof(float));
+         rgbaData = (::f32 *)malloc(pixelCount * 4 * sizeof(::f32));
 
          for (size_t i = 0; i < pixelCount; ++i)
          {
@@ -116,6 +230,10 @@ namespace gpu_opengl
       ::opengl::check_error("");
 
 
+      //glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+
+   //glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
       stbi_image_free(imagedata);
 
       if (rgbaData)
@@ -129,9 +247,9 @@ namespace gpu_opengl
 
    }
 
-   
-   void texture::initialize_with_image_data(::gpu::context *pgpucontext, const ::int_rectangle &rectangleTarget,
-                                            int numChannels, bool bSrgb, const void *pdata, ::gpu::enum_texture etexture)
+
+   void texture::create_with_image_data(::gpu::context * pgpucontext, const ::i32_size & size,
+                                            ::i32 numChannels, bool bSrgb, const void * pdata, ::gpu::enum_texture etexture)
    {
 
       //  if (m_rectangleTarget == rectangleTarget)
@@ -140,7 +258,7 @@ namespace gpu_opengl
       //   return;
       //}
 
-      ::gpu::texture_attributes textureattributes(rectangleTarget);
+      ::gpu::texture_attributes textureattributes(size);
 
       textureattributes.m_iChannelCount = numChannels;
       textureattributes.m_iFloat = bSrgb ? 1 : 0;
@@ -148,11 +266,17 @@ namespace gpu_opengl
 
       ::gpu::texture_flags textureflags;
 
-      ::gpu::texture_data texturedata(pdata);
 
-//      auto sizeCurrent = m_textureattributes.m_rectangleTarget.size();
+      pixmap_t pixmap;
 
-      initialize_texture(pgpucontext, textureattributes, textureflags, texturedata);
+      pixmap.m_pimage32 = (::image32_t *)pdata;
+      pixmap.m_pimage32Raw = (::image32_t *)pdata;
+
+      ::gpu::texture_data texturedata(pixmap);
+
+      //      auto sizeCurrent = m_textureattributes.m_rectangleTarget.size();
+
+      create_texture(pgpucontext, textureattributes, textureflags, texturedata);
 
 
 
@@ -179,7 +303,7 @@ namespace gpu_opengl
 
    }
 
-   // void texture::initialize_image_texture(::gpu::context *pcontext, const ::int_rectangle &rectangleTarget,
+   // void texture::initialize_image_texture(::gpu::context *pcontext, const ::i32_rectangle &rectangleTarget,
    //                                        bool bWithDepth, const ::pointer_array<::image::image> * pimagea,
    //                                        enum_type etype)
    // {
@@ -273,9 +397,9 @@ namespace gpu_opengl
    //
    //          auto data = memory.data();
    //
-   //          int w = m_rectangleTarget.width();
+   //          ::i32 w = m_rectangleTarget.width();
    //
-   //          int h = m_rectangleTarget.height();
+   //          ::i32 h = m_rectangleTarget.height();
    //
    //          glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA,
    //                       GL_UNSIGNED_BYTE, data);
@@ -283,8 +407,8 @@ namespace gpu_opengl
    //
    //
    //
-   //          int samples = 0;
-   //          glGetIntegerv(GL_SAMPLES, &samples);
+   //          ::i32 samples = 0;
+   //             glGetIntegerv(GL_SAMPLES, &samples);
    //          printf("MSAA samples: %d\n", samples);
    //
    //
@@ -304,7 +428,7 @@ namespace gpu_opengl
    //          //   //}
    //          //   //::opengl::check_error("");
    //
-   //          //   //int_rectangle r(pcontext->m_pgpucontext->m_rectangle.size());
+   //          //   //i32_rectangle r(pcontext->m_pgpucontext->size());
    //
    //          //   //glViewport(r.left, r.top, r.width(), r.height());
    //          //   //::opengl::check_error("");
@@ -312,7 +436,7 @@ namespace gpu_opengl
    //          //   //glScissor(r.left, r.top, r.width(), r.height());
    //          //   //::opengl::check_error("");
    //
-   //          //   //pframe->m_pgpucommandbuffer->set_scissor(r);
+   //          //   //pgpulayer->getCurrentCommandBuffer4()->set_scissor(r);
    //
    //          //}
    //       }
@@ -334,15 +458,15 @@ namespace gpu_opengl
    //
    //          memory.set_size(imagea.first()->area() * 4);
    //
-   //          ::int_point point(0, 0);
+   //          ::i32_point point(0, 0);
    //
-   //          ::int_size size(imagea.first()->size());
+   //          ::i32_size size(imagea.first()->size());
    //
-   //          int scan = size.width() * 4;
+   //          ::i32 scan = size.width() * 4;
    //
-   //          int iImage;
+   //          ::i32 iImage;
    //
-   //          for (unsigned int i = 0; i < 6; i++)
+   //          for (::u32 i = 0; i < 6; i++)
    //          {
    //
    //             auto pimage32 = (::image32_t *)memory.data();
@@ -404,51 +528,342 @@ namespace gpu_opengl
    // }
 
 
-   // void texture::blend(::gpu::texture* ptexture, const ::int_rectangle& rectangleTarget)
+   // void texture::blend(::gpu::texture* ptexture, const ::i32_rectangle& rectangleTarget)
    //{
 
    //   m_pgpucontext->blend(this, ptexture, rectangleTarget);
 
    //}
+   void blit_texture_scaled(GLuint sourceTexture, int sourceWidth, int sourceHeight, GLuint destinationTexture,
+                            int destinationWidth, int destinationHeight, int iGluType)
+   {
+      GLuint readFramebuffer = 0;
+      GLuint drawFramebuffer = 0;
+
+      glGenFramebuffers(1, &readFramebuffer);
+      ::opengl::check_error("");
+      glGenFramebuffers(1, &drawFramebuffer);
+      ::opengl::check_error("");
+      // Source texture
+      glBindFramebuffer(GL_READ_FRAMEBUFFER, readFramebuffer);
+      ::opengl::check_error("");
+
+      glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, iGluType, sourceTexture, 0);
+
+      if (glCheckFramebufferStatus(GL_READ_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+      {
+         glDeleteFramebuffers(1, &readFramebuffer);
+         ::opengl::check_error("");
+         glDeleteFramebuffers(1, &drawFramebuffer);
+         ::opengl::check_error("");
+         return;
+      }
+
+      // Destination texture
+      glBindFramebuffer(GL_DRAW_FRAMEBUFFER, drawFramebuffer);
+      ::opengl::check_error("");
+
+      glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, iGluType, destinationTexture, 0);
+
+      if (glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+      {
+         ::opengl::check_error("");
+         glDeleteFramebuffers(1, &readFramebuffer);
+         ::opengl::check_error("");
+         glDeleteFramebuffers(1, &drawFramebuffer);
+         ::opengl::check_error("");
+         return;
+      }
+
+      glReadBuffer(GL_COLOR_ATTACHMENT0);
+      ::opengl::check_error("");
+      glDrawBuffer(GL_COLOR_ATTACHMENT0);
+      ::opengl::check_error("");
+
+      GLboolean bScissorTestEnabled = glIsEnabled(GL_SCISSOR_TEST);
+      GLboolean baColorWriteMask[4]{};
+      glGetBooleanv(GL_COLOR_WRITEMASK, baColorWriteMask);
+      ::opengl::check_error("");
+
+      if (bScissorTestEnabled)
+      {
+
+         glDisable(GL_SCISSOR_TEST);
+         ::opengl::check_error("");
+
+      }
+
+      glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+      ::opengl::check_error("");
+
+      const GLfloat faTransparent[4]{};
+      glClearBufferfv(GL_COLOR, 0, faTransparent);
+      ::opengl::check_error("");
+
+      glColorMask(
+         baColorWriteMask[0],
+         baColorWriteMask[1],
+         baColorWriteMask[2],
+         baColorWriteMask[3]);
+      ::opengl::check_error("");
+
+      if (bScissorTestEnabled)
+      {
+
+         glEnable(GL_SCISSOR_TEST);
+         ::opengl::check_error("");
+
+      }
+
+      glBlitFramebuffer(0, 0, sourceWidth, sourceHeight, 0, 0, destinationWidth, destinationHeight, GL_COLOR_BUFFER_BIT,
+                        GL_LINEAR);
+      ::opengl::check_error("");
+
+      //GLenum error = glGetError();
+
+      glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+      ::opengl::check_error("");
+      glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+      ::opengl::check_error("");
+
+      glDeleteFramebuffers(1, &readFramebuffer);
+      ::opengl::check_error("");
+      glDeleteFramebuffers(1, &drawFramebuffer);
+      ::opengl::check_error("");
+
+      //return error == GL_NO_ERROR;
+   }
+
+   ::i32 texture::effective_sample_count() const
+   {
+
+      if (!m_bMultisample)
+      {
+
+         return 1;
+
+      }
+
+      auto iSampleCount = m_iSampleCount;
+
+      if (iSampleCount <= 1 && m_papplication)
+      {
+
+         iSampleCount = m_papplication->m_gpu.m_iSampleCount;
+
+      }
+
+      if (iSampleCount < 2)
+      {
+
+         throw ::exception(
+            error_bad_argument,
+            "An OpenGL multisample texture requires at least two samples.");
+
+      }
+
+      return iSampleCount;
+
+   }
+
+
+   void texture::invalidate_framebuffer_attachments()
+   {
+
+      if (m_gluDepthStencilRBO)
+      {
+
+         glDeleteRenderbuffers(1, &m_gluDepthStencilRBO);
+         m_gluDepthStencilRBO = 0;
+
+      }
+
+      for (auto & pair : m_mapContextHandleObject)
+      {
+
+         auto & object = pair.element2();
+         object.m_bBound = false;
+         // Texture storage replacement detaches the old GL texture. Both FBO
+         // attachment paths must bind the replacement, even if the FBO survives.
+         object.m_bTargetBound = false;
+         object.m_bSourceBound = false;
+
+      }
+
+   }
+
+
+   void texture::create_texture(
+      ::gpu::context * pgpucontext,
+      const ::gpu::texture_attributes & textureattributes,
+      const ::gpu::texture_flags & textureflags,
+      const ::gpu::texture_data & texturedata)
+   {
+
+      if (textureattributes.m_sizeRaw.is_empty()
+         && textureattributes.m_size.is_empty())
+      {
+
+         throw ::exception(error_bad_argument);
+
+      }
+
+      auto gluDesiredType =
+         textureattributes.m_etexture == ::gpu::e_texture_cube_map
+         ? GL_TEXTURE_CUBE_MAP
+         : (m_bMultisample
+               ? GL_TEXTURE_2D_MULTISAMPLE
+               : GL_TEXTURE_2D);
+      auto iDesiredSampleCount =
+         gluDesiredType == GL_TEXTURE_2D_MULTISAMPLE
+         ? effective_sample_count()
+         : 1;
+      auto sizeDesired = textureattributes.m_size;
+      auto bAllocationChanged =
+         m_gluAllocatedType != 0 &&
+         (m_gluAllocatedType != gluDesiredType ||
+            m_sizeAllocated != sizeDesired ||
+            m_iAllocatedSampleCount != iDesiredSampleCount);
+
+      if (bAllocationChanged &&
+         m_pgpucontext == pgpucontext &&
+         m_textureattributes == textureattributes)
+      {
+
+         m_pgpucontext.release();
+
+      }
+
+      ::gpu::texture::create_texture(
+         pgpucontext,
+         textureattributes,
+         textureflags,
+         texturedata);
+
+   }
 
 
    void texture::_create_texture(const ::gpu::texture_data & data)
    {
 
-      if (m_textureattributes.m_etexture == ::gpu::e_texture_cube_map)
+      if (m_textureattributes.m_sizeRaw.is_empty()
+         && m_textureattributes.m_size.is_empty())
       {
 
-         m_gluType = GL_TEXTURE_CUBE_MAP;
+         throw ::exception(error_wrong_state);
 
       }
-      else
+
+      if (!m_pgpucontext)
       {
 
-         m_gluType = GL_TEXTURE_2D;
+         throw ::exception(error_wrong_state, "OpenGL texture creation requires a GPU context");
+
+      }
+
+      ::gpu::context_lock contextlock(m_pgpucontext);
+
+#if defined(LINUX) || defined(__BSD__)
+
+      load_glad_gl(m_pgpucontext);
+
+#endif
+
+      auto gluDesiredType =
+         m_textureattributes.m_etexture == ::gpu::e_texture_cube_map
+         ? GL_TEXTURE_CUBE_MAP
+         : (m_bMultisample
+               ? GL_TEXTURE_2D_MULTISAMPLE
+               : GL_TEXTURE_2D);
+      auto sizeRaw = m_textureattributes.m_sizeRaw;
+
+      if (sizeRaw.is_empty())
+      {
+
+         m_textureattributes.m_sizeRaw = m_textureattributes.m_size;
+
+         sizeRaw = m_textureattributes.m_sizeRaw;
+
+      }
+      m_iSampleCount =
+         gluDesiredType == GL_TEXTURE_2D_MULTISAMPLE
+         ? effective_sample_count()
+         : 1;
+
+      auto bAllocationChanged =
+         m_gluAllocatedType != 0 &&
+         (m_gluAllocatedType != gluDesiredType ||
+            m_sizeAllocated != sizeRaw ||
+            m_iAllocatedSampleCount != m_iSampleCount);
+
+      if (bAllocationChanged)
+      {
+
+         invalidate_framebuffer_attachments();
+
+      }
+
+      if (m_gluTextureID && bAllocationChanged)
+      {
+
+         glDeleteTextures(1, &m_gluTextureID);
+         trace_opengl_resource_deleted(e_handle_texture);
+         m_gluTextureID = 0;
+
+      }
+
+      m_gluType = gluDesiredType;
+
+      if (m_gluType == GL_TEXTURE_2D_MULTISAMPLE)
+      {
+
+         GLint iMaximumSamples = 0;
+         GLint iMaximumColorTextureSamples = 0;
+         glGetIntegerv(GL_MAX_SAMPLES, &iMaximumSamples);
+         ::opengl::check_error("GL_MAX_SAMPLES");
+         glGetIntegerv(
+            GL_MAX_COLOR_TEXTURE_SAMPLES,
+            &iMaximumColorTextureSamples);
+         ::opengl::check_error("GL_MAX_COLOR_TEXTURE_SAMPLES");
+
+         if (m_iSampleCount > iMaximumSamples ||
+            m_iSampleCount > iMaximumColorTextureSamples)
+         {
+
+            ::string strMessage;
+            strMessage.formatf(
+               "OpenGL MSAA sample count %d exceeds GL_MAX_SAMPLES=%d "
+               "or GL_MAX_COLOR_TEXTURE_SAMPLES=%d.",
+               m_iSampleCount,
+               iMaximumSamples,
+               iMaximumColorTextureSamples);
+            throw ::exception(error_not_supported, strMessage);
+
+         }
 
       }
 
       GLenum format;
-      
+
       auto iChannelCount = m_textureattributes.m_iChannelCount;
 
       switch (iChannelCount)
       {
-         case 1:
-            format = GL_RED;
-            break;
-         case 2:
-            format = GL_RG;
-            break;
-         case 3:
-            format = GL_RGB;
-            break;
-         case 4:
-            format = GL_RGBA;
-            break;
-         default:
-            throw ::exception(error_wrong_state, "Not supported channel count");
-            break;
+      case 1:
+         format = GL_RED;
+         break;
+      case 2:
+         format = GL_RG8;
+         break;
+      case 3:
+         format = GL_RGB8;
+         break;
+      case 4:
+         format = GL_RGBA8;
+         break;
+      default:
+         throw ::exception(error_wrong_state, "Not supported channel count");
+         break;
       }
 
       GLenum internalFormat = format;
@@ -479,23 +894,57 @@ namespace gpu_opengl
       else
       {
 
-         m_gluType = GL_TEXTURE_2D;
+         //if (m_bMultisample || m_pgpucontext->m_pgpudevice->m_bMultisample)
+         if (m_bMultisample)
+         {
+
+            m_gluType = GL_TEXTURE_2D_MULTISAMPLE;
+
+            glEnable(GL_MULTISAMPLE);
+
+         }
+         else
+         {
+
+            m_gluType = GL_TEXTURE_2D;
+         }
 
       }
-
-      auto sizeCurrent = m_textureattributes.m_rectangleTarget.size();
 
       if (!m_gluTextureID)
       {
 
+         m_pNativeAllocationContext = m_pgpucontext->m_pgpudevice->current_operating_system_gpu_context();
          glGenTextures(1, &m_gluTextureID); // 1. Generate a texture ID
          ::opengl::check_error("");
+         trace_opengl_resource_created(e_handle_texture);
       }
 
       glBindTexture(m_gluType, m_gluTextureID); // 2. Bind the texture to the 2D texture target
       ::opengl::check_error("");
 
-      glTexParameteri(m_gluType, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+      if (m_gluType != GL_TEXTURE_2D_MULTISAMPLE && m_gluType != GL_TEXTURE_2D_MULTISAMPLE_ARRAY)
+      {
+         glTexParameteri(m_gluType, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+         ::opengl::check_error("GL_TEXTURE_WRAP_S");
+
+         glTexParameteri(m_gluType, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+         ::opengl::check_error("GL_TEXTURE_WRAP_T");
+
+         if (m_gluType == GL_TEXTURE_CUBE_MAP || m_gluType == GL_TEXTURE_CUBE_MAP_ARRAY)
+         {
+            glTexParameteri(m_gluType, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
+            ::opengl::check_error("GL_TEXTURE_WRAP_R");
+         }
+
+         glTexParameteri(m_gluType, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+         ::opengl::check_error("GL_TEXTURE_MIN_FILTER");
+
+         glTexParameteri(m_gluType, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+         ::opengl::check_error("GL_TEXTURE_MAG_FILTER");
+      }
+
+      /*glTexParameteri(m_gluType, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
       ::opengl::check_error("");
       glTexParameteri(m_gluType, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
       ::opengl::check_error("");
@@ -507,23 +956,29 @@ namespace gpu_opengl
       glTexParameteri(m_gluType, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
       ::opengl::check_error("");
       glTexParameteri(m_gluType, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-      ::opengl::check_error("");
+      ::opengl::check_error("");*/
 
-      if (m_gluType == GL_TEXTURE_2D)
+      if (m_gluType == GL_TEXTURE_2D || m_gluType == GL_TEXTURE_2D_MULTISAMPLE)
       {
 
          ::memory memory;
 
+         int wSrc = -1;
+
+         int hSrc = -1;
+
+         int iRedLower = 0;
+
          const void * pdata = nullptr;
 
-         if (data.is_image_array())
+         if (data.is_pixmap_array())
          {
 
-            auto scan_area = m_textureattributes.m_rectangleTarget.area() * 4;
+            auto scan_area = m_textureattributes.m_size.area() * 4;
 
             memory.set_size(scan_area);
 
-            if (data.imagea().first()->size() != m_textureattributes.m_rectangleTarget.size())
+            if (data.pixmapa().first()->size() != m_textureattributes.m_size)
             {
 
                throw ::exception(error_wrong_state);
@@ -532,50 +987,161 @@ namespace gpu_opengl
 
             auto pimage32 = (image32_t *)memory.data();
 
-            pimage32->copy(data.imagea().first());
+            pimage32->copy(data.pixmapa().first());
 
             pdata = pimage32;
 
          }
-         else if (data.is_raw_scoped_data())
+         else if (data.is_raw_scoped_pixmap())
          {
 
-            pdata = data.raw_scoped_data();
+            pdata = data.raw_scoped_pixmap().m_pimage32Raw;
+
+            wSrc = data.raw_scoped_pixmap().m_size.cx;
+
+            hSrc = data.raw_scoped_pixmap().m_size.cy;
+
+            iRedLower = data.raw_scoped_pixmap().m_iRedLower;
+
+            if (data.raw_scoped_pixmap().m_bTopLeft)
+            {
+
+               auto scan_area = data.raw_scoped_pixmap().m_size.area() * 4;
+
+               memory.set_size(scan_area);
+
+               auto pimage32 = (image32_t *)memory.data();
+
+               pimage32->y_swap_copy(data.raw_scoped_pixmap());
+
+               pdata = pimage32;
+
+            }
+
+        }
+
+         ::i32 w = m_textureattributes.m_sizeRaw.cx;
+
+         ::i32 h = m_textureattributes.m_sizeRaw.cy;
+
+         if (data.is_gpu_texture())
+         {
+
+            pdata = nullptr;
+         }
+
+
+         if (!iRedLower)
+         {
+
+            if (internalFormat == GL_RGBA8)
+            {
+
+               format = GL_BGRA;
+
+            }
 
          }
 
-         int w = m_textureattributes.m_rectangleTarget.width();
+         if (m_gluType == GL_TEXTURE_2D_MULTISAMPLE)
+         {
 
-         int h = m_textureattributes.m_rectangleTarget.height();
+            if (::is_set(pdata))
+            {
+               throw ::exception(error_wrong_state);
+            }
 
-         glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, w, h, 0, format,
-                      GL_UNSIGNED_BYTE, pdata);
-         ::opengl::check_error("");
+            glTexImage2DMultisample(GL_TEXTURE_2D_MULTISAMPLE, m_iSampleCount, GL_RGBA8, w, h, GL_TRUE);
+            ::opengl::check_error("");
+
+            GLint sampleBuffers = 0; GLint samples = 0;
+
+            glGetIntegerv(GL_SAMPLE_BUFFERS, &sampleBuffers);
+            ::opengl::check_error("");
+            glGetIntegerv(GL_SAMPLES, &samples);
+            ::opengl::check_error("");
+
+
+            GLint colorSamples = 0;
+            GLint colorWidth = 0;
+            GLint colorHeight = 0;
+            GLint fixedSampleLocations = 0;
+
+            glGetTexLevelParameteriv(GL_TEXTURE_2D_MULTISAMPLE, 0, GL_TEXTURE_SAMPLES, &colorSamples);
+
+            glGetTexLevelParameteriv(GL_TEXTURE_2D_MULTISAMPLE, 0, GL_TEXTURE_WIDTH, &colorWidth);
+
+            glGetTexLevelParameteriv(GL_TEXTURE_2D_MULTISAMPLE, 0, GL_TEXTURE_HEIGHT, &colorHeight);
+
+            glGetTexLevelParameteriv(GL_TEXTURE_2D_MULTISAMPLE, 0, GL_TEXTURE_FIXED_SAMPLE_LOCATIONS,
+                                     &fixedSampleLocations);
+
+
+            informationf("colorSamples=%d colorWidth=%d colorHeight=%d fixedSampleLocations=%d", colorSamples,
+                         colorWidth, colorHeight, fixedSampleLocations);
+
+            informationf("sampleBuffers=%d samples=%d", sampleBuffers, samples);
+
+            information("");
+         }
+         else
+         {
+
+
+            glTexImage2D(m_gluType, 0, internalFormat, w, h, 0, format, GL_UNSIGNED_BYTE, pdata);
+            ::opengl::check_error("");
+         }
+
+
+         if (data.is_gpu_texture())
+         {
+            ::cast<::gpu_opengl::texture> popengltexture = data.gpu_texture();
+
+            if (!popengltexture)
+            {
+
+               throw ::exception(
+                  error_wrong_state,
+                  "OpenGL texture copy requires an OpenGL source texture");
+
+            }
+
+            popengltexture->wait_fence();
+
+            auto sourceWidth = minimum(popengltexture->width(), w);
+            auto sourceHeight = minimum(popengltexture->height(), h);
+            auto x = 0;
+            auto y = 0;
+            blit_texture_scaled(popengltexture->m_gluTextureID, sourceWidth, sourceHeight, m_gluTextureID, sourceWidth,
+                                sourceHeight, m_gluType);
+            glFinish();
+            ::opengl::check_error("");
+            //glBlitFramebuffer(0, 0, sourceWidth, sourceHeight, x, y, x + sourceWidth, y + sourceHeight,
+                              //GL_COLOR_BUFFER_BIT, GL_NEAREST);
+            //::opengl::check_error("");
+
+
+         }
 
 
 
-         int samples = 0;
-         glGetIntegerv(GL_SAMPLES, &samples);
-         printf("MSAA samples: %d\n", samples);
-
-
-         //if (m_gluFbo)
+         // if (m_gluFbo)
          //{
-         //   glDeleteFramebuffers(1, &m_gluFbo);
-         //   m_gluFbo = 0;
-         //   //glBindFramebuffer(GL_FRAMEBUFFER, m_gluFbo);
-         //   //::opengl::check_error("");
-         //   //glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_gluTextureID, 0);
-         //   //::opengl::check_error("");
-         //   //if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
-         //   //{
-         //   //   ::opengl::check_error("");
-         //   //   throw ::exception(error_wrong_state);
+         //    glDeleteFramebuffers(1, &m_gluFbo);
+         //    m_gluFbo = 0;
+         //    //glBindFramebuffer(GL_FRAMEBUFFER, m_gluFbo);
+         //    //::opengl::check_error("");
+         //    //glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_gluTextureID, 0);
+         //    //::opengl::check_error("");
+         //    //if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+         //    //{
+         //    //   ::opengl::check_error("");
+         //    //   throw ::exception(error_wrong_state);
 
          //   //}
          //   //::opengl::check_error("");
 
-         //   //int_rectangle r(pcontext->m_pgpucontext->m_rectangle.size());
+         //   //i32_rectangle r(pcontext->m_pgpucontext->size());
 
          //   //glViewport(r.left, r.top, r.width(), r.height());
          //   //::opengl::check_error("");
@@ -583,93 +1149,96 @@ namespace gpu_opengl
          //   //glScissor(r.left, r.top, r.width(), r.height());
          //   //::opengl::check_error("");
 
-         //   //pframe->m_pgpucommandbuffer->set_scissor(r);
+         //   //pgpulayer->getCurrentCommandBuffer4()->set_scissor(r);
 
          //}
+      //}
       }
       else if (m_gluType == GL_TEXTURE_CUBE_MAP)
       {
 
          ::memory memory;
 
-         if (data.is_image_array())
+         if (data.is_pixmap_array())
          {
 
-            if (data.imagea().first()->size() != sizeCurrent)
+            if (data.pixmapa().first()->size() != sizeRaw)
             {
 
                throw ::exception(error_wrong_state);
 
             }
 
-            memory.set_size(sizeCurrent.area() * 4);
+            memory.set_size(sizeRaw.area() * 4);
 
-            //::int_point point(0, 0);
+            //::i32_point point(0, 0);
 
-            //::int_size size(pimagea->first()->size());
+            //::i32_size size(pimagea->first()->size());
          }
 
-         int scan = sizeCurrent.width() * 4;
+         ::i32 scan = sizeRaw.width() * 4;
 
-         int iImage;
+         ::i32 iImage;
 
-         for (unsigned int i = 0; i < 6; i++)
+         for (::u32 i = 0; i < 6; i++)
          {
 
             image32_t * pimage32 = nullptr;
 
-            if (data.is_image_array())
+            if (data.is_pixmap_array())
             {
 
-            pimage32 = (::image32_t *)memory.data();
+               pimage32 = (::image32_t *)memory.data();
 
-            iImage = i;
+               iImage = i;
 
-            if (iImage == 2)
-            {
+               if (iImage == 2)
+               {
 
-               iImage = 3;
+                  iImage = 3;
 
-            }
-            else if(iImage == 3)
-            {
+               }
+               else if (iImage == 3)
+               {
 
-               iImage = 2;
+                  iImage = 2;
 
-            }
-
-
-            pimage32->vertical_swap_copy(sizeCurrent.cx, sizeCurrent.cy, scan,
-               data.imagea()[iImage]->image32(), data.imagea()[iImage]->m_iScan);
+               }
 
 
+               auto pimage32Source = data.pixmapa()[iImage]->image32();
 
-            //if (pimage32)
-            //{
+               pimage32->y_swap_copy(sizeRaw.cx, sizeRaw.cy, scan,
+                  pimage32Source, data.pixmapa()[iImage]->m_iScan);
+
+
+
+               //if (pimage32)
+               //{
             }
             //}
 #if defined(__APPLE__)
                // Load the texture data into the cubemap
-               glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, GL_RGBA8,
-                  sizeCurrent.cx, sizeCurrent.cy, 0, GL_BGRA,
-                            GL_UNSIGNED_BYTE, pimage32);
-            
+            glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, GL_RGBA8,
+               sizeRaw.cx, sizeRaw.cy, 0, GL_BGRA,
+                         GL_UNSIGNED_BYTE, pimage32);
+
 #else
             glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, GL_BGRA,
-               sizeCurrent.cx, sizeCurrent.cy, 0, GL_BGRA,
+               sizeRaw.cx, sizeRaw.cy, 0, GL_BGRA,
                          GL_UNSIGNED_BYTE, pimage32);
-         
+
 #endif
 
-               ::opengl::check_error("");
+            ::opengl::check_error("");
 
             if (m_textureattributes.m_iMipCount > 0)
             {
 
-               int w = sizeCurrent.cx;
-               int h = sizeCurrent.cy;
+               ::i32 w = sizeRaw.cx;
+               ::i32 h = sizeRaw.cy;
 
-               for (int level = 1; level < m_textureattributes.m_iMipCount; ++level) {
+               for (::i32 level = 1; level < m_textureattributes.m_iMipCount; ++level) {
                   w = std::max(1, w / 2);
                   h = std::max(1, h / 2);
                   glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, level, GL_BGRA,
@@ -680,18 +1249,18 @@ namespace gpu_opengl
                }
 
             }
-               // stbi_image_free(data);
-            }
-            // else if (data) {
-            //    glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i,
-            //       0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
-            //    stbi_image_free(data);
-            // }
-            // else {
-            //    std::cout << "Failed to load cubemap texture at path: " << facesCubemap[i] << std::endl;
-            //    stbi_image_free(data);
-            // }
-         //}
+            // stbi_image_free(data);
+         }
+         // else if (data) {
+         //    glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i,
+         //       0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
+         //    stbi_image_free(data);
+         // }
+         // else {
+         //    std::cout << "Failed to load cubemap texture at path: " << facesCubemap[i] << std::endl;
+         //    stbi_image_free(data);
+         // }
+      //}
       }
       else
       {
@@ -725,6 +1294,9 @@ namespace gpu_opengl
       glBindTexture(m_gluType, 0); // Unbind when done
       ::opengl::check_error("");
 
+      m_gluAllocatedType = m_gluType;
+      m_sizeAllocated = sizeRaw;
+      m_iAllocatedSampleCount = m_iSampleCount;
 
 
    }
@@ -733,170 +1305,388 @@ namespace gpu_opengl
    void texture::_create_frame_buffer_object(base_context_handle::object & object)
    {
 
-//      if (m_gluFbo)
-//      {
-//
-//         return;
-//
-//      }
+      //      if (m_gluFbo)
+      //      {
+      //
+      //         return;
+      //
+      //      }
 
-      //GLint drawFboOld = 0;
-      //glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &drawFboOld);
+            //GLint drawFboOld = 0;
+            //glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &drawFboOld);
 
-      //GLint readFboOld = 0;
-      //glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &readFboOld);
+            //GLint readFboOld = 0;
+            //glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &readFboOld);
 
-      //::gpu::context_lock contextlock(m_pgpucontext);
-      
-      if(object.m_bCreated)
+            //::gpu::context_lock contextlock(m_pgpucontext);
+
+      if (object.m_bCreated)
       {
-         
+
          throw ::exception(error_wrong_state);
-         
+
       }
 
       object.m_handle = 0;
-      
+
       // GLuint fboSrc, fboDst;
       glGenFramebuffers(1, &object.m_handle);
       ::opengl::check_error("");
       ::opengl::ensure_non_null_handle(object.m_handle, "glGenFramebuffers(1, ...)");
-      
+      trace_opengl_resource_created(e_handle_fbo);
+
       object.m_bCreated = true;
- 
+
    }
 
-void texture::_defer_bind_to_render_target(base_context_handle::object & object)
-{
-   
-   if(!object.m_bCreated)
-   {
-      
-      throw ::exception(error_wrong_state);
-      
-   }
-   
-   if(object.m_bBound)
-   {
-      
-      throw ::exception(error_wrong_state);
-      
-   }
-   
-   if(!object.m_handle)
-   {
-      
-      throw ::exception(error_failed);
-      
-   }
-   
-   glBindFramebuffer(GL_FRAMEBUFFER, object.m_handle);
-   ::opengl::check_error("");
 
-   if (m_gluTextureID)
+   void texture::_defer_bind_to_render_target(base_context_handle::object & object)
    {
 
-      if (m_textureattributes.m_etexture != ::gpu::e_texture_cube_map)
+      if (!object.m_bCreated)
       {
-
-         bool bIsTexture = glIsTexture(m_gluTextureID);
-
-         informationf("is %d a gl texture? %d", m_gluTextureID,  bIsTexture);
-         ::opengl::check_error("");
-
-         glBindTexture(m_gluType, m_gluTextureID);
-         ::opengl::check_error("");
-
-         glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, m_gluType, m_gluTextureID, 0);
-         ::opengl::check_error("");
-
-         // Set draw buffer
-         GLenum drawBufs[] = {GL_COLOR_ATTACHMENT0};
-         glDrawBuffers(1, drawBufs); // REQUIRED for user-defined FBOs
-         ::opengl::check_error("");
-
-         glBindTexture(m_gluType, 0);
-
-      }
-
-   }
-
-   if (m_gluDepthStencilRBO)
-   {
-
-      glBindRenderbuffer(GL_RENDERBUFFER, m_gluDepthStencilRBO);
-      ::opengl::check_error("");
-
-      glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, m_gluDepthStencilRBO);
-      ::opengl::check_error("");
-   }
-
-   GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
-
-   if (status != GL_FRAMEBUFFER_COMPLETE)
-   {
-
-      warning() << "Framebuffer attachment is not complete";
-
-      auto pszFramebufferStatusText = ::opengl::check_framebuffer_status_text(status);
-
-      if (::is_set(pszFramebufferStatusText))
-      {
-
-         warning("glCheckFramebufferStatus(GL_FRAMEBUFFER) return \"{}\".", pszFramebufferStatusText);
 
          throw ::exception(error_wrong_state);
 
       }
 
-   }
-   
-   object.m_bBound = true;
+      if (object.m_bTargetBound)
+      {
 
-   //glBindFramebuffer(GL_DRAW_FRAMEBUFFER, drawFboOld);
-   //glBindFramebuffer(GL_READ_FRAMEBUFFER, readFboOld);
-}
+         throw ::exception(error_wrong_state);
+
+      }
+
+      if (!object.m_handle)
+      {
+
+         throw ::exception(error_failed);
+
+      }
+
+      glBindFramebuffer(GL_DRAW_FRAMEBUFFER, object.m_handle);
+      ::opengl::check_error("");
+
+      if (m_gluTextureID)
+      {
+
+         if (m_textureattributes.m_etexture != ::gpu::e_texture_cube_map)
+         {
+
+            glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, m_gluType, m_gluTextureID, 0);
+            ::opengl::check_error("");
+
+         }
+
+      }
+
+      if (m_gluDepthStencilRBO)
+      {
+
+         //glBindRenderbuffer(GL_RENDERBUFFER, m_gluDepthStencilRBO);
+         //::opengl::check_error("");
+
+         glFramebufferRenderbuffer(GL_DRAW_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, m_gluDepthStencilRBO);
+         ::opengl::check_error("");
+
+      }
+
+      GLenum status = glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER);
+
+      if (status != GL_FRAMEBUFFER_COMPLETE)
+      {
+
+         warning() << "Framebuffer attachment is not complete";
+
+         auto pszFramebufferStatusText = ::opengl::check_framebuffer_status_text(status);
+
+         if (::is_set(pszFramebufferStatusText))
+         {
+
+            warning("glCheckFramebufferStatus(GL_FRAMEBUFFER) return \"{}\".", pszFramebufferStatusText);
+
+            throw ::exception(error_wrong_state);
+
+         }
+
+      }
+
+      // Set draw buffer
+      GLenum drawBufs[] = { GL_COLOR_ATTACHMENT0 };
+      glDrawBuffers(1, drawBufs); // REQUIRED for user-defined FBOs
+      ::opengl::check_error("");
+
+      object.m_bTargetBound = true;
+
+      //glBindFramebuffer(GL_DRAW_FRAMEBUFFER, drawFboOld);
+      //glBindFramebuffer(GL_READ_FRAMEBUFFER, readFboOld);
+   }
+
+
+   void texture::_defer_bind_to_render_source(base_context_handle::object & object)
+   {
+
+      if (!object.m_bCreated)
+      {
+
+         throw ::exception(error_wrong_state);
+      }
+
+      if (object.m_bSourceBound)
+      {
+
+         throw ::exception(error_wrong_state);
+      }
+
+      if (!object.m_handle)
+      {
+
+         throw ::exception(error_failed);
+      }
+
+      if (m_gluType == GL_TEXTURE_2D_MULTISAMPLE)
+      {
+
+         if (!m_resolveframebuffer.m_framebuffer)
+         {
+            throw ::exception(error_wrong_state);
+         }
+
+         glBindFramebuffer(GL_READ_FRAMEBUFFER, m_resolveframebuffer.m_framebuffer);
+         ::opengl::check_error("");
+
+      }
+      else
+      {
+
+         glBindFramebuffer(GL_READ_FRAMEBUFFER, object.m_handle);
+         ::opengl::check_error("");
+
+         if (m_gluTextureID)
+         {
+
+            if (m_textureattributes.m_etexture != ::gpu::e_texture_cube_map)
+            {
+
+               glFramebufferTexture2D(
+                  GL_READ_FRAMEBUFFER,
+                  GL_COLOR_ATTACHMENT0,
+                  GL_TEXTURE_2D,
+                  m_gluTextureID,
+                  0);
+               ::opengl::check_error("");
+               //      glBindTexture(m_gluType, m_gluTextureID);
+                 //    ::opengl::check_error("");
+
+                     // if (m_gluType == GL_TEXTURE_2D_MULTISAMPLE)
+                     //{
+
+                     //   glBindTexture(GL_TEXTURE_2D_MULTISAMPLE, m_gluTextureID);
+
+                     //   GLint colorSamples = 0;
+                     //   GLint colorWidth = 0;
+                     //   GLint colorHeight = 0;
+                     //   GLint fixedSampleLocations = 0;
+
+                     //   glGetTexLevelParameteriv(GL_TEXTURE_2D_MULTISAMPLE, 0, GL_TEXTURE_SAMPLES, &colorSamples);
+
+                     //   glGetTexLevelParameteriv(GL_TEXTURE_2D_MULTISAMPLE, 0, GL_TEXTURE_WIDTH, &colorWidth);
+
+                     //   glGetTexLevelParameteriv(GL_TEXTURE_2D_MULTISAMPLE, 0, GL_TEXTURE_HEIGHT, &colorHeight);
+
+                     //   glGetTexLevelParameteriv(GL_TEXTURE_2D_MULTISAMPLE, 0, GL_TEXTURE_FIXED_SAMPLE_LOCATIONS,
+                     //                            &fixedSampleLocations);
+
+
+                     //   informationf("colorSamples=%d colorWidth=%d colorHeight=%d fixedSampleLocations=%d", colorSamples,
+                     //                colorWidth, colorHeight, fixedSampleLocations);
+
+                     //   information("");
+                     //}
+
+                     // glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, m_gluType, m_gluTextureID, 0);
+                     //::opengl::check_error("");
+
+                     //// Set draw buffer
+                     // GLenum drawBufs[] = {GL_COLOR_ATTACHMENT0};
+                     // glDrawBuffers(1, drawBufs); // REQUIRED for user-defined FBOs
+                     //::opengl::check_error("");
+
+                     // glBindTexture(m_gluType, 0);
+            }
+         }
+      }
+
+      if (m_gluDepthStencilRBO)
+      {
+
+         glBindRenderbuffer(GL_RENDERBUFFER, m_gluDepthStencilRBO);
+         ::opengl::check_error("");
+
+         glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, m_gluDepthStencilRBO);
+         ::opengl::check_error("");
+      }
+
+      GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
+
+      if (status != GL_FRAMEBUFFER_COMPLETE)
+      {
+
+         warning() << "Framebuffer attachment is not complete";
+
+         auto pszFramebufferStatusText = ::opengl::check_framebuffer_status_text(status);
+
+         if (::is_set(pszFramebufferStatusText))
+         {
+
+            warning("glCheckFramebufferStatus(GL_FRAMEBUFFER) return \"{}\".", pszFramebufferStatusText);
+
+            throw ::exception(error_wrong_state);
+         }
+      }
+
+      object.m_bBound = true;
+
+      // glBindFramebuffer(GL_DRAW_FRAMEBUFFER, drawFboOld);
+      // glBindFramebuffer(GL_READ_FRAMEBUFFER, readFboOld);
+   }
+
+   ::gpu::texture * texture::resolved_texture(const ::i32_rectangle & rectangle)
+   {
+
+      if (m_ptextureResolved == this)
+      {
+
+         throw ::exception(
+            error_wrong_state,
+            "An OpenGL texture cannot resolve into itself.");
+
+      }
+
+      if (m_iSampleCount <= 1)
+      {
+
+         return this;
+
+      }
+
+      if (m_gluType != GL_TEXTURE_2D_MULTISAMPLE)
+      {
+
+         throw ::exception(
+            error_wrong_state,
+            "Only GL_TEXTURE_2D_MULTISAMPLE textures can be resolved.");
+
+      }
+
+      ::cast < ::gpu_opengl::context > pcontext = m_pgpucontext;
+
+      if (!pcontext)
+      {
+
+         throw ::exception(
+            error_wrong_state,
+            "The multisample texture has no OpenGL context for resolution.");
+
+      }
+
+      defer_constructø(m_ptextureResolved);
+
+      auto textureattributes = m_textureattributes;
+      textureattributes.m_etexture = ::gpu::e_texture_image;
+      textureattributes.m_iLayerCount = 1;
+      textureattributes.m_iMipCount = 1;
+
+      ::gpu::texture_flags textureflags;
+      textureflags.m_bWithDepth = false;
+      //textureflags.m_bRenderTarget = true;
+      textureflags.m_bRenderTarget = false;
+      textureflags.m_bShaderResource = true;
+      textureflags.m_bTransferSource = true;
+      textureflags.m_bTransferTarget = true;
+
+      m_ptextureResolved->m_bMultisample = false;
+      m_ptextureResolved->m_iSampleCount = 1;
+      m_ptextureResolved->create_texture(
+         pcontext,
+         textureattributes,
+         textureflags);
+
+      ::gpu::texture_site siteOutput;
+
+      siteOutput.m_pgputextureSite = m_ptextureResolved;
+      siteOutput.m_pointOutput = rectangle.origin();
+
+      ::gpu::texture_site siteInput;
+
+      siteInput.m_pgputextureSite = this;
+      siteInput.m_pointInput = rectangle.origin();
+
+      pcontext->copy(::gpu::current_command_buffer(), & siteOutput, &siteInput, nullptr, nullptr);
+
+      return m_ptextureResolved.cast < ::gpu_opengl::texture >();
+
+   }
 
 
    void texture::create_depth_resources()
    {
 
-      int width = m_textureattributes.m_rectangleTarget.width();
+      //::i32 width = m_textureattributes.m_rectangleTarget.width();
+      ::i32 width = m_textureattributes.m_sizeRaw.cx;
 
-      int height = m_textureattributes.m_rectangleTarget.height();
+      //::i32 height = m_textureattributes.m_rectangleTarget.height();
+      ::i32 height = m_textureattributes.m_sizeRaw.cy;
 
       if (!m_gluDepthStencilRBO)
       {
 
          glGenRenderbuffers(1, &m_gluDepthStencilRBO);
          ::opengl::check_error("");
-     
+
          glBindRenderbuffer(GL_RENDERBUFFER, m_gluDepthStencilRBO);
          ::opengl::check_error("");
 
-         glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, width, height);
-         ::opengl::check_error("");
+         if (m_gluType == GL_TEXTURE_2D_MULTISAMPLE)
+         {
+
+
+            glRenderbufferStorageMultisample(GL_RENDERBUFFER, m_iSampleCount, GL_DEPTH24_STENCIL8, width, height);
+            ::opengl::check_error("");
+         }
+         else
+         {
+            glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, width, height);
+            ::opengl::check_error("");
+         }
 
          glBindRenderbuffer(GL_RENDERBUFFER, 0);
          ::opengl::check_error("");
+
+         for (auto & pair : m_mapContextHandleObject)
+         {
+
+            pair.element2().m_bBound = false;
+
+         }
 
       }
 
    }
 
-int g_iGpuOpenGlFrameBufferObject = 0;
-   GLuint texture::frame_buffer_object()
+   ::i32 g_iGpuOpenGlFramebufferObject = 0;
+   GLuint texture::target_frame_buffer_object()
    {
-      g_iGpuOpenGlFrameBufferObject++;
+      g_iGpuOpenGlFramebufferObject++;
       auto & object = context_handle_object();
-   
-      auto & gluFrameBufferObject = object.m_handle;
-   
-      if(!object.m_bCreated)
+
+      auto & gluFramebufferObject = object.m_handle;
+
+      if (!object.m_bCreated)
       {
-         
+
          _create_frame_buffer_object(object);
-         
+
          //      glGenVertexArrays(1, &gluVertexArrayObject);
          //      ::opengl::check_error("");
          //
@@ -906,10 +1696,10 @@ int g_iGpuOpenGlFrameBufferObject = 0;
          //         information("gluVertexArrayObject == 74");
          //
          //      }
-         
+
          //glBindVertexArray(vertexarrayobject.m_gluVertexArrayObject);
          //::opengl::check_error("");
-         
+
          //      ::cast < memory_buffer > pbufferVertex = m_pbufferVertex;
          //
          //      ::cast < memory_buffer > pbufferIndex = m_pbufferIndex;
@@ -926,146 +1716,461 @@ int g_iGpuOpenGlFrameBufferObject = 0;
          //                                                                );
          //
          //      }
-         
+
          //glBindVertexArray(0);
          //::opengl::check_error("");
-         
+
       }
-      
-      if(object.m_bCreated)
+
+      if (object.m_bCreated)
       {
-         
+
          //if(m_pinputlayout && !object.m_bBound)
-         if(!object.m_bBound)
+         if (!object.m_bTargetBound)
          {
-            
+
             _defer_bind_to_render_target(object);
-            
+
          }
-         
+
       }
-   
-      return gluFrameBufferObject;
+
+      return gluFramebufferObject;
 
    }
 
-int g_iGpuOpenGlBindRenderTarget = 0;
+   GLuint texture::source_frame_buffer_object()
+   {
+      g_iGpuOpenGlFramebufferObject++;
+
+      auto & object = context_handle_object();
+
+      auto & gluFramebufferObject = object.m_handle;
+
+      if (!object.m_bCreated)
+      {
+
+         _create_frame_buffer_object(object);
+
+         //      glGenVertexArrays(1, &gluVertexArrayObject);
+         //      ::opengl::check_error("");
+         //
+         //      if(gluVertexArrayObject == 74)
+         //      {
+         //
+         //         information("gluVertexArrayObject == 74");
+         //
+         //      }
+
+         // glBindVertexArray(vertexarrayobject.m_gluVertexArrayObject);
+         //::opengl::check_error("");
+
+         //      ::cast < memory_buffer > pbufferVertex = m_pbufferVertex;
+         //
+         //      ::cast < memory_buffer > pbufferIndex = m_pbufferIndex;
+         //
+         //      if(::is_set(pbufferVertex))
+         //      {
+         //
+         //         ::cast < input_layout > pinputlayout = m_pinputlayout;
+         //
+         //         pinputlayout->__do_opengl_vao_vbo_and_ebo_input_layout(
+         //                                                gluVertexArrayObject,
+         //                                                                pbufferVertex->m_gluVbo,
+         //                                                                pbufferIndex ? pbufferIndex->m_gluVbo : 0
+         //                                                                );
+         //
+         //      }
+
+         // glBindVertexArray(0);
+         //::opengl::check_error("");
+      }
+
+
+      if (m_gluType == GL_TEXTURE_2D)
+      {
+         if (object.m_bCreated)
+         {
+
+            // if(m_pinputlayout && !object.m_bBound)
+            if (!object.m_bSourceBound)
+            {
+
+               _defer_bind_to_render_source(object);
+            }
+         }
+         return gluFramebufferObject;
+      }
+      else if (m_gluType == GL_TEXTURE_2D_MULTISAMPLE)
+      {
+
+         if (!m_resolveframebuffer.m_framebuffer)
+         {
+
+            opengl::create_resolve_framebuffer(m_resolveframebuffer, m_sizeAllocated.cx, m_sizeAllocated.cy);
+
+         }
+
+         if (!resolve_multisampled_framebuffer(object.m_handle, m_resolveframebuffer, m_sizeAllocated.cx,
+            m_sizeAllocated.cy))
+         {
+
+            information("failed to resolved multisampled framebuffer");
+         }
+         return m_resolveframebuffer.m_framebuffer;
+
+      }
+      else
+      {
+
+         return gluFramebufferObject;
+
+      }
+
+   }
+
+
+   ::i32 g_iGpuOpenGlBindRenderTarget = 0;
    void texture::bind_render_target()
    {
       g_iGpuOpenGlBindRenderTarget++;
-//      if (!m_gluFbo)
-//      {
-//
-//         create_render_target();
-//
-//      }
-      
-      auto gluFbo = frame_buffer_object();
+      //      if (!m_gluFbo)
+      //      {
+      //
+      //         create_render_target();
+      //
+      //      }
+
+      auto gluFbo = target_frame_buffer_object();
 
       if (!gluFbo)
       {
 
          throw ::exception(error_wrong_state);
-         
+
       }
-      
+
       GLint drawFbo = 0;
       glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &drawFbo);
       ::opengl::check_error("");
 
-      if(drawFbo != gluFbo)
+      if (drawFbo != gluFbo)
       {
-         
+
          glBindFramebuffer(GL_DRAW_FRAMEBUFFER, gluFbo);
          ::opengl::check_error("");
-         
+
       }
 
       glDrawBuffer(GL_COLOR_ATTACHMENT0);
       ::opengl::check_error("");
-      
+
       GLenum statusFramebuffer = glCheckFramebufferStatus(GL_FRAMEBUFFER);
 
-      if(statusFramebuffer != GL_FRAMEBUFFER_COMPLETE)
+      if (statusFramebuffer != GL_FRAMEBUFFER_COMPLETE)
       {
-         
+
          auto pszFramebufferStatusText = ::opengl::check_framebuffer_status_text(statusFramebuffer);
-         
+
          if (::is_set(pszFramebufferStatusText))
          {
             warning("glCheckFramebufferStatus(GL_FRAMEBUFFER) return \"{}\".", pszFramebufferStatusText);
-            
+
          }
          throw ::exception(error_failed);
       }
-      
+
    }
 
 
-   void texture::set_pixels(const ::int_rectangle &rectangle, const void *data)
+   void texture::read_pixels(::gpu::command_buffer * commands, ::pixmap_t * ppixmap, const ::i32_point & pointOutput)
    {
-      
-      if(::is_null(data))
+
+      if (!ppixmap || !commands || !commands->m_pgpucommandbufferlease)
+         throw ::exception(error_bad_argument, "OpenGL readback requires a pixmap and pending command lease.");
+
+      auto sizePixmap = ppixmap->size();
+
+      auto sizeRaw = raw_size();
+
+      if (sizePixmap.is_empty() || pointOutput.x < 0 || pointOutput.y < 0
+         || sizePixmap.cx > sizeRaw.cx || sizePixmap.cy > sizeRaw.cy
+         || pointOutput.x > sizeRaw.cx - sizePixmap.cx
+         || pointOutput.y > sizeRaw.cy - sizePixmap.cy)
       {
-         
+
+         throw ::exception(error_bad_argument, "OpenGL readback rectangle is outside the texture.");
+
+      }
+
+      if (!ppixmap || ppixmap->raw_size() != raw_size() ||
+          ppixmap->m_iScan < sizePixmap.cx * (int)sizeof(::image32_t) ||
+          !ppixmap->m_pimage32 || !m_gluTextureID ||
+          (m_gluType != GL_TEXTURE_2D && m_gluType != GL_TEXTURE_2D_MULTISAMPLE))
+      {
+
          throw ::exception(error_bad_argument);
-         
+
+      }
+
+      commands->m_pgpucommandbufferlease->commit();
+
+      scoped_pixel_transfer_state state;
+
+      auto gluFramebuffer = source_frame_buffer_object();
+
+      glBindFramebuffer(GL_READ_FRAMEBUFFER, gluFramebuffer);
+      ::opengl::check_error("");
+
+      //glFramebufferTexture2D(
+      //   GL_READ_FRAMEBUFFER,
+      //   GL_COLOR_ATTACHMENT0,
+      //   m_gluType,
+      //   m_gluTextureID,
+      //   0);
+      //::opengl::check_error("");
+
+      auto eStatus = glCheckFramebufferStatus(GL_READ_FRAMEBUFFER);
+
+      if (eStatus != GL_FRAMEBUFFER_COMPLETE)
+      {
+
+         auto pszStatus = ::opengl::check_framebuffer_status_text(eStatus);
+
+         throw ::exception(
+            error_wrong_state,
+            "GPU image framebuffer is incomplete during CPU mapping.");
+
+      }
+
+      glReadBuffer(GL_COLOR_ATTACHMENT0);
+      glPixelStorei(GL_PACK_ALIGNMENT, 1);
+      glPixelStorei(
+         GL_PACK_ROW_LENGTH,
+         ppixmap->m_iScan / (int)sizeof(::image32_t));
+
+      auto x = pointOutput.x;
+
+      auto w = sizePixmap.cx;
+
+      auto h = sizePixmap.cy;
+
+      auto y = raw_height() - pointOutput.y - h;
+
+      glReadPixels(
+         x,
+         y,
+         w,
+         h,
+         pixmap_pixel_format(ppixmap),
+         GL_UNSIGNED_BYTE,
+         ppixmap->m_pimage32);
+      ::opengl::check_error("");
+
+      ppixmap->vertical_swap();
+
+   }
+
+
+   void texture::write_pixels(bool bSync, const ::pixmap_t * ppixmap, const ::i32_point & pointInput)
+   {
+
+      if (!ppixmap)
+      {
+         throw ::exception(error_bad_argument);
+      }
+
+      auto sizePixmap = ppixmap->size();
+
+      auto iRequiredScan = ppixmap->width() * (int)sizeof(::image32_t);
+
+      if (not ppixmap 
+         or sizePixmap.is_empty()
+         or ppixmap->m_iScan < iRequiredScan
+         or not ppixmap->m_pimage32 
+         or not m_gluTextureID 
+         or m_gluType != GL_TEXTURE_2D)
+      {
+
+         throw ::exception(error_bad_argument);
+
+      }
+
+      // Bottom-up pixels already match GL row order. Upload them directly;
+      // only top-down sources need the reusable row-reversal buffer.
+      const ::pixmap_t * upload = ppixmap;
+      if (ppixmap->m_bTopLeft)
+      {
+         auto & flipped = m_pixmapFlipped;
+         flipped.m_bTopLeft = false;
+         flipped.create_as_descriptor(ppixmap->raw_size(), DEFAULT_CREATE_IMAGE_FLAG, ppixmap->m_iScan);
+         flipped.m_colorindexes = ppixmap->m_colorindexes;
+         flipped.copy(ppixmap);
+         upload = &flipped;
+      }
+      const int cx = ppixmap->width();
+      const int cy = ppixmap->height();
+
+      // Uploads only change texture/unpack state. In particular, do not replay
+      // framebuffer read-buffer state in the producer context on every frame.
+      scoped_pixel_transfer_state state(true);
+
+      glBindTexture(GL_TEXTURE_2D, m_gluTextureID);
+      ::opengl::check_error("");
+
+      auto textureWidth = raw_width();
+      auto textureHeight = raw_height();
+      auto x = pointInput.x;
+      auto y = pointInput.y;
+
+      auto requiredWidth = ppixmap->raw_width();
+
+      auto requiredHeight = ppixmap->raw_height();
+
+      if (textureWidth < requiredWidth ||
+          textureHeight < requiredHeight)
+      {
+         glTexImage2D(
+            GL_TEXTURE_2D,
+            0,
+            GL_RGBA8,
+            requiredWidth,
+            requiredHeight,
+            0,
+            GL_BGRA,
+            GL_UNSIGNED_BYTE,
+            nullptr);
+         ::opengl::check_error("");
+         m_sizeAllocated = { requiredWidth, requiredHeight };
+      }
+
+      glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+      ::opengl::check_error("");
+      glPixelStorei(
+         GL_UNPACK_ROW_LENGTH,
+         upload->m_iScan / (int)sizeof(::image32_t));
+      ::opengl::check_error("");
+
+      auto iPixelFormatFlipped = pixmap_pixel_format(upload);
+      glTexSubImage2D(
+         GL_TEXTURE_2D,
+         0,
+         0, 
+         ppixmap->raw_height() - (cy + 0),
+         cx,
+         cy,
+         iPixelFormatFlipped,
+         GL_UNSIGNED_BYTE,
+         upload->m_pimage32);
+      ::opengl::check_error("");
+
+      if (m_textureattributes.m_size.cx < requiredWidth)
+      {
+
+         m_textureattributes.m_size.cx = requiredWidth;
+
+      }
+
+      if (m_textureattributes.m_size.cy < requiredHeight)
+      {
+
+         m_textureattributes.m_size.cy = requiredHeight;
+
+      }
+
+      if (m_textureattributes.m_sizeRaw.cx < requiredWidth)
+      {
+
+         m_textureattributes.m_sizeRaw.cx = requiredWidth;
+
+      }
+
+      if (m_textureattributes.m_sizeRaw.cy < requiredHeight)
+      {
+
+         m_textureattributes.m_sizeRaw.cy = requiredHeight;
+
+      }
+
+   }
+
+
+   //void texture::write_pixels(::gpu::command_buffer * pgpucommandbuffer, const ::pixmap_t * ppixmap, const ::i32_point & pointInput)
+   //{
+
+   //   write_pixels(ppixmap, pointInput);
+
+   //}
+
+
+   void texture::set_pixels(bool bSync, const ::i32_rectangle & rectangle, const void * data, bool bTopDown)
+   {
+
+      if (::is_null(data))
+      {
+
+         throw ::exception(error_bad_argument);
+
       }
 
       glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
       ::opengl::check_error("");
 
-      // int w = rectangle.width();
-      // int h = rectangle.height();
-      //
-      // ::memory memory;
-      //
-      // memory.set_size(w*h*4);
-      //
-      // auto src = (char*)data);
-      // auto rgba = (char *) memory.data();
-      //
-      // for (int y = 0; y < h; ++y)
-      // {
-      //    for (int x = 0; x < w; ++x)
-      //    {
-      //       unsigned char a = bm->buffer[y * bm->pitch + x];
-      //       rgba[(y*w + x)*4 + 0] = 255;
-      //       rgba[(y*w + x)*4 + 1] = 255;
-      //       rgba[(y*w + x)*4 + 2] = 255;
-      //       rgba[(y*w + x)*4 + 3] = a;
-      //    }
-      // }
+      if (bTopDown)
+      {
+         // ::i32 w = rectangle.width();
+         // ::i32 h = rectangle.height();
+         //
+         // ::memory memory;
+         //
+         // memory.set_size(w*h*4);
+         //
+         // auto src = (char_pointer )data);
+         // auto rgba = (char_pointer ) memory.data();
+         //
+         // for (::i32 y = 0; y < h; ++y)
+         // {
+         //    for (::i32 x = 0; x < w; ++x)
+         //    {
+         //       ::u8 a = bm->buffer[y * bm->pitch + x];
+         //       rgba[(y*w + x)*4 + 0] = 255;
+         //       rgba[(y*w + x)*4 + 1] = 255;
+         //       rgba[(y*w + x)*4 + 2] = 255;
+         //       rgba[(y*w + x)*4 + 3] = a;
+         //    }
+         // }
 
-      glBindTexture(GL_TEXTURE_2D, m_gluTextureID);
+      }
+
+      glBindTexture(m_gluType, m_gluTextureID);
       ::opengl::check_error("");
-      glTexSubImage2D(GL_TEXTURE_2D,
+      glTexSubImage2D(m_gluType,
                       0, // mip level
                       rectangle.left, rectangle.top, // offset inside the texture
                       rectangle.width(), rectangle.height(),
                       GL_RGBA, // format of the new data
                       GL_UNSIGNED_BYTE, // type of the new data
                       data // pointer to new pixels
-                      
+
       );
-      
+
       ::opengl::check_error("");
 
-      glBindTexture(GL_TEXTURE_2D, 0);
+      glBindTexture(m_gluType, 0);
       ::opengl::check_error("");
    }
 
 
-      // Loads a cubemap from a single KTX file
-   void texture::KtxLoadCubemapFromFile(const ::scoped_string &scopedstrName, ::string filename, bool b32)
-   // VkFormat format,
-   // VkQueue copyQueue,
-   // VkImageUsageFlags imageUsageFlags,
-   // VkImageLayout imageLayout)
+   // Loads a cubemap from a single KTX file
+   void texture::KtxLoadCubemapFromFile(const ::scoped_string & scopedstrName, ::string filename, bool b32)
+      // VkFormat format,
+      // VkQueue copyQueue,
+      // VkImageUsageFlags imageUsageFlags,
+      // VkImageLayout imageLayout)
    {
       m_textureattributes.m_etexture = ::gpu::e_texture_cube_map;
 
-      ktxTexture *ktxTexture;
+      ktxTexture * ktxTexture;
       ktxResult result = loadKTXFile(this, filename, &ktxTexture);
       if (result != KTX_SUCCESS)
       {
@@ -1083,15 +2188,15 @@ int g_iGpuOpenGlBindRenderTarget = 0;
 
 
    // Loads a cubemap from a single KTX file
-   void texture::KtxLoadCubemapFrom_ktxTexture(const ::scoped_string &name, void *p_ktxTexture, bool b32)
-   // VkFormat format,
-   // VkQueue copyQueue,
-   // VkImageUsageFlags imageUsageFlags,
-   // VkImageLayout imageLayout)
+   void texture::KtxLoadCubemapFrom_ktxTexture(const ::scoped_string & name, void * p_ktxTexture, bool b32)
+      // VkFormat format,
+      // VkQueue copyQueue,
+      // VkImageUsageFlags imageUsageFlags,
+      // VkImageLayout imageLayout)
    {
       m_textureattributes.m_etexture = ::gpu::e_texture_cube_map;
       ::gpu::context_lock lockcontext(m_pgpucontext);
-      auto pktxtexture = (ktxTexture *) p_ktxTexture;
+      auto pktxtexture = (ktxTexture *)p_ktxTexture;
       //ktxResult result = loadKTXFile(this, filename, &ktxTexture);
       //if (result != KTX_SUCCESS)
       //{
@@ -1275,7 +2380,7 @@ int g_iGpuOpenGlBindRenderTarget = 0;
       //    pphysicaldevice->m_vkphysicaldevicefeatures.samplerAnisotropy ? VK_TRUE : VK_FALSE;
       // samplerCreateInfo.compareOp = VK_COMPARE_OP_NEVER;
       // samplerCreateInfo.minLod = 0.0f;
-      // samplerCreateInfo.maxLod = (float)m_iMipCount;
+      // samplerCreateInfo.maxLod = (::f32)m_iMipCount;
       // samplerCreateInfo.borderColor = VK_BORDER_COLOR_FLOAT_OPAQUE_WHITE;
       // VK_CHECK_RESULT(vkCreateSampler(pcontext->logicalDevice(), &samplerCreateInfo, nullptr,
       // &m_vksamplerDedicated));
@@ -1302,7 +2407,7 @@ int g_iGpuOpenGlBindRenderTarget = 0;
    }
 
 
-   void texture::set_cube_face(int iFace,::gpu::shader * pgpushader)
+   void texture::set_cube_face(::i32 iFace, ::gpu::shader * pgpushader)
    {
       //   ::cast < ::gpu_opengl::texture>ptexture = m_ptexture;
 
@@ -1323,21 +2428,25 @@ int g_iGpuOpenGlBindRenderTarget = 0;
    }
 
 
-   void texture::set_current_mip(int iCurrentMip) { ::gpu::texture::set_current_mip(iCurrentMip); }
+   void texture::set_current_mip(::i32 iCurrentMip) { ::gpu::texture::set_current_mip(iCurrentMip); }
 
 
    void texture::generate_mipmap(::gpu::command_buffer * pcommandbuffer)
    {
 
-       glBindTexture(m_gluType, m_gluTextureID);
-       glTexParameteri(m_gluType, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-       glGenerateMipmap(m_gluType);
+      glBindTexture(m_gluType, m_gluTextureID);
+      glTexParameteri(m_gluType, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+      glGenerateMipmap(m_gluType);
 
    }
 
 
    void texture::defer_fence()
    {
+
+      // Report errors left by upload state restoration at their actual stage,
+      // before creating a sync object that would otherwise be blamed for them.
+      ::opengl::check_error("texture upload/state restoration before glFenceSync");
 
       if (m_glsyncGpuCommandsCompleteFence)
       {
@@ -1347,8 +2456,19 @@ int g_iGpuOpenGlBindRenderTarget = 0;
       }
 
       m_glsyncGpuCommandsCompleteFence = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+      ::opengl::check_error("glFenceSync");
+
+      if (!m_glsyncGpuCommandsCompleteFence)
+      {
+
+         throw ::exception(error_failed, "OpenGL failed to create a texture completion fence");
+
+      }
+
+      trace_opengl_resource_created(e_handle_sync);
 
       glFlush(); // push commands to GPU
+      ::opengl::check_error("glFlush after glFenceSync");
 
    }
 
@@ -1363,11 +2483,46 @@ int g_iGpuOpenGlBindRenderTarget = 0;
 
       }
 
-      glClientWaitSync(m_glsyncGpuCommandsCompleteFence, 0, GL_TIMEOUT_IGNORED);
+      // Report any error already queued on this context before waiting on the
+      // fence so an unrelated earlier failure is not blamed on glWaitSync.
+      ::opengl::check_error("OpenGL error pending before glWaitSync");
 
-      glDeleteSync(m_glsyncGpuCommandsCompleteFence);
+      auto glsync = m_glsyncGpuCommandsCompleteFence;
 
       m_glsyncGpuCommandsCompleteFence = nullptr;
+
+      // The producer flushes immediately after creating this fence.  Queue a
+      // server-side dependency in the consuming context so subsequent texture
+      // use waits for the upload/render without stalling the CPU.  In contrast,
+      // GL_TIMEOUT_IGNORED is not a portable glClientWaitSync timeout and causes
+      // GL_INVALID_VALUE on some Windows OpenGL drivers.
+      try
+      {
+
+         glWaitSync(glsync, 0, GL_TIMEOUT_IGNORED);
+         ::opengl::check_error("glWaitSync for texture completion");
+
+      }
+      catch (...)
+      {
+
+         glDeleteSync(glsync);
+         trace_opengl_resource_deleted(e_handle_sync);
+         throw;
+
+      }
+
+      glDeleteSync(glsync);
+      ::opengl::check_error("glDeleteSync for texture completion");
+      trace_opengl_resource_deleted(e_handle_sync);
+
+   }
+
+
+   bool texture::has_pending_fence() const
+   {
+
+      return m_glsyncGpuCommandsCompleteFence != nullptr;
 
    }
 

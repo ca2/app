@@ -22,14 +22,16 @@ namespace graphics3d
 
 
    class CLASS_DECL_BRED scene_object :
-      virtual public ::gpu::context_object
+      //virtual public ::gpu::context_object
+      virtual public ::particle
    {
    public:
 
 
-      ::pointer < ::graphics3d::scene_base >      m_pscene;
+      ::pointer < ::graphics3d::graphics3d >          m_pgraphics3d;
+      //::pointer < ::graphics3d::engine_instance >        m_pgraphics3dengineinstance;
       //::graphics3d::transform                m_transform;
-      //long long                              m_llId;
+      //::i64                              m_llId;
       //enum_render_system m_erendersystem;
       //::pointer<::graphics3d::renderable>    m_prenderable;
       //::color::color                         m_color;
@@ -39,7 +41,7 @@ namespace graphics3d
       //      ::graphics3d::point_light_component m_pointlight;
 
       //::string m_cubemapTextureName;
-      //long long m_llId;
+      //::i64 m_llId;
       //bool m_bIsSkybox = false;
       //::string m_strRenderablePath;
 
@@ -48,7 +50,7 @@ namespace graphics3d
       ~scene_object() override;
 
 
-      virtual void initialize_scene_object(::graphics3d::scene_base * pscene);
+      virtual void initialize_scene_object(::graphics3d::graphics3d * pgraphics3d);
 
 
       //virtual ::graphics3d::transform &transform();
@@ -59,10 +61,10 @@ namespace graphics3d
       //virtual void set_renderable(::graphics3d::renderable * prenderable);
 
 
-      //virtual void on_update(float deltaTime);
+      //virtual void on_update(::f32 deltaTime);
 
       //virtual ::color::color color();
-      //virtual long long getId();
+      //virtual ::i64 getId();
 
 
       //virtual void translate(const ::floating_sequence3 & floating_sequence3);

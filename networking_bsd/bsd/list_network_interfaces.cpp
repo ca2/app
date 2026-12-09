@@ -1,5 +1,5 @@
 // Created by Camilo on 2023-01-31 01:36 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "../networking.h"
 #include "../address.h"
 #include <stdio.h>
@@ -39,7 +39,7 @@ namespace networking_bsd
 
       struct ifaddrs *curr, *list_base = NULL;
 
-//      int result = 0;
+//      ::i32 result = 0;
 
 //      if (!name || !(*name)) 
 //      {

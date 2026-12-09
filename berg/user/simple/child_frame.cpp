@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "berg/user/simple/child_frame.h"
 #include "berg/user/user/user.h"
 
@@ -75,16 +75,16 @@ void simple_child_frame::route_command(::message::command * pcommand, bool bRout
 }
 
 
-void simple_child_frame::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+void simple_child_frame::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
 {
 
-   __UNREFERENCED_PARAMETER(pgraphics);
+   __UNREFERENCED_PARAMETER(pdraw2dgraphics);
 
 
 }
 
 
-//bool simple_child_frame::get_translucency(::user::enum_translucency & etranslucency, ::enum_element eelement, ::user::style_context * pinteraction)
+//bool simple_child_frame::get_translucency(::user::enum_translucency & etranslucency, const ::e_element & eelement, ::user::style_context * pinteraction)
 //{
 //
 //   // etranslucency = ::user::e_translucency_present for children that may ask the translucency guideline for this as parent,

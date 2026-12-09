@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 
 #include "app-graphics/gcom/gcom/gcom_slide.h"
 
@@ -65,10 +65,10 @@ namespace browser
       set_tab("gcom", GCOM_IMPACT);
       set_tab("browser", MAIN_IMPACT);
       set_tab("switcher",MAIN_SWITCHER_IMPACT);
-      set_tab("Font",FONTSEL_IMPACT);
-      set_tab("Color", COLORSEL_IMPACT);
+      set_tab("Font","font_selection_impact");
+      set_tab("Color", "color_selection_impact");
 #if 1
-      set_tab("Open", FILEMANAGER_IMPACT);
+      set_tab("Open", "file_manager_impact");
 #endif
 
       set_current_tab_by_id(MAIN_IMPACT);
@@ -76,18 +76,18 @@ namespace browser
    }
 
 
-   void pane_impact::_001OnNcDraw(::draw2d::graphics_pointer & pgraphics)
+   void pane_impact::_001OnNcDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::userex::pane_tab_impact::_001OnNcDraw(pgraphics);
+      ::userex::pane_tab_impact::_001OnNcDraw(pdraw2dgraphics);
 
    }
 
 
-   void pane_impact::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void pane_impact::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::userex::pane_tab_impact::_001OnDraw(pgraphics);
+      ::userex::pane_tab_impact::_001OnDraw(pdraw2dgraphics);
 
    }
 
@@ -115,9 +115,9 @@ namespace browser
       if(get_impact_id() == MENU_IMPACT
             || get_impact_id() == MAIN_IMPACT
             || get_impact_id() == MAIN_SWITCHER_IMPACT
-            || stra.contains(as_string((int)MENU_IMPACT))
-            || stra.contains(as_string((int)MAIN_IMPACT))
-            || stra.contains(as_string((int)MAIN_SWITCHER_IMPACT)))
+            || stra.contains(as_string((::i32)MENU_IMPACT))
+            || stra.contains(as_string((::i32)MAIN_IMPACT))
+            || stra.contains(as_string((::i32)MAIN_SWITCHER_IMPACT)))
       {
 
 
@@ -173,8 +173,8 @@ namespace browser
             m_strTopicTitle = get_pane_by_id(MAIN_SWITCHER_IMPACT)->m_straTitle.implode(" ");
 
          }
-         else if (stra.contains(as_string((int)MAIN_IMPACT))
-                  && stra.contains(as_string((int)MAIN_SWITCHER_IMPACT)))
+         else if (stra.contains(as_string((::i32)MAIN_IMPACT))
+                  && stra.contains(as_string((::i32)MAIN_SWITCHER_IMPACT)))
          {
 
             {
@@ -230,7 +230,7 @@ namespace browser
          if (m_pimpactLastBilbo == m_pimpactLast)
          {
 
-            int i = 1;
+            ::i32 i = 1;
 
             for (auto & pslide : m_pimpactLastBilbo->m_prender->slideshow())
             {
@@ -248,7 +248,7 @@ namespace browser
          }
 
       }
-      else if (get_impact_id() == FONTSEL_IMPACT)
+      else if (get_impact_id() == "font_selection_impact")
       {
 
          ::pointer<::user::font_list_impact>pfontview = ptabpaneFontSel->m_pholder->get_child_by_id("font_list_impact");
@@ -261,7 +261,7 @@ namespace browser
          }
 
       }
-      else if (get_impact_id() == COLORSEL_IMPACT)
+      else if (get_impact_id() == "color_selection_impact")
       {
 
          if (m_pimpactLastBilbo != nullptr && m_pcolorimpact != nullptr)
@@ -273,7 +273,7 @@ namespace browser
 
       }
 
-      if (m_pimpactdataOld != nullptr && m_pimpactdataOld->id() == FONTSEL_IMPACT)
+      if (m_pimpactdataOld != nullptr && m_pimpactdataOld->id() == "font_selection_impact")
       {
 
          ::pointer<::user::font_list_impact>pfontview = ptabpaneFontSel->m_pholder->get_child_by_id("font_list_impact");
@@ -355,7 +355,7 @@ namespace browser
                try
                {
                   string str;
-                  double d = m_prollfps->get_ex_value()["real"];
+                  ::f64 d = m_prollfps->get_ex_value()["real"];
                   if(m_pimpactLast != nullptr)
                   {
 
@@ -407,7 +407,7 @@ namespace browser
             //   {
             //      string str;
             //      m_prollspf->get_text(str);
-            //      double d = atof(str);
+            //      ::f64 d = atof(str);
             //      if(fabs(d) < 0.0000000001)
             //      {
             //         m_prollfps->set_text("",::e_source_initialize);
@@ -440,7 +440,7 @@ namespace browser
                      && !ptopic->m_context.is(::e_source_sync))
                {
 
-                  int iCheck = atoi(strCheck);
+                  ::i32 iCheck = atoi(strCheck);
 
                   ::pointer<::user::check>pcheck = ptopic->user_interaction();
 
@@ -564,7 +564,7 @@ namespace browser
       if (m_pimpactLastBilbo == m_pimpactLast)
       {
 
-         int i = 1;
+         ::i32 i = 1;
 
          for (auto & pslide : m_pimpactLastBilbo->m_prender->slideshow())
          {

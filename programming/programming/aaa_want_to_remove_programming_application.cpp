@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 
 
 namespace programming
@@ -103,7 +103,7 @@ pdirectorysystem->config() / "programming/vs_build.txt";
 
 
 #ifdef MACOS
-int get_processor_count()
+::i32 get_processor_count()
 {
    return 1;
 }

@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 //#include "acme/platform/static_start.h"
 //#include "acme/platform/static_start_internal.h"
 #include "acme/platform/acme.h"
@@ -8,15 +8,21 @@
 
 
 
-//#include <stdbool.h
-#include <sys/ptrace.h>
-#include <sys/wait.h>
+//#include <stdbool.h>
+#include <sys/types.h>
+#include <sys/sysctl.h>
+#include <unistd.h>
+#include <errno.h>
 #include <stdio.h>
 
-int gdb_check();
+#ifndef PS_TRACED
+#define PS_TRACED 0x00000200
+#endif
+
+::i32 gdb_check();
 
 
-int __node_is_debugger_attached()
+::i32 __node_is_debugger_attached()
 {
 
    return gdb_check();
@@ -25,86 +31,23 @@ int __node_is_debugger_attached()
 
 
 
-/*
-int gdb_check()
-{
-  int pid = fork();
-  int status;
-  int res;
-
-  if (pid == -1)
-    {
-      fprintf(stderr, "fork");
-      return -1;
-    }
-
-  if (pid == 0)
-    {
-      int ppid = getppid();
-
-      // Child
-      if (ptrace(PTRACE_ATTACH, ppid, nullptr, nullptr) == 0)
-        {
-          // Wait for the parent to stop and continue it
-          waitpid(ppid, nullptr, 0);
-          ptrace(PTRACE_CONT, nullptr, nullptr);
-
-          // Detach
-          ptrace(PTRACE_DETACH, getppid(), nullptr, nullptr);
-
-          // We were the tracers, so gdb is not present
-          res = 0;
-        }
-      else
-        {
-  // Trace failed so gdb is present
-          res = 1;
-        }
-      exit(res);
-    }
-  else
-    {
-      waitpid(pid, &status, 0);
-      res = WEXITSTATUS(status);
-    }
-  return res;
-}
-*/
-
-static void*
-test_trace(void* ignored)
-{
-#ifdef OPENBSD
-   // This is a guess
-   return (void *)(iptr)(int)ptrace(PT_TRACE_ME, 0, nullptr, 0);
-#else
-   return (void*)ptrace(PTRACE_TRACEME, 0, nullptr, nullptr);
-#endif
-}
-
-
-int
+::i32
 gdb_check(void)
 {
-
-   pthread_attr_t attr;
-   void* result;
-   pthread_t thread;
-
-   pthread_attr_init(&attr);
-   pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_JOINABLE);
-   if (pthread_create(&thread, &attr, test_trace, nullptr) != 0)
-   {
-      pthread_attr_destroy(&attr);
-      return false;
-   }
-   pthread_attr_destroy(&attr);
-   if (pthread_join(thread, &result) != 0)
-   {
-      return false;
-   }
-
-   return result != nullptr;
+   // PT_TRACE_ME changes process state and makes the parent process its
+   // tracer, causing the process to stop (TX+) on the first signal (e.g. SIGCHLD).
+   // Read the exported process flags instead, without logging here:
+   // the logger itself calls this function.
+   const int saved_errno = errno;
+   struct kinfo_proc process = {};
+   int mib[] = { CTL_KERN, KERN_PROC, KERN_PROC_PID, (int)getpid(),
+                 (int)sizeof(process), 1 };
+   size_t size = sizeof(process);
+   const int result = sysctl(mib, 6, &process, &size, nullptr, 0);
+   const bool traced = result == 0 && size == sizeof(process)
+      && (process.p_psflags & PS_TRACED) != 0;
+   errno = saved_errno;
+   return traced;
 }
 
 
@@ -132,17 +75,17 @@ gdb_check(void)
 
 
 
-//unsigned int
+//::u32
 //WINAPI
 //FormatMessage(
-//unsigned int dwFlags,
+//::u32 dwFlags,
 //const void * pSource,
 //
-//unsigned int dwMessageId,
-//unsigned int dwLanguageId,
-//char * pBuffer,
+//::u32 dwMessageId,
+//::u32 dwLanguageId,
+//char_pointer pBuffer,
 //
-//unsigned int nSize,
+//::u32 nSize,
 //va_list *Arguments
 //)
 //{
@@ -199,11 +142,11 @@ gdb_check(void)
 //}
 
 
-//void __cdecl _null_se_translator(unsigned int uiCode, EXCEPTION_POINTERS * ppointers);
+//void __cdecl _null_se_translator(::u32 uiCode, EXCEPTION_POINTERS * ppointers);
 //
 //
 //
-//void __cdecl _null_se_translator(unsigned int uiCode, EXCEPTION_POINTERS * ppointers)
+//void __cdecl _null_se_translator(::u32 uiCode, EXCEPTION_POINTERS * ppointers)
 //{
 //   __UNREFERENCED_PARAMETER(uiCode);
 //   __UNREFERENCED_PARAMETER(ppointers);

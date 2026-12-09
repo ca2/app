@@ -11,10 +11,10 @@ namespace app_app
    public:
 
 
-      double            m_dBreathPeriod;
+      ::f64            m_dBreathPeriod;
       class ::time        m_timeStart;
-      double            m_dPhaseShift;
-      int               m_iCloseButtonDraw;
+      ::f64            m_dPhaseShift;
+      ::i32               m_iCloseButtonDraw;
 
 
       main_window();
@@ -26,9 +26,9 @@ namespace app_app
 
       virtual void on_create_user_interaction() override;
 
-      virtual void _001OnDraw(::draw2d::graphics_pointer & pgraphics) override;
+      virtual void _001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
-      virtual void _001DrawItem(::draw2d::graphics_pointer& pgraphics, ::item* pitem, const ::user::e_state & estate) override;
+      virtual void _001DrawItem(::draw2d::graphics_pointer& pdraw2dgraphics, ::item* pitem, const ::user::e_state & estate) override;
 
 
    };

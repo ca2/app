@@ -2,7 +2,10 @@ cmake_minimum_required(VERSION 3.16)
 project(acme CXX)
 
 
-if(${ANDROID})
+message("PROJECT_NAME = ${PROJECT_NAME}")
+
+
+if(${__ANDROID__})
 
    # 1. Define the path to the cpufeatures source in the NDK
    set(CPU_FEATURES_PATH ${ANDROID_NDK}/sources/android/cpufeatures)
@@ -14,7 +17,16 @@ endif()
 
 
 list(APPEND library_source
-        #compress/zip/api.cpp
+
+   accessibility/_.h
+   accessibility/accessibility.cpp
+   accessibility/accessibility.h
+   accessibility/application.cpp
+   accessibility/application.h
+   accessibility/main_window.cpp
+   accessibility/main_window.h
+
+   #compress/zip/api.cpp
         #compress/zip/file.cpp
         #compress/zip/in_file.cpp
         #compress/zip/ioapi.cpp
@@ -76,7 +88,7 @@ list(APPEND library_source
         #prototype/promise/handler1.h
         #prototype/promise/manager.cpp
         #prototype/promise/manager.h
-        #prototype/promise/process.cpp
+        #prototype/promise/process_process.cpp
         #prototype/promise/promise.cpp
         #prototype/promise/promise.h
         #prototype/promise/promise1.h
@@ -133,7 +145,7 @@ list(APPEND library_source
         crypto/crypto.h
         #crypto/hasher.cpp
         crypto/hasher.h
-        #crypto/hasher_algorithm.cpp
+        crypto/hasher_algorithm.cpp
         crypto/hasher_algorithm.h
         crypto/initializer.cpp
         crypto/initializer.h
@@ -183,6 +195,8 @@ list(APPEND library_source
         filesystem/file/file.cpp
         filesystem/file/folder.cpp
         filesystem/file/folder.h
+        filesystem/file/folder_download.cpp
+        filesystem/file/folder_download.h
         filesystem/file/item.cpp
         filesystem/file/item_array.cpp
         filesystem/file/memory_file.cpp
@@ -267,22 +281,41 @@ list(APPEND library_source
         filesystem/watcher/watch.h
         filesystem/watcher/watcher.cpp
         filesystem/watcher/watcher.h
-        framework.cpp
+        platform.cpp
         graphics/draw2d/_.cpp
+        graphics/draw2d/_string.cpp
         graphics/draw2d/_system_color.h
         graphics/draw2d/color.cpp
         graphics/draw2d/color32.h
         graphics/draw2d/color_array.cpp
         graphics/draw2d/color_array.h
+        graphics/draw2d/domain.cpp
+        graphics/draw2d/domain_consumer.cpp
+        graphics/draw2d/domain_consumer.h
         graphics/draw2d/os_font_name.cpp
+        graphics/draw2d/task_tool.cpp
+        graphics/draw2d/task_tool.h
         graphics/graphics/_.h
+        graphics/graphics/double_pass_scale.h
+        graphics/graphics/filters.h
         graphics/graphics/output_purpose.cpp
         graphics/graphics/output_purpose.h
-        graphics/image/image32.cpp
-        graphics/image/image32.h
-        graphics/image/image32_array.cpp
-        graphics/image/image32_array.h
+        graphics/image/color_indexes.cpp
+        graphics/image/color_indexes.h
+        graphics/image/frame.cpp
+        graphics/image/frame.h
+        graphics/image/frame_array.cpp
+        graphics/image/frame_array.h
+        graphics/image/image32_t.cpp
+        graphics/image/image32_t.h
+        graphics/image/image32_t_array.cpp
+        graphics/image/image32_t_array.h
+   graphics/image/pixmap_lease.cpp
+   graphics/image/pixmap_lease.h
         graphics/image/pixmap.cpp
+         graphics/image/pixmap.h
+   graphics/image/pixmap_t.cpp
+   graphics/image/pixmap_t.h
         handler/_.h
         handler/command_handler.cpp
    handler/dispatch_array.h
@@ -317,6 +350,41 @@ list(APPEND library_source
         integrate/qt/image.h
         #include/_.cpp
         #include/path.h        #prototype/collection/comparable_array.cpp
+   #input_output/_.cpp
+   #input_output/_.h
+   #input_output/_____debug.xcconfig
+   #input_output/_____release.xcconfig
+   #input_output/aaa_platform.cpp
+   #input_output/aaa_platform.h
+   #input_output/aaa_io_exception.h
+  input_output/BufferedInputStream.cpp
+  input_output/BufferedInputStream.h
+  input_output/BufferedOutputStream.cpp
+  input_output/BufferedOutputStream.h
+  input_output/ByteArrayInputStream.cpp
+  input_output/ByteArrayInputStream.h
+  input_output/ByteArrayOutputStream.cpp
+  input_output/ByteArrayOutputStream.h
+  input_output/Channel.cpp
+  input_output/Channel.h
+   #input_output/CMakeLists.txt
+  input_output/DataCopy.cpp
+  input_output/DataCopy.h
+  input_output/DataInputStream.cpp
+  input_output/DataInputStream.h
+  input_output/DataOutputStream.cpp
+  input_output/DataOutputStream.h
+  input_output/InputStream.cpp
+  input_output/InputStream.h
+  input_output/io_exception.cpp
+   #input_output/io_lib.vcproj
+   #input_output/matter.txt
+  input_output/OutputStream.cpp
+  input_output/OutputStream.h
+   #input_output/remoting_io.vcxproj
+   #input_output/remoting_io.vcxproj.filters
+   #input_output/remoting_io.vcxproj.user
+  input_output/resource.h
         #memory/alloc.cpp
         memory/_.cpp
         memory/allocate_processor_cache_oriented.cpp
@@ -374,15 +442,20 @@ list(APPEND library_source
         #nano/dynamic_library/dynamic_library.h
         nano/graphics/brush.cpp
         nano/graphics/brush.h
-        nano/graphics/device.cpp
-        nano/graphics/device.h
-        nano/graphics/device.h
+        nano/graphics/context.cpp
+        nano/graphics/context.h
         nano/graphics/font.cpp
         nano/graphics/font.h
+        nano/graphics/font_family.cpp
+        nano/graphics/font_family.h
         nano/graphics/graphics.cpp
         nano/graphics/graphics.h
+        nano/graphics/image.cpp
+        nano/graphics/image.h
         nano/graphics/object.cpp
         nano/graphics/object.h
+        nano/graphics/path.cpp
+        nano/graphics/path.h
         nano/graphics/pen.cpp
         nano/graphics/pen.h
         nano/graphics/icon.cpp
@@ -453,11 +526,10 @@ list(APPEND library_source
         operating_system/ansi/file_std.cpp
         #operating_system/ansi/language.cpp
         #operating_system/ansi/memory.cpp
-        operating_system/ansi/process.cpp
+        operating_system/ansi/process_process.cpp
         #operating_system/ansi/user.cpp
-        operating_system/application.cpp
-        operating_system/application.h
-
+        #operating_system/application.cpp
+        #operating_system/application.h
         operating_system/argcargv.cpp
         operating_system/a_system_menu.cpp
         operating_system/a_system_menu.h
@@ -471,16 +543,20 @@ list(APPEND library_source
         operating_system/dynamic_library.h
         operating_system/file.cpp
         #operating_system/http.cpp
-        operating_system/main_window.cpp
-        operating_system/main_window.h
+        #operating_system/main_window.cpp
+        #operating_system/main_window.h
         operating_system/message.cpp
         operating_system/message.h
         operating_system/message_box.cpp
         operating_system/message_box.h
         operating_system/parallelization.cpp
+   operating_system/performance_counter.cpp
+   operating_system/performance_counter.h
         operating_system/path.cpp
         operating_system/path.h
-        operating_system/process.h
+        operating_system/process_process.h
+   operating_system/shared_memory.h
+   operating_system/shared_memory.cpp
         operating_system/string.cpp
         operating_system/summary.cpp
         operating_system/summary.h
@@ -493,6 +569,8 @@ list(APPEND library_source
         parallelization/condition.h
         parallelization/condition_variable.cpp
         parallelization/condition_variable.h
+        filesystem/filesystem/resource_folder_pool.cpp
+        filesystem/filesystem/resource_folder_pool.h
         parallelization/create_task_attributes.cpp
         parallelization/create_task_attributes.h
         parallelization/critical_section.cpp
@@ -513,6 +591,8 @@ list(APPEND library_source
         parallelization/signalization.h
         parallelization/single_lock.cpp
         parallelization/socket_event.cpp
+   parallelization/synchronization_object.cpp
+   parallelization/synchronization_object.h
         parallelization/synchronizer.cpp
         parallelization/synchronizer.h
         parallelization/task.cpp
@@ -528,6 +608,8 @@ list(APPEND library_source
         platform/_main_hold_base.cpp
         platform/_synchronization.cpp
         platform/_synchronization.h
+        platform/_trace_message.cpp
+        platform/_trace_message.h
         platform/acme.cpp
         platform/acme.h
    platform/acme_message.cpp
@@ -550,31 +632,8 @@ list(APPEND library_source
         #platform/apex_main_data.h
         #platform/apex_main_struct.cpp
         #platform/apex_main_struct.h
-        platform/system_acme.h
-        platform/system_apex.h
-        platform/system_aqua.h
-        platform/system_aura.h
-        platform/application_acme.h
-        platform/application_acme.cpp
-        platform/application_apex.h
-        platform/application_apex.cpp
-        platform/application_aqua.h
-        platform/application_aqua.cpp
-        platform/application_aura.h
-        platform/application_aura.cpp
-        platform/application_axis.h
-        platform/application_axis.cpp
-        platform/application_axis.h
-        platform/application_axis.cpp
-        platform/http.cpp
-        platform/http.h
-        platform/http_acme.cpp
-        platform/http_acme.h
-        platform/http_apex.cpp
-        platform/http_apex.h
-        user/menu/_.h
-        user/menu/menu.cpp
-        user/menu/menu.h
+        platform/allocator.cpp
+        platform/allocator.h
         platform/application_menu.cpp
         platform/application_menu.h
         platform/application_menu_command.cpp
@@ -591,8 +650,10 @@ list(APPEND library_source
         platform/application_aura.h
         platform/application_array.cpp
         platform/application_array.h
-        platform/application_base.cpp
-        platform/application_base.h
+        platform/application_axis.cpp
+        platform/application_axis.h
+        platform/application_berg.cpp
+        platform/application_berg.h
         platform/application_bred.cpp
         platform/application_bred.h
         platform/application_core.cpp
@@ -632,9 +693,17 @@ list(APPEND library_source
         platform/component_implementation.h
         platform/fixed_alloc.cpp
         platform/flags.cpp
+        platform/http.cpp
+        platform/http.h
+        platform/http_acme.cpp
+        platform/http_acme.h
+        platform/http_apex.cpp
+        platform/http_apex.h
         platform/hyperlink.cpp
         platform/implementable.cpp
         platform/implementable.h
+        platform/ini.cpp
+        platform/ini.h
         #platform/ini.cpp
         platform/integration_context.cpp
         platform/integration_context.h
@@ -652,10 +721,10 @@ list(APPEND library_source
         platform/math.cpp
         platform/message.cpp
         platform/message.h
-        platform/message_box.cpp
-        platform/message_box.h
-   platform/message_sink.cpp
-   platform/message_sink.h
+        #platform/message_box.cpp
+        #platform/message_box.h
+        platform/message_sink.cpp
+        platform/message_sink.h
         #platform/muldiv64.cpp
         #   platform/nano_http.cpp
         #   platform/nano_http.h
@@ -673,14 +742,18 @@ list(APPEND library_source
         platform/node_aqua.h
         platform/node_aura.cpp
         platform/node_aura.h
-        platform/predicate_holder.cpp
-        platform/predicate_holder.h
+        #platform/predicate_holder.cpp
+        #platform/predicate_holder.h
         platform/printf.cpp
         platform/prober.cpp
         platform/prober.h
         platform/procedure.cpp
         platform/procedure.h
         platform/profiler.cpp
+        platform/profile_logger.cpp
+        platform/profile_logger.h
+        platform/registry.cpp
+        platform/registry.h
         platform/serial.cpp
         platform/session.cpp
         platform/session.h
@@ -694,8 +767,8 @@ list(APPEND library_source
         platform/session_aura.h
         platform/session_axis.cpp
         platform/session_axis.h
-        platform/platform.cpp
-        platform/platform.h
+        platform/platform_platform.cpp
+        platform/platform_platform.h
         platform/shell.cpp
         platform/shell.h
         platform/reference_item.cpp
@@ -706,8 +779,12 @@ list(APPEND library_source
         platform/reference_referer.h
         platform/referencing_debugging.cpp
         platform/referencing_debugging.h
+   platform/registry.cpp
+   platform/registry.h
    platform/remoting.cpp
    platform/remoting.h
+   platform/subsystem.cpp
+   platform/subsystem.h
         platform/system.cpp
         platform/system_acme.cpp
         platform/system_acme.h
@@ -723,30 +800,38 @@ list(APPEND library_source
         platform/system_core.h
         platform/system_factory.cpp
         platform/system_factory.h
+        #platform/system_impl.cpp
         platform/system_setup.cpp
         platform/system_setup.h
         platform/text.cpp
-        platform/timer.cpp
-        platform/timer_array.cpp
-        platform/timer_callback.cpp
-        platform/timer_event.cpp
+        #platform/timer.cpp
+        #platform/timer_array.cpp
+        #platform/timer_callback.cpp
+        #platform/timer_event.cpp
         #platform/timer_item.cpp
-        platform/timer_task.cpp
+        #platform/timer_task.cpp
+        platform/timer.cpp
+        platform/timer.h
         platform/trace.cpp
         platform/trace.h
         platform/tracer.cpp
         platform/tracer.h
         platform/trace_category.cpp
+        platform/user_interaction_sink.cpp
+        platform/user_interaction_sink.h
         platform/uuid.cpp
         platform/uuid.h
         platform/url_context.cpp
         platform/url_context.h
         platform/version.cpp
+   platform/wparam.cpp
+   platform/wparam.h
         prototype/collection/__payload_array.cpp
+        prototype/collection/_array_binary_stream.h
         prototype/collection/_generic_array.h
-
         #prototype/collection/2d_array.cpp
         prototype/collection/array.cpp
+        prototype/collection/_array_binary_stream.cpp
         prototype/collection/atom_array.h
         prototype/collection/atom_map.h
         prototype/collection/bit_array.cpp
@@ -759,6 +844,7 @@ list(APPEND library_source
         prototype/collection/map_test_51778915.cpp
         #prototype/collection/numeric_array.cpp
         #prototype/collection/point_array.cpp
+   prototype/collection/pointer_container.h
         prototype/collection/procedure_array.cpp
         prototype/collection/procedure_array.h
         prototype/collection/property_set.cpp
@@ -820,6 +906,7 @@ list(APPEND library_source
         prototype/datetime/date_span.h
         prototype/datetime/datetime.cpp
         prototype/datetime/datetime.h
+        prototype/datetime/datetime1.cpp
         prototype/datetime/earth_gregorian_time.cpp
         prototype/datetime/earth_gregorian_time.h
         prototype/datetime/earth_time_shift.h
@@ -915,8 +1002,8 @@ list(APPEND library_source
         prototype/mathematics/cvt_g.cpp
         prototype/mathematics/filestream.h
         #prototype/mathematics/index.h
-        prototype/mathematics/int_biunique.cpp
-        prototype/mathematics/int_biunique.h
+        prototype/mathematics/integer_biunique.cpp
+        prototype/mathematics/integer_biunique.h
         prototype/mathematics/mathematics.cpp
         prototype/mathematics/mathematics.h
         prototype/mathematics/mkint_c.cpp
@@ -925,12 +1012,12 @@ list(APPEND library_source
         prototype/mathematics/natural.h
         prototype/mathematics/number.cpp
         prototype/mathematics/number.h
-        prototype/mathematics/number_double.cpp
-        prototype/mathematics/number_double.h
-        prototype/mathematics/number_float.cpp
-        prototype/mathematics/number_float.h
-        prototype/mathematics/number_integer.cpp
-        prototype/mathematics/number_integer.h
+        prototype/mathematics/number_f64.cpp
+        prototype/mathematics/number_f64.h
+        prototype/mathematics/number_f32.cpp
+        prototype/mathematics/number_f32.h
+        prototype/mathematics/number_i32.cpp
+        prototype/mathematics/number_i32.h
         prototype/mathematics/numeric_info.h
         prototype/mathematics/numeric.h
         prototype/mathematics/objects.h
@@ -1057,6 +1144,7 @@ list(APPEND library_source
         prototype/prototype/quantum.h
         prototype/prototype/read_only_memory.cpp
         prototype/prototype/read_only_memory.h
+        prototype/prototype/referencing_debugging.cpp
         prototype/prototype/request_interface.h
         #prototype/prototype/runnable.cpp
         #prototype/prototype/runnable.h
@@ -1100,32 +1188,36 @@ list(APPEND library_source
         prototype/string/_impl_string_base.h
         prototype/string/_impl_string_meta_data.h
         #prototype/string/c/extension/_impl.h
-        prototype/string/c/encoding.h
+        prototype/string/c/encoding/_.h
         prototype/string/c/ancient/ansi.h
-        prototype/string/c/coupling.h
+        prototype/string/c/coupling/_.h
         prototype/string/c/extension/wd32.h
         #prototype/string/c/ancient/_impl.h
         prototype/string/c/extension/_.h
         prototype/string/c/_.h
+        prototype/string/c/_impl.h
         prototype/string/c/strdup.cpp
         prototype/string/c/strdup.h
-        prototype/string/c/extension/ansi_impl.cpp
-        prototype/string/c/extension/ansi.h
-        prototype/string/c/extension/wd32_impl.cpp
-        prototype/string/c/extension/wd16_impl.cpp
-        prototype/string/c/ancient/wd32.h
-        prototype/string/c/unicode.h
-        prototype/string/c/encoding_impl.h
-        prototype/string/c/_impl.h
         prototype/string/c/ancient/_.h
         prototype/string/c/ancient/_c.cpp
-        prototype/string/c/coupling_impl.cpp
-        prototype/string/c/extension/wd16.h
+        prototype/string/c/ancient/ansi.h
         prototype/string/c/ancient/wd16.h
-        prototype/string/c/unicode_impl.cpp
-        prototype/string/c/ancient/ansi_impl.cpp
-        prototype/string/c/ancient/wd16_impl.cpp
-        prototype/string/c/ancient/wd32_impl.cpp
+        prototype/string/c/ancient/wd32.h
+        prototype/string/c/ancient/wide.h
+        prototype/string/c/coupling/ansi.h
+        prototype/string/c/coupling/wd16.h
+        prototype/string/c/coupling/wd32.h
+        prototype/string/c/coupling/wide.h
+        prototype/string/c/encoding/_impl.h
+        prototype/string/c/extension/ansi.cpp
+        prototype/string/c/extension/ansi.h
+        prototype/string/c/extension/wd32.cpp
+        prototype/string/c/extension/wd16.cpp
+        prototype/string/c/extension/wide.cpp
+        prototype/string/c/extension/wd16.h
+        prototype/string/c/unicode/_.h
+        prototype/string/c/unicode/_impl.h
+        prototype/string/c/unicode/unicode_impl.cpp
         prototype/string/sz/_.h
         prototype/string/sz/wd32.cpp
         prototype/string/sz/ansi.cpp
@@ -1133,6 +1225,7 @@ list(APPEND library_source
         prototype/string/sz/ansi.h
         prototype/string/sz/wd32.h
         prototype/string/sz/wd16_impl.cpp
+        prototype/string/sz/wide_impl.cpp
         prototype/string/sz/wd16.cpp
         prototype/string/sz/wd16.h
         prototype/string/sz/ansi_impl.cpp
@@ -1238,6 +1331,8 @@ list(APPEND library_source
         prototype/string/string.cpp
         prototype/string/string.h
         prototype/string/string_ansi.cpp
+        prototype/string/string_base.cpp
+        prototype/string/string_base.h
         #prototype/string/string_buffer.h
         prototype/string/string_inst.h
         prototype/string/string_wide.cpp
@@ -1253,12 +1348,12 @@ list(APPEND library_source
         #prototype/string/to_string.cpp
         prototype/string/tokenizer.cpp
         prototype/string/tokenizer.h
-   prototype/string/utf8_character.cpp
-   prototype/string/utf8_character.h
+        prototype/string/utf8_character.cpp
+        prototype/string/utf8_character.h
         prototype/string/unicode.cpp
-        prototype/string/unicode16.cpp
-        prototype/string/unicode16_32.cpp
-        prototype/string/unicode32.cpp
+        prototype/string/unicode_wd16.cpp
+        prototype/string/unicode_wd16_wd32.cpp
+        prototype/string/unicode_wd32.cpp
         prototype/string/wildcard.cpp
         #prototype/string/wstring_adaptor.h
         #prototype/string/x.cpp
@@ -1306,6 +1401,10 @@ list(APPEND library_source
         prototype/time/time.cpp
         #prototype/time/
         #prototype/time/time_operator.h
+   quality/self_test.cpp
+   quality/self_test.h
+   quality/self_test_item.cpp
+   quality/self_test_item.h
         promise.cpp
         regular_expression/_regular_expression.h
         regular_expression/context.cpp
@@ -1314,6 +1413,22 @@ list(APPEND library_source
         regular_expression/regular_expression.h
         regular_expression/result.cpp
         regular_expression/result.h
+        user/implementation/dialog_implementation.cpp
+        user/implementation/dialog_implementation.h
+        user/implementation/message_box_implementation.cpp
+        user/implementation/message_box_implementation.h
+        user/html/page.cpp
+        user/html/page.h
+        user/html/styling.cpp
+        user/html/styling.h
+        user/interface/dialog.cpp
+        user/interface/dialog.h
+        user/interface/message_box.cpp
+        user/interface/message_box.h
+        user/key/state.h
+        user/menu/_.h
+        user/menu/menu.cpp
+        user/menu/menu.h
         user/micro/_.h
         user/micro/button.cpp
         user/micro/button.h
@@ -1329,6 +1444,7 @@ list(APPEND library_source
         user/micro/main_window.h
         user/micro/message_box.cpp
         user/micro/message_box.h
+        user/micro/command_message_box.h
         user/micro/popup_button.cpp
         user/micro/popup_button.h
         user/micro/still.cpp
@@ -1372,7 +1488,8 @@ list(APPEND library_source
         #   user/nano/window_implementation.h
         #   user/nano/window_interface.cpp
         #   user/nano/window_interface.h
-        user/micro/
+        user/simple/dialog_box_line.cpp
+   user/simple/dialog_box_line.h
         user/user/_string.cpp
         user/user/_string.h
         user/user/_text_stream.h
@@ -1415,8 +1532,8 @@ list(APPEND library_source
         user/user/key.h
         user/user/key_state.cpp
         user/user/key_state.h
-        user/user/message_box.cpp
-        user/user/message_box.h
+        user/user/keyboard_state.cpp
+        user/user/keyboard_state.h
         user/user/mouse.cpp
         user/user/mouse.h
         user/user/os_colors.cpp
@@ -1491,7 +1608,7 @@ list(APPEND library_source
         # operating_system/windows/port_forward.h
         # operating_system/windows/print_job.h
         # operating_system/windows/printer.h
-        # operating_system/windows/process.h
+        # operating_system/windows/process_process.h
         # operating_system/windows/process_data.h
         # operating_system/windows/registry.h
         # operating_system/windows/shell1.h
@@ -1705,6 +1822,8 @@ list(APPEND library_source
         exception/exception.cpp
         exception/exception.h
         exception/exception2.h
+        exception/exception_pointer.cpp
+        exception/exception_pointer.h
         exception/exit.cpp
         exception/exit.h
         exception/runtime_check.cpp
@@ -1775,10 +1894,11 @@ list(APPEND library_source
         filesystem/filesystem/path_array.cpp
         filesystem/filesystem/path_array.h
         filesystem/filesystem/path_object.h
-        framework.h
+        platform.h
         graphics/draw2d/_.h
         graphics/draw2d/_constant.h
         graphics/draw2d/color.h
+        graphics/draw2d/_string.cpp
         #graphics/draw2d/colorref_array.h
         include/_.h
         #include/_c.h
@@ -1858,6 +1978,8 @@ list(APPEND library_source
         operating_system/exit_status.cpp
         operating_system/exit_status.h
         operating_system/file.h
+        operating_system/GetCPUTime.cpp
+        operating_system/GetCPUTime.h
         operating_system/graphics.h
         operating_system/memory.cpp
    operating_system/networking.cpp
@@ -1872,37 +1994,38 @@ list(APPEND library_source
         operating_system/posix/mq_base.h
         operating_system/posix/file.h
         operating_system/pthread/pthread_np.cpp
-        operating_system/process.cpp
+        operating_system/process_process.cpp
         operating_system/security_attributes.cpp
         operating_system/security_attributes.h
-        operating_system/shared_posix/c_error_number.cpp
-        operating_system/shared_posix/c_error_number.h
+        operating_system/shared_posix/c_errno.cpp
+        operating_system/shared_posix/c_errno.h
         operating_system/shared_posix/debug.cpp
         operating_system/shared_posix/earth_time_shift.cpp
         operating_system/shared_posix/errno.cpp
+        operating_system/shared_posix/file.cpp
         operating_system/shared_posix/stdio_file.cpp
         operating_system/shared_posix/stdio_file.h
         operating_system/shared_posix/windows_time.cpp
         operating_system/shared_posix/time.cpp
         operating_system/shared_posix/time1.h
-        operating_system/solaris/linux_internal.h
-        operating_system/solaris/solaris.h
-        operating_system/solaris/solaris_cairo_keep.h
-        operating_system/solaris/solaris_cross_win_file.h
-        operating_system/solaris/solaris_cross_win_gdi.h
-        operating_system/solaris/solaris_cross_win_gdi_internal.h
-        operating_system/solaris/solaris_debug.h
-        operating_system/solaris/solaris_file.h
-        operating_system/solaris/solaris_file_watcher.h
-        operating_system/solaris/solaris_graphics.h
-        operating_system/solaris/solaris_http.h
-        operating_system/solaris/solaris_http_lib.h
-        operating_system/solaris/solaris_internal.h
-        operating_system/solaris/solaris_process.h
-        operating_system/solaris/solaris_simple_ui.h
-        operating_system/solaris/solaris_solaris.h
-        operating_system/solaris/solaris_user_impl.h
-        operating_system/solaris/solaris_window_xlib.h
+        operating_system/sunos/linux_internal.h
+        operating_system/sunos/solaris.h
+        operating_system/sunos/cairo_keep.h
+        operating_system/sunos/cross_win_file.h
+        operating_system/sunos/cross_win_gdi.h
+        operating_system/sunos/cross_win_gdi_internal.h
+        operating_system/sunos/debug.h
+        operating_system/sunos/file.h
+        operating_system/sunos/file_watcher.h
+        operating_system/sunos/graphics.h
+        operating_system/sunos/http.h
+        operating_system/sunos/http_lib.h
+        operating_system/sunos/internal.h
+        operating_system/sunos/process_process.h
+        operating_system/sunos/simple_ui.h
+        operating_system/sunos/solaris.h
+        #operating_system/sunos/user_impl.h
+        #operating_system/sunos/window_xlib.h
         operating_system/string.cpp
         operating_system/text.h
         operating_system/time.h
@@ -1910,9 +2033,9 @@ list(APPEND library_source
         operating_system/universal_windows/base_file.h
         operating_system/universal_windows/exception_engine.h
         operating_system/universal_windows/host_interaction.h
-        operating_system/universal_windows/parallelization.h
-        operating_system/universal_windows/parallelization_winrt.h
-        operating_system/universal_windows/process.h
+        operating_system/universal_windows/threading.h
+        operating_system/universal_windows/threading_winrt.h
+        operating_system/universal_windows/process_process.h
         operating_system/universal_windows/sockets.h
         operating_system/user.h
         operating_system/windows/_.h
@@ -1922,11 +2045,13 @@ list(APPEND library_source
         parallelization/common.h
         parallelization/condition.h
         parallelization/critical_section.h
+        parallelization/fast_critical_section.h
         parallelization/initial_single_lock.h
         #parallelization/manual_reset_event.h
         parallelization/message_queue.cpp
         parallelization/message_queue.h
         parallelization/message_queue_global.cpp
+        parallelization/fast_critical_section.h
         parallelization/mutex.h
         parallelization/pool.h
         parallelization/queue.cpp
@@ -1948,11 +2073,10 @@ list(APPEND library_source
         parallelization/waiting_call.cpp
         parallelization/waiting_call.h
         platform/_features.h
-        platform/_global.h
+        #platform/_global.h
         platform/_impl.h
         platform/_platform.h
         platform/auto.h
-        platform/auto_pointer.h
         platform/c.cpp
         platform/c.h
         platform/class.h
@@ -1999,18 +2123,18 @@ list(APPEND library_source
         platform/serial.h
         platform/simple_log.cpp
         platform/simple_log.h
-        platform/status.h
+        #platform/status.h
         platform/string_exchange.cpp
         platform/string_exchange.h
         platform/system.h
         platform/text.h
         platform/timeout.h
-        platform/timer.h
-        platform/timer_array.h
-        platform/timer_callback.h
-        platform/timer_event.h
-        platform/timer_item.h
-        platform/timer_task.h
+        #platform/timer.h
+   #platform/timer_array.h
+   #platform/timer_callback.h
+   #        platform/timer_event.h
+   #    platform/timer_item.h
+   #        platform/timer_task.h
         platform/title.h
         platform/trace_category.h
         platform/trace_statement.cpp
@@ -2047,7 +2171,7 @@ list(APPEND library_source
         prototype/collection/file_path_map.h
         prototype/collection/forward.h
         prototype/collection/insert_iterator.h
-        prototype/collection/int_map.h
+        prototype/collection/integer_map.h
         prototype/collection/iterable.h
         prototype/collection/iterator.h
         prototype/collection/list.h
@@ -2056,6 +2180,8 @@ list(APPEND library_source
         prototype/collection/map_to_smart_pointer.h
         prototype/collection/numeric_array.h
         prototype/collection/numeric_array_range.h
+   #prototype/collection/osdata_array.cpp
+   #prototype/collection/osdata_array.h
         prototype/collection/packset.h
         prototype/collection/pair.h
         prototype/collection/pointer_array.h
@@ -2090,6 +2216,7 @@ list(APPEND library_source
         prototype/comparison/sign.h
         prototype/prototype/_impl_pointer.h
         prototype/prototype/_impl_prototype.h
+        prototype/prototype/auto_pointer.h
         procedure.h
         template/list.h
         user/user/_.h
@@ -2102,7 +2229,7 @@ list(APPEND library_source
         include/_impl.h
 )
 
-if (${ANDROID})
+if (${__ANDROID__})
     list(APPEND library_source
 
             operating_system/android/_.h
@@ -2115,6 +2242,7 @@ if (${ANDROID})
             #operating_system/android/_os_remote.h
             operating_system/android/acme.cpp
             operating_system/android/callstack.cpp
+            operating_system/android/console.cpp
        operating_system/android/cpu_features.cpp
             operating_system/android/cross_win_file.h
             operating_system/android/cross_win_gdi.h
@@ -2123,7 +2251,7 @@ if (${ANDROID})
             operating_system/android/file.h
             operating_system/android/graphics.h
             operating_system/android/internal.h
-            operating_system/android/process.h
+            operating_system/android/process_process.h
             operating_system/android/standard_exception.cpp
             operating_system/android/standard_exception.h
             operating_system/android/time.cpp
@@ -2150,7 +2278,7 @@ if (APPLE_IOS)
             operating_system/ios/mm_oswindow.h
             operating_system/ios/oswindow_data.h
             operating_system/ios/parallelization.h
-            operating_system/ios/process.h
+            operating_system/ios/process_process.h
             operating_system/ios/window.h
             operating_system/ios/window_boot.h
             operating_system/ios/window_impl.h
@@ -2188,7 +2316,7 @@ if (UWP)
             operating_system/universal_windows/main.cpp
             operating_system/universal_windows/parallelization.cpp
             operating_system/universal_windows/os_message_box.cpp
-            operating_system/universal_windows/process.cpp
+            operating_system/universal_windows/process_process.cpp
             operating_system/universal_windows/sockets.cpp
             operating_system/universal_windows/time.cpp
             operating_system/universal_windows/user.cpp)
@@ -2210,7 +2338,8 @@ endif ()
 if (${WIN32})
 
     list(APPEND library_source
-            #      operating_system/windows/console.cpp
+
+
             #      operating_system/windows/_factory.cpp
             #      operating_system/windows/file.cpp
             #      operating_system/windows/file_find.cpp
@@ -2248,7 +2377,7 @@ if (${WIN32})
             #      operating_system/windows/main.cpp
             #      operating_system/windows/message_loop.cpp
             #      operating_system/windows/printer.cpp
-            #      operating_system/windows/process.cpp
+            #      operating_system/windows/process_process.cpp
             #      operating_system/windows/registry.cpp
             #      operating_system/windows/simple_app.cpp
             #      operating_system/windows/parallelization.cpp
@@ -2262,10 +2391,16 @@ if (${WIN32})
             #operating_system/windows/base/_windows.h
             #operating_system/windows/console.h
        operating_system/windows/geometry2d.h
+       operating_system/windows/_window_class.h
             operating_system/windows/calculate_edesktop.cpp
             #operating_system/windows/calculate_etoolkit.cpp
             operating_system/windows/calculate_ewindowing.cpp
             operating_system/windows/callstack.cpp
+       operating_system/windows/console.cpp
+       operating_system/windows/device_context.cpp
+       operating_system/windows/device_context.h
+       operating_system/windows/device_independent_bitmap.cpp
+       operating_system/windows/device_independent_bitmap.h
             operating_system/windows/file1.cpp
             #operating_system/windows/heap_allocator.cpp
             #operating_system/windows/heap_allocator.h
@@ -2275,10 +2410,15 @@ if (${WIN32})
             operating_system/windows/message_box.cpp
             operating_system/windows/message_loop.cpp
             operating_system/windows/parallelization.cpp
-            operating_system/windows/process.cpp
+            operating_system/windows/process_process.cpp
+       operating_system/windows/shared_memory.h
+       operating_system/windows/shared_memory.cpp
             operating_system/windows/thread.cpp
+       operating_system/windows/threading.cpp
+            operating_system/windows/top_level_enum.cpp
             operating_system/windows/user.cpp
             operating_system/windows/window.cpp
+            operating_system/windows/window_util.cpp
             operating_system/windows/windowing.cpp
             operating_system/windows/windowing.h
             operating_system/windows/windows.cpp
@@ -2309,20 +2449,26 @@ if (${WIN32})
             #      operating_system/windows/nano/user/window.cpp
             #      operating_system/windows/nano/user/window.h
             #      operating_system/windows/nano/user/http/_nano_http.cpp
-            operating_system/windows/nano/http/_factory.cpp
-            operating_system/windows/nano/http/_http.h
-            operating_system/windows/nano/http/hinternet.cpp
-            operating_system/windows/nano/http/hinternet.h
-            operating_system/windows/nano/http/http.cpp
-            operating_system/windows/nano/http/http.h
-            operating_system/windows/nano/http/connect.cpp
-            operating_system/windows/nano/http/connect.h
-            operating_system/windows/nano/http/get.cpp
-            operating_system/windows/nano/http/get.h
-            operating_system/windows/nano/http/request.cpp
-            operating_system/windows/nano/http/request.h
-            operating_system/windows/nano/http/session.cpp
-            operating_system/windows/nano/http/session.h
+#            operating_system/windows/nano/http/_factory.cpp
+#            operating_system/windows/nano/http/_http.h
+#            operating_system/windows/nano/http/hinternet.cpp
+#            operating_system/windows/nano/http/hinternet.h
+#            operating_system/windows/nano/http/http.cpp
+#            operating_system/windows/nano/http/http.h
+#            operating_system/windows/nano/http/connect.cpp
+#            operating_system/windows/nano/http/connect.h
+#            operating_system/windows/nano/http/get.cpp
+#            operating_system/windows/nano/http/get.h
+#            operating_system/windows/nano/http/request.cpp
+#            operating_system/windows/nano/http/request.h
+#            operating_system/windows/nano/http/session.cpp
+#            operating_system/windows/nano/http/session.h
+
+       #operating_system/windows/subsystem/thread/_____debug.xcconfig
+       #operating_system/windows/subsystem/thread/_____release.xcconfig
+       #operating_system/windows/subsystem/thread/aaa_platform.cpp
+       #operating_system/windows/subsystem/thread/aaa_platform.h
+
     )
 else ()
 
@@ -2395,29 +2541,34 @@ if (${WIN32} OR ${UWP})
     list(APPEND library_source
             operating_system/windows_common/com/bstring.cpp
             operating_system/windows_common/com/bstring.h
-            operating_system/windows_common/com/comptr.h
+       operating_system/windows_common/call_stack.cpp
+
+       operating_system/windows_common/com/comptr.h
             operating_system/windows_common/com/comptr_array.h
             operating_system/windows_common/com/cotaskptr.h
             operating_system/windows_common/com/hresult_exception.cpp
             operating_system/windows_common/com/hresult_exception.h
             operating_system/windows_common/com/prop_variant.h
             operating_system/windows_common/com/variant.h
-            operating_system/windows_common/nano/compress/_factory.cpp
-            operating_system/windows_common/nano/compress/compress.h
-            operating_system/windows_common/nano/compress/compress.cpp
-            operating_system/windows_common/nano/idn/_.h
-            operating_system/windows_common/nano/idn/_idn.cpp
-            operating_system/windows_common/nano/idn/idn.cpp
-            operating_system/windows_common/nano/idn/idn.h
-            #      operating_system/windows_common/_dll.cpp
-       operating_system/windows_common/acme.cpp
-            #      operating_system/windows_common/aura.cpp
+#            operating_system/windows_common/nano/compress/_factory.cpp
+#            operating_system/windows_common/nano/compress/compress.h
+#            operating_system/windows_common/nano/compress/compress.cpp
+#            operating_system/windows_common/nano/idn/_.h
+#            operating_system/windows_common/nano/idn/_idn.cpp
+#            operating_system/windows_common/nano/idn/idn.cpp
+#            operating_system/windows_common/nano/idn/idn.h
+            operating_system/windows_common/apartment_thread.cpp
+            operating_system/windows_common/apartment_thread.h
+             #      operating_system/windows_common/_dll.cpp
+            operating_system/windows_common/acme.cpp
+
+
+       #      operating_system/windows_common/aura.cpp
             #      operating_system/windows_common/base.cpp
             #      operating_system/windows_common/bstring.cpp
             #      operating_system/windows_common/com.cpp
-       operating_system/windows_common/cpu_features.cpp
-
-       operating_system/windows_common/debug.cpp
+            operating_system/windows_common/cpu_features.cpp
+            operating_system/windows_common/debug.cpp
             #operating_system/windows_common/desktop.cpp
             operating_system/windows_common/dll.cpp
             operating_system/windows_common/file.cpp
@@ -2430,14 +2581,15 @@ if (${WIN32} OR ${UWP})
             #operating_system/windows_common/idn.cpp
             operating_system/windows_common/heap_allocator.cpp
             operating_system/windows_common/heap_allocator.h
+            operating_system/windows_common/last_error.cpp
             operating_system/windows_common/last_error.h
             operating_system/windows_common/last_error_exception.cpp
             operating_system/windows_common/last_error_exception.h
             operating_system/windows_common/library.cpp
             operating_system/windows_common/memory.cpp
             operating_system/windows_common/networking.cpp
-            operating_system/windows_common/parallelization.cpp
-            operating_system/windows_common/process.cpp
+            operating_system/windows_common/threading.cpp
+            operating_system/windows_common/process_process.cpp
        operating_system/windows_common/task.cpp
             operating_system/windows_common/time.cpp
             operating_system/windows_common/unicode.cpp
@@ -2459,10 +2611,11 @@ endif ()
 
 if (${LINUX})
     list(APPEND library_source
-       console/console_linux.cpp
             operating_system/linux/
             operating_system/linux/_.cpp
             operating_system/linux/_.h
+
+       operating_system/linux/_linux.h
             operating_system/linux/_.h
             operating_system/linux/_c.h
             operating_system/linux/_factory.cpp
@@ -2470,7 +2623,8 @@ if (${LINUX})
             #operating_system/linux/_linux.h
             #operating_system/linux/_user.h
             operating_system/linux/application.h
-            operating_system/linux/callstack.cpp
+            operating_system/linux/call_stack.cpp
+            operating_system/linux/console.cpp
             operating_system/linux/cpu_features.cpp
             #operating_system/linux/cross_win_file.cpp
             #operating_system/linux/cross_win_file.h
@@ -2494,9 +2648,9 @@ if (${LINUX})
             operating_system/linux/linux_linux.h
             operating_system/linux/node.cpp
             operating_system/linux/os.cpp
-            operating_system/linux/parallelization.cpp
-            operating_system/linux/process.cpp
-            operating_system/linux/process.h
+            operating_system/linux/threading.cpp
+            operating_system/linux/process_process.cpp
+            operating_system/linux/process_process.h
             operating_system/linux/process_pid.cpp
             operating_system/linux/root_tools.cpp
             operating_system/linux/root_tools.h
@@ -2579,7 +2733,7 @@ if (MACOS)
             #operating_system/macos/NSPasteboard++.mm
             #operating_system/macos/os.cpp
             operating_system/macos/parallelization.cpp
-            #operating_system/macos/process.cpp
+            #operating_system/macos/process_process.cpp
             #operating_system/macos/process_pid.cpp
             #operating_system/macos/time.cpp
             #operating_system/macos/user.cpp
@@ -2663,7 +2817,7 @@ if (IOS)
             operating_system/ios/mm_user.mm
             operating_system/ios/parallelization.cpp
             operating_system/ios/oswindow_data.cpp
-            operating_system/ios/process.cpp
+            operating_system/ios/process_process.cpp
             operating_system/ios/process_pid.cpp
             operating_system/ios/simple_shell_launcher.cpp
             operating_system/ios/small_ipca_channel.cpp
@@ -2737,14 +2891,14 @@ if (APPLE)
             #operating_system/apple/ns_exception.cpp
             #operating_system/apple/NSObject+DDExtensions.mm
             #operating_system/apple/NSString+SymlinksAndAliases.mm
-            #operating_system/apple/process.cpp
+            #operating_system/apple/process_process.cpp
             #operating_system/apple/time.cpp
             #operating_system/apple/UncaughtExceptionHandler.mm
     )
 endif ()
 
 
-if (${ANDROID})
+if (${__ANDROID__})
 
 
     list(APPEND library_source
@@ -2758,9 +2912,9 @@ if (${ANDROID})
             operating_system/android/_factory.cpp
             operating_system/android/file.cpp
             operating_system/android/main.cpp
-            operating_system/android/parallelization.cpp
-            operating_system/android/process.cpp
+            operating_system/android/process_process.cpp
             operating_system/android/thread.cpp
+            operating_system/android/threading.cpp
             #operating_system/android/trace.cpp
             operating_system/android/util.cpp
             #operating_system/android/_bind_app.cpp
@@ -2783,7 +2937,7 @@ if (${ANDROID})
             operating_system/android/locale.cpp
             operating_system/android/lock.cpp
             operating_system/android/main.cpp
-            operating_system/android/process.cpp
+            operating_system/android/process_process.cpp
             operating_system/android/process_pid.cpp
             operating_system/android/win_base.cpp
     )
@@ -2792,32 +2946,33 @@ if (${ANDROID})
 endif ()
 
 
-if (SOLARIS)
+if (${SOLARIS})
 
 
     list(APPEND library_source
-            operating_system/solaris/solaris.cpp
-            operating_system/solaris/solaris_cairo_keep.cpp
-            operating_system/solaris/solaris_cross_win_file.cpp
-            operating_system/solaris/solaris_cross_win_gdi.cpp
-            operating_system/solaris/solaris_display.cpp
-            operating_system/solaris/solaris_file.cpp
-            operating_system/solaris/solaris_file_watcher.cpp
-            operating_system/solaris/solaris_http.cpp
-            operating_system/solaris/solaris_http_lib.cpp
-            operating_system/solaris/solaris_launcher.cpp
-            operating_system/solaris/solaris_library.cpp
-            operating_system/solaris/solaris_lock.cpp
-            operating_system/solaris/solaris_message_loop.cpp
-            operating_system/solaris/solaris_process.cpp
-            operating_system/solaris/solaris_process_pid.cpp
-            operating_system/solaris/solaris_simple_shell_launcher.cpp
-            operating_system/solaris/solaris_simple_ui.cpp
-            operating_system/solaris/solaris_small_ipca_channel.cpp
-            operating_system/solaris/solaris_thread.cpp
-            operating_system/solaris/solaris_win_base.cpp
-            operating_system/solaris/solaris_window.cpp
-            operating_system/solaris/solaris_window_xlib.cpp)
+            #operating_system/sunos/solaris.cpp
+            #operating_system/sunos/cairo_keep.cpp
+            #operating_system/sunos/cross_win_file.cpp
+            #operating_system/sunos/cross_win_gdi.cpp
+            #operating_system/sunos/display.cpp
+            #operating_system/sunos/file.cpp
+            #operating_system/sunos/file_watcher.cpp
+            #operating_system/sunos/http.cpp
+            #operating_system/sunos/http_lib.cpp
+            #operating_system/sunos/launcher.cpp
+            #operating_system/sunos/library.cpp
+            #operating_system/sunos/lock.cpp
+            #operating_system/sunos/message_loop.cpp
+            #operating_system/sunos/process_process.cpp
+            #operating_system/sunos/process_pid.cpp
+            #operating_system/sunos/simple_shell_launcher.cpp
+            #operating_system/sunos/simple_ui.cpp
+            #operating_system/sunos/small_ipca_channel.cpp
+            #operating_system/sunos/thread.cpp
+            #operating_system/sunos/win_base.cpp
+            #operating_system/sunos/window.cpp
+            #operating_system/sunos/window_xlib.cpp
+    )
 
 
 endif ()
@@ -2859,6 +3014,7 @@ if (${FREEBSD})
             #operating_system/freebsd/_user.h
             operating_system/freebsd/application.h
             operating_system/freebsd/call_stack.cpp
+       operating_system/freebsd/console.cpp
             operating_system/freebsd/cpu_features.cpp
             #      operating_system/freebsd/cross_win_file.cpp
             #      operating_system/freebsd/cross_win_file.h
@@ -2884,9 +3040,8 @@ if (${FREEBSD})
             operating_system/freebsd/internal.h
             #operating_system/freebsd/library.cpp
             operating_system/freebsd/os.cpp
-            operating_system/freebsd/parallelization.cpp
-            operating_system/freebsd/process.cpp
-            operating_system/freebsd/process.h
+            operating_system/freebsd/process_process.cpp
+            operating_system/freebsd/process_process.h
             operating_system/freebsd/process_pid.cpp
             operating_system/freebsd/root_tools.cpp
             operating_system/freebsd/root_tools.h
@@ -2896,6 +3051,7 @@ if (${FREEBSD})
             operating_system/freebsd/system.cpp
             operating_system/freebsd/thread.cpp
             operating_system/freebsd/thread.h
+            operating_system/freebsd/threading.cpp
             #            operating_system/freebsd/time.cpp
             operating_system/freebsd/trace.cpp
             operating_system/freebsd/user.h
@@ -2949,6 +3105,7 @@ if (${OPENBSD})
             #operating_system/openbsd/_user.h
             operating_system/openbsd/application.h
             operating_system/openbsd/call_stack.cpp
+            operating_system/openbsd/console.cpp
             operating_system/openbsd/cpu_features.cpp
             #      operating_system/openbsd/cross_win_file.cpp
             #      operating_system/openbsd/cross_win_file.h
@@ -2974,9 +3131,8 @@ if (${OPENBSD})
             operating_system/openbsd/internal.h
             #            operating_system/openbsd/library.cpp
             operating_system/openbsd/os.cpp
-            operating_system/openbsd/parallelization.cpp
-            operating_system/openbsd/process.cpp
-            operating_system/openbsd/process.h
+            operating_system/openbsd/process_process.cpp
+            operating_system/openbsd/process_process.h
             operating_system/openbsd/process_pid.cpp
             operating_system/openbsd/root_tools.cpp
             operating_system/openbsd/root_tools.h
@@ -2986,6 +3142,7 @@ if (${OPENBSD})
             operating_system/openbsd/system.cpp
             operating_system/openbsd/thread.cpp
             operating_system/openbsd/thread.h
+            operating_system/openbsd/threading.cpp
             #            operating_system/openbsd/time.cpp
             operating_system/openbsd/trace.cpp
             operating_system/openbsd/user.h
@@ -3011,6 +3168,8 @@ if (${NETBSD})
             operating_system/netbsd/_netbsd2.h
             operating_system/netbsd/application.h
             operating_system/netbsd/call_stack.cpp
+            operating_system/netbsd/console.cpp
+            operating_system/netbsd/cpu_features.cpp
             operating_system/netbsd/debug.cpp
             operating_system/netbsd/debug.h
             operating_system/netbsd/dumpinit.cpp
@@ -3029,9 +3188,8 @@ if (${NETBSD})
             operating_system/netbsd/graphics.cpp
             operating_system/netbsd/internal.h
             operating_system/netbsd/os.cpp
-            operating_system/netbsd/parallelization.cpp
-            operating_system/netbsd/process.cpp
-            operating_system/netbsd/process.h
+            operating_system/netbsd/process_process.cpp
+            operating_system/netbsd/process_process.h
             operating_system/netbsd/process_pid.cpp
             operating_system/netbsd/root_tools.cpp
             operating_system/netbsd/root_tools.h
@@ -3041,6 +3199,7 @@ if (${NETBSD})
             operating_system/netbsd/system.cpp
             operating_system/netbsd/thread.cpp
             operating_system/netbsd/thread.h
+            operating_system/netbsd/threading.cpp
             #            operating_system/netbsd/time.cpp
             operating_system/netbsd/trace.cpp
             operating_system/netbsd/user.h
@@ -3049,14 +3208,20 @@ if (${NETBSD})
             operating_system/netbsd/win_base.cpp
     )
 
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|amd64|AMD64|i.86)$")
+    list(APPEND library_source operating_system/netbsd/cpu_features_amd64.cpp)
+else()
+    message(FATAL_ERROR "NetBSD CPU feature detection is not implemented for this architecture")
+endif()
+
 endif ()
 
 if (${__BSD__})
 
     list(APPEND library_source
        operating_system/bsd/file.cpp
-       operating_system/bsd/parallelization.cpp
        operating_system/bsd/time.cpp
+       operating_system/bsd/threading.cpp
     )
 
     if (NOT ${OPENBSD})
@@ -3069,6 +3234,100 @@ if (${__BSD__})
 
 endif ()
 
+
+if (${__SUNOS__})
+    list(APPEND library_source
+
+            #operating_system/freebsd/application_system_run.cpp
+            #operating_system/freebsd/console.cpp
+            #operating_system/freebsd/console.h
+            #operating_system/freebsd/file.cpp
+            #operating_system/freebsd/file.h
+            #operating_system/freebsd/gdk.cpp
+            #operating_system/freebsd/gdk.h
+            #operating_system/freebsd/list_serial_ports.cpp
+            #operating_system/freebsd/operating_system.cpp
+            #operating_system/freebsd/operating_system.h
+            #operating_system/freebsd/shell.cpp
+            #operating_system/freebsd/shell_freebsd.cpp
+            #operating_system/freebsd/stdio_file.cpp
+            #operating_system/freebsd/stdio_file.h
+            #operating_system/freebsd/user.cpp
+            #operating_system/freebsd/
+            operating_system/sunos/_.cpp
+            operating_system/sunos/call_stack.cpp
+            #operating_system/freebsd/_.cpp
+            #operating_system/freebsd/_.h
+            #operating_system/freebsd/_.h
+            #operating_system/freebsd/_c.h
+            #operating_system/freebsd/_factory.cpp
+            #operating_system/freebsd/_freebsd.h
+            #operating_system/freebsd/_freebsd2.h
+            #operating_system/freebsd/_user.h
+            #operating_system/freebsd/application.h
+            #operating_system/freebsd/call_stack.cpp
+			operating_system/sunos/console.cpp
+			operating_system/sunos/cpu_features.cpp
+            operating_system/sunos/cpu_features_i86pc.cpp
+            #      operating_system/freebsd/cross_win_file.cpp
+            #      operating_system/freebsd/cross_win_file.h
+            #      operating_system/freebsd/cross_win_gdi.cpp
+            #      operating_system/freebsd/cross_win_gdi.h
+            #      operating_system/freebsd/cross_win_gdi_internal.h
+            operating_system/sunos/debug.cpp
+            #operating_system/freebsd/debug.h
+            #operating_system/freebsd/dumpinit.cpp
+            #operating_system/freebsd/error.cpp
+            #operating_system/freebsd/exception.cpp
+            #operating_system/freebsd/exception_engine.cpp
+            #operating_system/freebsd/exception_engine.h
+            operating_system/sunos/file.cpp
+            #operating_system/freebsd/file.h
+            #operating_system/freebsd/file_lock.cpp
+            #operating_system/freebsd/freebsd.cpp
+            #operating_system/freebsd/freebsd.inl
+            #operating_system/freebsd/freebsd2.cpp
+            #operating_system/freebsd/freebsd_freebsd.h
+            #operating_system/freebsd/get_module_path_openbsd.cpp
+            #operating_system/freebsd/graphics.cpp
+            #operating_system/freebsd/internal.h
+            #operating_system/freebsd/library.cpp
+            #operating_system/freebsd/os.cpp
+            operating_system/sunos/process_process.cpp
+            #operating_system/freebsd/process_process.h
+            #operating_system/freebsd/process_pid.cpp
+            #operating_system/freebsd/root_tools.cpp
+            #operating_system/freebsd/root_tools.h
+            #operating_system/freebsd/simple_app.cpp
+            operating_system/sunos/standard_exception.cpp
+            operating_system/sunos/standard_exception.h
+            operating_system/sunos/sunos.cpp
+            #operating_system/freebsd/thread.cpp
+            #operating_system/freebsd/thread.h
+            operating_system/sunos/threading.cpp
+            operating_system/sunos/time.cpp
+            #operating_system/freebsd/trace.cpp
+            #operating_system/freebsd/user.h
+            #operating_system/freebsd/user_private.h
+            #operating_system/freebsd/util.cpp
+            #operating_system/freebsd/win_base.cpp
+    )
+
+    if(${__SYSTEM_ARCHITECTURE} STREQUAL "amd64")
+       list(APPEND library_source
+          operating_system/freebsd/cpu_features_amd64.cpp
+       )
+    elseif(${__SYSTEM_ARCHITECTURE} STREQUAL "arm64")
+       list(APPEND library_source
+          operating_system/freebsd/cpu_features_arm64.cpp
+       )
+    else()
+       message(FATAL "uknown architecture")
+    endif()
+
+endif ()
+
+
 # if (${LINUX})
 
 #    list(APPEND library_source
@@ -3079,21 +3338,32 @@ endif ()
 # endif ()
 
 
-if (${LINUX} OR ${__BSD__} OR ${NETBSD} OR ${OPENBSD} OR ${ANDROID})
+if (${LINUX} OR ${__BSD__} OR ${__ANDROID__} OR ${__SUNOS__} OR ${__HAIKU__})
 
 
     list(APPEND library_source
-            operating_system/posix/__edesktop_calculate.cpp
-            operating_system/posix/__edisplaytype_initialize.cpp
-            operating_system/posix/__etoolkit_calculate.cpp
+       operating_system/posix/__edesktop_calculate.cpp
+       operating_system/posix/__edisplaytype_initialize.cpp
+       operating_system/posix/__etoolkit_calculate.cpp
        operating_system/posix/networking.cpp
        operating_system/posix/networking.h
+       operating_system/posix/shared_memory.cpp
+       operating_system/posix/shared_memory.h
+       operating_system/posix/termination_handler.cpp
+       operating_system/posix/termination_handler.h
     )
+
+    if(__HAIKU__)
+        # Haiku's platform.cpp provides the native desktop/toolkit getters.
+        list(REMOVE_ITEM library_source
+            operating_system/posix/__edesktop_calculate.cpp
+            operating_system/posix/__etoolkit_calculate.cpp)
+    endif()
 
 endif ()
 
 
-if (${LINUX} OR ${__BSD__} OR ${APPLE} OR ${SOLARIS} OR ${ANDROID})
+if (${LINUX} OR ${__BSD__} OR ${APPLE} OR ${SOLARIS} OR ${__ANDROID__} OR ${__SUNOS__} OR ${__HAIKU__})
 
 
     list(APPEND library_source
@@ -3109,10 +3379,7 @@ if (${LINUX} OR ${__BSD__} OR ${APPLE} OR ${SOLARIS} OR ${ANDROID})
             #operating_system/posix/idn.cpp
             #operating_system/posix/local_memory_map.cpp
             operating_system/posix/memory.cpp
-            operating_system/posix/process.cpp
-            operating_system/posix/parallelization.cpp
-            operating_system/posix/parallelization_pthread.cpp
-            operating_system/posix/parallelization_pthread.h
+            operating_system/posix/process_process.cpp
             #operating_system/posix/time.cpp
             #operating_system/posix/timer.cpp
             operating_system/winpr_keycode.cpp
@@ -3120,13 +3387,17 @@ if (${LINUX} OR ${__BSD__} OR ${APPLE} OR ${SOLARIS} OR ${ANDROID})
             operating_system/strict_posix/debug.cpp
             operating_system/posix/dynamic_library_dl.cpp
             operating_system/posix/dynamic_library_dl.h
+       operating_system/posix/threading.cpp
+       operating_system/posix/threading_pthread.cpp
+       operating_system/posix/threading_pthread.h
+       operating_system/pthread/parallelization.cpp
     )
 
-    #set_source_files_properties(operating_system/posix/process.cpp PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+    #set_source_files_properties(operating_system/posix/process_process.cpp PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
 endif ()
 
 
-if (${LINUX} OR ${__BSD__})
+if (${LINUX} OR ${__BSD__} OR ${__SUNOS__})
 
 
     list(APPEND library_source
@@ -3138,7 +3409,7 @@ if (${LINUX} OR ${__BSD__})
 endif ()
 
 
-if (${LINUX} OR ${__BSD__})
+if (${LINUX} OR ${__BSD__} OR ${__SUNOS__})
 
 
     list(APPEND library_source
@@ -3149,6 +3420,27 @@ if (${LINUX} OR ${__BSD__})
 endif ()
 
 
+if (${__HAIKU__})
+    list(APPEND library_source
+        operating_system/ansi/acme.cpp
+        operating_system/linux/console.cpp
+        operating_system/linux/cpu_features.cpp
+        operating_system/sunos/cpu_features_i86pc.cpp
+        operating_system/haiku/platform.cpp
+        operating_system/posix/termination_handler.cpp
+    )
+endif()
+
+option(MEMORY_DIAGNOSTICS "Track Windows heap blocks with bounded stack diagnostics" OFF)
+if(MEMORY_DIAGNOSTICS)
+    if(NOT WIN32)
+        message(FATAL_ERROR "MEMORY_DIAGNOSTICS currently supports Windows heap allocation")
+    endif()
+    list(APPEND library_source memory/diagnostics.cpp)
+    set_source_files_properties(memory/diagnostics.cpp operating_system/windows_common/heap_allocator.cpp
+        PROPERTIES COMPILE_DEFINITIONS MEMORY_DIAGNOSTICS=1 SKIP_PRECOMPILE_HEADERS ON)
+endif()
+
 add_library(${PROJECT_NAME} SHARED ${library_source})
 
 
@@ -3156,10 +3448,10 @@ add_library(static_${PROJECT_NAME} STATIC ${library_source}
         operating_system/posix/_null_nano_dynamic_library_dl.cpp)
 
 
-if (NOT ${NO_PRECOMPILED_HEADER})
+if (${USE_PRECOMPILED_HEADER})
 
-    target_precompile_headers(${PROJECT_NAME} PRIVATE framework.h)
-    target_precompile_headers(static_${PROJECT_NAME} PRIVATE framework.h)
+    target_precompile_headers(${PROJECT_NAME} PRIVATE platform.h)
+    target_precompile_headers(static_${PROJECT_NAME} PRIVATE platform.h)
 
 endif ()
 
@@ -3174,14 +3466,35 @@ if(${WIN32})
     message(STATUS "acme LIBRARY_OUTPUT_PATH is ${LIBRARY_OUTPUT_PATH}")
     message(STATUS "some target link options ${PROJECT_NAME} PRIVATE \"/IMPLIB:${LIBRARY_OUTPUT_PATH}/acme.lib\"")
 
-    target_compile_options(${PROJECT_NAME} PRIVATE "/MD$<$<CONFIG:Debug>:d>")
-    target_link_options(${PROJECT_NAME} PRIVATE "/DEFAULTLIB:msvcrt$<$<CONFIG:Debug>:d>")
-    target_link_options(${PROJECT_NAME} PRIVATE "/IMPLIB:${LIBRARY_OUTPUT_PATH}/acme.lib")
-    #target_link_options(${PROJECT_NAME} PRIVATE "/DEF:${CMAKE_CURRENT_SOURCE_DIR}/acme.def")
+
+
+   if(MSVC)
+
+
+      target_compile_options(${PROJECT_NAME} PRIVATE    "/MD$<$<CONFIG:Debug>:d>")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/DEFAULTLIB:msvcrt$<$<CONFIG:Debug>:d>")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/SUBSYSTEM:WINDOWS")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/bigobj")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/IMPLIB:${LIBRARY_OUTPUT_PATH}/${PROJECT_NAME}.lib")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/DEF:${CMAKE_CURRENT_SOURCE_DIR}/${PROJECT_NAME}.def")
+
+
+   else()
+
+
+      target_link_options(${PROJECT_NAME} PRIVATE "-mwindows")
+      target_sources(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/${PROJECT_NAME}.def")
+
+
+   endif()
+
+
+    target_link_libraries(${PROJECT_NAME} PRIVATE psapi)
+    #target_link_options(${PROJECT_NAME} PRIVATE "/DEF:${CMAKE_CURRENT_SOURCE_DIR}/${PROJECT_NAME}.def")
     target_link_libraries(${PROJECT_NAME} PRIVATE archive zlib dbghelp imagehlp dwmapi Setupapi Windowscodecs Winmm ws2_32 Crypt32 Normaliz version Secur32 gdiplus Shlwapi Imm32.lib)
 
 
-elseif (${LINUX} OR ${__BSD__} OR ${ANDROID})
+elseif (${LINUX} OR ${__BSD__} OR ${__ANDROID__} OR ${__SUNOS__} OR ${__HAIKU__})
 
     if (NOT ${SUSE})
 
@@ -3203,9 +3516,8 @@ elseif (${LINUX} OR ${__BSD__} OR ${ANDROID})
 
     if (${OPENBSD})
 #        message(SEND_ERROR "test is really openbsd?! Yey! It seems to be working. This is a OpenBSD system.")
-        #list(APPEND this_system_libraries z pthread iconv execinfo kvm c)
-        list(APPEND this_system_libraries z pthread iconv kvm c)
-        list(APPEND static_this_system_libraries z pthread iconv kvm c)
+        list(APPEND this_system_libraries z pthread iconv execinfo kvm c)
+        list(APPEND static_this_system_libraries z pthread iconv execinfo kvm c)
         message(STATUS "OPENBSD acme this_system_libraries ${this_system_libraries}")
     elseif (${FREEBSD})
         message(STATUS "test is really freebsd?!")
@@ -3213,26 +3525,40 @@ elseif (${LINUX} OR ${__BSD__} OR ${ANDROID})
         list(APPEND static_this_system_libraries z pthread iconv execinfo elf)
         message(STATUS "FREEBSD acme this_system_libraries ${this_system_libraries}")
     elseif (${NETBSD})
-        message(SEND_ERROR "test is really netbsd?!")
-        list(APPEND this_system_libraries util z pthread iconv execinfo c)
-        #list(APPEND static_this_system_libraries util z pthread iconv execinfo elf)
-        list(APPEND static_this_system_libraries util z pthread iconv execinfo elf)
+        #message(SEND_ERROR "test is really netbsd?!")
+        list(APPEND this_system_libraries util z pthread iconv execinfo rt c)
+        #list(APPEND static_this_system_libraries util z pthread iconv execinfo elf rt)
+        list(APPEND static_this_system_libraries util z pthread iconv execinfo elf rt)
         message(STATUS "NETBSD acme this_system_libraries ${this_system_libraries}")
-    elseif (${ANDROID})
+    elseif (${__ANDROID__})
 
         #list(APPEND this_system_libraries z idn)
-        list(APPEND library_references zlib iconv idn)
-        list(APPEND this_system_libraries log cpufeatures)
+        list(APPEND library_references z iconv idn)
+        list(APPEND this_system_libraries android log cpufeatures)
         #list(APPEND this_system_libraries log)
         #list(APPEND static_this_system_libraries pthread)
         #message(SEND_ERROR "test is really android?! ${this_system_libraries}")
-        message(STATUS "For acme at ANDROID library_references ${library_references}")
-        message(STATUS "For acme at ANDROID this_system_libraries ${this_system_libraries}")
+        message(STATUS "For acme at __ANDROID__ library_references ${library_references}")
+        message(STATUS "For acme at __ANDROID__ this_system_libraries ${this_system_libraries}")
+    elseif (${__HAIKU__})
+        list(APPEND this_system_libraries z pthread idn iconv)
+        list(APPEND static_this_system_libraries pthread iconv)
+    elseif (__SUNOS__)
+        # IDN conversion belongs to nano_idn_libidn; acme uses its interface.
+        list(APPEND this_system_libraries z pthread)
+        list(APPEND static_this_system_libraries pthread)
     else ()
         list(APPEND this_system_libraries z pthread idn)
         list(APPEND static_this_system_libraries pthread)
         message(STATUS "ELSE acme this_system_libraries ${this_system_libraries}")
     endif ()
+
+  
+
+if(CMAKE_SYSTEM_NAME STREQUAL "SunOS")
+      list(APPEND library_references
+      socket)
+endif()
 
     #add_dependencies(${PROJECT_NAME} static_nano_dynamic_library_dl)
 
@@ -3264,7 +3590,7 @@ elseif (${LINUX} OR ${__BSD__} OR ${ANDROID})
 elseif (MACOS)
 
 
-    target_link_libraries(acme PRIVATE z iconv idn ${COCOA} ${IOKIT})
+    target_link_libraries(${PROJECT_NAME} PRIVATE z iconv idn ${COCOA} ${IOKIT})
 
 
 endif ()
@@ -3284,7 +3610,7 @@ list(APPEND library_include_directories ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 target_include_directories(${PROJECT_NAME} PRIVATE ${library_include_directories})
 target_include_directories(static_${PROJECT_NAME} PRIVATE ${library_include_directories})
 
-if(${ANDROID})
+if(${__ANDROID__})
 target_include_directories(${PROJECT_NAME} PRIVATE ${CPU_FEATURES_PATH})
 target_include_directories(static_${PROJECT_NAME} PRIVATE ${CPU_FEATURES_PATH})
 endif()
@@ -3295,4 +3621,79 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE "_${PROJECT_NAME}_project")
 target_compile_definitions(static_${PROJECT_NAME} PRIVATE "_${PROJECT_NAME}_project")
 
 
+if(BUILD_TESTING)
 
+   add_executable(accessibility_application_exit_contract_test
+      test/accessibility_application_exit_contract.cpp)
+
+   target_link_libraries(${PROJECT_NAME} PRIVATE static_acme)
+
+   add_test(NAME accessibility_application_exit_contract_test
+      COMMAND accessibility_application_exit_contract_test)
+
+   add_executable(message_box_custom_buttons_test
+      test/message_box_custom_buttons.cpp)
+
+   target_link_libraries(${PROJECT_NAME} PRIVATE static_acme)
+
+   add_test(NAME message_box_custom_buttons_test
+      COMMAND message_box_custom_buttons_test)
+
+endif()
+
+
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Haiku")
+   target_sources(acme PRIVATE operating_system/posix/networking.cpp)
+   target_link_libraries(${PROJECT_NAME} PRIVATE network)
+   target_sources(static_acme PRIVATE operating_system/posix/networking.cpp)
+endif()
+
+set(CA2_STD_TRACE "AUTO" CACHE STRING "Mirror trace statements to stderr: AUTO (Debug only), ON, or OFF")
+set_property(CACHE CA2_STD_TRACE PROPERTY STRINGS AUTO ON OFF)
+if(CA2_STD_TRACE STREQUAL "AUTO")
+   set(ca2_std_trace_definition "CA2_STD_TRACE=$<IF:$<CONFIG:Debug>,1,0>")
+elseif(CA2_STD_TRACE STREQUAL "ON")
+   set(ca2_std_trace_definition "CA2_STD_TRACE=1")
+elseif(CA2_STD_TRACE STREQUAL "OFF")
+   set(ca2_std_trace_definition "CA2_STD_TRACE=0")
+else()
+   message(FATAL_ERROR "CA2_STD_TRACE must be AUTO, ON, or OFF")
+endif()
+set_property(SOURCE platform/tracer.cpp APPEND PROPERTY COMPILE_DEFINITIONS "${ca2_std_trace_definition}")
+
+set(CA2_TRACE_TO_FILE "AUTO" CACHE STRING "Windows trace file: AUTO (Debug only), ON, or OFF")
+set_property(CACHE CA2_TRACE_TO_FILE PROPERTY STRINGS AUTO ON OFF)
+if(CA2_TRACE_TO_FILE STREQUAL "AUTO")
+   set(ca2_trace_file_definition "CA2_TRACE_TO_FILE=$<IF:$<CONFIG:Debug>,1,0>")
+elseif(CA2_TRACE_TO_FILE STREQUAL "ON")
+   set(ca2_trace_file_definition "CA2_TRACE_TO_FILE=1")
+elseif(CA2_TRACE_TO_FILE STREQUAL "OFF")
+   set(ca2_trace_file_definition "CA2_TRACE_TO_FILE=0")
+else()
+   message(FATAL_ERROR "CA2_TRACE_TO_FILE must be AUTO, ON, or OFF")
+endif()
+set_property(SOURCE platform/tracer.cpp APPEND PROPERTY COMPILE_DEFINITIONS "${ca2_trace_file_definition}")
+
+# Select raw addresses without introducing a symbol-reader dependency.
+set(CA2_RAW_STACK_TRACE "AUTO" CACHE STRING "Raw Windows stack traces: AUTO (ReactOS), ON, or OFF")
+set_property(CACHE CA2_RAW_STACK_TRACE PROPERTY STRINGS AUTO ON OFF)
+if(CA2_RAW_STACK_TRACE STREQUAL "AUTO")
+   set(ca2_raw_stack_definition "") # Source defaults to the exact __REACTOS__ guard.
+elseif(CA2_RAW_STACK_TRACE STREQUAL "ON")
+   set(ca2_raw_stack_definition "CA2_RAW_STACK_TRACE=1")
+elseif(CA2_RAW_STACK_TRACE STREQUAL "OFF")
+   set(ca2_raw_stack_definition "CA2_RAW_STACK_TRACE=0")
+else()
+   message(FATAL_ERROR "CA2_RAW_STACK_TRACE must be AUTO, ON, or OFF")
+endif()
+if(WIN32 AND NOT ca2_raw_stack_definition STREQUAL "")
+   set_property(SOURCE operating_system/windows/callstack.cpp APPEND PROPERTY COMPILE_DEFINITIONS "${ca2_raw_stack_definition}")
+endif()
+
+if(BUILD_TESTING)
+   add_executable(file_icon_provider_test test/file_icon_provider.cpp)
+   target_compile_features(file_icon_provider_test PRIVATE cxx_std_20)
+   target_link_libraries(file_icon_provider_test PRIVATE acme)
+   add_test(NAME file_icon_provider_test COMMAND file_icon_provider_test)
+endif()

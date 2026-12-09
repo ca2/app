@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include <time.h>
 
 
@@ -16,7 +16,7 @@ struct tm *gmtime_r(const posix_time *timep,struct tm *result)
 
 #else
 
-   static ::pointer < ::mutex > m;
+   static ::pointer < ::parallelization::mutex > m;
    synchronous_lock synchronouslock(&m);
    struct tm *tmp;
    tmp = gmtime(timep);
@@ -35,7 +35,7 @@ struct tm *gmtime_r(const posix_time *timep,struct tm *result)
 
 // From FreeRDP utils_pcap.c - 2015-07-24
 extern "C"
-int gettimeofday(struct timeval* tp, void* tz)
+::i32 gettimeofday(struct timeval* tp, void* tz)
 {
    struct _timeb timebuffer;
    _ftime(&timebuffer);

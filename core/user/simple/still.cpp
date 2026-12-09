@@ -1,6 +1,7 @@
-#include "framework.h"
+#include "platform.h"
 #include "still.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/graphics/image/icon.h"
 #include "aura/graphics/image/drawing.h"
 
@@ -48,7 +49,7 @@ void simple_still::pre_subclass_window()
 //}
 
 
-void simple_still::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+void simple_still::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
 {
 
    if (get_still_type() == ::user::e_still_icon)
@@ -63,15 +64,15 @@ void simple_still::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
          
          auto minimum_dimension = this->get_client_size().minimum();
          
-         ::double_size size(minimum_dimension);
+         ::f64_size size(minimum_dimension);
 
-         double_rectangle rectangle(::double_point(), size);
+         ::f64_rectangle rectangle(::f64_point(), size);
 
          ::image::image_drawing_options imagedrawingoptions(rectangle);
 
          ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-         pgraphics->draw(imagedrawing);
+         pdraw2dgraphics->draw(imagedrawing);
 
       }
 
@@ -79,17 +80,17 @@ void simple_still::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
    else if (get_still_type() == ::user::e_still_text)
    {
 
-      auto pstyle = get_style(pgraphics);
+      auto pstyle = get_style(pdraw2dgraphics);
 
-      pgraphics->set(get_font(pstyle));
+      pdraw2dgraphics->set(get_font(pstyle));
 
-      pgraphics->set_text_color(get_color(pstyle));
+      pdraw2dgraphics->set_solid_color(get_color(pstyle));
 
       auto strWindowText = get_window_text();
 
       //get_window_text(str);
 
-      pgraphics->text_out(0, 0, strWindowText);
+      pdraw2dgraphics->text_out(0, 0, strWindowText);
 
    }
 

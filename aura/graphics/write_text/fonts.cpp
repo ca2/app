@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "fonts.h"
 #include "font.h"
 #include "font_enumeration_item.h"
@@ -178,7 +178,7 @@ namespace write_text
    }
 
 
-   double fonts::font_similarity(const ::scoped_string & scopedstrSystem, const ::scoped_string & scopedstrUser)
+   ::f64 fonts::font_similarity(const ::scoped_string & scopedstrSystem, const ::scoped_string & scopedstrUser)
    {
 
       if (scopedstrSystem.is_empty() || scopedstrUser.is_empty())

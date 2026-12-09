@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "exit.h"
 #include "acme/parallelization/task.h"
 #include "acme/platform/application.h"
@@ -22,6 +22,7 @@ exit_exception::exit_exception(const ::e_status &estatus, ::task *playeredThread
    }*/
 
    m_iCheck = 0;
+   log_constructor("exit_exception");
 
 }
 
@@ -46,7 +47,6 @@ exit_exception::exit_exception(::platform::system *psystem,
                                const ::scoped_string &scopedstrMessage, const ::e_status &estatusSecond) :
    exit_exception(error_exit_system, psystem, scopedstrMessage, estatusSecond)
 {
-
 
 }
 

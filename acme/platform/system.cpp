@@ -1,9 +1,15 @@
-#include "framework.h"
+#include "platform.h"
+#include "acme/filesystem/filesystem/resource_folder_pool.h"
 #include "library.h"
 #include "node.h"
 #include "acme.h"
 #include "system_setup.h"
 #include "system.h"
+#include "release_mode_trace_level.h"
+#include "console_lifecycle_trace.h"
+#include "startup_delay_debug.h"
+#include "shutdown_delay_debug.h"
+#include "std_trace_output.h"
 #include "system_factory.h"
 //#include "sequencer.h"
 #include "application.h"
@@ -13,6 +19,8 @@
 #include "hyperlink.h"
 #include "session.h"
 #include "simple_log.h"
+#include "subsystem.h"
+#include "acme/accessibility/accessibility.h"
 #include "acme/compress/compress.h"
 #include "acme/compress/uncompress.h"
 #include "acme/constant/id.h"
@@ -26,18 +34,21 @@
 #include "acme/filesystem/filesystem/file_context.h"
 #include "acme/filesystem/filesystem/file_system.h"
 #include "acme/filesystem/file/transfer.h"
+#include "acme/graphics/image/pixmap.h"
 #include "acme/exception/interface_only.h"
 #include "acme/exception/translator.h"
 #include "acme/handler/extended_topic.h"
 #include "acme/handler/request.h"
 #include "acme/handler/topic.h"
+#include "acme/user/micro/message_box.h"
 #include "acme/operating_system/dynamic_library.h"
 #include "acme/operating_system/file.h"
-#include "acme/operating_system/process.h"
+#include "acme/operating_system/process_process.h"
 #include "acme/operating_system/summary.h"
 #include "acme/parallelization/synchronous_lock.h"
 #include "acme/platform/debug.h"
 #include "acme/platform/node.h"
+#include "acme/platform/profile_logger.h"
 #include "acme/prototype/datetime/datetime.h"
 #include "acme/prototype/mathematics/mathematics.h"
 #include "acme/prototype/prototype/prototype.h"
@@ -45,14 +56,17 @@
 #include "acme/regular_expression/context.h"
 //#include "acme/prototype/prototype/payload.h"
 //#include "acme/prototype/string/hex.h"
-#include "acme/user/micro/user.h"
 #include "acme/nano/http/http.h"
 #include "acme/nano/speech/speech.h"
+#include "acme/user/micro/user.h"
+#include "acme/windowing/sandbox/host_interaction.h"
 #include "acme/windowing/window.h"
 #include "acme/windowing/windowing.h"
-#include "acme/windowing/sandbox/host_interaction.h"
+#include "acme/windowing/windowing_policy.h"
+#include "graphics/image/pixmap.h"
 #include "prototype/string/_str.h"
-//#include "acme/user/user/conversation.h"
+#include "user/micro/message_box.h"
+// #include "acme/user/user/conversation.h"
 
 #if defined(LINUX)
 
@@ -62,10 +76,26 @@ bool debian_is_package_installed(const ::scoped_string & scopedstrPackageName);
 ::string debian_install_package_file_command_line(const ::file::path & pathPackageFile);
 ::string_array_base debian_run_operating_system_package_installation_update_command_line_array();
 
+
+bool fedora_is_package_installed(const ::scoped_string & scopedstrPackageName);
+::string_array_base fedora_not_installed_packages(const ::string_array_base & straPackageNames);
+::string fedora_install_packages_command_line(const ::string_array_base & straPackageNames);
+::string fedora_install_package_file_command_line(const ::file::path & pathPackageFile);
+::string_array_base fedora_run_operating_system_package_installation_update_command_line_array();
+
+
+bool opensuse_is_package_installed(const ::scoped_string & scopedstrPackageName);
+::string_array_base opensuse_not_installed_packages(const ::string_array_base & straPackageNames);
+::string opensuse_install_packages_command_line(const ::string_array_base & straPackageNames);
+::string opensuse_install_package_file_command_line(const ::file::path & pathPackageFile);
+::string_array_base opensuse_run_operating_system_package_installation_update_command_line_array();
+
 #endif
 
 //extern "C" void nano_dynamic_library_factory(::factory::factory * pfactory);
 
+
+//CLASS_DECL_ACME void subsystem_factory(::factory::factory * pfactory);
 
 //#elif defined(UNIVERSAL_WINDOWS)
 //
@@ -79,6 +109,8 @@ bool debian_is_package_installed(const ::scoped_string & scopedstrPackageName);
 //
 //#endif
 
+
+void operating_system_factory(::factory::factory * pfactory);
 
 CLASS_DECL_ACME::string get_operating_system_name();
 
@@ -141,10 +173,31 @@ CLASS_DECL_ACME bool is_wayland();
 }
 
 
+CLASS_DECL_ACME ::string international_date_time_with_milliseconds(const class ::time & time)
+{
+
+   ::string strTime;
+
+   ::earth::time earthtime(time);
+
+   strTime.formatf("%04d-%02d-%02d %02d:%02d:%02d %03d",
+                  earthtime.year(),
+                  earthtime.month(),
+                  earthtime.day(),
+                  earthtime.hour(),
+                  earthtime.minute(),
+                  earthtime.second(),
+                  time.millisecond());
+
+
+   return strTime;
+
+}
+
 //static ::platform::system * g_psystem = nullptr;
 
 
-//extern const char * g_pszTopLevelDomainList[];
+//extern const_char_pointer g_pszTopLevelDomainList[];
 
 
 enum_dialog_result message_box_for_console(const ::scoped_string& scopedstr, const ::scoped_string& scopedstrTitle,
@@ -155,10 +208,83 @@ enum_dialog_result message_box_for_console(const ::scoped_string& scopedstr, con
 
 
 void initialize_nano_http(::factory::factory* pfactory);
-
+void set_common_system_image_color_indexes(const ::color_indexes & colorindexes);
 
 namespace platform
 {
+
+#if STARTUP_DELAY_DEBUG || SHUTDOWN_DELAY_DEBUG
+   static long long console_trace_now()
+   {
+
+      return std::chrono::duration_cast<std::chrono::nanoseconds>(
+         std::chrono::steady_clock::now().time_since_epoch()).count();
+
+   }
+#endif
+
+
+   console_lifecycle_trace::console_lifecycle_trace() :
+      m_iPhaseStart(0),
+      m_bShuttingDown(false)
+   {
+
+#if STARTUP_DELAY_DEBUG
+      m_iPhaseStart = console_trace_now();
+#endif
+
+   }
+
+
+   console_lifecycle_trace::~console_lifecycle_trace()
+   {
+
+#if SHUTDOWN_DELAY_DEBUG
+      if (m_bShuttingDown)
+      {
+
+         std::fprintf(stderr, "Shutdown phase 'console entry point: shutdown through system release': %.3f ms\n",
+            (console_trace_now() - m_iPhaseStart) / 1000000.0);
+
+      }
+#endif
+
+   }
+
+
+   void console_lifecycle_trace::system_constructed()
+   {
+
+#if STARTUP_DELAY_DEBUG
+      auto iNow = console_trace_now();
+      std::fprintf(stderr, "Startup phase 'console entry point: construct system': %.3f ms\n",
+         (iNow - m_iPhaseStart) / 1000000.0);
+      m_iPhaseStart = iNow;
+#endif
+
+   }
+
+
+   void console_lifecycle_trace::system_initialized()
+   {
+
+#if STARTUP_DELAY_DEBUG
+      std::fprintf(stderr, "Startup phase 'console entry point: initialize system': %.3f ms\n",
+         (console_trace_now() - m_iPhaseStart) / 1000000.0);
+#endif
+
+   }
+
+
+   void console_lifecycle_trace::start_shutdown()
+   {
+
+#if SHUTDOWN_DELAY_DEBUG
+      m_iPhaseStart = console_trace_now();
+      m_bShuttingDown = true;
+#endif
+
+   }
 
 
    ::platform::system* system::s_p = nullptr;
@@ -166,6 +292,10 @@ namespace platform
 
    system::system()
    {
+
+      m_presourcefolderpool = new ::resource_folder_pool;
+
+      m_bAttemptedToInitializeMatter = false;
 
       if (!s_p)
       {
@@ -189,36 +319,47 @@ namespace platform
 
 #endif
 
-#ifdef _DEBUG
-      m_etracelevelMinimum = e_trace_level_information;
-#else
-      m_etracelevelMinimum = e_trace_level_warning;
-#endif
+      // Let get_trace_level() resolve the build default and any command-line
+      // or configuration override during logger initialization.
+      m_etracelevelMinimum = e_trace_level_undefined;
+
+      m_bBranchMainThread = false;
+      m_bSystemLoadedFromALibrary = false;
+
 
 #ifdef _DEBUG
       ::atom atom;
-      int iAtom1 = sizeof(atom);
-      int iAtomType = sizeof(atom.m_etype);
-      int iDomainId = sizeof(atom.m_domainid);
+      ::i32 iAtom1 = sizeof(atom);
+      ::i32 iAtomType = sizeof(atom.m_etype);
+      ::i32 iDomainId = sizeof(atom.m_domainid);
       ::payload payload;
       auto pType = &payload.m_etype;
       auto pAll = &payload.m_payloadall;
-      int iType = sizeof(payload.m_etype);
-      int iAll = sizeof(payload.m_payloadall);
-      int iThis = sizeof(payload);
-      int iAddUp = 0;
+      ::i32 iType = sizeof(payload.m_etype);
+      ::i32 iAll = sizeof(payload.m_payloadall);
+      ::i32 iThis = sizeof(payload);
+      ::i32 iAddUp = 0;
 #if REFERENCING_DEBUGGING
       iAddUp += sizeof(payload.m_preferer);
 #endif
-      int iETypeSizeHere = (int)((unsigned char*)pAll - (unsigned char*)pType);
-      int iComputed = (int)(((unsigned char*)pAll - (unsigned char*)pType) + iAll + iAddUp);
-      int iColor = sizeof(payload.m_color);
-      int iStr = sizeof(payload.m_str);
-      int iHls = sizeof(payload.m_hls);
-      int iTime = sizeof(payload.m_time);
-      int iAtom = sizeof(payload.m_atomPayload);
-      int iFileTime = sizeof(payload.m_filetime);
-      int iEarthTime = sizeof(payload.m_earthtime);
+      ::i32 iETypeSizeHere = (::i32)((::u8*)pAll - (::u8*)pType);
+      // Account for compiler-inserted member and trailing alignment padding.
+#if REFERENCING_DEBUGGING
+      auto pLastEnd = reinterpret_cast<const unsigned char *>(&payload.m_preferer) + sizeof(payload.m_preferer);
+#else
+      auto pLastEnd = reinterpret_cast<const unsigned char *>(pAll) + sizeof(payload.m_payloadall);
+#endif
+      auto memberExtent = pLastEnd - reinterpret_cast<const unsigned char *>(&payload);
+      auto payloadAlignment = alignof(::payload);
+      ::i32 iComputed = static_cast<::i32>(
+         ((memberExtent + payloadAlignment - 1) / payloadAlignment) * payloadAlignment);
+      ::i32 iColor = sizeof(payload.m_color);
+      ::i32 iStr = sizeof(payload.m_str);
+      ::i32 iHls = sizeof(payload.m_hls);
+      ::i32 iTime = sizeof(payload.m_time);
+      ::i32 iAtom = sizeof(payload.m_atomPayload);
+      ::i32 iFileTime = sizeof(payload.m_filetime);
+      ::i32 iEarthTime = sizeof(payload.m_earthtime);
       if (iThis != iComputed)
       {
 
@@ -236,13 +377,44 @@ namespace platform
       m_bFinalizeIfNoSession = false;
       m_bFinalizeIfNoSessionSetting = true;
       m_bOperatingAmbientFactory = false;
-      m_bGraphicsAndWindowingFactory = false;
+      m_bGraphicsFactory = false;
+      m_bWindowingFactory = false;
 
 
-      m_bKeepRunningPostedProcedures = true;
+      m_timeProcedureTimerMinimumResolution = 10_ms;
+
+
+      m_bRunMainLoop = true;
+
+      operating_system_factory(factory());
 
       factory()->add_factory_item < ::nano::http::get>();
       factory()->add_factory_item < ::component >();
+      factory()->add_factory_item < ::micro::message_box, ::user_interface::message_box >();
+      factory()->add_factory_item < ::parallelization::mutex >();
+
+      color_indexes bgra_indexes{2, 1, 0, 3 };
+      color_indexes rgba_indexes{0, 1, 2, 3 };
+
+#if defined(WINDOWS_DESKTOP)
+      m_bDefaultRedLower = false;
+      set_common_system_image_color_indexes(bgra_indexes);
+#elif defined(LINUX)
+      m_bDefaultRedLower = false;
+      set_common_system_image_color_indexes(bgra_indexes);
+#elif defined(FREEBSD) || defined(OPENBSD) || (defined(UNIVERSAL_WINDOWS) && OSBIT == 32)
+      m_bDefaultRedLower = false;
+      set_common_system_image_color_indexes(bgra_indexes);
+#elif defined(__ANDROID__)
+      m_bDefaultRedLower = false;
+      set_common_system_image_color_indexes(bgra_indexes);
+#else
+      m_bDefaultRedLower = true;
+      set_common_system_image_color_indexes(rgba_indexes);
+#endif
+
+
+
 
    }
 
@@ -250,18 +422,7 @@ namespace platform
    system::~system()
    {
 
-      if (m_pmanualresethappeningSystemTaskFinished)
-      {
-
-         printf_line("platform::system waiting system task finished");
-
-         m_pmanualresethappeningSystemTaskFinished->_wait(2.5_min);
-
-         //delete m_pmanualresethappeningReadyToExit;
-
-         //m_pmanualresethappeningReadyToExit = nullptr;
-
-      }
+      SHUTDOWN_DELAY_TRACE_SCOPE("system destructor body");
 
       ::task_release();
 
@@ -282,10 +443,42 @@ namespace platform
 
       debug() << "platform::system::~system() (destroyed)";
 
+      delete m_presourcefolderpool;
+      m_presourcefolderpool = nullptr;
+
+      if (s_p == this)
+      {
+
+         s_p = nullptr;
+
+      }
+
       //::acme::get()->m_pmanualresethappeningReadyToExit->set_happening();
       //on_system_before_destroy();
 
+   }
 
+
+   void system::set_zip_file_session_maximum(::collection::count count)
+   {
+
+      m_countZipFileSessionMaximum.store(maximum((::collection::count) 1, count), ::std::memory_order_relaxed);
+
+   }
+
+
+   ::collection::count system::zip_file_session_maximum() const
+   {
+
+      return m_countZipFileSessionMaximum.load(::std::memory_order_relaxed);
+
+   }
+
+
+   ::resource_folder_pool * system::resource_folder_pool()
+   {
+
+      return m_presourcefolderpool;
 
    }
 
@@ -354,11 +547,13 @@ namespace platform
 
 #else
 
+      etracelevel = CA2_RELEASE_MODE_TRACE_LEVEL;
+
       auto pathCa2ConfigSystemFolder = _ca2_config_system_folder_path();
 
       auto pathTraceLevelInformation = pathCa2ConfigSystemFolder / "trace_level_information.txt";
 
-      if (this->has_argument("--log"))
+      if (this->has_argument("--plogwriter"))
       {
 
          informationf("selecting informational trace\n");
@@ -370,12 +565,6 @@ namespace platform
       {
 
          etracelevel = e_trace_level_information;
-
-      }
-      else
-      {
-
-         etracelevel = e_trace_level_warning;
 
       }
 
@@ -405,7 +594,7 @@ namespace platform
 
       }
 
-      //         for (int i = 0; i < this->get_argument_count1(); i++)
+      //         for (::i32 i = 0; i < this->get_argument_count1(); i++)
       //         {
       //
       //            string strArg = this->get_argument1(i);
@@ -426,6 +615,21 @@ namespace platform
       m_etracelevelMinimum = etracelevel;
 
       return m_etracelevelMinimum;
+
+   }
+
+
+   void system::defer_initialize_matter()
+   {
+
+      if (m_bAttemptedToInitializeMatter)
+      {
+
+         return;
+
+      }
+
+      initialize_matter();
 
    }
 
@@ -460,9 +664,9 @@ namespace platform
          if (bMatterFromResource)
          {
 
-            m_pdirectorysystem->m_bMatterFromHttpCache = false;
+            directory_system()->m_bMatterFromHttpCache = false;
 
-            m_pdirectorysystem->m_bMatterFromResource = true;
+            directory_system()->m_bMatterFromResource = true;
 
          }
          else
@@ -475,7 +679,7 @@ namespace platform
 
                ::file::path pathLocal = local_get_matter_path("app/_matter/main");
 
-               bool bFileSystemMatter = m_pdirectorysystem->is(pathSide) || m_pdirectorysystem->is(pathLocal);
+               bool bFileSystemMatter = directory_system()->is(pathSide) || directory_system()->is(pathLocal);
 
                bMatterFromHttpCache = !bFileSystemMatter;
 
@@ -487,16 +691,50 @@ namespace platform
 
             }
 
-            m_pdirectorysystem->m_bMatterFromHttpCache = bMatterFromHttpCache;
+            directory_system()->m_bMatterFromHttpCache = bMatterFromHttpCache;
 
-            m_pdirectorysystem->m_bMatterFromResource = false;
+            directory_system()->m_bMatterFromResource = false;
 
          }
+
+         m_bAttemptedToInitializeMatter = true;
 
       }
 
    }
 
+   //void system::prepare_application()
+   //{
+
+   //   if (!is_task_set2())
+   //   {
+   //      
+   //      branch_synchronously();
+
+   //   }
+
+   //   auto psession = session();
+
+   //   if (psession == nullptr)
+   //   {
+
+   //      return;
+
+   //   }
+
+   //   auto papplication = psession->get_application(
+   //      m_papplication->m_strAppId, true, nullptr);
+
+   //   if (!papplication)
+   //   {
+
+   //      throw ::exception(error_failed, "failed to get application to be prepared");
+
+   //   }
+
+   //   papplication->prepare_application();
+
+   //}
 
 
    ::task_message_queue* system::task_message_queue()
@@ -546,24 +784,33 @@ namespace platform
 
    void system::on_initialize_particle()
    {
-
       ::platform::platform::on_initialize_particle();
 
       ::task::on_initialize_particle();
 
-      //::output_debug_string("Going to create simple log\n");
+      //::output_debug_string("Going to create simple plogwriter\n");
 
       //m_plogger = create_newø < ::simple_log >();
 
       constructø(m_plogger);
 
+      // {
+      //
+      //    ::trace_statement tracestatmentStartTime(this);
+      //
+      //    tracestatmentStartTime.m_etracelevel = e_trace_level_none;
+      //
+      //    tracestatmentStartTime << "Start Time: " << international_date_time_with_milliseconds(m_timeStart);
+      //
+      // }
+
       //constructø(m_pmutexTask);
 
       //constructø(m_pmutexTaskOn);
 
-      //::output_debug_string("output_debug_string : simple log created\n");
+      //::output_debug_string("output_debug_string : simple plogwriter created\n");
 
-      //information() << "information() << output_debug_string : simple log created";
+      //information() << "information() << output_debug_string : simple plogwriter created";
 
 #ifdef PARALLELIZATION_PTHREAD
 
@@ -599,7 +846,7 @@ namespace platform
       //
       //      //papplication->is_console() = false;
       //
-      //      //int iExitCode = papplication->main_loop();
+      //      //::i32 iExitCode = papplication->main_loop();
       //
       //      //return iExitCode;
       //
@@ -627,8 +874,6 @@ namespace platform
 
       //m_bPostedInitialRequest = false;
 
-      m_bPostedCommandLineFileOpen = false;
-
       //m_bOnInitializeWindowObject = false;
 
       //m_pcleanuptask = allocateø  ::parallelization::cleanup_task();
@@ -640,9 +885,9 @@ namespace platform
       //m_pdirectorysystem = nullptr;
       //m_ppathsystem = nullptr;
 
-      defer_construct_newø(m_pmathematics);
-
       defer_construct_newø(m_pprototype);
+
+      RUN_SELF_TEST(main);
 
       //::plane_system::on_initialize_particle();
 
@@ -652,22 +897,56 @@ namespace platform
    void system::application_main(::platform::application* papplication)
    {
 
-      papplication->initialize_application();
+      STARTUP_DELAY_TRACE_SCOPE("system::application_main");
+
+      if (!papplication->m_bUserApplication)
+      {
+
+         m_bMessageThread = false;
+
+         papplication->m_bMessageThread = false;
+
+      }
+
+      {
+         STARTUP_DELAY_TRACE_SCOPE("system::application_main: initialize application");
+         papplication->initialize_application();
+      }
 
 
       m_pdynamiclibrary->initialize(papplication);
 
 
-      create_os_node(papplication);
+      {
+         STARTUP_DELAY_TRACE_SCOPE("system::application_main: create OS node");
+         create_os_node(papplication);
+      }
+
+      if (!m_bConsole)
+      {
+
+         STARTUP_DELAY_TRACE_SCOPE("system::application_main: select operating ambient");
+         do_operating_ambient_factory();
+
+      }
 
 
-      system_construct(papplication);
+      {
+         STARTUP_DELAY_TRACE_SCOPE("system::application_main: system construct");
+         system_construct(papplication);
+      }
 
 
-      initialize_layer();
+      {
+         STARTUP_DELAY_TRACE_SCOPE("system::application_main: initialize layer");
+         initialize_layer();
+      }
 
 
-      papplication->initialize(papplication);
+      {
+         STARTUP_DELAY_TRACE_SCOPE("system::application_main: initialize application context");
+         papplication->initialize(papplication);
+      }
 
       // system.branch_synchronously();
 
@@ -736,6 +1015,14 @@ namespace platform
       /*auto estatus =*/
          init_system();
 
+      if (m_pdirectorysystem && !m_bDirectorySystemInitialized)
+      {
+
+         m_pdirectorysystem->init_system();
+         m_bDirectorySystemInitialized = true;
+
+      }
+
       //if (!estatus)
       //{
 
@@ -775,16 +1062,6 @@ namespace platform
    void system::main()
    {
 
-      /*auto estatus = */
-
-      //if (!estatus)
-      //{
-
-      //   return estatus;
-
-      //}
-
-      /*estatus =*/
       if (this->is_console())
       {
 
@@ -798,48 +1075,11 @@ namespace platform
       else
       {
 
-         //__check_refdbg
-
-         //task_osinit();
-
-         //__check_refdbg
-
-         //__task_init();
-
          ::task::main();
-
-         //run();
-
-         ////         m_phappeningInitialization->set_happening();
-
-         //while (task_get_run())
-         //{
-
-         //   run_posted_procedures();
-
-         //   preempt(100_ms);
-
-         //}
-
-         ////acme_windowing()->windowing_system_application_main_loop();
-
 
       }
 
-
-      //run();
-
-
-      //if (!estatus)
-      //{
-
-      //   return estatus;
-
-      //}
-
-      end();
-
-      //return estatus;
+      on_system_end();
 
    }
 
@@ -862,6 +1102,20 @@ namespace platform
 
    class ::mathematics::mathematics* system::mathematics()
    {
+
+      if (!m_pmathematics)
+      {
+
+         _synchronous_lock synchronouslock(this->synchronization());
+
+         if (!m_pmathematics)
+         {
+
+            defer_construct_newø(m_pmathematics);
+
+         }
+
+      }
 
       return m_pmathematics;
 
@@ -926,78 +1180,27 @@ namespace platform
 
       }
 
-      //information() <<"::platform::system create_os_node";
+      // Bootstrap the node and base services from the operating-system factory.
+      auto pfactory = node_factory();
 
-      if (m_bConsole)
+      if (!pfactory)
       {
 
-         auto pfactory = node_factory();
-
-         if (!pfactory)
-         {
-
-            fatal() << "node_factory has failed";
-
-            throw ::exception(error_resource);
-
-         }
-
-      }
-      else
-      {
-
-         do_operating_ambient_factory();
-         //do_graphics_and_windowing_factory();
+         fatal() << "node_factory has failed";
+         throw ::exception(error_resource);
 
       }
 
 #if !defined(WINDOWS)
 
-      constructø(m_pexceptiontranslator);
-
+      constructø(m_pexceptiontranslator, pfactory);
       m_pexceptiontranslator->attach();
 
 #endif
 
-      //information() << "create_os_node going to create node";
+      papplication->constructø(m_pnode, pfactory);
 
-      papplication->constructø(m_pnode);
-
-      m_pnode = m_pnode;
-
-      // if (m_psession)
-      // {
-      //
-      //    m_psession->m_pnode = m_pnode;
-      //
-      // }
-
-      //constructø(m_pmutexTask);
-
-      constructø(m_pmutexHttpDownload);
-
-      //if(!estatus)
-      //{
-
-      //   fatal() <<"Failed to construct node " << estatus;
-
-      //   return estatus;
-
-      //}
-
-      //estatus = m_pnode->initialize_matter(this);
-      //m_pnode->initialize_matter(this);
-
-      //if(!estatus)
-      //{
-
-      //   return estatus;
-
-      //}
-
-      //::acme::g_pengine;
-
-      //return estatus;
+      ensure_file_system_components();
 
    }
 
@@ -1032,9 +1235,19 @@ namespace platform
    void system::process_init()
    {
 
+      STARTUP_DELAY_TRACE_SCOPE("system::process_init");
+
+      {
+
+         STARTUP_DELAY_TRACE_SCOPE("system::process_init: construct core system objects");
+
+      construct_newø(m_pmanualresethappeningPlatformSystemFinished);
+
       application()->initialize_application_flags();
 
       factory()->add_factory_item<::request>();
+
+      ensure_file_system_components();
 
 
 #if REFERENCING_DEBUGGING
@@ -1047,204 +1260,23 @@ namespace platform
 
       //::acme::idpool::init(this);
 
-      //      /// Create/Replace logger
-
       construct_newø(m_pdatetime);
-
 
       m_pnode->m_htaskSystem = m_htask;
 
-      //auto estatus = defer_construct_newø(m_pfactorysquare);
-
-      //if (!estatus)
-      //{
-
-      //   return estatus;
-
-      //}
-
-      // auto estatus = ([a-z0-9_]+)_factory("acme", OPERATING_SYSTEM_NAME);
-
-      // if (!estatus)
-      // {
-
-      //    return estatus;
-
-      // }
-
-      //estatus = constructø(m_pnode);
-
-      //if (!m_pnode)
-      //{
-
-      //   return error_no_memory;
-
-      //}
-
-      //auto estatus = øraw_construct(m_pdirectorysystem);
-
-      øraw_construct(m_pdirectorysystem);
-
-      /*if (!estatus)
-       {
-
-       return estatus;
-
-       }*/
-
-       //      m_pdirectorysystem = pdirectorysystem;
-
-       //    m_pdirectorysystem->increment_reference_count();
-
-       //estatus = øraw_construct(m_pfilesystem);
-
-      øraw_construct(m_pfilesystem);
-
-      //if (!estatus)
-      //{
-
-      //   return estatus;
-
-      //}
-
-      //estatus = øraw_construct(m_ppathsystem);
-
-      øraw_construct(m_ppathsystem);
-
-      //if (!estatus)
-      //{
-
-      //   return estatus;
-
-      //}
-
-      m_pdirectorysystem->m_pfilesystem = m_pfilesystem;
-      m_pdirectorysystem->m_ppathsystem = m_ppathsystem;
-      m_pfilesystem->m_pdirectorysystem = m_pdirectorysystem;
-      m_pfilesystem->m_ppathsystem = m_ppathsystem;
-      m_ppathsystem->m_pdirectorysystem = m_pdirectorysystem;
-      m_ppathsystem->m_pfilesystem = m_pfilesystem;
-
-      //estatus = m_pfilesystem->initialize(this);
-
-      m_pfilesystem->initialize(this);
-
-      //if (!estatus)
-      //{
-
-      //   return estatus;
-
-      //}
-
-      //estatus = m_ppathsystem->initialize(this);
-
-      m_ppathsystem->initialize(this);
-
-      //if (!estatus)
-      //{
-
-      //   return estatus;
-
-      //}
-
-      //estatus = m_pdirectorysystem->initialize(this);
-
-      m_pdirectorysystem->initialize(this);
-
-
-      //throw ::exception(error_failed);
-
-
-      //if (!estatus)
-      //{
-
-      //   return estatus;
-
-      //}
-
-      //return estatus;
+      // Directory accessors calculate filesystem paths as they are needed.
 
       m_timeStart.Now();
 
       m_timeAfterApplicationFirstRequest = m_timeStart;
 
-      //if (file_system()->exists(::file::path(APP_CORE_BASE_DIR) / "wait_on_beg.txt"))
-      //{
-
-      //   sleep(10_s);
-
-      //}
-
-      //if (file_system()->exists(::file::path(APP_CORE_BASE_DIR) / "beg_debug_box.txt"))
-      //{
-
-      //   //debug_box("zzzAPPzzz app", "zzzAPPzzz app", e_message_box_icon_information);
-
-      ////}
-      ////estatus =
-
-      //constructø(m_pfilesystem);
-
-      ////if(!estatus)
-      ////{
-
-      ////   ERROR("failed to initialize file-system");
-
-      ////   return estatus;
-
-      ////}
-
-      ////estatus =
-
-      ////::allocator::add_referer(REFERENCING_DEBUGGING_THIS_FUNCTION_FILE_LINE);
-
-      //constructø(m_pdirectorysystem);
-
-      //if (!estatus)
-      //{
-
-      //   ERROR("failed to initialize dir-system");
-
-      //   return false;
-
-      //}
-
-      ///INFORMATION("apex::session::process_init .3");
-
-      //estatus =
-      m_pfilesystem->init_system();
-
-      //if (!estatus)
-      //{
-
-      //   m_estatus = estatus;
-
-      //   return estatus;
-
-      //}
-
-      //estatus =
-      m_pdirectorysystem->init_system();
-
-      //if (!estatus)
-      //{
-
-      //   m_estatus = estatus;
-
-      //   return estatus;
-
-      //}
-
-      //estatus = ::platform::context::initialize_context();
-
-      //if (!estatus)
-      //{
-
-      //   return estatus;
-
-      //}
+      }
 
 #if !defined(APPLE_IOS)
+
+      {
+
+         STARTUP_DELAY_TRACE_SCOPE("system::process_init: capture startup diagnostics");
 
       auto pid = node()->current_process_identifier();
 
@@ -1255,10 +1287,22 @@ namespace platform
       auto pdatetime = datetime();
 
       string strLogTime = pdatetime->date_time_text_for_file_with_no_spaces();
+      const string strTraceTimestamp = strLogTime;
 
       strLogTime.replace_with("/", "-");
 
       strLogTime.replace_with("/", "_");
+
+#if defined(WINDOWS)
+      if (ca2_standard_trace_file_enabled())
+      {
+         auto pathTrace = directory_system()->home() / "application" / application()->m_strAppId
+            / (strTraceTimestamp + "-pid" + strPid + "-trace-log.txt");
+         directory_system()->create(pathTrace.folder());
+         file_system()->ensure_exists(pathTrace);
+         ca2_set_standard_trace_path(wstring(pathTrace));
+      }
+#endif
 
       {
 
@@ -1266,7 +1310,7 @@ namespace platform
 
          string_array straArguments;
 
-         for (int i = 0; i < this->get_argument_count1(); i++)
+         for (::i32 i = 0; i < this->get_argument_count1(); i++)
          {
 
             string strArgument = this->get_argument1(i);
@@ -1294,14 +1338,14 @@ namespace platform
          if (this->m_wenvp)
          {
 
-            int iIndex = 0;
+            ::i32 iIndex = 0;
 
             for (auto wenv = this->m_wenvp; *wenv != 0; wenv++, iIndex++)
             {
 
                auto thisEnv = *wenv;
 
-               int iLen = (int)wcslen(thisEnv);
+               ::i32 iLen = (::i32)wcslen(thisEnv);
 
                /*if (iLen >= 42)
                {
@@ -1311,13 +1355,13 @@ namespace platform
                if (!wcsncmp(thisEnv, L"Path=", 5))
                {
 
-                  output_debug_string("aaa");
+                  //output_debug_line("Environment Variables : Found PATH");
 
                }
                else if (!wcsncmp(thisEnv, L"VsPer", 5))
                {
 
-                  output_debug_string("aaa");
+                  //output_debug_line("Environment Variables : Found VSPER*");
 
                }
 
@@ -1354,14 +1398,17 @@ namespace platform
 
       }
 
+      {
+
+         STARTUP_DELAY_TRACE_SCOPE("system::process_init: report_system_instance");
+
+         report_system_instance();
+
+      }
+
 #endif
 
-#if !defined(APPLE_IOS)
-
-      report_system_instance();
-
-#endif
-
+      }
 
    }
 
@@ -1466,6 +1513,13 @@ namespace platform
 
       auto ppairThreadStorage = m_mapThreadStorage.find(ptask->m_taskindex);
 
+      if (ppairThreadStorage.is_null())
+      {
+
+         return;
+
+      }
+
       if (!ppairThreadStorage->m_element2.m_ptask)
       {
 
@@ -1532,40 +1586,59 @@ namespace platform
    //}
 
 
-
-   void system::TermSystem()
+   void system::term()
    {
 
-      // auto pacmewindowing = m_pacmewindowing;
-      //
-      // if (pacmewindowing)
-      // {
-      //
-      //    m_pmanualresethappeningReadyToExit = allocateø  manual_reset_happening();
-      //    m_pmanualresethappeningMainLoopEnd = allocateø  manual_reset_happening();
-      //
-      //    auto pReadyToExit = m_pmanualresethappeningReadyToExit;
-      //    auto pMainLoopEnd = m_pmanualresethappeningMainLoopEnd;
-      //
-      //    if (!m_procedureTaskEnded)
-      //    {
-      //
-      //       m_procedureTaskEnded = [pReadyToExit]()
-      //       {
-      //
-      //          pReadyToExit->set_happening();
-      //
-      //       };
-      //
-      //       m_pacmewindowing->windowing_post_quit();
-      //
-      //       pMainLoopEnd->_wait(2.5_min);
-      //
-      //    }
-      //
-      // }
+      SHUTDOWN_DELAY_TRACE_SCOPE("system::term");
 
-      //m_pacmewindowing.release();
+
+      for (auto & pSingleton : m_mapSingletons.payloads())
+      {
+
+         try
+         {
+
+            pSingleton.defer_destroy_and_release();
+
+         }
+         catch (...)
+         {
+
+
+         }
+
+      }
+
+      //  auto pacmewindowing = m_pacmewindowing;
+      //
+      //  if (pacmewindowing)
+      //  {
+      //
+      //     m_pmanualresethappeningReadyToExit = allocateø  manual_reset_happening();
+      //     m_pmanualresethappeningMainLoopEnd = allocateø  manual_reset_happening();
+      //
+      //     auto pReadyToExit = m_pmanualresethappeningReadyToExit;
+      //     auto pMainLoopEnd = m_pmanualresethappeningMainLoopEnd;
+      //
+      //     if (!m_procedureTaskEnded)
+      //     {
+      //
+      //        m_procedureTaskEnded = [pReadyToExit]()
+      //        {
+      //
+      //           pReadyToExit->set_happening();
+      //
+      //        };
+      //
+      //        m_pacmewindowing->windowing_post_quit();
+      //
+      //        pMainLoopEnd->_wait(2.5_min);
+      //
+      //     }
+      //
+      //  }
+      //
+      // m_pacmewindowing.release();
 
       m_pmapRegularExpressionContext.release();
 
@@ -1573,8 +1646,6 @@ namespace platform
 
       m_pdirectorysystem.release();
       m_pfilesystem.release();
-      m_pfilesystem.release();
-      m_pdirectorysystem.release();
       m_ppathsystem.release();
 
       m_purlcontext.release();
@@ -1584,7 +1655,7 @@ namespace platform
       //::acme::idpool::term();
 
       //m_pnode->user_post_quit();
-
+      m_pmicrouser.defer_destroy_and_release();
       m_pnode.release();
 
       //try
@@ -1609,6 +1680,58 @@ namespace platform
 
 
       //m_mapLibrary4.clear();
+
+
+
+   }
+
+
+   void system::on_system_termination()
+   {
+
+      try
+      {
+
+         term2();
+
+      }
+      catch (...)
+      {
+
+      }
+
+      try
+      {
+
+         term1();
+
+      }
+      catch (...)
+      {
+
+      }
+
+      try
+      {
+
+         term();
+
+      }
+      catch (...)
+      {
+
+      }
+
+      try
+      {
+
+         process_term();
+
+      }
+      catch (...)
+      {
+
+      }
 
    }
 
@@ -1660,6 +1783,8 @@ namespace platform
    path_system* system::path_system() const
    {
 
+      const_cast<system*>(this)->ensure_file_system_components();
+
       return m_ppathsystem;
 
    }
@@ -1681,8 +1806,97 @@ namespace platform
    }
 
 
+   void system::ensure_file_system_components()
+   {
+
+      ::critical_section_lock lock(&m_mutexFileSystemComponents);
+
+      if (m_bFileSystemComponentsInitialized || m_bFileSystemComponentsInitializing)
+      {
+
+         return;
+
+      }
+
+      try
+      {
+
+         if (!m_pdirectorysystem)
+         {
+
+            øraw_construct(m_pdirectorysystem);
+
+         }
+
+         if (!m_pfilesystem)
+         {
+
+            øraw_construct(m_pfilesystem);
+
+         }
+
+         if (!m_ppathsystem)
+         {
+
+            øraw_construct(m_ppathsystem);
+
+         }
+
+         m_pdirectorysystem->m_pfilesystem = m_pfilesystem;
+         m_pdirectorysystem->m_ppathsystem = m_ppathsystem;
+         m_pfilesystem->m_pdirectorysystem = m_pdirectorysystem;
+         m_pfilesystem->m_ppathsystem = m_ppathsystem;
+         m_ppathsystem->m_pdirectorysystem = m_pdirectorysystem;
+         m_ppathsystem->m_pfilesystem = m_pfilesystem;
+
+         m_bFileSystemComponentsInitializing = true;
+
+         {
+
+            STARTUP_DELAY_TRACE_SCOPE("system::ensure_file_system_components: initialize members");
+
+            m_pfilesystem->initialize(this);
+            m_ppathsystem->initialize(this);
+            m_pdirectorysystem->initialize(this);
+
+         }
+
+         {
+
+            STARTUP_DELAY_TRACE_SCOPE("system::ensure_file_system_components: init_system members");
+
+            m_pfilesystem->init_system();
+            m_pdirectorysystem->init_system();
+            m_bDirectorySystemInitialized = true;
+
+         }
+
+         m_bFileSystemComponentsInitialized = true;
+
+         m_bFileSystemComponentsInitializing = false;
+
+      }
+      catch (...)
+      {
+
+         m_pdirectorysystem.release();
+         m_pfilesystem.release();
+         m_ppathsystem.release();
+         m_bDirectorySystemInitialized = false;
+         m_bFileSystemComponentsInitialized = false;
+         m_bFileSystemComponentsInitializing = false;
+
+         throw;
+
+      }
+
+   }
+
+
    file_system* system::file_system() const
    {
+
+      const_cast<system*>(this)->ensure_file_system_components();
 
       return m_pfilesystem;
 
@@ -1691,6 +1905,8 @@ namespace platform
 
    directory_system* system::directory_system() const
    {
+
+      const_cast<system*>(this)->ensure_file_system_components();
 
       return m_pdirectorysystem;
 
@@ -1783,7 +1999,7 @@ namespace platform
 
       set["raw_http"] = true;
 
-      http()->get(str, "https://ca2.network/text?path=" + scopedstrPath + "&key=" + scopedstrKey, set);
+      http()->get(str, "https://ca2.site/text?path=" + scopedstrPath + "&key=" + scopedstrKey, set);
 
       m_mapText[scopedstrPath].set_at(scopedstrKey, str);
 
@@ -1798,20 +2014,6 @@ namespace platform
    }
 
 
-   string_array_base* system::http_download_array()
-   {
-
-      return &m_straHttpDownloading;
-
-   }
-
-
-   string_array_base* system::http_exists_array()
-   {
-
-      return &m_straHttpExists;
-
-   }
 
 
    particle* system::matter_mutex()
@@ -1822,15 +2024,7 @@ namespace platform
    }
 
 
-   particle* system::http_download_mutex()
-   {
-
-      return m_pmutexHttpDownload;
-
-   }
-
-
-   unsigned int system::crc32(unsigned int uCrc, const ::block& block)
+   ::u32 system::crc32(::u32 uCrc, const ::block& block)
    {
 
       _synchronous_lock synchronouslock(this->synchronization());
@@ -1896,7 +2090,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
    }
 
 
-   //void system::__tracea(enum_trace_level elevel, const ::scoped_string & scopedstrFunction, const ::scoped_string & scopedstrFile, int iLine, const ::scoped_string & scopedstr) const
+   //void system::__tracea(enum_trace_level elevel, const ::scoped_string & scopedstrFunction, const ::scoped_string & scopedstrFile, ::i32 iLine, const ::scoped_string & scopedstr) const
    //{
 
    //   if (!m_ptracelog)
@@ -1959,7 +2153,19 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
    void system::term_task()
    {
 
-      term_system();
+      SHUTDOWN_DELAY_TRACE_SCOPE("system::term_task");
+
+      if (m_pacmewindowing)
+      {
+
+         // Native event loops do not observe the task's finishing flag.
+         m_pacmewindowing->windowing_post_quit();
+
+         m_pacmewindowing->set_finish();
+
+         m_pacmewindowing->kick_idle();
+
+      }
 
       task::term_task();
 
@@ -2163,132 +2369,6 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
    }
 
 
-   void system::term_system()
-   {
-
-
-
-   }
-
-
-   ::request * system::application_start_file_open_request()
-   {
-
-      if (m_bApplicationStartFileOpenRequest)
-      {
-
-         return m_prequestApplicationStartFileOpen;
-
-      }
-
-      m_bApplicationStartFileOpenRequest = true;
-
-      auto strCommandLineSystemNative = this->m_strCommandLineSystemNative;
-
-      strCommandLineSystemNative.trim();
-
-      ::payload payloadFile;
-
-      ::string strAppId = application()->m_strAppId;
-
-      ::string strApp;
-
-      ::property_set setRequest;
-
-      if (strCommandLineSystemNative.has_character())
-      {
-
-         information() << "system::defer_post_initial_request ***strCommandLineSystemNative*** : ***" << strCommandLineSystemNative << "***";
-
-         setRequest._008ParseCommandFork(strCommandLineSystemNative, payloadFile, strApp);
-      }
-      else if (this->m_argc > 0 && this->m_args)
-      {
-
-         strApp = this->m_args[0];
-
-         ::string_array_base straFiles;
-
-         for (int iArgument = 1; iArgument < this->m_argc;)
-         {
-
-            auto iArgumentBefore = iArgument;
-
-            if (node()->defer_consume_main_arguments(this->m_argc, this->m_args, iArgument) &&
-                iArgument > iArgumentBefore)
-            {
-
-               continue;
-            }
-
-            if (application()->defer_consume_main_arguments(this->m_argc, this->m_args, iArgument) &&
-                iArgument > iArgumentBefore)
-            {
-
-               continue;
-            }
-
-            ::string strArgument = this->m_args[iArgument];
-
-            if (strArgument.begins("-"))
-            {
-
-               setRequest._008AddArgument(strArgument);
-            }
-            else
-            {
-
-               straFiles.add(strArgument);
-            }
-
-            iArgument++;
-         }
-
-         if (straFiles.has_elements())
-         {
-
-            if (straFiles.size() == 1)
-            {
-
-               payloadFile = straFiles[0];
-            }
-            else
-            {
-
-               payloadFile.string_array_reference() = straFiles;
-            }
-         }
-      }
-
-      if (!payloadFile.is_empty())
-      {
-
-         auto prequest = create_newø<::request>();
-
-         prequest->m_ecommand = e_command_file_open;
-
-         prequest->m_strAppId = strAppId;
-
-         prequest->property_set().merge(setRequest);
-
-         prequest->m_payloadFile = payloadFile;
-
-         payload("command_line_arg0") = strApp;
-
-         application()->property_set().merge(prequest->property_set());
-
-         prequest->m_bPreferSync = true;
-
-         //call_request(prequest);
-
-         m_prequestApplicationStartFileOpen = prequest;
-
-      }
-
-      return m_prequestApplicationStartFileOpen;
-
-   }
-
 
    ::nano::nano* system::nano()
    {
@@ -2427,7 +2507,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
 
       m_pparticleHttpTextSynchronization = node()->create_mutex();
 
-      initialize_matter();
+      //initialize_matter();
 
       if (application()->m_bSession)
       {
@@ -2437,7 +2517,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
 
       }
 
-      //::string strRoot = "ca2.network";
+      //::string strRoot = "ca2.site";
 
       //::file::path pathGooglePayload = "C:\\sensitive\\sensitive\\api\\google\\account\\" + strRoot + ".network_payload";
 
@@ -2826,7 +2906,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
    }
 
 
-   //   int system::pcre_add_tokens(string_array& stra, const ::scoped_string & scopedstrTopic, const ::scoped_string & scopedstrRegexp, int nCount)
+   //   ::i32 system::pcre_add_tokens(string_array& stra, const ::scoped_string & scopedstrTopic, const ::scoped_string & scopedstrRegexp, ::i32 nCount)
    //   {
    //
    //      throw_todo();
@@ -2849,7 +2929,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
    void system::get_public_internet_domain_extension_list(string_array_base& stra)
    {
 
-      //::file::path pathPublicDomainExtensionList = "https://ca2.network/public_internet_domain_extension_list.txt";
+      //::file::path pathPublicDomainExtensionList = "https://ca2.site/public_internet_domain_extension_list.txt";
 
       //file()->load_lines(stra, pathPublicDomainExtensionList);
 
@@ -2912,6 +2992,14 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
    }
 
 
+   void system::branch_asynchronously(const create_task_attributes_t& createtaskattributes)
+   {
+
+      ::task::branch_asynchronously(createtaskattributes);
+
+   }
+
+
    void system::create_session(::collection::index iEdge)
    {
 
@@ -2948,6 +3036,13 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
       øraw_construct(psession);
 
       //psession->set_platform();
+
+      if (!m_papplicationMain->m_bUserApplication)
+      {
+
+         psession->m_bMessageThread = false;
+
+      }
 
       psession->initialize(this);
 
@@ -3086,6 +3181,14 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
    }
 
 
+   void system::set_finish()
+   {
+
+      ::task::set_finish();
+
+   }
+
+
    void system::on_request(::request* prequest)
    {
 
@@ -3101,7 +3204,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
       information() << "::apex::system::on_request session = " << ::platform::type(psession).name() << "(" << ((iptr)psession) <<
          ")";
 
-      psession->post_request(prequest);
+      psession->_post_request(prequest);
 
    }
 
@@ -3136,21 +3239,39 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
    //}
 
 
-   void system::post_application_start()
-   {
+   // void system::defer_start_system()
+   // {
+   //
+   //    auto prequest = create_newø<::request>();
+   //
+   //    prequest->m_ecommand = e_command_system_start;
+   //
+   //    ::string strAppId = m_papplication->m_strAppId;
+   //
+   //    prequest->m_strAppId = strAppId;
+   //    // prequest->m_bPreferSync = true;
+   //
+   //    post_request(prequest);
+   //
+   // }
 
-      auto prequest = create_newø<::request>();
 
-      prequest->m_ecommand = e_command_application_start;
 
-      ::string strAppId = m_papplication->m_strAppId;
+   //void system::post_application_start()
+   //{
 
-      prequest->m_strAppId = strAppId;
-      prequest->m_bPreferSync = true;
+   //   auto prequest = create_newø<::request>();
 
-      post_request(prequest);
+   //   prequest->m_ecommand = e_command_application_start;
 
-   }
+   //   ::string strAppId = m_papplication->m_strAppId;
+
+   //   prequest->m_strAppId = strAppId;
+   //   //prequest->m_bPreferSync = true;
+
+   //   post_request(prequest);
+
+   //}
 
 
    //void system::defer_post_initial_request()
@@ -3196,7 +3317,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
 
    //         ::string_array straFiles;
 
-   //         for (int iArgument = 1; iArgument < this->m_argc;)
+   //         for (::i32 iArgument = 1; iArgument < this->m_argc;)
    //         {
 
    //            auto iArgumentBefore = iArgument;
@@ -3275,142 +3396,148 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
    //}
 
 
-   void system::defer_post_application_start_file_open_request()
-   {
+   //void system::defer_post_application_start_file_open_request()
+   //{
 
-      if (!m_bPostedCommandLineFileOpen)
-      {
+   //   if (!m_bPostedCommandLineFileOpen)
+   //   {
 
-         m_bPostedCommandLineFileOpen = true;
+   //      m_bPostedCommandLineFileOpen = true;
 
-         auto prequest = create_newø<::request>();
+   //      auto prequest = m_prequestApplicationStartFileOpen;
 
-         auto strCommandLine = this->command_line();
+   //      //auto prequest = create_newø<::request>();
 
-         strCommandLine.trim();
+   //      //auto strCommandLine = this->command_line();
 
-         prequest->m_strAppId = application()->m_strAppId;
+   //      //strCommandLine.trim();
 
-         ::string strApp;
+   //      //prequest->m_strAppId = application()->m_strAppId;
 
-         if (strCommandLine.has_character())
-         {
+   //      //::string strApp;
 
-            information() << "system::defer_post_initial_request ***strCommandLine*** : ***" << strCommandLine << "***";
+   //      //if (strCommandLine.has_character())
+   //      //{
 
-            prequest->m_strCommandLine = strCommandLine;
+   //      //   information() << "system::defer_post_initial_request ***strCommandLine*** : ***" << strCommandLine << "***";
 
-            prequest->property_set()._008ParseCommandFork(
-               strCommandLine,
-               prequest->m_payloadFile,
-               strApp);
+   //      //   prequest->m_strCommandLine = strCommandLine;
 
-         }
-         else
-         {
+   //      //   prequest->property_set()._008ParseCommandFork(
+   //      //      strCommandLine,
+   //      //      prequest->m_payloadFile,
+   //      //      strApp);
 
-            strApp = this->m_args[0];
+   //      //}
+   //      //else
+   //      //{
 
-            ::string_array straFiles;
+   //      //   strApp = this->m_args[0];
 
-            for (int iArgument = 1; iArgument < this->m_argc;)
-            {
+   //      //   ::string_array straFiles;
 
-               auto iArgumentBefore = iArgument;
+   //      //   for (::i32 iArgument = 1; iArgument < this->m_argc;)
+   //      //   {
 
-               if (node()->defer_consume_main_arguments(
-                  this->m_argc,
-                  this->m_args,
-                  iArgument)
-                  && iArgument > iArgumentBefore)
-               {
+   //      //      auto iArgumentBefore = iArgument;
 
-                  continue;
+   //      //      if (node()->defer_consume_main_arguments(
+   //      //         this->m_argc,
+   //      //         this->m_args,
+   //      //         iArgument)
+   //      //         && iArgument > iArgumentBefore)
+   //      //      {
 
-               }
+   //      //         continue;
 
-               if (application()->defer_consume_main_arguments(
-                  this->m_argc,
-                  this->m_args,
-                  iArgument)
-                  && iArgument > iArgumentBefore)
-               {
+   //      //      }
 
-                  continue;
+   //      //      if (application()->defer_consume_main_arguments(
+   //      //         this->m_argc,
+   //      //         this->m_args,
+   //      //         iArgument)
+   //      //         && iArgument > iArgumentBefore)
+   //      //      {
 
-               }
+   //      //         continue;
 
-               ::string strArgument = this->m_args[iArgument];
+   //      //      }
 
-               if (strArgument.begins("-"))
-               {
+   //      //      ::string strArgument = this->m_args[iArgument];
 
-                  prequest->property_set()._008AddArgument(strArgument);
+   //      //      if (strArgument.begins("-"))
+   //      //      {
 
-               }
-               else
-               {
+   //      //         prequest->property_set()._008AddArgument(strArgument);
 
-                  straFiles.add(strArgument);
+   //      //      }
+   //      //      else
+   //      //      {
 
-               }
+   //      //         straFiles.add(strArgument);
 
-               iArgument++;
+   //      //      }
 
-            }
+   //      //      iArgument++;
 
-            if (straFiles.has_elements())
-            {
+   //      //   }
 
-               if (straFiles.size() == 1)
-               {
+   //      //   if (straFiles.has_elements())
+   //      //   {
 
-                  prequest->m_payloadFile = straFiles[0];
+   //      //      if (straFiles.size() == 1)
+   //      //      {
 
-               }
-               else
-               {
+   //      //         prequest->m_payloadFile = straFiles[0];
 
-                  prequest->m_payloadFile.string_array_reference() = straFiles;
+   //      //      }
+   //      //      else
+   //      //      {
 
-               }
+   //      //         prequest->m_payloadFile.string_array_reference() = straFiles;
 
-            }
+   //      //      }
 
-         }
+   //      //   }
 
-         if (!prequest->m_payloadFile.is_empty())
-         {
+   //      //}
 
-            prequest->m_ecommand = e_command_file_open;
+   //      if (prequest)
+   //      {
 
-            payload("command_line_arg0") = strApp;
+   //         if (!prequest->m_payloadFile.is_empty())
+   //         {
 
-            application()->property_set().merge(prequest->property_set());
+   //            prequest->m_ecommand = e_command_file_open;
 
-            prequest->m_bPreferSync = true;
+   //            //payload("command_line_arg0") = strApp;
 
-            call_request(prequest);
+   //            application()->property_set().merge(prequest->property_set());
 
-         }
+   //            /// prequest->m_bPreferSync = true;
 
-      }
+   //            post_request(prequest);
+   //         }
 
-   }
+   //      }
+
+   //   }
+
+   //}
 
 
-   void system::post_application_started()
-   {
+   //void system::post_application_started()
+   //{
 
-      auto prequest = create_newø<::request>();
-      
-      prequest->m_ecommand = e_command_application_started;
-      prequest->m_strAppId = m_papplication->m_strAppId;
-      prequest->m_bPreferSync = true;
+   //   auto prequest = create_newø<::request>();
+   //   
+   //   prequest->m_ecommand = e_command_application_started;
+   //   prequest->m_strAppId = m_papplication->m_strAppId;
+   //   //prequest->m_bPreferSync = true;
 
-      post_request(prequest);
+   //   post_request(prequest);
 
-   }
+   //}
 
 
    void system::canonical_system_main()
@@ -3475,7 +3602,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
    //}
 
 
-   //void system::system_construct(int argc, char** argv, char** envp)
+   //void system::system_construct(::i32 argc, char_pointer * argv, char_pointer * envp)
    //{
 
    //   throw ::interface_only();
@@ -3483,7 +3610,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
    //}
 
 
-   //void system::system_construct(int argc, wchar_t** argv, wchar_t** envp)
+   //void system::system_construct(::i32 argc, wchar_t** argv, wchar_t** envp)
    //{
 
    //   throw ::interface_only();
@@ -3524,21 +3651,26 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
    //   }
    //
    //
-   void system::on_end()
+   //void system::on_end()
+   //{
+
+   //   on_system_termination();
+
+   //   //return ::success;
+
+   //}
+
+
+   void system::on_system_end()
    {
 
-      TermSystem();
-
-      //return ::success;
-
-   }
-
-
-   void system::end()
-   {
+      SHUTDOWN_DELAY_TRACE_SCOPE("system::on_system_end");
 
       /*auto estatus = */
-      on_end();
+      {
+         SHUTDOWN_DELAY_TRACE_SCOPE("system::on_system_termination");
+         on_system_termination();
+      }
 
       //if (!estatus)
       //{
@@ -3548,7 +3680,10 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
       //}
 
       /*estatus = */
-      inline_term();
+      {
+         SHUTDOWN_DELAY_TRACE_SCOPE("system::inline_term");
+         inline_term();
+      }
 
       //if (!estatus)
       //{
@@ -3565,6 +3700,8 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
 
 #endif
 
+      m_pmanualresethappeningPlatformSystemFinished->set_happening();
+
    }
 
 
@@ -3580,7 +3717,13 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
 
          string strDate;
 
-         strDate = datetime()->date_time_text_for_file_with_no_spaces();
+         {
+
+            STARTUP_DELAY_TRACE_SCOPE("report_system_instance: format timestamp");
+
+            strDate = datetime()->date_time_text_for_file_with_no_spaces();
+
+         }
 
          string strPid;
 
@@ -3592,29 +3735,67 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
 
 #ifdef __ANDROID__
 
-         pathFolder = this->m_pathCacheDirectory;
+         pathFolder = this->m_pathCacheDirectory / strAppId;
 
 #else
 
-         pathFolder = directory_system()->roaming();
+         {
+
+            STARTUP_DELAY_TRACE_SCOPE("report_system_instance: resolve application data folder");
+
+            pathFolder = directory_system()->application_app_data_path(strAppId);
+
+         }
 
 #endif
 
-         pathFolder /= strAppId;
 
          pathFolder /= "instance";
 
+         // The timestamp is formatted as YYYY-MM-DD_HH-MM-SS.
+         pathFolder /= strDate.substr(0, 4);
+         pathFolder /= strDate.substr(5, 2);
+         pathFolder /= strDate.substr(8, 2);
+
          ::file::path path = pathFolder / (strModifier + "_command_line.txt");
 
-         file_system()->put_contents(path, this->command_line_text());
+         {
 
-         ::file::path pathExecutable = file_system()->module();
+            STARTUP_DELAY_TRACE_SCOPE("report_system_instance: write command line metadata");
 
-         string strAppTitle = node()->executable_title_from_appid(strAppId);
+            file_system()->put_contents(path, this->command_line_text());
+
+         }
+
+         ::file::path pathExecutable;
+
+         {
+
+            STARTUP_DELAY_TRACE_SCOPE("report_system_instance: resolve module path");
+
+            pathExecutable = file_system()->module();
+
+         }
+
+         string strAppTitle;
+
+         {
+
+            STARTUP_DELAY_TRACE_SCOPE("report_system_instance: resolve executable title");
+
+            strAppTitle = node()->executable_title_from_appid(strAppId);
+
+         }
 
          path = pathFolder / (strModifier + "_executable.txt");
 
-         file_system()->put_contents(path, pathExecutable);
+         {
+
+            STARTUP_DELAY_TRACE_SCOPE("report_system_instance: write executable metadata");
+
+            file_system()->put_contents(path, pathExecutable);
+
+         }
 
       }
 
@@ -3681,7 +3862,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
    }
 
 
-   //void system::system_construct(int argc, wchar_t** argv, wchar_t** envp)
+   //void system::system_construct(::i32 argc, wchar_t** argv, wchar_t** envp)
    //{
 
    //   acme_main_data::system_construct(argc, argv, envp);
@@ -3699,7 +3880,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
 #ifdef _DEBUG
 
 
-   long long system::increment_reference_count()
+   ::i64 system::increment_reference_count()
    {
 
       return ::object::increment_reference_count();
@@ -3707,7 +3888,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
    }
 
 
-   long long system::decrement_reference_count()
+   ::i64 system::decrement_reference_count()
    {
 
       return ::object::decrement_reference_count();
@@ -3718,7 +3899,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
 #endif
 
 
-   ::lresult system::system_id_topic(int iId, long long llWparam, long long llLparam)
+   ::lresult system::system_id_topic(::i32 iId, ::i64 llWparam, ::i64 llLparam)
    {
 
       auto lresult = call_id_topic((::enum_id)iId, llWparam, llLparam, nullptr);
@@ -3814,7 +3995,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
          
          ::particle * pparticle = acme_windowing()->defer_initialize_host_window(nullptr);
          
-         auto ll =  (long long) pparticle;
+         auto ll =  (::i64) pparticle;
          
          ptopic->m_lresult = ll;
          
@@ -3945,6 +4126,24 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
 
    void system::on_open_untitled_file()
    {
+
+      //if(!m_papplication->m_bPostedApplicationDefaultStartOrFileOpenRequest)
+      //{
+         
+      auto prequest = create_newø < ::request >();
+
+      prequest->m_ecommand = ::e_command_file_new;
+
+      m_papplication->post_request(prequest);
+
+      //m_papplication->m_bPostedApplicationDefaultStartOrFileOpenRequest = true;
+
+      //m_papplication->post_request(prequest);
+         
+      //}
+
+
+      //defer_start_
 
       //if (!m_bPostedInitialRequest)
       //{
@@ -4143,7 +4342,21 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
          ::file::e_open_write | ::file::e_open_defer_create_directory |
          ::file::e_open_binary);
 
-      auto pfileSource = file_system()->get_file(payloadSource, ::file::e_open_read | ::file::e_open_binary);
+      if (!pfileTarget.ok())
+      {
+
+         throw ::io_exception(error_io, "zlib_compress: Failure opening target file");
+
+      }
+
+      auto pfileSource = file_system()->get_file(payloadSource, ::file::e_open_read | ::file::e_open_binary | ::file::e_open_share_deny_write);
+
+      if (!pfileSource.ok())
+      {
+
+         throw ::io_exception(error_io, "zlib_compress: Failure opening source file");
+
+      }
 
       /*estatus = */
       pcompress->transfer(pfileTarget, pfileSource);
@@ -4511,6 +4724,8 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
    void system::destroy()
    {
 
+      SHUTDOWN_DELAY_TRACE_SCOPE("system::destroy");
+
 #if !defined(WINDOWS)
 
       if (::is_set(m_pexceptiontranslator))
@@ -4529,7 +4744,10 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
 
       //::platform::context::destroy();
 
-      ::task::destroy();
+      {
+         SHUTDOWN_DELAY_TRACE_SCOPE("system::destroy: task destruction");
+         ::task::destroy();
+      }
 
       auto ptask = ::get_task();
 
@@ -4668,7 +4886,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
    }
 
 
-   void system::install_progress_add_up(int iAddUp)
+   void system::install_progress_add_up(::i32 iAddUp)
    {
 
 
@@ -4688,6 +4906,19 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
       {
 
          return debian_is_package_installed(scopedstrPackageName);
+
+      }
+      else if (strSystemFamily.case_insensitive_equals("fedora"))
+      {
+
+         return fedora_is_package_installed(scopedstrPackageName);
+
+      }
+      else if (strSystemFamily.case_insensitive_equals("opensuse")
+         || strSystemFamily.case_insensitive_equals("zypper"))
+      {
+
+         return opensuse_is_package_installed(scopedstrPackageName);
 
       }
 
@@ -4713,6 +4944,19 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
          return ::transfer(debian_not_installed_packages(straPackageNames));
 
       }
+      else if (strSystemFamily.case_insensitive_equals("fedora"))
+      {
+
+         return ::transfer(fedora_not_installed_packages(straPackageNames));
+
+      }
+      else if (strSystemFamily.case_insensitive_equals("opensuse")
+         || strSystemFamily.case_insensitive_equals("zypper"))
+      {
+
+         return ::transfer(opensuse_not_installed_packages(straPackageNames));
+
+      }
 
 #endif
 
@@ -4736,6 +4980,28 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
          return ::transfer(debian_install_packages_command_line(straPackageNames));
 
       }
+      else if (strSystemFamily.case_insensitive_equals("fedora"))
+      {
+
+         return ::transfer(fedora_install_packages_command_line(straPackageNames));
+
+      }
+      else if (strSystemFamily.case_insensitive_equals("opensuse")
+         || strSystemFamily.case_insensitive_equals("zypper"))
+      {
+
+         return ::transfer(opensuse_install_packages_command_line(straPackageNames));
+
+      }
+
+      else if (strSystemFamily.case_insensitive_equals("arch"))
+      {
+
+         ::string strCommandLine;
+         strCommandLine.format("sudo pacman -S --needed -- {}", straPackageNames.implode(" "));
+         return strCommandLine;
+
+      }
 
 #endif
 
@@ -4757,6 +5023,19 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
       {
 
          return ::transfer(debian_install_package_file_command_line(pathPackageFile));
+
+      }
+      else if (strSystemFamily.case_insensitive_equals("fedora"))
+      {
+
+         return ::transfer(fedora_install_package_file_command_line(pathPackageFile));
+
+      }
+      else if (strSystemFamily.case_insensitive_equals("opensuse")
+         || strSystemFamily.case_insensitive_equals("zypper"))
+      {
+
+         return ::transfer(opensuse_install_package_file_command_line(pathPackageFile));
 
       }
 
@@ -4784,7 +5063,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
 
       defer_run_operating_system_package_installation_update_and_or_upgrade();
 
-      //int iExitCode = node()->posix_shell_command(strCommandLine, e_posix_shell_system_default, std_inline_log());
+      //::i32 iExitCode = node()->posix_shell_command(strCommandLine, e_posix_shell_system_default, std_inline_log());
 
       ::string_array_base straCommands;
 
@@ -4792,7 +5071,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
 
       straCommands.add("exit");
 
-      int iExitCode = node()->pty2(straCommands);
+      ::i32 iExitCode = node()->pty2(straCommands);
 
       if (iExitCode != 0)
       {
@@ -4834,6 +5113,18 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
          straCommandLine = debian_run_operating_system_package_installation_update_command_line_array();
 
       }
+      else if (strSystemFamily.case_insensitive_equals("fedora"))
+      {
+
+         straCommandLine = fedora_run_operating_system_package_installation_update_command_line_array();
+
+      }
+      else if (strSystemFamily.case_insensitive_equals("opensuse"))
+      {
+
+         straCommandLine = opensuse_run_operating_system_package_installation_update_command_line_array();
+
+      }
 
 #endif
 
@@ -4849,9 +5140,9 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
 
          straCommandLine.add("exit");
 
-         //int iExitCode = node()->posix_shell_command(strCommandLine, e_posix_shell_system_default, std_inline_log());
+         //::i32 iExitCode = node()->posix_shell_command(strCommandLine, e_posix_shell_system_default, std_inline_log());
 
-         int iExitCode = node()->pty2(straCommandLine);
+         ::i32 iExitCode = node()->pty2(straCommandLine);
 
          if (iExitCode != 0)
          {
@@ -4914,7 +5205,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
    }
 
 
-   double system::luminance() const
+   ::f64 system::luminance() const
    {
 
       return m_dLuminance;
@@ -4941,7 +5232,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
    }
 
 
-   ::color::color system::get_simple_ui_color(::enum_element eelement, ::user::enum_state estate)
+   ::color::color system::get_simple_ui_color(const ::e_element & eelement, const ::user::e_state & estate)
    {
 
       ::color::color color;
@@ -5095,7 +5386,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
             if (pfactory)
             {
 
-               printf_line("Merging factory of component \"%s\" with implementation \"%s\"",
+               debugf("Merging factory of component \"%s\" with implementation \"%s\"",
                   ::string(scopedstrComponent).c_str(), strComponentDefaultImplementation.c_str());
 
 
@@ -5242,7 +5533,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
       if (!m_pacmewindowing)
       {
 
-         do_graphics_and_windowing_factory();
+         do_windowing_factory();
 
          constructø(m_pacmewindowing);
 
@@ -5261,6 +5552,9 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
    }
 
 
+
+
+
    void system::do_operating_ambient_factory()
    {
 
@@ -5273,97 +5567,68 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
    }
 
 
-   ::string system::get_operating_ambient()
+   ::string system::get_subsystem_library_component_name()
    {
 
-      ::string strOperatingAmbientToolkit;
+      return "subsystem";
 
-      strOperatingAmbientToolkit = ::windowing::get_eoperating_ambient_name();
+   }
 
-      ::string strOperatingAmbient;
 
-      ::string strOperatingAmbientNew;
-
-      ::string strWindowing = ::get_appconfig("windowing");
-
-      strWindowing.trim();
-
-      ::string_array straLines;
-
-      straLines.add_lines(strWindowing);
-
-      straLines.trim();
-
-      straLines.erase_empty();
-
-      straLines.erase_prefixed("#");
-
-      straLines.truncate_on_find_character('#');
-
-      straLines.trim();
-
-      straLines.erase_empty();
-
-      if (straLines.has_element())
+   ::string system::get_operating_ambient()
+   {
+      // Retire the old override in every location it used to be read from.
+      // Its contents are deliberately not promoted to the new forced setting.
+      if (m_papplication)
       {
-
-         strWindowing = straLines.last();
-
-         ::information() << "appconfig : windowing : " << strWindowing;
-
-         if (strWindowing.ends_eat("_windowing"))
+         auto deactivate = [this](const ::file::path & path)
          {
-
-            if (strWindowing == "toolkit")
-            {
-
-               strOperatingAmbientNew = strOperatingAmbientToolkit;
-
-            }
-            else if (strWindowing == "raw")
-            {
-
-               if (::is_wayland())
-               {
-
-                  strOperatingAmbientNew = "wayland";
-
-               }
-               else if (::is_x11())
-               {
-
-                  strOperatingAmbientNew = "x11";
-
-               }
-
-            }
-            else
-            {
-
-               strOperatingAmbientNew = strWindowing;
-
-            }
-
-         }
-
+            if (path.is_empty() || path.contains("://")) return;
+            std::error_code error;
+#if defined(WINDOWS)
+            // Use the native UTF-16 path on both Windows and ReactOS/XP.
+            const std::filesystem::path pathLegacy(::wstring(path.c_str()).c_str());
+#else
+            const std::filesystem::path pathLegacy(path.c_str());
+#endif
+            const auto backup = ::native_windowing_policy::deactivate_legacy(
+               pathLegacy, error);
+            if (error)
+               warningf("Could not deactivate legacy windowing setting %s: %s", path.c_str(), error.message().c_str());
+            else if (!backup.empty())
+               informationf("Deactivated legacy windowing setting %s -> %s", path.c_str(), backup.filename().string().c_str());
+         };
+         try { deactivate(m_papplication->defer_process_path("cloud-app://windowing.txt")); }
+         catch (...) { warningf("Could not resolve the legacy cloud windowing setting"); }
+         deactivate(directory_system()->roaming() / m_papplication->m_strAppId / "windowing.txt");
+         deactivate(::get_appconfig_folder_path() / "windowing.txt");
       }
 
-      if (strOperatingAmbientNew.has_character())
-      {
-
-         strOperatingAmbient = strOperatingAmbientNew;
-
-      }
-
-      if (strOperatingAmbientNew.is_empty())
-      {
-
-         strOperatingAmbient = strOperatingAmbientToolkit;
-
-      }
-
-      return strOperatingAmbient;
-
+      const auto desktop = ::windowing::get_eoperating_ambient_name();
+#if defined(LINUX) && !defined(__ANDROID__)
+      const auto output = m_papplication
+         ? m_papplication->application_file_setting("graphics3d_output.txt") : ::string();
+      const auto forced = m_papplication
+         ? m_papplication->application_file_setting("forced_raw_windowing.txt") : ::string();
+      const auto forcedOnScreen = m_papplication
+         ? m_papplication->application_file_setting("forced_raw_windowing_for_on_screen.txt") : ::string();
+      const auto forcedOffScreen = m_papplication
+         ? m_papplication->application_file_setting("forced_raw_windowing_for_off_screen.txt") : ::string();
+      const auto effectiveForced = ::native_windowing_policy::effective_override(
+         output.c_str(), forced.c_str(), forcedOnScreen.c_str(), forcedOffScreen.c_str());
+      const auto selected = ::native_windowing_policy::select(true, desktop.c_str(),
+         output.c_str(), effectiveForced, ::is_wayland(), ::is_x11());
+      if (selected.invalid_override)
+         warningf("Ignoring raw windowing override: expected x11, xcb or wayland");
+      if (selected.missing_raw_session)
+         throw ::exception(error_wrong_state,
+            "Linux on-screen output requires a Wayland/X11 session or a valid forced_raw_windowing.txt");
+      // XCB uses its own windowing factories with the shared X11 ambient.
+      payload("linux_selected_windowing_toolkit") = selected.toolkit.c_str();
+      return selected.ambient.c_str();
+#else
+      return desktop;
+#endif
    }
 
 
@@ -5373,6 +5638,11 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
       ::string strUserToolkit = ::windowing::get_user_toolkit_id();
 
       ::string strOperatingAmbient = get_operating_ambient();
+
+#if defined(LINUX) && !defined(__ANDROID__)
+      auto selected = payload("linux_selected_windowing_toolkit").as_string();
+      if (selected.has_character()) return selected;
+#endif
 
       if (strOperatingAmbient.has_character())
       {
@@ -5455,18 +5725,54 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
    }
 
 
-   void system::do_graphics_and_windowing_factory()
+   string system::get_subsystem_toolkit_id()
    {
 
-      if (!m_bGraphicsAndWindowingFactory)
+      ::string strToolkitId = get_operating_ambient();
+
+      ::string strAcmeWindowingToolkitId = strToolkitId;
+
+      return strAcmeWindowingToolkitId;
+   }
+
+
+   void system::do_graphics_factory()
+   {
+
+      if (!m_bGraphicsFactory)
       {
 
-         m_bGraphicsAndWindowingFactory = true;
+         m_bGraphicsFactory = true;
 
          //if(!is_sandboxed())
          {
 
             nano()->graphics();
+
+            // ::string strToolkit = get_acme_windowing_toolkit_id();
+            //
+            // m_pfactoryAcmeWindowing = this->factory("acme_windowing", strToolkit);
+            //
+            // m_pfactoryAcmeWindowing->merge_to_global_factory();
+
+         }
+
+      }
+
+   }
+
+   void system::do_windowing_factory()
+   {
+
+      if (!m_bWindowingFactory)
+      {
+
+         m_bWindowingFactory = true;
+
+         //if(!is_sandboxed())
+         {
+
+            //nano()->graphics();
 
             ::string strToolkit = get_acme_windowing_toolkit_id();
 
@@ -5477,6 +5783,44 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
          }
 
       }
+
+   }
+
+
+   ::platform::subsystem * system::MainSubsystem()
+   {
+
+      if (!m_psubsystem)
+      {
+
+         ::string strToolkit = get_subsystem_toolkit_id();
+
+         auto strLibraryComponentName = get_subsystem_library_component_name();
+
+         auto pfactorySubsystem = this->factory(strLibraryComponentName, strToolkit);
+
+         pfactorySubsystem->merge_to_global_factory();
+
+         constructø(m_psubsystem);
+
+      }
+
+      return m_psubsystem;
+
+   }
+
+
+   ::platform::profile_logger * system::profile_logger()
+   {
+
+      if (!m_pprofilelogger)
+      {
+
+         construct_newø(m_pprofilelogger);
+
+      }
+
+      return m_pprofilelogger;
 
    }
 
@@ -5568,6 +5912,137 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
 
    //}
 
+   ::accessibility::accessibility *system::accessibility()
+   {
+
+      if (!m_paccessibility)
+      {
+
+         ::string strOperatingAmbientName = ::windowing::get_eoperating_ambient_name();
+
+#ifdef __SUNOS__
+         strOperatingAmbientName = "gtk3";
+#endif
+
+#if (defined(LINUX) || defined(__BSD__)) && !defined(ANDROID)
+
+         if (strOperatingAmbientName != "kde6")
+            strOperatingAmbientName = "gtk4";
+
+#endif
+
+         information("Going to do accessibility factory with this operating ambient name: {}", strOperatingAmbientName);
+
+         auto pfactoryAccessibility = factory("accessibility", strOperatingAmbientName);
+
+         pfactoryAccessibility->merge_to_global_factory();
+
+         constructø(m_paccessibility);
+
+      }
+
+      return m_paccessibility;
+
+   }
+   
+   
+   ::string system::operating_system_icon_url(const ::i32_size &size)
+   {
+
+      ::string strUrl;
+
+      ::string strSystem;
+
+      auto psummary = node()->operating_system_summary();
+
+      strSystem = psummary->m_strSystem;
+
+      auto strSystemRelease = psummary->m_strSystemRelease;
+
+#if defined(WINDOWS) && defined(__REACTOS__)
+      // Select artwork for the actual host, not just the compatibility build.
+      auto strOperatingSystemName = node()->get_current_operating_system_name();
+      if (strOperatingSystemName == "ReactOS")
+         strSystem = "reactos";
+      else if (strOperatingSystemName == "Windows XP")
+         strSystem = "windowsxp";
+#endif
+
+      if (strSystem == "windows")
+      {
+
+         if (strSystemRelease == "10")
+         {
+
+            strSystem = "windows10";
+         }
+         else if (strSystemRelease == "11")
+         {
+
+            strSystem = "windows11";
+         }
+         else
+         {
+
+            strSystem = "windows" + strSystemRelease;
+         }
+      }
+
+      strUrl.format("https://ca2.site/image/operating-system/{}/{}.png", size.cx, strSystem);
+
+
+      return strUrl;
+   }
+
+
+   ::string system::operating_ambient_icon_url(const ::i32_size &size)
+   {
+
+      #if defined(WINDOWS) || defined(__APPLE__)
+
+      return {};
+
+      #else
+
+
+      ::string strUrl;
+
+      ::string strAmbient;
+
+      auto psummary = node()->operating_system_summary();
+
+      strAmbient = psummary->m_strAmbient;
+
+      strUrl.format("https://ca2.site/image/operating-ambient/{}/{}.png", size.cx, strAmbient);
+
+      return strUrl;
+
+      #endif
+   }
+
+   ::string system::operating_system_kernel_icon_url(const ::i32_size &size)
+   {
+      auto psummary = node()->operating_system_summary();
+      if (psummary->m_strKernel.is_empty())
+         return {};
+      ::string strUrl;
+      strUrl.format("https://ca2.site/image/operating-system-kernel/{}/{}.png", size.cx, psummary->m_strKernel);
+      return strUrl;
+   }
+
+
+   ::pixmap_pointer system::create_pixmap(const ::i32_size &size, ::enum_flag eflagCreate, ::i32 iGoodStride)
+   {
+
+      auto ppixmapNew = create_newø<::pixmap>();
+
+      ppixmapNew->create_as_descriptor(size, eflagCreate, iGoodStride);
+
+      return ppixmapNew;
+
+   }
+
+
 
 } // namespace acme
 
@@ -5631,7 +6106,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
 //}
 
 
-long long system_id_topic(::platform::system* psystem, int iId, long long llWparam, long long llLparam)
+::i64 system_id_topic(::platform::system* psystem, ::i32 iId, ::i64 llWparam, ::i64 llLparam)
 {
 
    auto ll = psystem->call_id_topic((::enum_id) iId, llWparam, llLparam);
@@ -5649,7 +6124,7 @@ void node_did_finish_launching(::platform::system* psystem);
 void system_on_open_untitled_file(::platform::system* psystem);
 
 
-void system_on_open_file(::platform::system* psystem, const char* pszFile);
+void system_on_open_file(::platform::system* psystem, const_char_pointer pszFile);
 
 
 void node_will_finish_launching(::platform::system* psystem)
@@ -5676,7 +6151,7 @@ void system_on_open_untitled_file(::platform::system* psystem)
 }
 
 
-void system_on_open_file(::platform::system* psystem, const char* pszFile)
+void system_on_open_file(::platform::system* psystem, const_char_pointer pszFile)
 {
 
    psystem->on_open_file(pszFile);
@@ -5717,7 +6192,7 @@ void system_on_open_file(::platform::system* psystem, const char* pszFile)
 //
 //         //   //pfuture->wait(10_s);
 //
-//         //   int iDialogResult = pfuture->m_var;
+//         //   ::i32 iDialogResult = pfuture->m_var;
 //
 //         //   informationf("result " + as_string(iDialogResult));
 //

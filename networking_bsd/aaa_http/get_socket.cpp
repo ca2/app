@@ -1,4 +1,4 @@
-#include "framework.h" 
+#include "platform.h" 
 #include "apex/id.h"
 //#include "apex/networking/sockets/_sockets.h"
 
@@ -33,7 +33,7 @@ namespace http
 
    }
 
-   void get_socket::OnDataArrived(const char *, memsize len)
+   void get_socket::OnDataArrived(const_char_pointer , memsize len)
    {
       __UNREFERENCED_PARAMETER(len);
    }

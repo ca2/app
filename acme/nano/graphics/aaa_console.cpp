@@ -1,7 +1,7 @@
 //
 // Created by camilo on 2024-09-26 17:52 <3ThomasBorregaardSorensen!!
 //
-#include "framework.h"
+#include "platform.h"
 #include "button.h"
 #include "console.h"
 #include "interchange.h"
@@ -37,7 +37,7 @@ namespace user {
       for (auto & pnanobutton : m_pinterchange->m_nanobuttona)
       {
 
-         char ch = pnanobutton->m_chLetter;
+         ::i8 ch = pnanobutton->m_chLetter;
 
          m_mapCharIndex[character_tolower(ch)] = i;
 
@@ -94,7 +94,7 @@ namespace user {
 
          printf("):");
 
-         char ch;
+         ::i8 ch;
 
          auto iReturnCount = scanf("%c", &ch);
 

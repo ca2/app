@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "document.h"
 #include "main_impact.h"
 #include "impact.h"
@@ -14,8 +14,8 @@ namespace app_build
 
       m_ptopimpact = nullptr;
       m_pimpact    = nullptr;
-      m_flagNonClient.add(e_non_client_background);
-      m_flagNonClient.add(e_non_client_focus_rect);
+      m_enonclient.add(::user::e_non_client_background);
+      m_enonclient.add(::user::e_non_client_focus_rect);
       m_strImpactId = "hellomultiverse_impact";
 
 

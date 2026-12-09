@@ -5,7 +5,7 @@
 //  Created by Camilo Sasuke Thomas Borregaard Soerensen on 29/09/22 20:10.
 //  Copyright (c) 2022 Camilo Sasuke Thomas Borregaard Soerensen. All rights reserved.
 //
-#include "framework.h"
+#include "platform.h"
 
 #include <string.h>
 
@@ -13,7 +13,7 @@ namespace posix
 {
    
 
-   CLASS_DECL_ACME string get_errno_string(int iErrNo)
+   CLASS_DECL_ACME string get_errno_string(::i32 iErrNo)
    {
       
       if(iErrNo == 0)

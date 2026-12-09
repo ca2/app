@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "save_as_impact.h"
 #include "save_as_button_impact.h"
 #include "save_as_edit_impact.h"
@@ -61,7 +61,7 @@ namespace filemanager
             if (top_level_frame()->m_bModal)
             {
 
-               top_level_frame()->set_dialog_result("yes");
+               top_level_frame()->set_dialog_response("yes");
 
             }
 
@@ -72,7 +72,7 @@ namespace filemanager
             if (top_level_frame()->m_bModal)
             {
 
-               top_level_frame()->set_dialog_result("no");
+               top_level_frame()->set_dialog_response("no");
 
             }
 

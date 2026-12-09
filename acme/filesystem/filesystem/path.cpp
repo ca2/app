@@ -1,5 +1,5 @@
 // Created some path constructors by camilo on 2022-10-09 03:24 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 //#include "path.h"
 ////#include "acme/prototype/prototype/payload.h"
 ////#include "acme/prototype/collection/numeric_array.h"
@@ -187,6 +187,33 @@ namespace file
    }
 
 
+   ::string_array_base path::parts() const
+   {
+
+      auto path = *this;
+
+      if (path.is_empty())
+      {
+
+         return {};
+      }
+
+      ::string_array_base stra;
+
+      do
+      {
+
+         stra.add(path.name());
+
+         path = path.folder();
+
+      }
+      while (path.has_character());
+
+      return ::transfer(stra);
+
+   }
+
 
 } // namespace file
 
@@ -244,7 +271,7 @@ void _001TestSlashedPath()
    ASSERT(pathB == "C:/Users/camilo/test");
 
 
-   ::file::path pathUrl = "https://camilothomas.com/download/storage/weather.zip"_ansi;
+   ::file::path pathUrl = "https://camilothomas.com/download/weather.zip"_ansi;
 
    //::print_line(pathUrl);
 

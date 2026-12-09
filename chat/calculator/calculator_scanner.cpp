@@ -1,7 +1,7 @@
 /* (C) Copyright 2008 Nick Mudge <mudgen@gmail.com>
  * This code can be freely copied and modified.
  */
-#include  "framework.h"
+#include  "platform.h"
 
 /* conversas dos Js Jefferson Dalavechia e Joice sobre calculadora cientifica, financeira e com pilha
 mais tipico de calculadora no command */
@@ -78,7 +78,7 @@ namespace calculator
          unicode_is_digit(nextinput))
       {
          token->m_etype = token::type_imaginary;
-         char * endptr;
+         char_pointer endptr;
          strtod(nextinput, &endptr);
          token->m_str = string(nextinput, endptr - nextinput);
          input = endptr;
@@ -87,7 +87,7 @@ namespace calculator
       else if(unicode_is_digit(input))
       {
          token->m_etype = token::type_number;
-         char * endptr;
+         char_pointer endptr;
          strtod(input, &endptr);
          token->m_str = string(input, endptr - input);
          if((*endptr == 'i' || *endptr == 'j')

@@ -31,13 +31,13 @@
 
 #define TAG CLIENT_TAG("windows")
 
-HBITMAP wf_create_dib(wfContext* wfc, int width, int height, int bpp, unsigned char* data, unsigned char** pdata)
+HBITMAP wf_create_dib(wfContext* wfc, ::i32 width, ::i32 height, ::i32 bpp, ::u8* data, ::u8** pdata)
 {
 	HDC hdc;
-	int negHeight;
+	::i32 negHeight;
 	HBITMAP bitmap;
 	BITMAPINFO bmi;
-	unsigned char* cdata = nullptr;
+	::u8* cdata = nullptr;
 
 	/**
 	 * See: http://msdn.microsoft.com/en-us/library/dd183376
@@ -72,18 +72,18 @@ HBITMAP wf_create_dib(wfContext* wfc, int width, int height, int bpp, unsigned c
 	return bitmap;
 }
 
-wfBitmap* wf_image_new(wfContext* wfc, int width, int height, int bpp, unsigned char* data)
+wfBitmap* wf_image_new(wfContext* wfc, ::i32 width, ::i32 height, ::i32 bpp, ::u8* data)
 {
 	HDC hdc;
 /*	wfBitmap* pimage;
 
 	hdc = GetDC(nullptr);
 /*	pimage = (wfBitmap*) malloc(sizeof(wfBitmap));
-/*	image->hdc = create_compatible_graphics(hdc);
+/*	pimage->hdc = create_compatible_graphics(hdc);
 
-/*	image->bitmap = wf_create_dib(wfc, width, height, bpp, data, &(image->pdata));
+/*	pimage->bitmap = wf_create_dib(wfc, width, height, bpp, data, &(pimage->pdata));
 
-/*	image->org_bitmap = (HBITMAP) SelectObject(image->hdc, image->bitmap);
+/*	pimage->org_bitmap = (HBITMAP) SelectObject(pimage->hdc, pimage->bitmap);
 	ReleaseDC(nullptr, hdc);
 
 /*	return pimage;
@@ -93,9 +93,9 @@ wfBitmap* wf_image_new(wfContext* wfc, int width, int height, int bpp, unsigned 
 {
 /*	if (image != 0)
 	{
-/*		SelectObject(image->hdc, image->org_bitmap);
-/*		DeleteObject(image->bitmap);
-/*		DeleteDC(image->hdc);
+/*		SelectObject(pimage->hdc, pimage->org_bitmap);
+/*		DeleteObject(pimage->bitmap);
+/*		DeleteDC(pimage->hdc);
 /*		free(pimage);
 	}
 }
@@ -135,7 +135,7 @@ void wf_Bitmap_Free(wfContext* wfc, rdpBitmap* bitmap)
 
 //void wf_Bitmap_Paint(wfContext* wfc, rdpBitmap* bitmap)
 //{
-//	int width, height;
+//	::i32 width, height;
 //	wfBitmap* wf_bitmap = (wfBitmap*) bitmap;
 //
 //	width = bitmap->right - bitmap->left + 1;
@@ -148,26 +148,26 @@ void wf_Bitmap_Free(wfContext* wfc, rdpBitmap* bitmap)
 //}
 //
 //void wf_Bitmap_Decompress(wfContext* wfc, rdpBitmap* bitmap,
-//		unsigned char* data, int width, int height, int bpp, int length, BOOL compressed, int codecId)
+//		::u8* data, ::i32 width, ::i32 height, ::i32 bpp, ::i32 length, BOOL compressed, ::i32 codecId)
 //{
-//	int status;
+//	::i32 status;
 //	::u3216 size;
-//	unsigned char* pSrcData;
-//	unsigned char* pDstData;
-//	unsigned int SrcSize;
-//	unsigned int SrcFormat;
-//	unsigned int bytesPerPixel;
+//	::u8* pSrcData;
+//	::u8* pDstData;
+//	::u32 SrcSize;
+//	::u32 SrcFormat;
+//	::u32 bytesPerPixel;
 //
 //	bytesPerPixel = (bpp + 7) / 8;
 //	size = width * height * 4;
 //
 //	if (!bitmap->data)
-//		bitmap->data = (unsigned char*) _aligned_malloc(size, 16);
+//		bitmap->data = (::u8*) _aligned_malloc(size, 16);
 //	else
-//		bitmap->data = (unsigned char*) _aligned_realloc(bitmap->data, size, 16);
+//		bitmap->data = (::u8*) _aligned_realloc(bitmap->data, size, 16);
 //
 //	pSrcData = data;
-//	SrcSize = (unsigned int) length;
+//	SrcSize = (::u32) length;
 //	pDstData = bitmap->data;
 //
 //	if (compressed)
@@ -222,14 +222,14 @@ void wf_Pointer_New(wfContext* wfc, rdpPointer* pointer)
 {
 	HCURSOR hCur;
 	ICONINFO info;
-	unsigned char *data;
+	::u8 *data;
 
 	info.fIcon = false;
 	info.xHotspot = pointer->xPos;
 	info.yHotspot = pointer->yPos;
 	if (pointer->xorBpp == 1)
 	{
-		data = (unsigned char*) malloc(pointer->lengthAndMask + pointer->lengthXorMask);
+		data = (::u8*) malloc(pointer->lengthAndMask + pointer->lengthXorMask);
 		CopyMemory(data, pointer->andMaskData, pointer->lengthAndMask);
 		CopyMemory(data + pointer->lengthAndMask, pointer->xorMaskData, pointer->lengthXorMask);
 		info.hbmMask = CreateBitmap(pointer->width, pointer->height * 2, 1, 1, data);
@@ -238,11 +238,11 @@ void wf_Pointer_New(wfContext* wfc, rdpPointer* pointer)
 	}
 	else
 	{
-		data = (unsigned char*) malloc(pointer->lengthAndMask);
+		data = (::u8*) malloc(pointer->lengthAndMask);
 //		freerdp_bitmap_flip(pointer->andMaskData, data, (pointer->width + 7) / 8, pointer->height);
 		info.hbmMask = CreateBitmap(pointer->width, pointer->height, 1, 1, data);
 		free(data);
-		data = (unsigned char*) malloc(pointer->lengthXorMask);
+		data = (::u8*) malloc(pointer->lengthXorMask);
 		//freerdp_image_flip(pointer->xorMaskData, data, pointer->width, pointer->height, pointer->xorBpp);
 		info.hbmColor = CreateBitmap(pointer->width, pointer->height, 1, pointer->xorBpp, data);
 		free(data);
@@ -293,7 +293,7 @@ void wf_register_pointer(rdpGraphics* graphics)
 	wfContext* wfc;
 	rdpPointer pointer;
 
-	wfc = (wfContext*) pgraphics->context;
+	wfc = (wfContext*) pdraw2dgraphics->context;
 
 	ZeroMemory(&pointer, sizeof(rdpPointer));
 	pointer.size = sizeof(wfPointer);
@@ -303,7 +303,7 @@ void wf_register_pointer(rdpGraphics* graphics)
 	pointer.SetNull = (pPointer_SetNull) wf_Pointer_SetNull;
 	pointer.SetDefault = (pPointer_SetDefault) wf_Pointer_SetDefault;
 
-	graphics_register_pointer(pgraphics, &pointer);
+	graphics_register_pointer(pdraw2dgraphics, &pointer);
 }
 
 /* Graphics Module */
@@ -313,7 +313,7 @@ void wf_register_pointer(rdpGraphics* graphics)
 //	wfContext* wfc;
 //	rdpBitmap bitmap;
 //
-//	wfc = (wfContext*) pgraphics->context;
+//	wfc = (wfContext*) pdraw2dgraphics->context;
 //
 //	ZeroMemory(&bitmap, sizeof(rdpBitmap));
 //	bitmap.size = sizeof(wfBitmap);
@@ -323,5 +323,5 @@ void wf_register_pointer(rdpGraphics* graphics)
 //	bitmap.Decompress = (pBitmap_Decompress) wf_Bitmap_Decompress;
 //	bitmap.SetSurface = (pBitmap_SetSurface) wf_Bitmap_SetSurface;
 //
-//	graphics_register_bitmap(pgraphics, &bitmap);
+//	graphics_register_bitmap(pdraw2dgraphics, &bitmap);
 //}

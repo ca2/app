@@ -2,7 +2,7 @@
 // Mummy prepared - hinted that was sort of easy, lot of steps though :)
 // Fish with Lemon, Tofu with premium soy sauce, grind ginger and chive, 
 // japanese rice, fried egg-plant, some see weed leafs and cola extra coffee.
-#include "framework.h"
+#include "platform.h"
 #include "enumerator.h"
 #include "listing.h"
 
@@ -29,6 +29,14 @@ namespace file
 
    //}
 
+
+   image_info_provider::~image_info_provider() {}
+
+   bool enumerator::get_file_image_info(const ::file::path & path, ::file::image_info & info)
+   {
+      ::cast < ::file::image_info_provider > pprovider = this;
+      return pprovider && pprovider->get_file_image_info(path, info);
+   }
 
    bool enumerator::enumerate(listing_base & listing)
    {

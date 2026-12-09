@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "menu.h"
 #include "interaction.h"
 #include "acme/constant/id.h"
@@ -6,7 +6,7 @@
 #include "acme/constant/user_message.h"
 #include "acme/handler/topic.h"
 #include "acme/parallelization/synchronous_lock.h"
-#include "acme/platform/timer.h"
+//#include "acme/platform/timer.h"
 #include "acme/prototype/geometry2d/_text_stream.h"
 #include "acme/nano/nano.h"
 #include "acme/user/menu/menu.h"
@@ -71,23 +71,29 @@ namespace user
 
       m_pmenuitem = pmenuitem;
 
+      m_econtroltype = e_control_type_menu;
+
       m_ewindowflag += e_window_flag_arbitrary_positioning;
 
-      //m_econtroltype = e_control_type_menu;
+      m_bCloseButton = false;
+
+      m_bCloseParentOnClose = true;
 
       m_bScreenHint = false;
       m_bCursorHint = false;
       m_iHoverSubMenu = -1;
       m_puserinteractionParent = nullptr;
       m_pchannelNotify = nullptr;
-      m_pmenuParent = pmenuitem->m_pmenu;
+      m_pmenuParent = pmenuitem ? pmenuitem->m_pmenu : nullptr;
+      m_pmenuitemSub = nullptr;
       //m_psubmenu = nullptr;
       m_bAutoDelete = true;
       m_bOwnItem = false;
       m_bInline = false;
       m_bMenuOk = false;
 
-
+      m_bEnableDragClient = true;
+      m_bDefaultParentMouseMessageHandling = true;
 
    }
 
@@ -98,16 +104,18 @@ namespace user
    }
 
 
-   long long menu::increment_reference_count()
+   ::i64 menu::increment_reference_count()
    {
 
 #if REFERENCING_DEBUGGING 
 
-      auto iStep = m_preferenceitema->m_iStep;
+      auto iStep = m_referencingdebugging.m_preferenceitema->m_iStep;
 
       if (iStep == 111)
       {
+
          output_debug_string("iStep=111");
+
       }
 
 #endif
@@ -119,7 +127,7 @@ namespace user
    }
 
 
-   long long menu::decrement_reference_count()
+   ::i64 menu::decrement_reference_count()
    {
 
       return ::object::decrement_reference_count();
@@ -154,7 +162,7 @@ namespace user
    }
 
 
-   void menu::update_track_cursor(const ::int_point& pointCursorHint)
+   void menu::update_track_cursor(const ::i32_point& pointCursorHint)
    {
 
       if (pointCursorHint.is_all(I32_MINIMUM))
@@ -171,7 +179,7 @@ namespace user
    }
 
 
-   void menu::update_track_rectangle(const ::int_rectangle& rectangleScreenHint)
+   void menu::update_track_rectangle(const ::i32_rectangle& rectangleScreenHint)
    {
 
       if (rectangleScreenHint.is_all(I32_MINIMUM))
@@ -277,7 +285,7 @@ namespace user
             if (bErased && m_pmenuitem->m_pmenuitemParent.is_null())
             {
 
-               m_pmenuitem.defer_destroy();
+               m_pmenuitem.defer_destroy_and_release();
 
             }
 
@@ -294,7 +302,7 @@ namespace user
             if (bErased && m_pmenuitem->m_pmenuitemParent.is_null())
             {
 
-               m_pmenuitem.defer_destroy();
+               m_pmenuitem.defer_destroy_and_release();
 
             }
 
@@ -310,7 +318,7 @@ namespace user
             if (bErased && m_pmenuitem->m_pmenuitemParent.is_null())
             {
 
-               m_pmenuitem.defer_destroy();
+               m_pmenuitem.defer_destroy_and_release();
 
             }
 
@@ -410,9 +418,10 @@ namespace user
       catch (const ::exception& exception)
       {
 
-         auto pmessageboxpayload = __initialize_new ::message_box_payload(exception, __FUNCTION_FILE_LINE__);
+         auto pmessagebox = createø < ::user_interface::message_box >();
+         pmessagebox->initialize_message_box(exception, __FUNCTION_FILE_LINE__);
 
-         post(pmessageboxpayload);
+         pmessagebox->display(e_display_normal, {});
 
          return false;
 
@@ -476,7 +485,7 @@ namespace user
 
 
 
-   ::menu::item* menu::GetSubMenu(int i)
+   ::menu::item* menu::GetSubMenu(::i32 i)
    {
 
       return get_menu_item()->m_pmenuitema->element_at(i);
@@ -510,7 +519,7 @@ namespace user
 
       auto pdraw2d = psystem->draw2d();
 
-      auto pgraphics = pdraw2d->create_memory_graphics(this);
+      auto pdraw2dgraphics = pdraw2d->create_memory_graphics({}, draw2d_domain());
 
       if (m_bCloseButton)
       {
@@ -526,7 +535,7 @@ namespace user
 
             ::pointer<::user::interaction>pinteraction = m_pitemClose->m_puserinteraction;
 
-            pinteraction = create_menu_button(pgraphics, m_pitemClose);
+            pinteraction = create_menu_button(pdraw2dgraphics, m_pitemClose);
 
             m_pitemClose->m_puserinteraction = pinteraction;
 
@@ -558,7 +567,7 @@ namespace user
 
       }
 
-      m_pmenuitem->create_buttons(pgraphics, this);
+      m_pmenuitem->create_buttons(pdraw2dgraphics, this);
       //{
 
       //   ASSERT(false);
@@ -576,12 +585,13 @@ namespace user
 
       //}
 
-      m_bNeedPerformLayout = true;
+      //m_bNeedPerformLayout = true;
+      set_need_perform_layout();
 
    }
 
 
-   void menu::set_minimum_width(int iWidth)
+   void menu::set_minimum_width(::i32 iWidth)
    {
 
       m_sizeMinimum.cx = iWidth;
@@ -613,7 +623,7 @@ namespace user
 
       puserinteractionOwner->m_menua.add(this);
 
-#elif defined(WINDOWS_DESKTOP) || defined(LINUX) || defined(FREEBSD) || defined(MACOS) || defined(__ANDROID__) || defined(APPLE_IOS)
+#elif defined(WINDOWS_DESKTOP) || defined(LINUX) || defined(FREEBSD) || defined(MACOS) || defined(__ANDROID__) || defined(APPLE_IOS) || defined(__SUNOS__) || defined(__APPLE__) || defined(__HAIKU__)
 
       information() << "::user::menu::create_menu parent window: " << (::iptr)owner_window();
 
@@ -623,6 +633,13 @@ namespace user
       {
 
          puserinteractionTopOwner = puiParent;
+
+      }
+
+      if (::is_null(puserinteractionTopOwner))
+      {
+
+         throw ::exception(error_wrong_state, "Cannot create menu without an owner or parent interaction");
 
       }
 
@@ -654,7 +671,7 @@ namespace user
       if (!is_window())
       {
 
-         //         int iStyleEx = 0;
+         //         ::i32 iStyleEx = 0;
          //
          //         if (puiParent == nullptr)
          //         {
@@ -688,7 +705,7 @@ namespace user
          // 
 
          //throw todo;
-         create_window();
+         create_window(e_parallelization_asynchronous);
 
 
 
@@ -745,7 +762,7 @@ namespace user
 
       //      create_buttons(m_pmenuitem);
 
-      //on_layout(pgraphics);
+      //on_layout(pdraw2dgraphics);
 
       //auto rectangleX = puiParent->rectangle();
 
@@ -770,8 +787,10 @@ namespace user
    bool menu::track_popup_menu(::menu::track_popup* ptrackpopup)
    {
 
-      m_procedureOnAfterCreate = [this]()
+      m_procedureaOnAfterCreate.add([this]()
          {
+
+            add_graphical_output_purpose(this, ::graphics::e_output_purpose_screen);
 
             display(e_display_normal,
                { ::user::e_activation_set_foreground | ::user::e_activation_for_context_menu,
@@ -787,9 +806,7 @@ namespace user
 
             post_redraw();
 
-         };
-
-      add_graphical_output_purpose(this, ::graphics::e_output_purpose_screen);
+         });
 
       track_hints(ptrackpopup);
 
@@ -822,10 +839,10 @@ namespace user
    }
 
 
-   //void menu::layout_menu(::draw2d::graphics_pointer & pgraphics)
+   //void menu::layout_menu(::draw2d::graphics_pointer & pdraw2dgraphics)
    //{
 
-   //   ::int_point point = m_pointTrack;
+   //   ::i32_point point = m_pointTrack;
 
    //   if (get_parent() != nullptr)
    //   {
@@ -834,11 +851,11 @@ namespace user
 
    //   }
 
-   //   auto pstyle = get_style(pgraphics);
+   //   auto pstyle = get_style(pdraw2dgraphics);
 
-   //   pgraphics->set(get_font(pstyle));
+   //   pdraw2dgraphics->set(get_font(pstyle));
 
-   //   auto metrics = pgraphics->get_text_metrics();
+   //   auto metrics = pdraw2dgraphics->get_text_metrics();
 
    //   auto dMaxHeight = metrics.get_line_height();
 
@@ -858,15 +875,15 @@ namespace user
 
    //   auto rectanglePadding = get_padding(pstyle);
 
-   //   //int iElementPadding = rectanglePadding.left;
+   //   //::i32 iElementPadding = rectanglePadding.left;
 
-   //   int x = (int) (rectangleMargin.left + rectangleBorder.left + rectanglePadding.left);
+   //   ::i32 x = (::i32) (rectangleMargin.left + rectangleBorder.left + rectanglePadding.left);
 
-   //   int y = (int) (rectangleMargin.top + rectangleBorder.top + rectanglePadding.top);
+   //   ::i32 y = (::i32) (rectangleMargin.top + rectangleBorder.top + rectanglePadding.top);
 
    //   class calc_size calcsize;
 
-   //   calcsize.m_pgraphics = pgraphics;
+   //   calcsize.m_pgraphics = pdraw2dgraphics;
 
    //   if (m_bCloseButton)
    //   {
@@ -882,7 +899,7 @@ namespace user
 
    //   }
 
-   //   int yClose = y;
+   //   ::i32 yClose = y;
 
    //   m_iaColumnWidth.set_size(1);
 
@@ -894,12 +911,12 @@ namespace user
 
    //   index iColumn = 0;
 
-   //   for (int i = 0; i < pmenuitema->get_size(); i++)
+   //   for (::i32 i = 0; i < pmenuitema->get_size(); i++)
    //   {
 
    //      string strButtonText = pmenuitema->element_at(i)->m_puserinteraction->get_window_text();
 
-   //      pmenuitema->element_at(i)->m_iColumn = (int) iColumn;
+   //      pmenuitema->element_at(i)->m_iColumn = (::i32) iColumn;
 
    //      pmenuitema->element_at(i)->m_puserinteraction->on_calc_size(&calcsize);
 
@@ -936,12 +953,12 @@ namespace user
 
    //   }
 
-   //   m_size.cx = (int) (m_iaColumnWidth.get_sum()
+   //   m_size.cx = (::i32) (m_iaColumnWidth.get_sum()
    //               + rectangleMargin.left + rectangleMargin.right
    //               + rectangleBorder.left + rectangleBorder.right
    //               + rectanglePadding.left + rectanglePadding.right);
 
-   //   m_size.cy = (int) (m_iaColumnHeight.get_maximum_value()
+   //   m_size.cy = (::i32) (m_iaColumnHeight.get_maximum_value()
    //               + rectangleMargin.top + rectangleMargin.bottom
    //               + rectangleBorder.top + rectangleBorder.bottom
    //               + rectanglePadding.top + rectanglePadding.bottom);
@@ -955,14 +972,14 @@ namespace user
 
    //   ::pointer<::berg::style>pbergstyle = pstyle;
 
-   //   for (int i = 0; i < iItemCount; i++)
+   //   for (::i32 i = 0; i < iItemCount; i++)
    //   {
 
    //      ::menu::item * pitem = pmenuitema->element_at(i);
 
    //      pmenuitema->element_at(i)->m_rectangleUi.right = x + m_iaColumnWidth[pitem->m_iColumn];
 
-   //      pbergstyle->prepare_menu(pgraphics, pitem);
+   //      pbergstyle->prepare_menu(pdraw2dgraphics, pitem);
 
    //      pitem->m_rectangleUi.right = maximum(pitem->m_rectangleUi.right, pitem->m_rectangleUi.left + m_sizeMinimum.cx);
 
@@ -975,7 +992,7 @@ namespace user
    //   if (pbergstyle && m_bCloseButton)
    //   {
 
-   //      pbergstyle->prepare_menu(pgraphics, m_pitemClose);
+   //      pbergstyle->prepare_menu(pdraw2dgraphics, m_pitemClose);
 
    //      m_pitemClose->m_puserinteraction->place(m_pitemClose->m_rectangleUi);
 
@@ -983,14 +1000,14 @@ namespace user
 
    //   }
 
-   //   ::int_rectangle rectangleWindow;
+   //   ::i32_rectangle rectangleWindow;
 
    //   rectangleWindow.left = point.x;
    //   rectangleWindow.top = point.y;
    //   rectangleWindow.right = rectangleWindow.left + m_size.cx;
    //   rectangleWindow.bottom = rectangleWindow.top + m_size.cy;
 
-   //   ::int_rectangle rectangleMonitor;
+   //   ::i32_rectangle rectangleMonitor;
 
    //   auto iMonitor = get_best_monitor(&rectangleMonitor, rectangleWindow);
    //      
@@ -1046,31 +1063,31 @@ namespace user
    //}
 
 
-   void menu::_001OnNcDraw(::draw2d::graphics_pointer& pgraphics)
+   void menu::_001OnNcDraw(::draw2d::graphics_pointer& pdraw2dgraphics)
    {
 
       if (this == top_level())
       {
 
-         auto pstyle = get_style(pgraphics);
+         auto pstyle = get_style(pdraw2dgraphics);
 
-         //information() << "user::frame_window::_001OnNcDraw graphics offset (2) : " << pgraphics->get_origin();
+         //information() << "user::frame_window::_001OnNcDraw graphics offset (2) : " << pdraw2dgraphics->get_origin();
 
-   //      ::int_rectangle rectangleX;
+   //      ::i32_rectangle rectangleX;
    //
    //      this->rectangle(rectangleX);
 
          if (pstyle)
          {
 
-            if (pstyle->_001OnDrawMainFrameBackground(pgraphics, this))
+            if (pstyle->_001OnDrawMainFrameBackground(pdraw2dgraphics, this))
             {
 
-               //_001DrawThis(pgraphics);
+               //_001DrawThis(pdraw2dgraphics);
 
-               //_001DrawChildren(pgraphics);
+               //_001DrawChildren(pdraw2dgraphics);
 
-               //_008CallOnDraw(pgraphics);
+               //_008CallOnDraw(pdraw2dgraphics);
 
                return;
 
@@ -1080,40 +1097,40 @@ namespace user
 
       }
 
-      ::user::interaction::_001OnNcDraw(pgraphics);
+      ::user::interaction::_001OnNcDraw(pdraw2dgraphics);
 
    }
 
 
-   void menu::_001OnDraw(::draw2d::graphics_pointer& pgraphics)
+   void menu::_001OnDraw(::draw2d::graphics_pointer& pdraw2dgraphics)
    {
 
-      //auto pstyle = m_puserinteractionOwner->get_style(pgraphics);
+      //auto pstyle = m_puserinteractionOwner->get_style(pdraw2dgraphics);
 
-      ::pointer<::berg::style>pstyle = get_style(pgraphics);
+      ::pointer<::berg::style>pstyle = get_style(pdraw2dgraphics);
 
       //auto crBackground = get_color(pstyle, e_element_background);
 
       //if (crBackground.is_translucent())
       //{
 
-      //   ::double_rectangle rectangleClip;
+      //   ::f64_rectangle rectangleClip;
 
-      //   pgraphics->get_clip_box(rectangleClip);
+      //   pdraw2dgraphics->get_clip_box(rectangleClip);
 
       //   auto rectangleX = this->rectangle();
 
-      //   //pgraphics->reset_clip();
+      //   //pdraw2dgraphics->reset_clip();
 
-      //   //auto pointOffset = pgraphics->get_origin();
+      //   //auto pointOffset = pdraw2dgraphics->get_origin();
 
-      //   //::memory_set(pgraphics->m_pimage->m_pimage32, 80, pgraphics->m_pimage->scan_area_in_bytes());
+      //   //::memory_set(pdraw2dgraphics->m_pimage->m_pimage32, 80, pdraw2dgraphics->m_pimage->scan_area_in_bytes());
 
-      //   //pgraphics->fill_rectangle(rectangleX, argb(255, 255, 255, 255));
+      //   //pdraw2dgraphics->fill_rectangle(rectangleX, argb(255, 255, 255, 255));
 
       //}
 
-      ::user::interaction::_001OnDraw(pgraphics);
+      ::user::interaction::_001OnDraw(pdraw2dgraphics);
 
    }
 
@@ -1234,7 +1251,7 @@ namespace user
       ////
       ////                           m_psubmenu->m_pmenuParent = this;
       ////
-      ////                           ::int_rectangle rectangle;
+      ////                           ::i32_rectangle rectangle;
       ////
       ////                           ptopic->user_interaction()->window_rectangle(rectangle);
       ////
@@ -1306,6 +1323,15 @@ namespace user
 
       if (pmenuitem)
       {
+
+         if (m_pitemClose && pmenuitem == m_pitemClose)
+         {
+
+            defer_close();
+
+            return true;
+
+         }
 
          if (pmenuitem->m_bPopup)
          {
@@ -1406,17 +1432,28 @@ namespace user
    void menu::show_sub_menu(::menu::item* pmenuitem)
    {
 
+      if (!pmenuitem || !pmenuitem->m_puserinteraction)
+      {
+
+         return;
+
+      }
+
       hide_sub_menu();
 
       auto pusermenu = allocateø::user::menu(pmenuitem);
 
       pusermenu->initialize(this);
 
+      pusermenu->m_pmenuParent = this;
+
       m_pmenuSubMenu = pusermenu;
 
-      ::int_rectangle rectangle;
+      ::i32_rectangle rectangle;
 
       pmenuitem->m_puserinteraction->window_rectangle(rectangle);
+
+      information() << "menu::show_sub_menu item=" << pmenuitem->id().as_string() << " rect=" << rectangle;
 
       m_pmenuSubMenu->update_track_rectangle(rectangle);
 
@@ -1427,7 +1464,11 @@ namespace user
          rectangle,
          ::menu::e_track_popup_right);
 
-      m_pmenuSubMenu->track_popup_menu(ptrackpopup);
+      // Submenu window creation uses user_send -> main_send; run off the Qt/GTK main thread to avoid deadlocking.
+      user_post([pusermenu, ptrackpopup]()
+      {
+         pusermenu->track_popup_menu(ptrackpopup);
+      });
 
    }
 
@@ -1458,6 +1499,8 @@ namespace user
 
          hide_sub_menu_delayed();
 
+         return;
+
       }
 
       if (pmenuitem == m_pmenuitemShowSubMenu2)
@@ -1478,7 +1521,7 @@ namespace user
 
       m_pmenuitemShowSubMenu2 = pmenuitem;
 
-      set_timer(e_timer_menu, 300_ms);
+      set_timer(e_timer_menu, 150_ms);
 
    }
 
@@ -1511,10 +1554,10 @@ namespace user
 
 
 
-   void menu::on_timer(::timer* ptimer)
+   void menu::operator()(::timer * ptimer)
    {
 
-      ::user::interaction::on_timer(ptimer);
+      ::user::interaction::operator()(ptimer);
 
       ::pointer<::menu::item>pitemThis = get_menu_item();
 
@@ -1532,24 +1575,39 @@ namespace user
 
          kill_timer(e_timer_menu);
 
-         //if (m_atomSubMenu.has_character())
-         //{
-         //   m_psubmenu->send_message(::user::e_message_close);
-         //   m_psubmenu = nullptr;
-         //   m_atomSubMenu.is_empty();
-         //}
+         ::pointer<::menu::item> pmenuitemShowSubMenu2;
+         bool bHideSubMenu2 = false;
 
-         _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
-
-         if (m_pmenuitemShowSubMenu2)
          {
 
-            show_sub_menu(m_pmenuitemShowSubMenu2);
+            _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-            m_pmenuitemShowSubMenu2 = nullptr;
+            if (m_pmenuitemShowSubMenu2)
+            {
+
+               pmenuitemShowSubMenu2 = m_pmenuitemShowSubMenu2;
+
+               m_pmenuitemShowSubMenu2 = nullptr;
+
+            }
+            else if (m_bHideSubMenu2)
+            {
+
+               bHideSubMenu2 = true;
+
+               m_bHideSubMenu2 = false;
+
+            }
 
          }
-         else if (m_bHideSubMenu2)
+
+         if (pmenuitemShowSubMenu2)
+         {
+
+            show_sub_menu(pmenuitemShowSubMenu2);
+
+         }
+         else if (bHideSubMenu2)
          {
 
             hide_sub_menu();
@@ -1575,7 +1633,7 @@ namespace user
 
             //   m_psubmenu->initialize(this);
 
-            //   ::int_rectangle rectangle;
+            //   ::i32_rectangle rectangle;
 
             //   pmenuitema->find(m_atomTimerMenu)->m_puserinteraction->window_rectangle(rectangle);
 
@@ -1603,7 +1661,7 @@ namespace user
          //{
          //   ::message::command commandui(this);
          //   commandui.m_pitema          = pmenuitema;
-         //   for(int i = 0; i < pmenuitema->get_size(); i++)
+         //   for(::i32 i = 0; i < pmenuitema->get_size(); i++)
          //   {
          //
          //      commandui.m_iIndex    = i;
@@ -1615,7 +1673,7 @@ namespace user
          //      if(puiTarget != nullptr)
          //      {
          //         /* xxx if(puserinteractionParent->on_command(0,
-         //          MAKELONG((int)CN_UPDATE_::message::command, ::user::e_message_command+WM_REFLECT_BASE),
+         //          MAKELONG((::i32)CN_UPDATE_::message::command, ::user::e_message_command+WM_REFLECT_BASE),
          //          &commandui, nullptr))
          //          continue;*/
          //         if(puiTarget->_001SendUpdateCmdUi(&commandui))
@@ -1671,7 +1729,7 @@ namespace user
    //       {
    //          ::message::command commandui(this);
    //          commandui.m_pitema          = pmenuitema;
-   //          for(int i = 0; i < pmenuitema->get_size(); i++)
+   //          for(::i32 i = 0; i < pmenuitema->get_size(); i++)
    //          {
 
    //             commandui.m_iIndex    = i;
@@ -1683,7 +1741,7 @@ namespace user
    //             {
    //                /*
    //                 if(puserinteractionParent->on_command(0,
-   //                 MAKELONG((int)CN_UPDATE_::message::command, ::user::e_message_command+WM_REFLECT_BASE),
+   //                 MAKELONG((::i32)CN_UPDATE_::message::command, ::user::e_message_command+WM_REFLECT_BASE),
    //                 &commandui, nullptr))
    //                 continue;
    //                 */
@@ -1773,7 +1831,7 @@ namespace user
    }
 
 
-   int_size menu::get_window_minimum_size()
+   i32_size menu::get_window_minimum_size()
    {
 
       return m_sizeMinimum;
@@ -1808,7 +1866,7 @@ namespace user
       //else
       //{
 
-      //   ::int_rectangle * prectangle = (::int_rectangle *)pusermessage->m_lparam.m_lparam;
+      //   ::i32_rectangle * prectangle = (::i32_rectangle *)pusermessage->m_lparam.m_lparam;
 
       //   prectangle->left = m_pointTrack.x;
 
@@ -1831,6 +1889,8 @@ namespace user
 
       if (!m_bInline)
       {
+
+         hide_sub_menu();
 
          if (m_bCloseParentOnClose)
          {
@@ -2027,17 +2087,17 @@ namespace user
    }
 
 
-   ::pointer<::user::menu_interaction>menu::create_menu_button(::draw2d::graphics_pointer& pgraphics, ::menu::item* pitem)
+   ::pointer<::user::menu_interaction>menu::create_menu_button(::draw2d::graphics_pointer& pdraw2dgraphics, ::menu::item* pitem)
    {
 
       //auto pstyle =
-      //get->get_style(pgraphics);
+      //get->get_style(pdraw2dgraphics);
 
       ::pointer<::berg::session>psession = session();
 
       auto puser = user();
 
-      auto pinteraction = puser->create_menu_button(pitem->m_pmenu, pgraphics, pitem);
+      auto pinteraction = puser->create_menu_button(pitem->m_pmenu, pdraw2dgraphics, pitem);
 
       if (!pinteraction)
       {
@@ -2118,7 +2178,7 @@ namespace user
    }
 
 
-   void menu::on_perform_top_down_layout(::draw2d::graphics_pointer& pgraphics)
+   void menu::on_perform_top_down_layout(::draw2d::graphics_pointer& pdraw2dgraphics)
    {
 
       ::pointer<::menu::item>pitem = get_menu_item();
@@ -2130,9 +2190,9 @@ namespace user
 
       }
 
-      ::int_point pointCursorHint;
+      ::i32_point pointCursorHint;
 
-      ::int_rectangle rectangleScreenHint;
+      ::i32_rectangle rectangleScreenHint;
 
       if (get_parent() == nullptr)
       {
@@ -2205,13 +2265,13 @@ namespace user
 
       auto ptopowner = top_owner();
 
-      auto pstyle = ptopowner->get_style(pgraphics);
+      auto pstyle = ptopowner->get_style(pdraw2dgraphics);
 
-      auto pfont = pstyle->get_font(this, e_element_text);
+      auto pwritetextfont = pstyle->get_font(this, e_element_text);
 
-      pgraphics->set(pfont);
+      pdraw2dgraphics->set(pwritetextfont);
 
-      auto metrics = pgraphics->get_text_metrics();
+      auto metrics = pdraw2dgraphics->get_text_metrics();
 
       auto dMaxHeight = metrics.get_line_height();
 
@@ -2229,22 +2289,22 @@ namespace user
 
       auto rectanglePadding = get_padding(pstyle);
 
-      //int iElementPadding = rectanglePadding.left;
+      //::i32 iElementPadding = rectanglePadding.left;
 
-      int x = (int)(rectangleMargin.left + rectangleBorder.left + rectanglePadding.left);
+      ::i32 x = (::i32)(rectangleMargin.left + rectangleBorder.left + rectanglePadding.left);
 
-      int y = (int)(rectangleMargin.top + rectangleBorder.top + rectanglePadding.top);
+      ::i32 y = (::i32)(rectangleMargin.top + rectangleBorder.top + rectanglePadding.top);
 
       //class calc_size calcsize;
 
-      //calcsize.m_pgraphics = pgraphics;
+      //calcsize.m_pgraphics = pdraw2dgraphics;
 
-      ::int_size size;
+      ::i32_size size;
 
-      if (m_bCloseButton)
+      if (m_bCloseButton && m_pitemClose && m_pitemClose->m_puserinteraction)
       {
 
-         size = m_pitemClose->m_puserinteraction->get_preferred_size(pgraphics);
+         size = m_pitemClose->m_puserinteraction->get_preferred_size(pdraw2dgraphics);
 
          information() << "close_button size : " << size;
 
@@ -2257,7 +2317,7 @@ namespace user
 
       }
 
-      int yClose = y;
+      ::i32 yClose = y;
 
       m_iaColumnWidth.set_size(1);
 
@@ -2269,11 +2329,11 @@ namespace user
 
       ::collection::index iColumn = 0;
 
-      int iMaximumButtonHeight = 0;
+      ::i32 iMaximumButtonHeight = 0;
 
       // Calculate buttons sizes
 
-      for (int i = 0; i < pmenuitema->get_size(); i++)
+      for (::i32 i = 0; i < pmenuitema->get_size(); i++)
       {
 
          auto pmenuitem = pmenuitema->element_at(i);
@@ -2287,14 +2347,12 @@ namespace user
 
          auto puserinteraction = pmenuitem->m_puserinteraction;
 
-
-
-         string strButtonText = puserinteraction->get_window_text();
-
          if (puserinteraction)
          {
 
-            size = puserinteraction->get_preferred_size(pgraphics);
+            string strButtonText = puserinteraction->get_window_text();
+
+            size = puserinteraction->get_preferred_size(pdraw2dgraphics);
 
             information() << "button text and size : \"" << strButtonText << "\", " << size;
 
@@ -2308,11 +2366,11 @@ namespace user
 
       }
 
-      int iSeparatorHeight = iMaximumButtonHeight / 3;
+      ::i32 iSeparatorHeight = iMaximumButtonHeight / 3;
 
-      int iRow = 0;
+      ::i32 iRow = 0;
 
-      for (int i = 0; i < pmenuitema->get_size(); i++)
+      for (::i32 i = 0; i < pmenuitema->get_size(); i++)
       {
 
          auto pmenuitem = pmenuitema->element_at(i);
@@ -2330,7 +2388,7 @@ namespace user
 
          }
 
-         pmenuitem->m_iColumn = (int)iColumn;
+         pmenuitem->m_iColumn = (::i32)iColumn;
 
          pmenuitem->m_iRow = iRow;
 
@@ -2368,7 +2426,7 @@ namespace user
 
       }
 
-      for (int i = 0; i < pmenuitema->get_size(); i++)
+      for (::i32 i = 0; i < pmenuitema->get_size(); i++)
       {
 
          auto pmenuitem = pmenuitema->element_at(i);
@@ -2382,21 +2440,21 @@ namespace user
 
       }
 
-      //::int_size sizeSeparator;
+      //::i32_size sizeSeparator;
 
-      //for (int i = 0; i < pmenuitema->get_size(); i++)
+      //for (::i32 i = 0; i < pmenuitema->get_size(); i++)
       //{
 
       //   string strButtonText = pmenuitema->element_at(i)->m_puserinteraction->get_window_text();
 
-      //   pmenuitema->element_at(i)->m_iColumn = (int)iColumn;
+      //   pmenuitema->element_at(i)->m_iColumn = (::i32)iColumn;
 
       //   auto puserinteraction = pmenuitema->element_at(i)->m_puserinteraction;
 
       //   if (puserinteraction)
       //   {
 
-      //      size = pmenuitema->element_at(i)->m_puserinteraction->get_preferred_size(pgraphics);
+      //      size = pmenuitema->element_at(i)->m_puserinteraction->get_preferred_size(pdraw2dgraphics);
 
       //      information() << "button text and size : \"" << strButtonText << "\", " << size;
 
@@ -2451,12 +2509,12 @@ namespace user
 
       //}
 
-      m_size.cx = (int)(m_iaColumnWidth.get_sum()
+      m_size.cx = (::i32)(m_iaColumnWidth.get_sum()
          + rectangleMargin.left + rectangleMargin.right
          + rectangleBorder.left + rectangleBorder.right
          + rectanglePadding.left + rectanglePadding.right);
 
-      m_size.cy = (int)(m_iaColumnHeight.get_maximum_value()
+      m_size.cy = (::i32)(m_iaColumnHeight.get_maximum_value()
          + rectangleMargin.top + rectangleMargin.bottom
          + rectangleBorder.top + rectangleBorder.bottom
          + rectanglePadding.top + rectanglePadding.bottom);
@@ -2469,7 +2527,7 @@ namespace user
 
       ::pointer<::berg::style>pbergstyle = pstyle;
 
-      for (int i = 0; i < iItemCount; i++)
+      for (::i32 i = 0; i < iItemCount; i++)
       {
 
          ::menu::item* pitem = pmenuitema->element_at(i);
@@ -2484,7 +2542,12 @@ namespace user
 
          }
 
-         pbergstyle->prepare_menu(pgraphics, pitem);
+         if (pbergstyle)
+         {
+
+            pbergstyle->prepare_menu(pdraw2dgraphics, pitem);
+
+         }
 
          //pitem->m_rectangleUi.right = maximum(pitem->m_rectangleUi.right, pitem->m_rectangleUi.left + m_sizeMinimum.cx);
 
@@ -2494,13 +2557,13 @@ namespace user
 
       }
 
-      if (m_bCloseButton)
+      if (m_bCloseButton && m_pitemClose && m_pitemClose->m_puserinteraction)
       {
 
          if (pbergstyle)
          {
 
-            pbergstyle->prepare_menu(pgraphics, m_pitemClose);
+            pbergstyle->prepare_menu(pdraw2dgraphics, m_pitemClose);
 
          }
 
@@ -2513,13 +2576,13 @@ namespace user
       if (get_parent() == nullptr)
       {
 
-         ::int_rectangle rectangleMonitor;
+         ::i32_rectangle rectangleMonitor;
 
          auto rectangleMonitorHint = rectangleScreenHint;
 
          auto iMonitor = get_best_monitor(&rectangleMonitor, rectangleMonitorHint);
 
-         ::int_rectangle rectangleWindow;
+         ::i32_rectangle rectangleWindow;
 
          rectangleWindow.left = pointCursorHint.x;
 
@@ -2572,22 +2635,26 @@ namespace user
             if (bUp)
             {
 
-               rectangleWindow.top = rectangleScreenHint.top - 32 - m_size.cy;
+               rectangleWindow.top = pointCursorHint.y - 4 - m_size.cy;
 
             }
             else
             {
 
-               rectangleWindow.top = rectangleScreenHint.top + pointCursorHint.y + 8;
+               rectangleWindow.top = pointCursorHint.y + 4;
 
             }
-
-            rectangleWindow.left = rectangleScreenHint.left + pointCursorHint.x + 8;
 
             if (bLeft)
             {
 
-               rectangleWindow.left -= m_size.cx;
+               rectangleWindow.left = pointCursorHint.x - 4 - m_size.cx;
+
+            }
+            else
+            {
+
+               rectangleWindow.left = pointCursorHint.x + 4;
 
             }
 
@@ -2635,7 +2702,12 @@ namespace user
 
          information() << "::user::menu::layout_menu place : " << rectangleWindow;
 
-         place(rectangleWindow, ::user::e_layout_layout, pgraphics);
+         place(rectangleWindow, ::user::e_layout_layout, pdraw2dgraphics);
+
+         auto & p2_1 = m_layout.m_statea[0].m_point2;
+         auto & p2 = m_layout.m_statea[1].m_point2;
+
+         information() << "::user::menu::layout_menu place : " << rectangleWindow;
 
          //display(e_display_normal, ::user::e_activation_no_activate);
 
@@ -2644,7 +2716,7 @@ namespace user
       else
       {
 
-         set_size(m_size, ::user::e_layout_layout, pgraphics);
+         set_size(m_size, ::user::e_layout_layout, pdraw2dgraphics);
 
       }
 
@@ -2653,12 +2725,12 @@ namespace user
    }
 
 
-   //   bool menu::create_buttons(::draw2d::graphics_pointer & pgraphics)
+   //   bool menu::create_buttons(::draw2d::graphics_pointer & pdraw2dgraphics)
    //   {
    //
    //      ::user::style_pointer pstyle;
    //
-   //      for (int iItem = 0; iItem < m_pmenuitem->m_pmenuitema->get_size(); iItem++)
+   //      for (::i32 iItem = 0; iItem < m_pmenuitem->m_pmenuitema->get_size(); iItem++)
    //      {
    //
    //         auto pitem = m_pmenuitem->m_pmenuitema->element_at(iItem);
@@ -2682,7 +2754,7 @@ namespace user
    //         if (pinteraction.is_null())
    //         {
    //
-   //            pinteraction = create_menu_button(pgraphics, pitem);
+   //            pinteraction = create_menu_button(pdraw2dgraphics, pitem);
    //
    //         }
    //
@@ -2727,7 +2799,7 @@ namespace user
    //
    //            if(pitem->m_pmenu)
    //            
-   //            create_buttons(pgraphics);
+   //            create_buttons(pdraw2dgraphics);
    //
    //         }
    //
@@ -2741,6 +2813,4 @@ namespace user
 
 
 } // namespace user
-
-
 

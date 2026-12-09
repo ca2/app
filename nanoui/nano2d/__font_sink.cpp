@@ -4,7 +4,7 @@
 //
 //  Created by Camilo Sasuke Thomas Borregaard Soerensen on 06/04/22 05:06
 //
-#include "framework.h"
+#include "platform.h"
 #include "font_sink.h"
 #include "aura/graphics/draw2d/draw2d.h"
 #include "nano2d/draw2d_context.h"
@@ -14,7 +14,7 @@ namespace nano2d
 {
 
 
-   ::write_text::font_pointer font_sink::get_shared_font(const_char_pointer face, float size)
+   ::write_text::font_pointer font_sink::get_shared_font(const_char_pointer face, ::f32 size)
    {
                                                  
        auto fontdescriptor = system()->draw2d()->write_text()->calculate_font_descriptor(face, size);

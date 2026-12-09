@@ -40,14 +40,8 @@
     <Filter Include="Header Files\gpu">
       <UniqueIdentifier>{674ac5cf-00d4-4965-a262-5383e5a9b318}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source Files\gpu">
-      <UniqueIdentifier>{9d2983c9-98bf-40f4-86fc-eb5fb305bcc4}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\graphics3d">
       <UniqueIdentifier>{cbae24f5-5592-4d64-8708-897504cfa2f9}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Source Files\gpu\const">
-      <UniqueIdentifier>{b64687ba-08b5-4462-a4fb-426514e2f646}</UniqueIdentifier>
     </Filter>
     <Filter Include="Header Files\typeface">
       <UniqueIdentifier>{d3a144f4-dcbf-4f2d-9580-421dc2a4b418}</UniqueIdentifier>
@@ -79,9 +73,15 @@
     <Filter Include="Header Files\ibl">
       <UniqueIdentifier>{c8a13f51-9795-45d5-bdb1-1db594b5ddf3}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source Files\gpu">
+      <UniqueIdentifier>{9d2983c9-98bf-40f4-86fc-eb5fb305bcc4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\gpu\const">
+      <UniqueIdentifier>{b64687ba-08b5-4462-a4fb-426514e2f646}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="framework.h">
+    <ClInclude Include="platform.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="platform\_platform.h">
@@ -129,7 +129,10 @@
     <ClInclude Include="gpu\context.h">
       <Filter>Header Files\gpu</Filter>
     </ClInclude>
-    <ClInclude Include="gpu\cpu_buffer.h">
+    <ClInclude Include="gpu\context_lease.h">
+      <Filter>Header Files\gpu</Filter>
+    </ClInclude>
+    <ClInclude Include="gpu\buffer.h">
       <Filter>Header Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\device.h">
@@ -159,6 +162,9 @@
     <ClInclude Include="gpu\render_target.h">
       <Filter>Header Files\gpu</Filter>
     </ClInclude>
+    <ClInclude Include="gpu\post_frame_context_registry.h">
+      <Filter>Header Files\gpu</Filter>
+    </ClInclude>
     <ClInclude Include="gpu\renderer.h">
       <Filter>Header Files\gpu</Filter>
     </ClInclude>
@@ -183,10 +189,13 @@
     <ClInclude Include="graphics3d\camera.h">
       <Filter>Header Files\graphics3d</Filter>
     </ClInclude>
-    <ClInclude Include="graphics3d\engine.h">
+    <ClInclude Include="graphics3d\engine_instance.h">
       <Filter>Header Files\graphics3d</Filter>
     </ClInclude>
-    <ClInclude Include="graphics3d\frame.h">
+    <ClInclude Include="graphics3d\offscreen_frame_pacer.h">
+      <Filter>Header Files\graphics3d</Filter>
+    </ClInclude>
+    <ClInclude Include="graphics3d\aaa_frame.h">
       <Filter>Header Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\input.h">
@@ -210,16 +219,19 @@
     <ClInclude Include="graphics3d\utilities.h">
       <Filter>Header Files\graphics3d</Filter>
     </ClInclude>
-    <ClInclude Include="user\user\graphics3d.h">
+    <ClInclude Include="user\user\graphics3d_engine_host.h">
       <Filter>Header Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="gpu\compositor.h">
       <Filter>Header Files\gpu</Filter>
     </ClInclude>
-    <ClInclude Include="gpu\render_state.h">
+    <ClInclude Include="gpu\aaa_layer_state.h">
       <Filter>Header Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\guard.h">
+      <Filter>Header Files\gpu</Filter>
+    </ClInclude>
+    <ClInclude Include="gpu\image.h">
       <Filter>Header Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\context_lock.h">
@@ -291,7 +303,7 @@
     <ClInclude Include="graphics3d\entity.h">
       <Filter>Header Files\graphics3d</Filter>
     </ClInclude>
-    <ClInclude Include="graphics3d\framework.h">
+    <ClInclude Include="graphics3d\platform.h">
       <Filter>Header Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\game_object.h">
@@ -339,7 +351,7 @@
     <ClInclude Include="prodevian\camera.h">
       <Filter>Header Files\prodevian</Filter>
     </ClInclude>
-    <ClInclude Include="prodevian\framework.h">
+    <ClInclude Include="prodevian\platform.h">
       <Filter>Header Files\prodevian</Filter>
     </ClInclude>
     <ClInclude Include="prodevian\game_object.h">
@@ -357,7 +369,7 @@
     <ClInclude Include="gpu\_types.h">
       <Filter>Header Files\gpu</Filter>
     </ClInclude>
-    <ClInclude Include="gpu\mesh.h">
+    <ClInclude Include="gpu\aaa_mesh.h">
       <Filter>Header Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\scene_renderable.h">
@@ -438,6 +450,69 @@
     <ClInclude Include="gpu\fence.h">
       <Filter>Header Files\gpu</Filter>
     </ClInclude>
+    <ClInclude Include="gpu\graphics_context.h">
+      <Filter>Header Files\gpu</Filter>
+    </ClInclude>
+    <ClInclude Include="gpu\context_pointer.h">
+      <Filter>Header Files\gpu</Filter>
+    </ClInclude>
+    <ClInclude Include="graphics3d\render_system\texture_render_system.h">
+      <Filter>Header Files\graphics3d\render_system</Filter>
+    </ClInclude>
+    <ClInclude Include="gpu\bitmap.h">
+      <Filter>Header Files\gpu</Filter>
+    </ClInclude>
+    <ClInclude Include="gpu\texture_synchronization.h">
+      <Filter>Header Files\gpu</Filter>
+    </ClInclude>
+    <ClInclude Include="gpu\window_attachment.h">
+      <Filter>Header Files\gpu</Filter>
+    </ClInclude>
+    <ClInclude Include="gpu\texture_site.h">
+      <Filter>Header Files\gpu</Filter>
+    </ClInclude>
+    <ClInclude Include="gpu\command_buffer_lease.h">
+      <Filter>Header Files\gpu</Filter>
+    </ClInclude>
+    <ClInclude Include="graphics3d\graphics3d.h">
+      <Filter>Header Files\graphics3d</Filter>
+    </ClInclude>
+    <ClInclude Include="user\user\gpu_statistics_interaction.h">
+      <Filter>Header Files\user\user</Filter>
+    </ClInclude>
+    <ClInclude Include="user\user\_.h">
+      <Filter>Header Files\user\user</Filter>
+    </ClInclude>
+    <ClInclude Include="user\_.h">
+      <Filter>Header Files\user</Filter>
+    </ClInclude>
+    <ClInclude Include="gpu\context1.h">
+      <Filter>Header Files\gpu</Filter>
+    </ClInclude>
+    <ClInclude Include="gpu\context2.h">
+      <Filter>Header Files\gpu</Filter>
+    </ClInclude>
+    <ClInclude Include="gpu\renderer_layer_cache.h">
+      <Filter>Header Files\gpu</Filter>
+    </ClInclude>
+    <ClInclude Include="gpu\scoped_texture_state.h">
+      <Filter>Header Files\gpu</Filter>
+    </ClInclude>
+    <ClInclude Include="gpu\font.h">
+      <Filter>Header Files\gpu</Filter>
+    </ClInclude>
+    <ClInclude Include="user\user\gpu_shader_host.h">
+      <Filter>Header Files\user\user</Filter>
+    </ClInclude>
+    <ClInclude Include="user\user\gpu_interaction.h">
+      <Filter>Header Files\user\user</Filter>
+    </ClInclude>
+    <ClInclude Include="user\user\gpu_shader_render.h">
+      <Filter>Header Files\user\user</Filter>
+    </ClInclude>
+    <ClInclude Include="user\user\gpu_shader_list.h">
+      <Filter>Header Files\user\user</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="platform\application.cpp">
@@ -452,7 +527,7 @@
     <ClCompile Include="const\idpool.cpp">
       <Filter>Source Files\gpu\const</Filter>
     </ClCompile>
-    <ClCompile Include="framework.cpp">
+    <ClCompile Include="platform.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="_.cpp">
@@ -464,7 +539,7 @@
     <ClCompile Include="graphics3d\camera.cpp">
       <Filter>Source Files\graphics3d</Filter>
     </ClCompile>
-    <ClCompile Include="graphics3d\engine.cpp">
+    <ClCompile Include="graphics3d\engine_instance.cpp">
       <Filter>Source Files\graphics3d</Filter>
     </ClCompile>
     <ClCompile Include="graphics3d\frame.cpp">
@@ -488,7 +563,10 @@
     <ClCompile Include="gpu\context.cpp">
       <Filter>Source Files\gpu</Filter>
     </ClCompile>
-    <ClCompile Include="gpu\cpu_buffer.cpp">
+    <ClCompile Include="gpu\context_lease.cpp">
+      <Filter>Source Files\gpu</Filter>
+    </ClCompile>
+    <ClCompile Include="gpu\buffer.cpp">
       <Filter>Source Files\gpu</Filter>
     </ClCompile>
     <ClCompile Include="gpu\device.cpp">
@@ -533,7 +611,7 @@
     <ClCompile Include="gpu\texture.cpp">
       <Filter>Source Files\gpu</Filter>
     </ClCompile>
-    <ClCompile Include="user\user\graphics3d.cpp">
+    <ClCompile Include="user\user\graphics3d_engine_host.cpp">
       <Filter>Source Files\user\user</Filter>
     </ClCompile>
     <ClCompile Include="gpu\_.cpp">
@@ -542,10 +620,10 @@
     <ClCompile Include="gpu\compositor.cpp">
       <Filter>Source Files\gpu</Filter>
     </ClCompile>
-    <ClCompile Include="gpu\render_state.cpp">
+    <ClCompile Include="gpu\guard.cpp">
       <Filter>Source Files\gpu</Filter>
     </ClCompile>
-    <ClCompile Include="gpu\guard.cpp">
+    <ClCompile Include="gpu\image.cpp">
       <Filter>Source Files\gpu</Filter>
     </ClCompile>
     <ClCompile Include="gpu\context_lock.cpp">
@@ -689,10 +767,70 @@
     <ClCompile Include="gpu\fence.cpp">
       <Filter>Source Files\gpu</Filter>
     </ClCompile>
+    <ClCompile Include="gpu\graphics_context.cpp">
+      <Filter>Source Files\gpu</Filter>
+    </ClCompile>
+    <ClCompile Include="gpu\context_pointer.cpp">
+      <Filter>Source Files\gpu</Filter>
+    </ClCompile>
+    <ClCompile Include="graphics3d\render_system\texture_render_system.cpp">
+      <Filter>Source Files\graphics3d\render_system</Filter>
+    </ClCompile>
+    <ClCompile Include="gpu\bitmap.cpp">
+      <Filter>Source Files\gpu</Filter>
+    </ClCompile>
+    <ClCompile Include="gpu\texture_synchronization.cpp">
+      <Filter>Source Files\gpu</Filter>
+    </ClCompile>
+    <ClCompile Include="gpu\window_attachment.cpp">
+      <Filter>Source Files\gpu</Filter>
+    </ClCompile>
+    <ClCompile Include="gpu\texture_site.cpp">
+      <Filter>Source Files\gpu</Filter>
+    </ClCompile>
+    <ClCompile Include="gpu\command_buffer_lease.cpp">
+      <Filter>Source Files\gpu</Filter>
+    </ClCompile>
+    <ClCompile Include="graphics3d\graphics3d.cpp">
+      <Filter>Source Files\graphics3d</Filter>
+    </ClCompile>
+    <ClCompile Include="gpu\scoped_texture_state.cpp">
+      <Filter>Source Files\gpu</Filter>
+    </ClCompile>
+    <ClCompile Include="gpu\font.cpp">
+      <Filter>Source Files\gpu</Filter>
+    </ClCompile>
+    <ClCompile Include="user\user\gpu_shader_host.cpp">
+      <Filter>Source Files\user\user</Filter>
+    </ClCompile>
+    <ClCompile Include="user\user\gpu_interaction.cpp">
+      <Filter>Source Files\user\user</Filter>
+    </ClCompile>
+    <ClCompile Include="user\user\gpu_shader_render.cpp">
+      <Filter>Source Files\user\user</Filter>
+    </ClCompile>
+    <ClCompile Include="user\user\gpu_shader_list.cpp">
+      <Filter>Source Files\user\user</Filter>
+    </ClCompile>
+    <ClCompile Include="user\user\gpu_statistics_interaction.cpp">
+      <Filter>Source Files\user\user</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="deployment.rc">
       <Filter>Resource Files</Filter>
     </ResourceCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="gpu\brush_fill_geometry.h">
+      <Filter>Header Files\gpu</Filter>
+    </ClInclude>
+    <ClInclude Include="gpu\brush_fill_shader_source.h">
+      <Filter>Header Files\gpu</Filter>
+    </ClInclude>
+    <None Include="gpu\tests\brush_fill_tests.cpp" />
+    <None Include="gpu\tests\validate_brush_fill_shaders.py" />
+    <None Include="gpu\tests\render_brush_fill_tests.py" />
+    <None Include="gpu\tests\README.md" />
   </ItemGroup>
 </Project>

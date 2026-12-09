@@ -1,7 +1,7 @@
 //
 // Created by camilo on 2024-10-28 23:55 <3ThomasBorregaardSorensen!!
 //
-#include "framework.h"
+#include "platform.h"
 #include "http_apex.h"
 
 
@@ -145,14 +145,14 @@ namespace platform
    }
 
 
-   void apex_http_layer::auto_config_proxy(int i)
+   void apex_http_layer::auto_config_proxy(::i32 i)
    {
 
 
    }
 
 
-   int apex_http_layer::auto_config_proxy_count()
+   ::i32 apex_http_layer::auto_config_proxy_count()
    {
 
       return 0;

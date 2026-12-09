@@ -20,6 +20,8 @@ public:
    ~path_system() override;
 
 
+   static ::string file_path_for_trace(const ::string & strPath);
+
    virtual ::string discrete_shell_path(const ::file::path& path);
    virtual ::string shell_path(const ::file::path & path);
 
@@ -72,6 +74,7 @@ public:
    ::file::path defer_process_relative_path(const ::file::path & path, const ::file::path & pathFolder = "");
 
    virtual bool defer_process_protocol_path(::file::path & path);
+   virtual bool defer_process_picker_protocol_path(::file::path & path);
    
    virtual ::file::path get_absolute_path(const ::scoped_string & scopedstr);
    virtual bool is_absolute_path(const ::scoped_string & scopedstr);
@@ -83,8 +86,8 @@ public:
 
 
    virtual void rename(const ::file::path& pathNewName, const ::file::path& pathOldName);
-   virtual ::file::path get_sequence_path(const ::file::path& path, ::collection::index iSequence, int iZeroPaddingWidth = 1);
-   virtual void defer_free_name_by_renaming_to_last_in_sequence(const ::file::path& path, int iZeroPaddingWidth = 1);
+   virtual ::file::path get_sequence_path(const ::file::path& path, ::collection::index iSequence, ::i32 iZeroPaddingWidth = 1);
+   virtual void defer_free_name_by_renaming_to_last_in_sequence(const ::file::path& path, ::i32 iZeroPaddingWidth = 1);
 
 
    virtual ::file::e_type executable_type(const ::file::path & path);
@@ -111,6 +114,9 @@ public:
    virtual ::file::path windows_posix_path(const ::file::path & path);
 
    virtual void symbolic_link(const ::file::path & pathTarget, const ::file::path & pathSource);
+
+   virtual ::file::path expand_environment_variables(const ::file::path& path);
+
 
 };
 

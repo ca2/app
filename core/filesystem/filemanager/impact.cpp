@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "impact.h"
 #include "path_impact.h"
 #include "main_impact.h"
@@ -74,9 +74,9 @@ namespace filemanager
       if (bPathImpact)
       {
 
-         auto preferredDensity = preferred_density();
+         auto fScaler = scaler();
 
-         set_position(0, (int) (24.0 * preferredDensity));
+         set_position(0, (::i32) (24.0 * fScaler));
 
          m_panea[0]->m_bFixedSize = true;
 
@@ -279,7 +279,7 @@ namespace filemanager
             {
                //RemovePaneAt(0);
                //set_position(0, 49);
-               //on_layout(pgraphics);
+               //on_layout(pdraw2dgraphics);
             }
 
          }

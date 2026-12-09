@@ -1,22 +1,24 @@
-#include "framework.h"
-#include "nanosvg.h"
-#include "nanosvgrast.h"
+#include "platform.h"
+#include <nanosvg/nanosvg.h>
+#include <nanosvg/nanosvgrast.h>
 #include "image.h"
 #include "imaging.h"
+#include "load_image.h"
 ////#include "acme/exception/exception.h"
 
 
-void nsvg_rasterizer_set_output_format(NSVGrasterizer * prasterizer, int iRedLower);
+void nsvg_rasterize(NSVGrasterizer * prasterizer, NSVGimage * pimage,
+   unsigned char * pdata, int width, int height, int stride, int iRedLower);
 
 
-double get_default_screen_dpi();
+::f64 get_default_screen_dpi();
 
 
 namespace image
 {
 
 
-   bool imaging::nanosvg(::image::image * pimage, void * pNSVGimage, int iRedLower)
+   bool imaging::nanosvg(::image::load_image * ploadimage, void * pNSVGimage, ::i32 iRedLower, ::i32 iWidth, ::i32 iHeight)
    {
 
       NSVGrasterizer * rast = nsvgCreateRasterizer();
@@ -30,39 +32,44 @@ namespace image
 
       }
 
-      nsvg_rasterizer_set_output_format(rast, iRedLower);
+      ::i32 w = (::i32)iWidth;
 
-      int w = (int)pimage->width();
-
-      int h = (int)pimage->height();
-
-      ::image32_t * pdata = nullptr;
-
-      int iScan = 0;
+      ::i32 h = (::i32)iHeight;
 
       auto psvgimage = (NSVGimage *)pNSVGimage;
 
       {
 
-         pdata = pimage->image32();
+         auto ppixmapLoadImage = ploadimage->get_pixmap({w, h});
 
-         iScan = pimage->m_iScan;
+         auto ppixmapLoadImage2 = ppixmapLoadImage->map();
 
-         nsvgRasterize(rast, psvgimage, 0, 0, 1, (unsigned char *)pdata, w, h, iScan);
+         nsvg_rasterize(rast, psvgimage, (::u8 *)ppixmapLoadImage2->data(), w, h, ppixmapLoadImage2->scan(),
+            iRedLower < 0 ? (ppixmapLoadImage2->color_indexes().red() < ppixmapLoadImage2->color_indexes().blue()) : iRedLower);
+         
+#ifdef __APPLE__
+         
+         ppixmapLoadImage2->vertical_swap();
+         
+#endif
+
+         //ploadimage->on_load_image(pdata, {w, h}, iScan);
+
+         //, const ::e_status &estatus
 
 #ifdef UNIVERSAL_WINDOWS
 
-         unsigned char * pimage32 = (unsigned char *)pimage->image32();
+         ::u8 * pimage32 = (::u8 *)pimage->image32();
 
          for (::collection::index iLine = 0; iLine < h; iLine++)
          {
 
-            unsigned char * pline = &pimage32[iLine * iScan];
+            ::u8 * pline = &pimage32[iLine * iScan];
 
             for (::collection::index x = 0; x < w; x++)
             {
 
-               unsigned char b = pline[0];
+               ::u8 b = pline[0];
 
                pline[0] = pline[2];
 
@@ -87,24 +94,34 @@ namespace image
 
       nsvgDeleteRasterizer(rast);
 
+      // Completion callbacks can map the image to publish alpha statistics.
+      // Release the rasterizer's pixel map before invoking them.
+      ploadimage->on_image_loaded(success);
+
       return true;
 
    }
 
 
-   void image::nanosvg(char * pszXml, double dDpi)
+   void load_image::nanosvg(const ::block & blockXml, ::f64 fDpi)
    {
 
-      if (dDpi <= 0.0)
+      if (fDpi <= 0.0)
       {
 
-         dDpi = 300.0;
+         fDpi = get_default_screen_dpi();
 
       }
 
+      m_iRedLower = ::system_default_is_red_lower();
+
       NSVGimage * psvgimage;
 
-      psvgimage = nsvgParse(pszXml, "px", 300.0f);
+      ::string strXml(blockXml);
+
+      auto p = (ansi_character*)strXml.c_str();
+
+      psvgimage = nsvgParse(p, "px", (::f32) fDpi);
 
       if (::is_null(psvgimage))
       {
@@ -116,11 +133,15 @@ namespace image
       try
       {
 
-         map();
+         //map();
 
-         imaging()->nanosvg(this, psvgimage, m_iRedLower);
+         auto w = (::i32) psvgimage->width;
 
-         unmap();
+         auto h = (::i32) psvgimage->height;
+
+         imaging()->nanosvg(this, psvgimage, m_iRedLower, w, h);
+
+         //unmap();
 
          //return true;
 
@@ -137,49 +158,53 @@ namespace image
    }
 
 
-   void image::create_nanosvg(char * pszXml, double dDpi)
-   {
+   //void load_image::create_nanosvg(char_pointer pszXml, ::i32 iRedLower, ::i32 width, ::i32 height)
+   //{
 
-      NSVGimage * psvgimage;
+   //   NSVGimage * psvgimage;
 
-      if (dDpi <= 0.0)
-      {
+   //   if (fDpi <= 0.0)
+   //   {
 
-         dDpi = get_default_screen_dpi();
+   //      fDpi = get_default_screen_dpi();
 
-      }
+   //   }
 
-      psvgimage = nsvgParse(pszXml, "px", (float)dDpi);
+   //   psvgimage = nsvgParse(pszXml, "px", (::f32)fDpi);
 
-      if (::is_null(psvgimage))
-      {
+   //   if (::is_null(psvgimage))
+   //   {
 
-         throw ::exception(error_null_pointer);
+   //      throw ::exception(error_null_pointer);
 
-      }
+   //   }
 
-      try
-      {
+   //   try
+   //   {
 
-         create({ (int)psvgimage->width, (int)psvgimage->height });
+   //      //create({ (::i32)psvgimage->width, (::i32)psvgimage->height });
 
-         map();
+   //      //map();
 
-         imaging()->nanosvg(this, psvgimage, m_iRedLower);
+   //      auto ploadimage = create_newø<::image::load_image>();
 
-         unmap();
+   //      ploadimage->init
 
-      }
-      catch (...)
-      {
+   //      imaging()->nanosvg(this, psvgimage, iRedLower, (::i32) psvgimage->width, (::i32)psvgimage->height);
 
-      }
+   //      //unmap();
 
-      nsvgDelete(psvgimage);
+   //   }
+   //   catch (...)
+   //   {
 
-      //return true;
+   //   }
 
-   }
+   //   nsvgDelete(psvgimage);
+
+   //   //return true;
+
+   //}
 
 
 } // namespace image

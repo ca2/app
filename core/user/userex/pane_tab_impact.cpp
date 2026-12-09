@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "pane_tab_impact.h"
 #include "font_impact.h"
 #include "acme/constant/id.h"
@@ -78,7 +78,7 @@ namespace userex
    }
 
 
-   void pane_tab_impact::GetTabClientRect(::int_rectangle & rectangle)
+   void pane_tab_impact::GetTabClientRect(::i32_rectangle & rectangle)
    {
 
       if(m_pimpactdata == nullptr || m_pimpactdata->m_puserinteraction == nullptr || m_pimpactdata->m_iExtendOnParent == 0)
@@ -91,7 +91,7 @@ namespace userex
       else if(m_pimpactdata->m_iExtendOnParent > 0)
       {
 
-         int i = m_pimpactdata->m_iExtendOnParent;
+         ::i32 i = m_pimpactdata->m_iExtendOnParent;
 
          ::pointer<::user::interaction>pinteraction = m_pimpactdata->m_puserinteraction;
 
@@ -358,13 +358,13 @@ namespace userex
 
       ::user::tab_impact::on_change_cur_sel();
 
-      if (m_pimpactdataOld != nullptr && is_filemanager(m_pimpactdataOld->id()))
+      if (m_pimpactdataOld != nullptr && is_file_manager(m_pimpactdataOld->id()))
       {
 
-         if (parent_frame()->is_waiting_for_dialog_result())
+         if (parent_frame()->is_waiting_for_dialog_response())
          {
 
-            parent_frame()->set_dialog_result("yes");
+            parent_frame()->set_dialog_response("yes");
 
          }
 
@@ -514,7 +514,7 @@ namespace userex
 
       auto & panea = get_data()->m_tabpanea;
 
-      for(int iTab = 0; iTab < panea.get_count(); iTab++)
+      for(::i32 iTab = 0; iTab < panea.get_count(); iTab++)
       {
 
          if(panea[iTab]->m_pplaceholder == pholder)
@@ -545,12 +545,12 @@ namespace userex
    }
 
 
-   ::user::tab_pane * pane_tab_impact::create_tab_by_id(const ::atom & atom)
+   ::user::tab_pane * pane_tab_impact::create_tab_by_id(const ::atom & atom, bool bCreateImpact)
    {
 
       //::user::impact_data * pimpactdata = get_impact_data(atom, get_data()->m_rectangleHosting);
 
-      ::user::impact_data * pimpactdata = get_impact_data(atom, true);
+      ::user::impact_data * pimpactdata = get_impact_data(atom, bCreateImpact);
 
       if(pimpactdata == nullptr)
       {
@@ -627,7 +627,7 @@ namespace userex
       //   }
 
       //}
-      else if (is_impact_group(pimpactdata->id().as_iptr(), FONTSEL_IMPACT))
+      else if (is_font_selection(pimpactdata->id()))
       {
 
          pimpactdata->m_eflag.add(::user::e_flag_modifier_impact);
@@ -638,7 +638,7 @@ namespace userex
          
          auto puser = psession->m_puser;
 
-         puser->will_use_impact_hint(FONTSEL_IMPACT);
+         puser->will_use_impact_hint("font_selection_impact");
 
          //auto pcreate = allocateø create(this);
 
@@ -650,9 +650,11 @@ namespace userex
 
          //pcreate->m_pusersystem
 
-//         auto pdocument = puser->m_mapimpactsystem[FONTSEL_IMPACT]->do_request(get_app(), ::e_type_null, false, pimpactdata->m_pplaceholder);
+//         auto pdocument = puser->m_mapimpactsystem["font_selection_impact"]->do_request(get_app(), ::e_type_null, false, pimpactdata->m_pplaceholder);
 
-         auto ptemplate = puser->impact_system(FONTSEL_IMPACT);
+         ::cast<::berg::application> pbergapplication = m_papplication;
+
+         auto ptemplate = pbergapplication->impact_system("font_selection_impact");
 
          auto pdocument = ptemplate->open_document_file(get_app(), ::e_type_null, __visible(true).is_true(), pimpactdata->m_pplaceholder);
 
@@ -666,7 +668,7 @@ namespace userex
          
          m_pfontimpact->m_pimpact->add_handler(this);
 
-         ::pointer<::user::interaction>pimpact = psession->get_bound_ui(FONTSEL_IMPACT);
+         ::pointer<::user::interaction>pimpact = psession->get_bound_ui("font_selection_impact");
 
          if(pimpact)
          {
@@ -676,7 +678,7 @@ namespace userex
          }
 
       }
-      else if (is_impact_group(pimpactdata->id().as_iptr(), COLORSEL_IMPACT))
+      else if (is_color_selection(pimpactdata->id()))
       {
 
          pimpactdata->m_eflag.add(::user::e_flag_modifier_impact);
@@ -687,9 +689,9 @@ namespace userex
          
          auto puser = psession->m_puser;
 
-         puser->will_use_impact_hint(COLORSEL_IMPACT);
+         puser->will_use_impact_hint("color_selection_impact");
 
-         //auto pimpactsystem = puser->impact_system(COLORSEL_IMPACT);
+         //auto pimpactsystem = puser->impact_system("color_selection_impact");
 
          //auto pdocument = pimpactsystem->open_document_file(get_app(), ::e_type_null, __visible(false).is_true(), pimpactdata->m_pplaceholder);
 
@@ -701,7 +703,7 @@ namespace userex
          
          m_pcolorselectorimpact->add_handler(this);
 
-         ::pointer<::user::interaction>pimpact = psession->get_bound_ui(COLORSEL_IMPACT);
+         ::pointer<::user::interaction>pimpact = psession->get_bound_ui("color_selection_impact");
 
          if(pimpact)
          {
@@ -713,7 +715,7 @@ namespace userex
          return;
 
       }
-      else if(is_filemanager(pimpactdata->id()))
+      else if(is_file_manager(pimpactdata->id()))
       {
 
          pimpactdata->m_eflag.add(::user::e_flag_tool_impact);
@@ -917,11 +919,11 @@ namespace userex
 
       ::user::tab::_001OnTabClose(iTab);
 
-      if(parent_frame()->is_waiting_for_dialog_result() && ::is_set(filemanager_document("file_manager_save"))
+      if(parent_frame()->is_waiting_for_dialog_response() && ::is_set(filemanager_document("file_manager_save"))
             && filemanager_document("file_manager_save")->filemanager_data()->m_pdocumentTopic!= nullptr)
       {
 
-         parent_frame()->set_dialog_result("yes");
+         parent_frame()->set_dialog_response("yes");
 
       }
 
@@ -990,11 +992,11 @@ namespace userex
    }
 
 
-//   void pane_tab_impact::_001OnNcDraw(::draw2d::graphics_pointer & pgraphics)
+//   void pane_tab_impact::_001OnNcDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
 //   {
 //
 //
-//      ::user::tab_impact::_001OnNcDraw(pgraphics);
+//      ::user::tab_impact::_001OnNcDraw(pdraw2dgraphics);
 //
 //
 //   }

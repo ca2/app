@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 
 
 namespace helloaxis
@@ -15,7 +15,7 @@ namespace helloaxis
       ::sphere::application(pparticle)
    {
 
-      m_strAppName = "app/helloaxis";
+      m_strAppName = "helloaxis";
       m_strLibraryName = "app/helloaxis";
       m_strBaseSupportId = "ca2_flag";
       m_bLicense = false;
@@ -70,7 +70,7 @@ namespace helloaxis
    }
 
 
-   int application::exit_application()
+   ::i32 application::exit_application()
    {
 
       ::helloaura::application::exit_application();

@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "image_list.h"
 #include "top_edit_impact.h"
 #include "acme/constant/id.h"
@@ -8,6 +8,7 @@
 #include "acme/filesystem/filesystem/listing.h"
 #include "apex/database/_binary_stream.h"
 #include "acme/filesystem/filesystem/directory_context.h"
+#include "aura/graphics/draw2d/graphics_lease.h"
 #include "aura/graphics/image/context.h"
 #include "aura/graphics/image/drawing.h"
 #include "aura/graphics/image/array.h"
@@ -144,7 +145,7 @@ namespace userex
 
          synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-         int iForkDib = m_iForkAddDib;
+         ::i32 iForkDib = m_iForkAddDib;
 
          class time timeStart;
 
@@ -171,7 +172,7 @@ namespace userex
 
                   ::image::image_pointer pimageSmall;
 
-                  pimageSmall = image()->create_image({256,  256 * pimage1->height() / pimage1->width()});
+                  pimageSmall = image()->create_image({256,  256 * pimage1->height() / pimage1->width()}, draw2d_domain());
 
                   ::image::image_source imagesource(pimage1);
 
@@ -179,7 +180,9 @@ namespace userex
 
                   ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-                  pimageSmall->g()->draw(imagedrawing);
+                  auto pdraw2dgraphicsImageSmall = pimageSmall->acquire_graphics();
+
+                  pdraw2dgraphicsImageSmall->draw(imagedrawing);
 
                   pimage1 = pimageSmall;
 
@@ -286,15 +289,15 @@ namespace userex
 
    //   auto pmouse = pmessage->m_union.m_pmouse;
 
-   //   const ::int_point & point = pmouse->m_point;
+   //   const ::i32_point & point = pmouse->m_point;
 
    //   screen_to_client()(point);
 
-   //   int iMenuSel;
+   //   ::i32 iMenuSel;
 
-   //   int iCommandSel;
+   //   ::i32 iCommandSel;
 
-   //   int iHover = hit_test(point, iMenuSel, iCommandSel);
+   //   ::i32 iHover = hit_test(point, iMenuSel, iCommandSel);
 
    //   if (iCommandSel >= 0)
    //   {
@@ -313,15 +316,15 @@ namespace userex
 
    //   auto pmouse = pmessage->m_union.m_pmouse;
 
-   //   const ::int_point & point = pmouse->m_point;
+   //   const ::i32_point & point = pmouse->m_point;
 
    //   screen_to_client()(point);
 
-   //   int iMenuHover;
+   //   ::i32 iMenuHover;
 
-   //   int iCommandHover;
+   //   ::i32 iCommandHover;
 
-   //   int iHover = hit_test(point, iMenuHover, iCommandHover);
+   //   ::i32 iHover = hit_test(point, iMenuHover, iCommandHover);
 
    //   if (iHover >= 0 && m_iHover < 0)
    //   {
@@ -412,11 +415,11 @@ namespace userex
    }
 
 
-   void image_list_impact::on_layout(::draw2d::graphics_pointer & pgraphics)
+   void image_list_impact::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
 
-      ::user::image_list_impact::on_layout(pgraphics);
+      ::user::image_list_impact::on_layout(pdraw2dgraphics);
 
    }
 

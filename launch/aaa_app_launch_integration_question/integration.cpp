@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "integration.h"
 #include <stdio.h>
 #include "acme/filesystem/filesystem/file_system.h"
@@ -41,12 +41,12 @@ namespace application_build_helper
 //      }
 //
       
-      //int __implement()
+      //::i32 __implement()
 //{
 //
 //   auto papp = memory_new app_integration::application();
 //
-//   int iExitCode = papp->__implement();
+//   ::i32 iExitCode = papp->__implement();
 //
 //   return iExitCode;
 //
@@ -67,7 +67,7 @@ namespace application_build_helper
 
          //         auto psubsystem = psystem->m_psubsystem;
 
-         //         for (int i = 0; i < psubsystem->get_argument_count1(); i++)
+         //         for (::i32 i = 0; i < psubsystem->get_argument_count1(); i++)
          //         {
 
          //            string strArgument = psubsystem->get_argument1(i);

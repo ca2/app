@@ -1,4 +1,8 @@
-#include "framework.h"
+#include "platform.h"
+#ifndef MORE_LOG
+#define MORE_LOG 0
+#endif
+#include "bitmap.h"
 #include "graphics.h"
 #include "draw2d.h"
 #include "font.h"
@@ -7,17 +11,19 @@
 #include "region.h"
 #include "acme/exception/interface_only.h"
 #include "acme/graphics/draw2d/_text_stream.h"
+#include "acme/graphics/image/frame_array.h"
 #include "acme/parallelization/synchronous_lock.h"
 #include "acme/platform/node.h"
 #include "acme/platform/scoped_restore.h"
 #include "acme/platform/system.h"
-#include "acme/prototype/collection/int_map.h"
+#include "acme/prototype/collection/integer_map.h"
 #include "acme/prototype/geometry2d/_text_stream.h"
 #include "acme/prototype/geometry2d/item.h"
 #include "acme/prototype/string/international.h"
 #include "acme/prototype/string/str.h"
 #include "aura/graphics/image/drawing.h"
 #include "aura/graphics/draw2d/brush.h"
+#include "aura/graphics/draw2d/domain.h"
 #include "aura/graphics/draw2d/pen.h"
 #include "aura/graphics/draw2d/path.h"
 #include "aura/graphics/write_text/text_out.h"
@@ -27,6 +33,7 @@
 #include "aura/graphics/write_text/_defer_geometry2d_item.h"
 #include <math.h>
 
+#include "aura/graphics/graphics/buffer_item.h"
 
 
 #ifdef _DEBUG
@@ -39,7 +46,10 @@
 #define DEBUG_WINDOWS_C_ANDROID_FONTS 0
 
 
-//#define __expand_double_rgba(color) color.dr(), color.dg(), color.db(), color.da()
+CLASS_DECL_ACME bool is_first_multi_frame_loaded();
+
+
+//#define __expand_f64_rgba(color) color.dr(), color.dg(), color.db(), color.da()
 
 
 // https://www.codeproject.com/Articles/2293/Retrieving-Font-Name-from-TTF-File
@@ -47,14 +57,14 @@
 // Team Leader Varonis
 // Israel Israel
 
-//inline bool is_equal(double d1, double d2, double dTolerance)
+//inline bool is_equal(::f64 d1, ::f64 d2, ::f64 dTolerance)
 //{
 //
 //   return fabs(d1 - d2) <= dTolerance;
 //
 //}
 //
-//inline bool is_different(double d1, double d2, double dTolerance)
+//inline bool is_different(::f64 d1, ::f64 d2, ::f64 dTolerance)
 //{
 //
 //   return !is_equal(d1, d2, dTolerance);
@@ -62,7 +72,7 @@
 //}
 
 
-double g_dPi = atan(1.0) * 4.0;
+::f64 g_dPi = atan(1.0) * 4.0;
 
 
 #if defined(LINUX)
@@ -71,7 +81,7 @@ double g_dPi = atan(1.0) * 4.0;
 
 #include <pango/pangocairo.h>
 
-//::pointer< ::mutex > g_pmutexFc = nullptr;
+//::pointer< ::parallelization::mutex > g_pmutexFc = nullptr;
 
 FcBool g_fcResult;
 
@@ -90,12 +100,12 @@ string_to_string_base * g_pmapFontPath;
 //
 //};
 //
-//BOOL CALLBACK EnumFamCallBackW(LPLOGFONTW lplf, LPNEWTEXTMETRICW lpntm, unsigned int dwFontType, LPVOID p)
+//BOOL CALLBACK EnumFamCallBackW(LPLOGFONTW lplf, LPNEWTEXTMETRICW lpntm, ::u32 dwFontType, LPVOID p)
 //{
 //
 //   font_fam_callback * pc = (font_fam_callback *)p;
 //
-//   int iType = -1;
+//   ::i32 iType = -1;
 //
 //   if (dwFontType & RASTER_FONTTYPE)
 //   {
@@ -132,7 +142,7 @@ string_to_string_base * g_pmapFontPath;
 //
 //   }
 //
-//   //int far * aiFontCount = (int far *) aFontCount;
+//   //::i32 far * aiFontCount = (::i32 far *) aFontCount;
 //
 //   //// Record the number of raster, TrueType, and vector
 //   //// fonts in the font-count array.
@@ -160,7 +170,7 @@ string_to_string_base * g_pmapFontPath;
 
 #endif
 
-//string_map_base<int_map<FT_Face> > * g_pmapFontFace = nullptr;
+//string_map_base<i32_map<FT_Face> > * g_pmapFontFace = nullptr;
 //
 //string_map_base<cairo_font_face_t *> * g_pmapCairoFontFace = nullptr;
 //
@@ -176,12 +186,10 @@ namespace draw2d_cairo
 
 
    FT_Face g_ft = nullptr;
-   int g_iFtLevel = -1;
+   ::i32 g_iFtLevel = -1;
 
    graphics::graphics()
    {
-
-      m_pthis = this;
 
       m_bToyQuotedFontSelection = true;
       m_iSaveContext = 0;
@@ -194,7 +202,7 @@ namespace draw2d_cairo
 #endif
 
       m_bPrinting = false;
-      m_pdc = nullptr;
+      m_pcairo = nullptr;
       m_ewritetextrendering = ::write_text::e_rendering_anti_alias_grid_fit;
 
 
@@ -228,12 +236,12 @@ namespace draw2d_cairo
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      if (m_pdc != nullptr)
+      if (m_pcairo != nullptr)
       {
 
-         cairo_destroy(m_pdc);
+         cairo_destroy(m_pcairo);
 
-         m_pdc = nullptr;
+         m_pcairo = nullptr;
 
       }
 
@@ -282,94 +290,270 @@ namespace draw2d_cairo
 
       //auto pnode = psystem->node();
 
-      constructø(m_pfont);
+      constructø(m_pwritetextfont);
 
-      m_pfont->m_pfontfamily = e_font_sans;
+      m_pwritetextfont->m_pfontfamily = e_font_sans;
 
-      m_pfont->m_fontsize = 12_pt;
+      m_pwritetextfont->m_fontsize = 12_pt;
 
 //      return estatus;
 
    }
 
 
-   void graphics::create_for_window_draw2d(::user::interaction * puserinteraction, const ::int_size& size)
+   void graphics::create_for_window_draw2d(::user::interaction * puserinteraction, const ::i32_size& size)
    {
 
       m_bForWindowDraw2d = true;
 
-      m_puserinteractionDraw2dGraphics = puserinteraction;
+      m_puserinteractionTopic = puserinteraction;
 
-      create_memory_graphics(size);
+      create_memory_graphics(size, puserinteraction->draw2d_domain());
 
    }
 
 
-   void graphics::create_compatible_graphics(::draw2d::graphics * pgraphics)
+
+   void graphics::create_bitmap_graphics(::draw2d::bitmap * pdraw2dbitmap, ::draw2d::domain * pdraw2ddomain)
    {
 
-      _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      set_draw2d_domain(pdraw2ddomain);
 
-      if (m_pdc != nullptr)
+      ::cast < ::draw2d_cairo::bitmap > pbitmap = pdraw2dbitmap;
+
+      if (!pbitmap)
       {
 
-         cairo_destroy(m_pdc);
-
-         m_pdc = nullptr;
-
-         m_osdata[0] = nullptr;
+         throw ::exception(error_wrong_state);
 
       }
 
-      cairo_surface_holder hsurfaceNew;
+      auto pcairosurface = pbitmap->m_pcairosurface;
 
-      if (pgraphics == nullptr)
+      if (!pcairosurface)
       {
 
-         hsurfaceNew = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 1, 1);
+         throw ::exception(error_wrong_state);
+
+      }
+
+      cairo_t * pcairo = cairo_create(pbitmap->m_pcairosurface);
+
+      if (!pcairo)
+      {
+
+         throw ::exception(error_wrong_state);
+
+      }
+
+      m_pcairo = pcairo;
+
+      m_pimageTarget = m_pimageOwned;
+
+      set_ok_flag();
+
+      m_estatus = ::success;
+
+   }
+
+
+   void graphics::on_acquire_memory_graphics(bool bExternalRendering,
+      ::image::image * pimage, const ::i32_size & size,
+      ::draw2d::domain * pdraw2ddomain)
+   {
+
+      // A buffer growth can replace the bitmap surface while the existing
+      // Cairo context still holds a reference to the previous surface.
+      // Rebind before the base acquisition resets clipping and draws.
+      if (pimage && (!m_pimageTarget || m_pimageTarget == pimage))
+      {
+
+         // A pooled context may be reused for a descriptor-only image. Create
+         // its destination bitmap before drawing, rather than using the old target.
+         ::cast < ::draw2d_cairo::bitmap > pbitmap = pimage->get_bitmap_as_target(this);
+         if (pbitmap && pbitmap->m_pcairosurface)
+         {
+
+            if (!m_pcairo || cairo_get_target(m_pcairo) != pbitmap->m_pcairosurface)
+            {
+
+#if MORE_LOG && defined(__SUNOS__)
+               information() << "Cairo acquire: rebinding context to current bitmap surface";
+#endif
+               set(pbitmap.m_p);
+
+            }
+
+         }
+
+      }
+
+      ::draw2d::graphics::on_acquire_memory_graphics(
+         bExternalRendering, pimage, size, pdraw2ddomain);
+
+   }
+
+
+   void graphics::_create_memory_graphics(const ::i32_size& size, ::draw2d::domain * pdraw2ddomain)
+   {
+
+      if (::is_set(pdraw2ddomain))
+      {
+
+         set_draw2d_domain(pdraw2ddomain);
+
+      }
+
+      create_memory_graphics(size, pdraw2ddomain);
+
+   }
+
+
+   void graphics::create_memory_graphics(const ::i32_size& size, ::draw2d::domain * pdraw2ddomain)
+   {
+
+      if (::is_set(pdraw2ddomain))
+      {
+
+         set_draw2d_domain(pdraw2ddomain);
+
+      }
+
+      destroy();
+
+      if (m_pgraphicsbufferitem)
+      {
+
+         defer_constructø(m_pgraphicsbufferitem->m_pimageBufferItem);
+
+         m_pimageOwned = m_pgraphicsbufferitem->m_pimageBufferItem;
 
       }
       else
       {
 
-         cairo_surface_t * psurface = cairo_get_target((cairo_t *) pgraphics->get_os_data());
-
-         if (cairo_surface_status(psurface) != CAIRO_STATUS_SUCCESS)
-         {
-
-            throw ::exception(error_resource);
-
-         }
-
-         hsurfaceNew = cairo_surface_create_similar(psurface, cairo_surface_get_content(psurface), 1, 1);
+         constructø(m_pimageOwned);
 
       }
 
-      if (hsurfaceNew == nullptr)
+      m_pimageOwned->update_as_render_target(size,
+         pdraw2ddomain,
+         this);
+
+      if (m_pimageOwned.nok())
       {
 
-         throw ::exception(error_resource);
+         throw ::exception(error_wrong_state);
 
       }
 
-      m_pdc = cairo_create(hsurfaceNew);
+      m_pimageOwned->m_pgraphicsOwned = this;
 
-      m_osdata[0] = m_pdc;
+      ::cast < ::draw2d_cairo::bitmap > pbitmapOwned = m_pimageOwned->m_pdraw2dbitmap;
 
-      if (m_pdc == nullptr)
+      if (!pbitmapOwned)
       {
 
-         throw ::exception(error_resource);
+         throw ::exception(error_wrong_state);
 
       }
+
+      auto pcairosurface = pbitmapOwned->m_pcairosurface;
+
+      if (!pcairosurface)
+      {
+
+         throw ::exception(error_wrong_state);
+
+      }
+
+      cairo_t * pcairo = cairo_create(pbitmapOwned->m_pcairosurface);
+
+      if (!pcairo)
+      {
+
+         m_pimageOwned.defer_destroy_and_release();
+
+         throw ::exception(error_wrong_state);
+
+      }
+
+      m_pcairo = pcairo;
+
+      m_pimageTarget = m_pimageOwned;
+
+      set_ok_flag();
+
+      m_estatus = ::success;
 
    }
 
 
-   bool graphics::fill_contains(const double_point & point)
+   //void graphics::create_compatible_graphics(::draw2d::graphics * pdraw2dgraphics)
+   //{
+
+   //   _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+   //   if (m_pcairo != nullptr)
+   //   {
+
+   //      cairo_destroy(m_pcairo);
+
+   //      m_pcairo = nullptr;
+
+   //      m_osdata[0] = nullptr;
+
+   //   }
+
+   //   cairo_surface_holder hsurfaceNew;
+
+   //   if (pdraw2dgraphics == nullptr)
+   //   {
+
+   //      hsurfaceNew = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 1, 1);
+
+   //   }
+   //   else
+   //   {
+
+   //      cairo_surface_t * psurface = cairo_get_target((cairo_t *) pdraw2dgraphics->get_os_data());
+
+   //      if (cairo_surface_status(psurface) != CAIRO_STATUS_SUCCESS)
+   //      {
+
+   //         throw ::exception(error_resource);
+
+   //      }
+
+   //      hsurfaceNew = cairo_surface_create_similar(psurface, cairo_surface_get_content(psurface), 1, 1);
+
+   //   }
+
+   //   if (hsurfaceNew == nullptr)
+   //   {
+
+   //      throw ::exception(error_resource);
+
+   //   }
+
+   //   m_pcairo = cairo_create(hsurfaceNew);
+
+   //   // m_osdata[0] = m_pcairo;
+
+   //   if (m_pcairo == nullptr)
+   //   {
+
+   //      throw ::exception(error_resource);
+
+   //   }
+
+   //}
+
+
+   bool graphics::fill_contains(const ::f64_point & point)
    {
 
-      return cairo_in_fill(m_pdc, point.x, point.y);
+      return cairo_in_fill(m_pcairo, point.x, point.y);
 
    }
 
@@ -377,7 +561,7 @@ namespace draw2d_cairo
    void graphics::reset_clip()
    {
 
-      cairo_reset_clip(m_pdc);
+      cairo_reset_clip(m_pcairo);
 
    }
 
@@ -385,9 +569,9 @@ namespace draw2d_cairo
    void graphics::_intersect_clip()
    {
 
-      cairo_set_fill_rule(m_pdc, CAIRO_FILL_RULE_WINDING);
+      cairo_set_fill_rule(m_pcairo, CAIRO_FILL_RULE_WINDING);
 
-      cairo_clip(m_pdc);
+      cairo_clip(m_pcairo);
 
    }
 
@@ -395,28 +579,28 @@ namespace draw2d_cairo
    void graphics::_eo_clip()
    {
 
-      cairo_set_fill_rule(m_pdc, CAIRO_FILL_RULE_EVEN_ODD);
+      cairo_set_fill_rule(m_pcairo, CAIRO_FILL_RULE_EVEN_ODD);
 
-      cairo_clip(m_pdc);
+      cairo_clip(m_pcairo);
 
    }
 
 
 
-//   void graphics::intersect_clip(const ::double_rectangle & rectangle)
+//   void graphics::intersect_clip(const ::f64_rectangle & rectangle)
 //   {
 //
-//      //cairo_rectangle(m_pdc, rectangle.left + m_pointAddShapeTranslate.x, rectangle.top + m_pointAddShapeTranslate.y,
+//      //cairo_rectangle(m_pcairo, rectangle.left + m_pointAddShapeTranslate.x, rectangle.top + m_pointAddShapeTranslate.y,
 //        //              rectangle.width(), rectangle.height());
-//      cairo_rectangle(m_pdc, rectangle.left, rectangle.top,
+//      cairo_rectangle(m_pcairo, rectangle.left, rectangle.top,
 //                      rectangle.width(), rectangle.height());
 //
-//      cairo_clip(m_pdc);
+//      cairo_clip(m_pcairo);
 //
 //   }
 //
 //
-//   void graphics::_add_clipping_shape(const ::double_rectangle & rectangle, ::draw2d::region * pregion)
+//   void graphics::_add_clipping_shape(const ::f64_rectangle & rectangle, ::draw2d::region * pregion)
 //   {
 //
 //      _add_shape(rectangle);
@@ -426,7 +610,7 @@ namespace draw2d_cairo
 //   }
 //
 //
-//   void graphics::_add_clipping_shape(const ::double_ellipse & ellipse, ::draw2d::region * pregion)
+//   void graphics::_add_clipping_shape(const ::f64_ellipse & ellipse, ::draw2d::region * pregion)
 //   {
 //
 //      _add_shape(ellipse);
@@ -436,7 +620,7 @@ namespace draw2d_cairo
 //   }
 //
 //
-//   void graphics::_add_clipping_shape(const ::double_polygon_base & polygon, ::draw2d::region * pregion)
+//   void graphics::_add_clipping_shape(const ::f64_polygon_base & polygon, ::draw2d::region * pregion)
 //   {
 //
 //      _add_shape(polygon);
@@ -446,38 +630,52 @@ namespace draw2d_cairo
 //   }
 
 
-   void graphics::_add_shape(const ::double_rectangle & rectangle)
+   void graphics::_add_shape(const ::f64_rectangle & rectangle)
    {
 
-      //cairo_rectangle(m_pdc, rectangle.left + m_pointAddShapeTranslate.x, rectangle.top + m_pointAddShapeTranslate.y,
+      if (m_bTargetRectangleModified)
+      {
+
+         defer_on_target_rectangle_update();
+
+      }
+
+      //cairo_rectangle(m_pcairo, rectangle.left + m_pointAddShapeTranslate.x, rectangle.top + m_pointAddShapeTranslate.y,
         //              rectangle.width(), rectangle.height());
-      cairo_rectangle(m_pdc, rectangle.left, rectangle.top,
+      cairo_rectangle(m_pcairo, rectangle.left, rectangle.top,
                       rectangle.width(), rectangle.height());
 
    }
 
 
-   void graphics::_add_shape(const ::double_ellipse & ellipse)
+   void graphics::_add_shape(const ::f64_ellipse & ellipse)
    {
 
-      cairo_keep keep(m_pdc);
+      if (m_bTargetRectangleModified)
+      {
 
-      cairo_new_sub_path(m_pdc);
+         defer_on_target_rectangle_update();
 
-      //cairo_translate(m_pdc, (ellipse.left + ellipse.right) / 2.0 + m_pointAddShapeTranslate.x,
+      }
+
+      cairo_keep keep(m_pcairo);
+
+      cairo_new_sub_path(m_pcairo);
+
+      //cairo_translate(m_pcairo, (ellipse.left + ellipse.right) / 2.0 + m_pointAddShapeTranslate.x,
         //              (ellipse.top + ellipse.bottom) / 2.0 + m_pointAddShapeTranslate.y);
 
-      cairo_translate(m_pdc, (ellipse.left + ellipse.right) / 2.0,
+      cairo_translate(m_pcairo, (ellipse.left + ellipse.right) / 2.0,
                     (ellipse.top + ellipse.bottom) / 2.0);
 
-      cairo_scale(m_pdc, (ellipse.right - ellipse.left) / 2.0, (ellipse.bottom - ellipse.top) / 2.0);
+      cairo_scale(m_pcairo, (ellipse.right - ellipse.left) / 2.0, (ellipse.bottom - ellipse.top) / 2.0);
 
-      cairo_arc(m_pdc, 0.0, 0.0, 1.0, 0.0, 2.0 * 3.1415);
+      cairo_arc(m_pcairo, 0.0, 0.0, 1.0, 0.0, 2.0 * 3.1415);
 
    }
 
 
-   void graphics::_add_shape(const ::double_polygon_base & polygon)
+   void graphics::_add_shape(const ::f64_polygon_base & polygon)
    {
 
       if (polygon.is_empty())
@@ -487,27 +685,34 @@ namespace draw2d_cairo
 
       }
 
-      cairo_new_sub_path(m_pdc);
-
-      //cairo_move_to(m_pdc, polygon[0].x + m_pointAddShapeTranslate.x, polygon[0].y + m_pointAddShapeTranslate.y);
-
-      cairo_move_to(m_pdc, polygon[0].x, polygon[0].y);
-
-      for (int i = 1; i < polygon.get_count(); i++)
+      if (m_bTargetRectangleModified)
       {
 
-         //cairo_line_to(m_pdc, polygon[i].x + m_pointAddShapeTranslate.x, polygon[i].y + m_pointAddShapeTranslate.y);
-
-         cairo_line_to(m_pdc, polygon[i].x, polygon[i].y);
+         defer_on_target_rectangle_update();
 
       }
 
-      cairo_close_path(m_pdc);
+      cairo_new_sub_path(m_pcairo);
+
+      //cairo_move_to(m_pcairo, polygon[0].x + m_pointAddShapeTranslate.x, polygon[0].y + m_pointAddShapeTranslate.y);
+
+      cairo_move_to(m_pcairo, polygon[0].x, polygon[0].y);
+
+      for (::i32 i = 1; i < polygon.get_count(); i++)
+      {
+
+         //cairo_line_to(m_pcairo, polygon[i].x + m_pointAddShapeTranslate.x, polygon[i].y + m_pointAddShapeTranslate.y);
+
+         cairo_line_to(m_pcairo, polygon[i].x, polygon[i].y);
+
+      }
+
+      cairo_close_path(m_pcairo);
 
    }
 
 
-   int graphics::GetDevicecaps(int nIndex)
+   ::i32 graphics::GetDevicecaps(::i32 nIndex)
    {
 
       throw ::interface_only();
@@ -517,37 +722,37 @@ namespace draw2d_cairo
    }
 
 
-   double_point graphics::GetBrushOrg()
+   ::f64_point graphics::GetBrushOrg()
    {
 
       throw ::interface_only();
 
-      return ::double_point();
+      return ::f64_point();
 
    }
 
 
-   double_point graphics::SetBrushOrg(double x, double y)
+   ::f64_point graphics::SetBrushOrg(::f64 x, ::f64 y)
    {
 
       throw ::interface_only();
 
-      return ::int_point();
+      return ::i32_point();
 
    }
 
 
-   double_point graphics::SetBrushOrg(const ::double_point & point)
+   ::f64_point graphics::SetBrushOrg(const ::f64_point & point)
    {
 
       throw ::interface_only();
 
-      return ::double_point();
+      return ::f64_point();
 
    }
 
 //
-//int graphics::EnumObjects(int nObjectType, int(CALLBACK* lpfn)(LPVOID, LPARAM), LPARAM lpData)
+//::i32 graphics::EnumObjects(::i32 nObjectType, ::i32(CALLBACK* lpfn)(LPVOID, LPARAM), LPARAM lpData)
 //{
 //
 //    throw ::interface_only();
@@ -557,36 +762,38 @@ namespace draw2d_cairo
 //}
 
 
-   void graphics::set(::draw2d::bitmap * pbitmap)
+   void graphics::set(::draw2d::bitmap * pdraw2dbitmap)
    {
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      if (pbitmap == nullptr)
+      if (pdraw2dbitmap == nullptr)
       {
 
          throw ::exception(error_null_pointer);
 
       }
 
-      if (m_pdc != nullptr)
+      if (m_pcairo != nullptr)
       {
 
-         cairo_destroy(m_pdc);
+         cairo_destroy(m_pcairo);
 
-         m_pdc = nullptr;
+         m_pcairo = nullptr;
 
-         m_osdata[0] = nullptr;
+         //m_osdata[0] = nullptr;
 
       }
 
-      m_pdc = cairo_create((cairo_surface_t *) pbitmap->get_os_data());
+      ::cast < ::draw2d_cairo::bitmap > pdraw2dcairobitmap = pdraw2dbitmap;
+
+      m_pcairo = cairo_create(pdraw2dcairobitmap->m_pcairosurface);
 
       set_text_rendering_hint(::write_text::e_rendering_anti_alias_grid_fit);
 
-      m_pbitmap = pbitmap;
+      m_pdraw2dbitmap = pdraw2dbitmap;
 
-      m_osdata[0] = m_pdc;
+      //// m_osdata[0] = m_pcairo;
 
       //return ::success;
 
@@ -609,7 +816,7 @@ namespace draw2d_cairo
 //}
 //
 //
-//unsigned int graphics::RealizePalette()
+//::u32 graphics::RealizePalette()
 //{
 //
 //    return 0;
@@ -623,12 +830,12 @@ namespace draw2d_cairo
 //}
 //
 
-//int graphics::GetPolyFillMode()
+//::i32 graphics::GetPolyFillMode()
 //{
 //
 //    _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 //
-//    cairo_fill_rule_t fillrule = cairo_get_fill_rule(m_pdc);
+//    cairo_fill_rule_t fillrule = cairo_get_fill_rule(m_pcairo);
 //
 //    if(fillrule == CAIRO_FILL_RULE_WINDING)
 //    {
@@ -642,7 +849,7 @@ namespace draw2d_cairo
 //}
 
 
-//int graphics::GetROP2()
+//::i32 graphics::GetROP2()
 //{
 //
 //    return 0;
@@ -650,7 +857,7 @@ namespace draw2d_cairo
 //}
 
 
-//int graphics::GetStretchBltMode()
+//::i32 graphics::GetStretchBltMode()
 //{
 //
 //    return 0;
@@ -658,7 +865,7 @@ namespace draw2d_cairo
 //}
 //
 //
-//int graphics::GetMapMode()
+//::i32 graphics::GetMapMode()
 //{
 //
 //    return 0;
@@ -666,7 +873,7 @@ namespace draw2d_cairo
 //}
 //
 //
-//int graphics::GetGraphicsMode()
+//::i32 graphics::GetGraphicsMode()
 //{
 //
 //    return 0;
@@ -682,32 +889,32 @@ namespace draw2d_cairo
 //}
 
 
-   double_size graphics::get_extents()
+   ::f64_size graphics::get_extents()
    {
 
-      return ::double_size(0, 0);
+      return ::f64_size(0, 0);
 
    }
 
 
-   double_point graphics::GetWindowOrg()
+   ::f64_point graphics::GetWindowOrg()
    {
 
-      return ::double_point();
+      return ::f64_point();
 
    }
 
 
-   double_size graphics::GetWindowExt()
+   ::f64_size graphics::GetWindowExt()
    {
 
-      return ::double_size(0, 0);
+      return ::f64_size(0, 0);
 
    }
 
 
 //// non-virtual helpers calling virtual mapping functions
-//   double_point graphics::set_origin(const ::double_point & point)
+//   ::f64_point graphics::set_origin(const ::f64_point & point)
 //   {
 //
 //      return set_origin(point.x, point.y);
@@ -715,49 +922,49 @@ namespace draw2d_cairo
 //   }
 
 
-   double_size graphics::set_extents(const ::double_size & double_size)
+   ::f64_size graphics::set_extents(const ::f64_size & size)
    {
 
-      return ::double_size(0, 0);
+      return ::f64_size(0, 0);
 
    }
 
 
-   double_point graphics::SetWindowOrg(const ::double_point & point)
+   ::f64_point graphics::SetWindowOrg(const ::f64_point & point)
    {
 
-      return ::double_point();
+      return ::f64_point();
 
    }
 
 
-   //double_size graphics::set_window_ext(const ::double_size & double_size)
+   //::f64_size graphics::set_window_ext(const ::f64_size & size)
    //{
 
-   //   return ::double_size(0, 0);
+   //   return ::f64_size(0, 0);
 
    //}
 
 
-   void graphics::DPtoLP(::double_point * lpPoints, ::collection::count nCount)
+   void graphics::DPtoLP(::f64_point * lpPoints, ::collection::count nCount)
    {
 
    }
 
 
-   void graphics::DPtoLP(::double_rectangle * prectangle)
+   void graphics::DPtoLP(::f64_rectangle * prectangle)
    {
 
    }
 
 
-   void graphics::LPtoDP(::double_point * lpPoints, ::collection::count nCount)
+   void graphics::LPtoDP(::f64_point * lpPoints, ::collection::count nCount)
    {
 
    }
 
 
-   void graphics::LPtoDP(::double_rectangle * prectangle)
+   void graphics::LPtoDP(::f64_rectangle * prectangle)
    {
 
    }
@@ -773,7 +980,7 @@ namespace draw2d_cairo
    }
 
 
-   void graphics::frame_region(::draw2d::region * pRgn, ::draw2d::brush * pBrush, double nWidth, double nHeight)
+   void graphics::frame_region(::draw2d::region * pRgn, ::draw2d::brush * pBrush, ::f64 nWidth, ::f64 nHeight)
    {
 
       throw ::interface_only();
@@ -803,7 +1010,7 @@ namespace draw2d_cairo
    }
 
 
-//void graphics::PtVisible(double x, double y)
+//void graphics::PtVisible(::f64 x, ::f64 y)
 //{
 //
 //    throw ::interface_only();
@@ -813,7 +1020,7 @@ namespace draw2d_cairo
 //}
 
 
-//void graphics::PtVisible(const ::double_point & point)
+//void graphics::PtVisible(const ::f64_point & point)
 //{
 //
 //    throw ::interface_only();
@@ -823,7 +1030,7 @@ namespace draw2d_cairo
 //}
 
 
-//void graphics::rectVisible(const ::int_rectangle & rectangle)
+//void graphics::rectVisible(const ::i32_rectangle & rectangle)
 //{
 //
 //    throw ::interface_only();
@@ -833,7 +1040,7 @@ namespace draw2d_cairo
 //}
 
 
-   double_point graphics::current_position()
+   ::f64_point graphics::current_position()
    {
 
       return ::draw2d::graphics::current_position();
@@ -841,18 +1048,18 @@ namespace draw2d_cairo
    }
 
 
-   void graphics::arc(double x1, double y1, double x2, double y2, double x3, double y3, double x4, double y4)
+   void graphics::arc(::f64 x1, ::f64 y1, ::f64 x2, ::f64 y2, ::f64 x3, ::f64 y3, ::f64 x4, ::f64 y4)
    {
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      double centerx = (x2 + x1) / 2.0;
+      ::f64 centerx = (x2 + x1) / 2.0;
 
-      double centery = (y2 + y1) / 2.0;
+      ::f64 centery = (y2 + y1) / 2.0;
 
-      double radiusx = abs(x2 - x1) / 2.0;
+      ::f64 radiusx = abs(x2 - x1) / 2.0;
 
-      double radiusy = abs(y2 - y1) / 2.0;
+      ::f64 radiusy = abs(y2 - y1) / 2.0;
 
       if (radiusx == 0.0 || radiusy == 0.0)
       {
@@ -861,50 +1068,64 @@ namespace draw2d_cairo
 
       }
 
-      double start = atan2(y3 - centery, x3 - centerx);
+      if (m_bTargetRectangleModified)
+      {
 
-      double end = atan2(y4 - centery, x4 - centerx);
+         defer_on_target_rectangle_update();
 
-      cairo_keep keep(m_pdc);
+      }
 
-      cairo_translate(m_pdc, centerx, centery);
+      ::f64 start = atan2(y3 - centery, x3 - centerx);
 
-      cairo_scale(m_pdc, radiusx, radiusy);
+      ::f64 end = atan2(y4 - centery, x4 - centerx);
 
-      cairo_arc(m_pdc, 0.0, 0.0, 1.0, start, end);
+      cairo_keep keep(m_pcairo);
+
+      cairo_translate(m_pcairo, centerx, centery);
+
+      cairo_scale(m_pcairo, radiusx, radiusy);
+
+      cairo_arc(m_pcairo, 0.0, 0.0, 1.0, start, end);
 
       draw();
 
    }
 
 
-   void graphics::arc(double x, double y, double w, double h, ::double_angle start, ::double_angle extends)
+   void graphics::arc(::f64 x, ::f64 y, ::f64 w, ::f64 h, ::f64_angle start, ::f64_angle extends)
    {
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      double end = start + extends;
+      if (m_bTargetRectangleModified)
+      {
 
-      double start_angle = start;
+         defer_on_target_rectangle_update();
 
-      double end_angle = end;
+      }
 
-      cairo_keep keep(m_pdc);
+      ::f64 end = start + extends;
 
-      cairo_translate(m_pdc, x + w / 2.0, y + h / 2.0);
+      ::f64 start_angle = start;
 
-      cairo_scale(m_pdc, w / 2.0, h / 2.0);
+      ::f64 end_angle = end;
+
+      cairo_keep keep(m_pcairo);
+
+      cairo_translate(m_pcairo, x + w / 2.0, y + h / 2.0);
+
+      cairo_scale(m_pcairo, w / 2.0, h / 2.0);
 
       if (extends > 0)
       {
 
-         cairo_arc(m_pdc, 0.0, 0.0, 1.0, start_angle, end_angle);
+         cairo_arc(m_pcairo, 0.0, 0.0, 1.0, start_angle, end_angle);
 
       }
       else
       {
 
-         cairo_arc_negative(m_pdc, 0.0, 0.0, 1.0, start_angle, end_angle);
+         cairo_arc_negative(m_pcairo, 0.0, 0.0, 1.0, start_angle, end_angle);
 
       }
 
@@ -915,7 +1136,7 @@ namespace draw2d_cairo
    }
 
 
-   void graphics::arc(const ::double_rectangle & rectangle, const ::double_point & pointStart, const ::double_point & pointEnd)
+   void graphics::arc(const ::f64_rectangle & rectangle, const ::f64_point & pointStart, const ::f64_point & pointEnd)
    {
 
       return arc(
@@ -931,7 +1152,7 @@ namespace draw2d_cairo
    }
 
 
-   void graphics::polyline(const ::double_point * lpPoints, ::collection::count nCount)
+   void graphics::polyline(const ::f64_point * lpPoints, ::collection::count nCount)
    {
 
       return draw_polygon(lpPoints, nCount);
@@ -939,7 +1160,7 @@ namespace draw2d_cairo
    }
 
 
-   void graphics::fill_rectangle(const ::double_rectangle & rectangle, ::draw2d::brush * pbrush)
+   void graphics::fill_rectangle(const ::f64_rectangle & rectangle, ::draw2d::brush * pdraw2dbrush)
    {
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -948,27 +1169,34 @@ namespace draw2d_cairo
       {
 
          return;
+
+      }
+
+      if (m_bTargetRectangleModified)
+      {
+
+         defer_on_target_rectangle_update();
 
       }
 
 //      if(payload("log_fill_rectangle").is_true())
 //      {
 //
-//         information() << "graphics::fill_rectangle : " << rectangle << ", color : " << pbrush->m_color;
+//         information() << "graphics::fill_rectangle : " << rectangle << ", color : " << pdraw2dbrush->m_color;
 //
 //      }
 
-      cairo_rectangle(m_pdc, rectangle.left, rectangle.top, rectangle.right - rectangle.left,
+      cairo_rectangle(m_pcairo, rectangle.left, rectangle.top, rectangle.right - rectangle.left,
                       rectangle.bottom - rectangle.top);
 
-      fill(pbrush);
+      fill(pdraw2dbrush);
 
       //return true;
 
    }
 
 
-   void graphics::draw_rectangle(const ::double_rectangle & rectangle, ::draw2d::pen * ppen)
+   void graphics::draw_rectangle(const ::f64_rectangle & rectangle, ::draw2d::pen * pdraw2dpen)
    {
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -980,17 +1208,24 @@ namespace draw2d_cairo
 
       }
 
-      cairo_rectangle(m_pdc, rectangle.left, rectangle.top, rectangle.right - rectangle.left,
+      if (m_bTargetRectangleModified)
+      {
+
+         defer_on_target_rectangle_update();
+
+      }
+
+      cairo_rectangle(m_pcairo, rectangle.left, rectangle.top, rectangle.right - rectangle.left,
                       rectangle.bottom - rectangle.top);
 
-      draw(ppen);
+      draw(pdraw2dpen);
 
       //return true;
 
    }
 
 
-   void graphics::invert_rectangle(const ::double_rectangle & rectangle)
+   void graphics::invert_rectangle(const ::f64_rectangle & rectangle)
    {
 
       throw ::interface_only();
@@ -1000,7 +1235,7 @@ namespace draw2d_cairo
    }
 
 
-//void graphics::DrawIcon(double x, double y, ::image::icon * picon)
+//void graphics::DrawIcon(::f64 x, ::f64 y, ::image::icon * picon)
 //{
 //
 //    throw ::interface_only();
@@ -1010,7 +1245,7 @@ namespace draw2d_cairo
 //}
 
 
-//void graphics::DrawIcon(const ::double_point & point, ::image::icon * picon)
+//void graphics::DrawIcon(const ::f64_point & point, ::image::icon * picon)
 //{
 //
 //    throw ::interface_only();
@@ -1022,7 +1257,7 @@ namespace draw2d_cairo
 
 //#ifdef WINDOWS_DESKTOP
 //
-//void graphics::draw(::image::icon * picon, int cx, int cy, unsigned int istepIfAniCur, HBRUSH hbrFlickerFreeDraw, unsigned int diFlags)
+//void graphics::draw(::image::icon * picon, ::i32 cx, ::i32 cy, ::u32 istepIfAniCur, HBRUSH hbrFlickerFreeDraw, ::u32 diFlags)
 //{
 //
 //
@@ -1036,7 +1271,7 @@ namespace draw2d_cairo
 //
 //        }
 //
-//        if (m_pdc == nullptr)
+//        if (m_pcairo == nullptr)
 //        {
 //
 //            return false;
@@ -1080,11 +1315,11 @@ namespace draw2d_cairo
 //            try
 //            {
 //
-//                //Gdiplus::Bitmap b(cx, cy, cx * 4 , PixelFormat32bppARGB, (unsigned char *) pimage32);
+//                //Gdiplus::Bitmap b(cx, cy, cx * 4 , PixelFormat32bppARGB, (::u8 *) pimage32);
 //
 //                ::draw2d::bitmap_pointer b(e_create);
 //
-//                b->CreateBitmap(this, ::double_size(cx, cy), 1, 32, pimage32, cx * sizeof(color32_t));
+//                b->CreateBitmap(this, ::f64_size(cx, cy), 1, 32, pimage32, cx * sizeof(color32_t));
 //
 //                cairo_surface_t * psurface = (cairo_surface_t *)b->get_os_data();
 //
@@ -1100,9 +1335,9 @@ namespace draw2d_cairo
 //
 //                cairo_matrix_t matrixOld;
 //
-//                cairo_keep keep(m_pdc);
+//                cairo_keep keep(m_pcairo);
 //
-//                cairo_translate(m_pdc, x, y);
+//                cairo_translate(m_pcairo, x, y);
 //
 //                cairo_pattern_get_matrix(ppattern, &matrixOld);
 //
@@ -1110,13 +1345,13 @@ namespace draw2d_cairo
 //
 //                cairo_pattern_set_matrix(ppattern, &matrix);
 //
-//                cairo_rectangle(m_pdc, 0, 0, cx, cy);
+//                cairo_rectangle(m_pcairo, 0, 0, cx, cy);
 //
-//                cairo_clip(m_pdc);
+//                cairo_clip(m_pcairo);
 //
-//                cairo_set_source(m_pdc, ppattern);
+//                cairo_set_source(m_pcairo, ppattern);
 //
-//                cairo_paint(m_pdc);
+//                cairo_paint(m_pcairo);
 //
 //                cairo_pattern_set_matrix(ppattern, &matrixOld);
 //
@@ -1148,7 +1383,7 @@ namespace draw2d_cairo
 //#endif
 
 
-//void graphics::DrawState(const ::double_point & point, const ::double_size & double_size, HBITMAP hBitmap, unsigned int nFlags, HBRUSH hBrush)
+//void graphics::DrawState(const ::f64_point & point, const ::f64_size & size, HBITMAP hBitmap, ::u32 nFlags, HBRUSH hBrush)
 //{
 //
 //    throw ::interface_only();
@@ -1158,7 +1393,7 @@ namespace draw2d_cairo
 //}
 //
 //
-//void graphics::DrawState(const ::double_point & point, const ::double_size & double_size, ::draw2d::bitmap* pBitmap, unsigned int nFlags, ::draw2d::brush* pBrush)
+//void graphics::DrawState(const ::f64_point & point, const ::f64_size & size, ::draw2d::bitmap* pBitmap, ::u32 nFlags, ::draw2d::brush* pBrush)
 //{
 //
 //    throw ::interface_only();
@@ -1168,7 +1403,7 @@ namespace draw2d_cairo
 //}
 //
 //
-//void graphics::DrawState(const ::double_point & point, const ::double_size & double_size, const ::scoped_string & scopedstrText, unsigned int nFlags, bool bPrefixText, int nTextLen, HBRUSH hBrush)
+//void graphics::DrawState(const ::f64_point & point, const ::f64_size & size, const ::scoped_string & scopedstrText, ::u32 nFlags, bool bPrefixText, ::i32 nTextLen, HBRUSH hBrush)
 //{
 //
 //    throw ::interface_only();
@@ -1178,27 +1413,7 @@ namespace draw2d_cairo
 //}
 //
 //
-//void graphics::DrawState(const ::double_point & point, const ::double_size & double_size, const ::scoped_string & scopedstrText, unsigned int nFlags, bool bPrefixText, int nTextLen, ::draw2d::brush* pBrush)
-//{
-//
-//    throw ::interface_only();
-//
-//    return false;
-//
-//}
-
-
-//void graphics::DrawEdge(const ::int_rectangle & rectangle, unsigned int nEdge, unsigned int nFlags)
-//{
-//
-//    throw ::interface_only();
-//
-//    return false;
-//
-//}
-//
-//
-//void graphics::DrawFrameControl(const ::int_rectangle & rectangle, unsigned int nType, unsigned int nState)
+//void graphics::DrawState(const ::f64_point & point, const ::f64_size & size, const ::scoped_string & scopedstrText, ::u32 nFlags, bool bPrefixText, ::i32 nTextLen, ::draw2d::brush* pBrush)
 //{
 //
 //    throw ::interface_only();
@@ -1208,7 +1423,27 @@ namespace draw2d_cairo
 //}
 
 
-   void graphics::Chord(double x1, double y1, double x2, double y2, double x3, double y3, double x4, double y4)
+//void graphics::DrawEdge(const ::i32_rectangle & rectangle, ::u32 nEdge, ::u32 nFlags)
+//{
+//
+//    throw ::interface_only();
+//
+//    return false;
+//
+//}
+//
+//
+//void graphics::DrawFrameControl(const ::i32_rectangle & rectangle, ::u32 nType, ::u32 nState)
+//{
+//
+//    throw ::interface_only();
+//
+//    return false;
+//
+//}
+
+
+   void graphics::Chord(::f64 x1, ::f64 y1, ::f64 x2, ::f64 y2, ::f64 x3, ::f64 y3, ::f64 x4, ::f64 y4)
    {
 
       throw ::interface_only();
@@ -1218,7 +1453,7 @@ namespace draw2d_cairo
    }
 
 
-   void graphics::Chord(const ::double_rectangle & rectangle, const ::double_point & pointStart, const ::double_point & pointEnd)
+   void graphics::Chord(const ::f64_rectangle & rectangle, const ::f64_point & pointStart, const ::f64_point & pointEnd)
    {
 
       throw ::interface_only();
@@ -1228,7 +1463,7 @@ namespace draw2d_cairo
    }
 
 
-   void graphics::DrawFocusRect(const ::double_rectangle & rectangle)
+   void graphics::DrawFocusRect(const ::f64_rectangle & rectangle)
    {
 
       throw ::interface_only();
@@ -1236,18 +1471,18 @@ namespace draw2d_cairo
    }
 
 
-   void graphics::draw_ellipse(double x1, double y1, double x2, double y2)
+   void graphics::draw_ellipse(::f64 x1, ::f64 y1, ::f64 x2, ::f64 y2)
    {
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      double centerx = (x2 + x1) / 2.0;
+      ::f64 centerx = (x2 + x1) / 2.0;
 
-      double centery = (y2 + y1) / 2.0;
+      ::f64 centery = (y2 + y1) / 2.0;
 
-      double radiusx = fabs(x2 - x1) / 2.0;
+      ::f64 radiusx = fabs(x2 - x1) / 2.0;
 
-      double radiusy = fabs(y2 - y1) / 2.0;
+      ::f64 radiusy = fabs(y2 - y1) / 2.0;
 
       if (radiusx == 0.0 || radiusy == 0.0)
       {
@@ -1258,39 +1493,46 @@ namespace draw2d_cairo
 
       }
 
-      cairo_keep keep(m_pdc);
-
-      cairo_new_sub_path(m_pdc);
-
-      cairo_translate(m_pdc, centerx, centery);
-
-      if (m_ppen->m_epenalign == ::draw2d::e_pen_align_inset)
+      if (m_bTargetRectangleModified)
       {
 
-         cairo_scale(m_pdc, radiusx - m_ppen->m_dWidth / 2.0, radiusy - m_ppen->m_dWidth / 2.0);
+         defer_on_target_rectangle_update();
+
+      }
+
+      cairo_keep keep(m_pcairo);
+
+      cairo_new_sub_path(m_pcairo);
+
+      cairo_translate(m_pcairo, centerx, centery);
+
+      if (m_pdraw2dpen->m_epenalign == ::draw2d::e_pen_align_inset)
+      {
+
+         cairo_scale(m_pcairo, radiusx - m_pdraw2dpen->m_dWidth * draw2d_domain()->get_density() / 2.0, radiusy - m_pdraw2dpen->m_dWidth * draw2d_domain()->get_density() / 2.0);
 
       }
       else
       {
 
-         cairo_scale(m_pdc, radiusx, radiusy);
+         cairo_scale(m_pcairo, radiusx, radiusy);
 
       }
 
-      cairo_arc(m_pdc, 0.0, 0.0, 1.0, 0.0, 2.0 * 3.1415);
+      cairo_arc(m_pcairo, 0.0, 0.0, 1.0, 0.0, 2.0 * 3.1415);
 
       keep.pulse();
 
-      _set(m_ppen);
+      _set(m_pdraw2dpen);
 
-      cairo_stroke(m_pdc);
+      cairo_stroke(m_pcairo);
 
       //return true;
 
    }
 
 
-   void graphics::draw_ellipse(const ::double_rectangle & rectangle)
+   void graphics::draw_ellipse(const ::f64_rectangle & rectangle)
    {
 
       return draw_ellipse(rectangle.left, rectangle.top, rectangle.right, rectangle.bottom);
@@ -1298,18 +1540,18 @@ namespace draw2d_cairo
    }
 
 
-   void graphics::fill_ellipse(double x1, double y1, double x2, double y2)
+   void graphics::fill_ellipse(::f64 x1, ::f64 y1, ::f64 x2, ::f64 y2)
    {
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      double centerx = (x2 + x1) / 2.0;
+      ::f64 centerx = (x2 + x1) / 2.0;
 
-      double centery = (y2 + y1) / 2.0;
+      ::f64 centery = (y2 + y1) / 2.0;
 
-      double radiusx = fabs(x2 - x1) / 2.0;
+      ::f64 radiusx = fabs(x2 - x1) / 2.0;
 
-      double radiusy = fabs(y2 - y1) / 2.0;
+      ::f64 radiusy = fabs(y2 - y1) / 2.0;
 
       if (radiusx == 0.0 || radiusy == 0.0)
       {
@@ -1320,20 +1562,27 @@ namespace draw2d_cairo
 
       }
 
-      cairo_keep keep(m_pdc);
+      if (m_bTargetRectangleModified)
+      {
+
+         defer_on_target_rectangle_update();
+
+      }
+
+      cairo_keep keep(m_pcairo);
 
       _fill1();
 
-      cairo_new_sub_path(m_pdc);
+      cairo_new_sub_path(m_pcairo);
 
-      cairo_translate(m_pdc, centerx, centery);
+      cairo_translate(m_pcairo, centerx, centery);
 
-      cairo_scale(m_pdc, radiusx, radiusy);
+      cairo_scale(m_pcairo, radiusx, radiusy);
 
-      //cairo_arc(m_pdc, 0.0, 0.0, 1.0, 0.0, 2.0 * M_PI);
-      cairo_arc(m_pdc, 0.0, 0.0, 1.0, 0.0, 6.28);
+      //cairo_arc(m_pcairo, 0.0, 0.0, 1.0, 0.0, 2.0 * M_PI);
+      cairo_arc(m_pcairo, 0.0, 0.0, 1.0, 0.0, 6.28);
 
-      cairo_fill(m_pdc);
+      cairo_fill(m_pcairo);
 
       _fill2();
 
@@ -1342,7 +1591,7 @@ namespace draw2d_cairo
    }
 
 
-   void graphics::fill_ellipse(const ::double_rectangle & rectangle)
+   void graphics::fill_ellipse(const ::f64_rectangle & rectangle)
    {
 
       return fill_ellipse(rectangle.left, rectangle.top, rectangle.right, rectangle.bottom);
@@ -1350,7 +1599,7 @@ namespace draw2d_cairo
    }
 
 
-   void graphics::Pie(double x1, double y1, double x2, double y2, double x3, double y3, double x4, double y4)
+   void graphics::Pie(::f64 x1, ::f64 y1, ::f64 x2, ::f64 y2, ::f64 x3, ::f64 y3, ::f64 x4, ::f64 y4)
    {
 
       throw ::interface_only();
@@ -1360,7 +1609,7 @@ namespace draw2d_cairo
    }
 
 
-   void graphics::Pie(const ::double_rectangle & rectangle, const ::double_point & pointStart, const ::double_point & pointEnd)
+   void graphics::Pie(const ::f64_rectangle & rectangle, const ::f64_point & pointStart, const ::f64_point & pointEnd)
    {
 
       throw ::interface_only();
@@ -1370,7 +1619,7 @@ namespace draw2d_cairo
    }
 
 
-   void graphics::fill_polygon(const ::double_point * pa, ::collection::count nCount)
+   void graphics::fill_polygon(const ::f64_point * pa, ::collection::count nCount)
    {
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -1384,12 +1633,19 @@ namespace draw2d_cairo
 
       }
 
-      cairo_move_to(m_pdc, pa[0].x, pa[0].y);
-
-      for (int i = 1; i < nCount; i++)
+      if (m_bTargetRectangleModified)
       {
 
-         cairo_line_to(m_pdc, pa[i].x, pa[i].y);
+         defer_on_target_rectangle_update();
+
+      }
+
+      cairo_move_to(m_pcairo, pa[0].x, pa[0].y);
+
+      for (::i32 i = 1; i < nCount; i++)
+      {
+
+         cairo_line_to(m_pcairo, pa[i].x, pa[i].y);
 
       }
 
@@ -1400,7 +1656,7 @@ namespace draw2d_cairo
    }
 
 
-   void graphics::draw_polygon(const ::double_point * pa, ::collection::count nCount)
+   void graphics::draw_polygon(const ::f64_point * pa, ::collection::count nCount)
    {
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -1414,12 +1670,19 @@ namespace draw2d_cairo
 
       }
 
-      cairo_move_to(m_pdc, pa[0].x, pa[0].y);
-
-      for (int i = 1; i < nCount; i++)
+      if (m_bTargetRectangleModified)
       {
 
-         cairo_line_to(m_pdc, pa[i].x, pa[i].y);
+         defer_on_target_rectangle_update();
+
+      }
+
+      cairo_move_to(m_pcairo, pa[0].x, pa[0].y);
+
+      for (::i32 i = 1; i < nCount; i++)
+      {
+
+         cairo_line_to(m_pcairo, pa[i].x, pa[i].y);
 
       }
 
@@ -1430,7 +1693,7 @@ namespace draw2d_cairo
    }
 
 
-   void graphics::polygon(const ::double_point * pa, ::collection::count nCount)
+   void graphics::polygon(const ::f64_point * pa, ::collection::count nCount)
    {
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -1444,12 +1707,19 @@ namespace draw2d_cairo
 
       }
 
-      cairo_move_to(m_pdc, pa[0].x, pa[0].y);
-
-      for (int i = 1; i < nCount; i++)
+      if (m_bTargetRectangleModified)
       {
 
-         cairo_line_to(m_pdc, pa[i].x, pa[i].y);
+         defer_on_target_rectangle_update();
+
+      }
+
+      cairo_move_to(m_pcairo, pa[0].x, pa[0].y);
+
+      for (::i32 i = 1; i < nCount; i++)
+      {
+
+         cairo_line_to(m_pcairo, pa[i].x, pa[i].y);
 
       }
 
@@ -1460,7 +1730,7 @@ namespace draw2d_cairo
    }
 
 
-   void graphics::rectangle(const ::double_rectangle & rectangle)
+   void graphics::rectangle(const ::f64_rectangle & rectangle)
    {
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -1468,11 +1738,18 @@ namespace draw2d_cairo
 //      if(payload("log_fill_rectangle").is_true())
 //      {
 //
-//         information() << "graphics::rectangle : " << rectangle << ", color : " << m_pbrush->m_color;
+//         information() << "graphics::rectangle : " << rectangle << ", color : " << m_pdraw2dbrush->m_color;
 //
 //      }
 
-      cairo_rectangle(m_pdc, rectangle.left, rectangle.top, ::width(rectangle), ::height(rectangle));
+      if (m_bTargetRectangleModified)
+      {
+
+         defer_on_target_rectangle_update();
+
+      }
+
+      cairo_rectangle(m_pcairo, rectangle.left, rectangle.top, ::width(rectangle), ::height(rectangle));
 
       //return
 
@@ -1481,7 +1758,7 @@ namespace draw2d_cairo
    }
 
 
-   void graphics::round_rectangle(const ::double_rectangle & rectangle, double dRadius)
+   void graphics::round_rectangle(const ::f64_rectangle & rectangle, ::f64 dRadius)
    {
 
       throw ::interface_only();
@@ -1491,41 +1768,38 @@ namespace draw2d_cairo
    }
 
 
-   void graphics::_draw_raw(const ::double_rectangle & rectangleTarget, ::image::image *pimage,
-                            const ::image::image_drawing_options & imagedrawingoptions, const ::double_point & pointSrc)
+   void graphics::_draw_raw(const ::f64_rectangle & rectangleTarget, ::image::image *pimageSource,
+                            const ::image::image_drawing_options & imagedrawingoptions, const ::f64_point & pointSrc)
    {
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      cairo_keep keep(m_pdc);
+      if (m_bTargetRectangleModified)
+      {
+
+         defer_on_target_rectangle_update();
+
+      }
+
+      cairo_keep keep(m_pcairo);
+
+      bool bMultiframe = false;
+
+      ::collection::index iFrameIndex = -1;
 
       try
       {
 
-         if (::is_null(pimage))
+         if (::is_null(pimageSource))
          {
 
             throw ::exception(error_null_pointer);
 
          }
 
-         pimage->defer_update_image();
+         //pimage->defer_update_image();
 
-         auto pgraphicsSrc = pimage->get_graphics();
-
-         if (::is_null(pgraphicsSrc))
-         {
-
-            throw ::exception(error_wrong_state);
-
-         }
-
-         if (pgraphicsSrc->get_os_data() == nullptr)
-         {
-
-            throw ::exception(error_wrong_state);
-
-         }
+         auto pimage = pimageSource->get_source_image();
 
          if (rectangleTarget.width() <= 0 || rectangleTarget.height() <= 0)
          {
@@ -1534,16 +1808,181 @@ namespace draw2d_cairo
 
          }
 
-         cairo_surface_t * psurface = cairo_get_target((cairo_t *) pgraphicsSrc->get_os_data());
+         ::cast < ::draw2d_cairo::bitmap > pbitmapSource;
 
-         if (psurface == nullptr)
+         auto pframea = pimageSource->frames();
+
+         bMultiframe = pimageSource->frames() && pimageSource->frames()->count() > 1;
+
+         if (bMultiframe)
          {
 
-            throw ::exception(error_wrong_state);
+            pbitmapSource = pimage->get_bitmap_as_source(this);
+
+         }
+         else
+         {
+
+            pbitmapSource = pimage->get_bitmap_as_source(this);
 
          }
 
-         cairo_pattern_t * ppattern = cairo_pattern_create_for_surface(psurface);
+         if (!pbitmapSource || !pbitmapSource->m_pcairosurface)
+         {
+
+            throw ::exception(error_wrong_state, "Cairo source bitmap is unavailable");
+
+         }
+
+         auto psurface = pbitmapSource->m_pcairosurface;
+
+#if MORE_LOG
+         // An attached GTK context has no image target. Inspect the viewport
+         // being presented without modifying the backing surface.
+         if (!m_pimageTarget && cairo_surface_get_type(psurface) == CAIRO_SURFACE_TYPE_IMAGE)
+         {
+
+            cairo_surface_flush(psurface);
+            int iRawWidth = cairo_image_surface_get_width(psurface);
+            int iRawHeight = cairo_image_surface_get_height(psurface);
+            int iStride = cairo_image_surface_get_stride(psurface);
+            auto pdata = cairo_image_surface_get_data(psurface);
+            int iSamples = 0;
+            int iVisibleSamples = 0;
+            int iSurfaceVisibleSamples = 0;
+            int iVisibleLeft = iRawWidth;
+            int iVisibleTop = iRawHeight;
+            int iVisibleRight = -1;
+            int iVisibleBottom = -1;
+            if (pdata && cairo_image_surface_get_format(psurface) == CAIRO_FORMAT_ARGB32)
+            {
+
+               // Sample the whole backing surface as well: content may have
+               // been drawn outside the viewport being presented after a move.
+               for (int y = 0; y < iRawHeight; y += maximum(1, iRawHeight / 64))
+               {
+
+                  auto prow = reinterpret_cast<const ::u32 *>(pdata + y * iStride);
+                  for (int x = 0; x < iRawWidth; x += maximum(1, iRawWidth / 64))
+                  {
+
+                     if (prow[x] >> 24)
+                     {
+
+                        iSurfaceVisibleSamples++;
+                        iVisibleLeft = minimum(iVisibleLeft, x);
+                        iVisibleTop = minimum(iVisibleTop, y);
+                        iVisibleRight = maximum(iVisibleRight, x);
+                        iVisibleBottom = maximum(iVisibleBottom, y);
+
+                     }
+
+                  }
+
+               }
+
+               for (int iy = 0; iy < 16; iy++)
+               {
+
+                  int y = (int)pointSrc.y + (int)(rectangleTarget.height() * (iy + 0.5) / 16.0);
+                  for (int ix = 0; ix < 16; ix++)
+                  {
+
+                     int x = (int)pointSrc.x + (int)(rectangleTarget.width() * (ix + 0.5) / 16.0);
+                     if (x >= 0 && y >= 0 && x < iRawWidth && y < iRawHeight)
+                     {
+
+                        auto prow = reinterpret_cast<const ::u32 *>(pdata + y * iStride);
+                        iSamples++;
+                        if (prow[x] >> 24)
+                        {
+
+                           iVisibleSamples++;
+
+                        }
+
+                     }
+
+                  }
+
+               }
+
+            }
+
+            information() << "Cairo present: surface=" << iRawWidth << "," << iRawHeight
+               << " source=" << pointSrc.x << "," << pointSrc.y
+               << " target size=" << rectangleTarget.width() << "," << rectangleTarget.height()
+               << " visible samples=" << iVisibleSamples << "/" << iSamples
+               << " whole surface visible samples=" << iSurfaceVisibleSamples
+               << " sampled bounds=" << iVisibleLeft << "," << iVisibleTop
+               << "-" << iVisibleRight << "," << iVisibleBottom
+               << " surface status=" << (int)cairo_surface_status(psurface)
+               << " context status=" << (int)cairo_status(m_pcairo);
+
+         }
+
+#endif
+#if MORE_LOG >= 9
+         if (bMultiframe)
+         {
+
+            if (!is_first_multi_frame_loaded())
+            {
+
+               information("first multi frame not loaded");
+
+            }
+            else
+            {
+
+               information("first multi frame loaded");
+
+            }
+
+            auto pdata = cairo_image_surface_get_data(psurface);
+
+            auto width = cairo_image_surface_get_width(psurface);
+
+            auto height = cairo_image_surface_get_height(psurface);
+
+            auto scan = cairo_image_surface_get_stride(psurface);
+
+            ::pixmap_t pixmap;
+
+            pixmap.initialize_pixmap({width, height}, (::image32_t *) pdata, scan);
+
+            auto diagnostics = _001_image32_diagnostics_t(&pixmap);
+
+            if (diagnostics.translucentCount > 100)
+            {
+
+               information("translucentCount is greater than 100");
+
+            }
+            else if (diagnostics.transparentCount == diagnostics.totalPixels)
+            {
+
+               if (pimage->m_pimageframeSource)
+               {
+
+                  iFrameIndex = pimage->m_pimageframeSource->m_iFrame;
+
+               }
+
+               information("Frame is totally transparent!! frame no. {}", iFrameIndex);
+
+            }
+            else if (diagnostics.transparentCount > 100)
+            {
+
+               information("transparentCount is greater than 100");
+
+            }
+
+         }
+#endif
+
+         cairo_pattern_holder ppattern(cairo_pattern_create_for_surface(psurface));
 
          if (ppattern == nullptr)
          {
@@ -1556,7 +1995,7 @@ namespace draw2d_cairo
 
          cairo_matrix_t matrixOld;
 
-         cairo_translate(m_pdc, rectangleTarget.left, rectangleTarget.top);
+         cairo_translate(m_pcairo, rectangleTarget.left, rectangleTarget.top);
 
          cairo_pattern_get_matrix(ppattern, &matrixOld);
 
@@ -1564,40 +2003,40 @@ namespace draw2d_cairo
 
          cairo_pattern_set_matrix(ppattern, &matrix);
 
-         cairo_rectangle(m_pdc, 0, 0, rectangleTarget.width(), rectangleTarget.height());
+         cairo_rectangle(m_pcairo, 0, 0, rectangleTarget.width(), rectangleTarget.height());
 
-         cairo_clip(m_pdc);
+         cairo_clip(m_pcairo);
 
-         cairo_set_source(m_pdc, ppattern);
+         cairo_set_source(m_pcairo, ppattern);
 
          if (m_ealphamode == ::draw2d::e_alpha_mode_blend)
          {
 
-            cairo_set_operator(m_pdc, CAIRO_OPERATOR_OVER);
+            cairo_set_operator(m_pcairo, CAIRO_OPERATOR_OVER);
 
          }
          else if (m_ealphamode == ::draw2d::e_alpha_mode_set)
          {
 
-            cairo_set_operator(m_pdc, CAIRO_OPERATOR_SOURCE);
+            cairo_set_operator(m_pcairo, CAIRO_OPERATOR_SOURCE);
 
          }
 
          auto opacity = imagedrawingoptions.opacity();
 
-         if (m_pregion.is_set() && !m_pregion.cast<region>()->is_simple_positive_region())
+         if (m_pdraw2dregion.is_set() && !m_pdraw2dregion.cast<region>()->is_simple_positive_region())
          {
 
             if (opacity.is_translucent())
             {
 
-               m_pregion.cast<region>()->mask_paint_with_alpha(m_pdc, opacity.f64_opacity());
+               m_pdraw2dregion.cast<region>()->mask_paint_with_alpha(m_pcairo, opacity.f64_opacity());
 
             }
             else
             {
 
-               m_pregion.cast<region>()->mask_paint(m_pdc);
+               m_pdraw2dregion.cast<region>()->mask_paint(m_pcairo);
 
             }
 
@@ -1608,13 +2047,47 @@ namespace draw2d_cairo
             if (opacity.is_translucent())
             {
 
-               cairo_paint_with_alpha(m_pdc, opacity.f32_opacity());
+               cairo_paint_with_alpha(m_pcairo, opacity.f32_opacity());
+
+               if (0 && bMultiframe)
+               {
+
+                  //fill_solid_rectangle({16, 16, 32, 32}, ::color::cyan & ::opacity(.20));
+                  fill_solid_rectangle({16, 16, 32, 32}, ::color::cyan);
+
+               }
 
             }
             else
             {
 
-               cairo_paint(m_pdc);
+               cairo_paint(m_pcairo);
+
+               if (0 && bMultiframe)
+               {
+
+                  //fill_solid_rectangle({32, 16, 48, 32}, ::color::blue & ::opacity(.20));
+                  fill_solid_rectangle({32, 16, 48, 32}, ::color::blue);
+
+               }
+
+               // 3. Check the context status for any accumulated errors
+               auto status = cairo_status(m_pcairo);
+
+               if (status != CAIRO_STATUS_SUCCESS)
+               {
+
+                  // Handle the error (e.g., CAIRO_STATUS_NO_MEMORY, CAIRO_STATUS_INVALID_STATUS)
+
+                  ::string strError;
+
+                  strError.formatf("Cairo error occurred: %s\n", cairo_status_to_string(status));
+
+                  error(strError);
+
+                  throw ::exception(error_failed, strError);
+
+               }
 
             }
 
@@ -1622,7 +2095,7 @@ namespace draw2d_cairo
 
          cairo_pattern_set_matrix(ppattern, &matrixOld);
 
-         cairo_pattern_destroy(ppattern);
+         // The pattern holder releases the source reference on all exit paths.
 
          //return true;
 
@@ -1630,7 +2103,7 @@ namespace draw2d_cairo
       catch (...)
       {
 
-         //return false;
+         throw;
 
       }
 
@@ -1645,14 +2118,21 @@ namespace draw2d_cairo
    }
 
 
-   void graphics::_stretch_raw(const ::double_rectangle & rectangleTarget, ::image::image *pimage,
+   void graphics::_stretch_raw(const ::f64_rectangle & rectangleTarget, ::image::image *pimage,
                                const ::image::image_drawing_options & imagedrawingoptions,
-                               const ::double_rectangle & rectangleSource)
+                               const ::f64_rectangle & rectangleSource)
    {
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      cairo_keep keep(m_pdc);
+      if (m_bTargetRectangleModified)
+      {
+
+         defer_on_target_rectangle_update();
+
+      }
+
+      cairo_keep keep(m_pcairo);
 
       if (::is_null(pimage))
       {
@@ -1662,20 +2142,11 @@ namespace draw2d_cairo
 
       }
 
-      auto pgraphicsSrc = pimage->get_graphics();
-
-      if (::is_null(pgraphicsSrc))
-      {
-
-         throw ::exception(error_null_pointer);
-
-      }
-
       auto nSrcWidth = rectangleSource.width();
 
       auto nSrcHeight = rectangleSource.height();
 
-      double_rectangle rectangleFinal = rectangleTarget;
+      ::f64_rectangle rectangleFinal = rectangleTarget;
 
       auto nDstWidth = rectangleFinal.width();
 
@@ -1696,21 +2167,18 @@ namespace draw2d_cairo
 
       }
 
-      if (pgraphicsSrc == nullptr || pgraphicsSrc->get_os_data() == nullptr)
+      pimage = pimage->get_source_image();
+
+      ::cast < ::draw2d_cairo::bitmap > pbitmapSource = pimage->get_bitmap_as_source(this);
+
+      if (!pbitmapSource || !pbitmapSource->m_pcairosurface)
       {
 
-         throw ::exception(error_null_pointer);
+         throw ::exception(error_wrong_state, "Cairo source bitmap is unavailable");
 
       }
 
-      cairo_surface_t * psurface = cairo_get_target((cairo_t *) pgraphicsSrc->get_os_data());
-
-      if (psurface == nullptr)
-      {
-
-         throw ::exception(error_null_pointer);
-
-      }
+      auto psurface = pbitmapSource->m_pcairosurface;
 
       cairo_pattern_holder ppattern(cairo_pattern_create_for_surface(psurface));
 
@@ -1727,54 +2195,54 @@ namespace draw2d_cairo
 
       cairo_pattern_get_matrix(ppattern, &matrixOld);
 
-      cairo_translate(m_pdc, xDst, yDst);
+      cairo_translate(m_pcairo, xDst, yDst);
 
       cairo_matrix_init_translate(&matrix, xSrc, ySrc);
 
-      cairo_matrix_scale(&matrix, (double) nSrcWidth / (double) nDstWidth, (double) nSrcHeight / (double) nDstHeight);
+      cairo_matrix_scale(&matrix, (::f64) nSrcWidth / (::f64) nDstWidth, (::f64) nSrcHeight / (::f64) nDstHeight);
 
       cairo_pattern_set_matrix(ppattern, &matrix);
 
-      cairo_rectangle(m_pdc, 0, 0, nDstWidth, nDstHeight);
+      cairo_rectangle(m_pcairo, 0, 0, nDstWidth, nDstHeight);
 
-      cairo_clip(m_pdc);
+      cairo_clip(m_pcairo);
 
-      cairo_set_source(m_pdc, ppattern);
+      cairo_set_source(m_pcairo, ppattern);
 
       if (m_nStretchBltMode == 0)
       {
 
-         cairo_pattern_set_filter(cairo_get_source(m_pdc), CAIRO_FILTER_NEAREST);
+         cairo_pattern_set_filter(cairo_get_source(m_pcairo), CAIRO_FILTER_NEAREST);
 
       }
       else if (m_nStretchBltMode == ::draw2d::e_interpolation_mode_high_quality_bicubic)
       {
 
-         cairo_pattern_set_filter(cairo_get_source(m_pdc), CAIRO_FILTER_GOOD);
+         cairo_pattern_set_filter(cairo_get_source(m_pcairo), CAIRO_FILTER_GOOD);
 
       }
       else
       {
 
-         cairo_pattern_set_filter(cairo_get_source(m_pdc), CAIRO_FILTER_FAST);
+         cairo_pattern_set_filter(cairo_get_source(m_pcairo), CAIRO_FILTER_FAST);
 
       }
 
       auto opacity = imagedrawingoptions.opacity();
 
-      if (m_pregion.is_set() && !m_pregion.cast<region>()->is_simple_positive_region())
+      if (m_pdraw2dregion.is_set() && !m_pdraw2dregion.cast<region>()->is_simple_positive_region())
       {
 
          if (opacity.is_translucent())
          {
 
-            m_pregion.cast<region>()->mask_paint_with_alpha(m_pdc, opacity.f32_opacity());
+            m_pdraw2dregion.cast<region>()->mask_paint_with_alpha(m_pcairo, opacity.f32_opacity());
 
          }
          else
          {
 
-            m_pregion.cast<region>()->mask_paint(m_pdc);
+            m_pdraw2dregion.cast<region>()->mask_paint(m_pcairo);
 
          }
 
@@ -1785,13 +2253,13 @@ namespace draw2d_cairo
          if (opacity.is_translucent())
          {
 
-            cairo_paint_with_alpha(m_pdc, opacity.f32_opacity());
+            cairo_paint_with_alpha(m_pcairo, opacity.f32_opacity());
 
          }
          else
          {
 
-            cairo_paint(m_pdc);
+            cairo_paint(m_pcairo);
 
          }
 
@@ -1805,7 +2273,7 @@ namespace draw2d_cairo
    }
 
 
-   ::color::color graphics::GetPixel(double x, double y)
+   ::color::color graphics::GetPixel(::f64 x, ::f64 y)
    {
 
       throw ::interface_only();
@@ -1815,7 +2283,7 @@ namespace draw2d_cairo
    }
 
 
-   ::color::color graphics::GetPixel(const ::double_point & point)
+   ::color::color graphics::GetPixel(const ::f64_point & point)
    {
 
       throw ::interface_only();
@@ -1825,7 +2293,7 @@ namespace draw2d_cairo
    }
 
 
-   ::color::color graphics::SetPixel(double x, double y, const ::color::color & color)
+   ::color::color graphics::SetPixel(::f64 x, ::f64 y, const ::color::color & color)
    {
 
       throw ::interface_only();
@@ -1835,7 +2303,7 @@ namespace draw2d_cairo
    }
 
 
-   ::color::color graphics::SetPixel(const ::double_point & point, const ::color::color & color)
+   ::color::color graphics::SetPixel(const ::f64_point & point, const ::color::color & color)
    {
 
       throw ::interface_only();
@@ -1845,7 +2313,7 @@ namespace draw2d_cairo
    }
 
 
-//void graphics::FloodFill(double x, double y, const ::color::color & color)
+//void graphics::FloodFill(::f64 x, ::f64 y, const ::color::color & color)
 //{
 //
 //    throw ::interface_only();
@@ -1855,7 +2323,7 @@ namespace draw2d_cairo
 //}
 //
 //
-//void graphics::ExtFloodFill(double x, double y, const ::color::color & color, unsigned int nFillType)
+//void graphics::ExtFloodFill(::f64 x, ::f64 y, const ::color::color & color, ::u32 nFillType)
 //{
 //
 //    throw ::interface_only();
@@ -1868,89 +2336,19 @@ namespace draw2d_cairo
 // true blend
 // COLOR_DEST = SRC_ALPHA * COLOR_SRC  + (1 - SRC_ALPHA) * COLOR_DST
 
-// double blend
+// ::f64 blend
 //// COLOR_DEST = SRC_ALPHA * BLEND_ALPHA * COLOR_SRC  + (1 - SRC_ALPHA * BLEND_ALPHA) * COLOR_DST
 
 //
-//void graphics::text_out(double x, double y, const ::scoped_string & scopedstr)
+//void graphics::text_out(::f64 x, ::f64 y, const ::scoped_string & scopedstr)
 //{
 //
-//    return ::draw2d::graphics::text_out(double(x), double(y), str);
+//    return ::draw2d::graphics::text_out(::f64(x), ::f64(y), str);
 //
 //}
 
 
-//void graphics::ExtTextOut(double x, double y, unsigned int nOptions, const ::double_rectangle & rectangle, const ::scoped_string & scopedstrString, character_count nCount, int * lpDxWidths)
-//{
-//
-//    throw ::interface_only();
-//
-//    return false;
-//
-//}
-
-
-//double_size graphics::TabbedTextOut(double x, double y, const ::scoped_string & scopedstrString, character_count nCount, ::collection::count nTabPositions, int * lpnTabStopPositions, int nTabOrigin)
-//{
-//
-//    throw ::interface_only();
-//
-//    return ::double_size(0, 0);
-//
-//}
-//
-//
-//double_size graphics::TabbedTextOut(double x, double y, const ::scoped_string & scopedstr, ::collection::count nTabPositions, int * lpnTabStopPositions, int nTabOrigin)
-//{
-//
-//    throw ::interface_only();
-//
-//    return ::double_size(0, 0);
-//
-//}
-//
-//
-//double_size graphics::GetTabbedTextExtent(const ::scoped_string & scopedstrString, character_count nCount, ::collection::count nTabPositions, int * lpnTabStopPositions)
-//{
-//
-//    throw ::interface_only();
-//
-//    return ::double_size(0, 0);
-//
-//}
-//
-//
-//double_size graphics::GetTabbedTextExtent(const ::scoped_string & scopedstr, ::collection::count nTabPositions, int * lpnTabStopPositions)
-//{
-//
-//    throw ::interface_only();
-//
-//    return ::double_size(0, 0);
-//
-//}
-
-
-//double_size graphics::GetOutputTabbedTextExtent(const ::scoped_string & scopedstrString, character_count nCount, ::collection::count nTabPositions, int * lpnTabStopPositions)
-//{
-//
-//    throw ::interface_only();
-//
-//    return ::double_size(0, 0);
-//
-//}
-//
-//
-//double_size graphics::GetOutputTabbedTextExtent(const ::scoped_string & scopedstr, ::collection::count nTabPositions, int * lpnTabStopPositions)
-//{
-//
-//    throw ::interface_only();
-//
-//    return ::double_size(0, 0);
-//
-//}
-//
-
-//void graphics::GrayString(::draw2d::brush* pBrush, bool (CALLBACK* lpfnOutput)(HDC, LPARAM, int), LPARAM lpData, int nCount, double x, double y, double nWidth, double nHeight)
+//void graphics::ExtTextOut(::f64 x, ::f64 y, ::u32 nOptions, const ::f64_rectangle & rectangle, const ::scoped_string & scopedstrString, character_count nCount, ::i32 * lpDxWidths)
 //{
 //
 //    throw ::interface_only();
@@ -1960,7 +2358,77 @@ namespace draw2d_cairo
 //}
 
 
-   unsigned int graphics::GetTextAlign()
+//::f64_size graphics::TabbedTextOut(::f64 x, ::f64 y, const ::scoped_string & scopedstrString, character_count nCount, ::collection::count nTabPositions, ::i32 * lpnTabStopPositions, ::i32 nTabOrigin)
+//{
+//
+//    throw ::interface_only();
+//
+//    return ::f64_size(0, 0);
+//
+//}
+//
+//
+//::f64_size graphics::TabbedTextOut(::f64 x, ::f64 y, const ::scoped_string & scopedstr, ::collection::count nTabPositions, ::i32 * lpnTabStopPositions, ::i32 nTabOrigin)
+//{
+//
+//    throw ::interface_only();
+//
+//    return ::f64_size(0, 0);
+//
+//}
+//
+//
+//::f64_size graphics::GetTabbedTextExtent(const ::scoped_string & scopedstrString, character_count nCount, ::collection::count nTabPositions, ::i32 * lpnTabStopPositions)
+//{
+//
+//    throw ::interface_only();
+//
+//    return ::f64_size(0, 0);
+//
+//}
+//
+//
+//::f64_size graphics::GetTabbedTextExtent(const ::scoped_string & scopedstr, ::collection::count nTabPositions, ::i32 * lpnTabStopPositions)
+//{
+//
+//    throw ::interface_only();
+//
+//    return ::f64_size(0, 0);
+//
+//}
+
+
+//::f64_size graphics::GetOutputTabbedTextExtent(const ::scoped_string & scopedstrString, character_count nCount, ::collection::count nTabPositions, ::i32 * lpnTabStopPositions)
+//{
+//
+//    throw ::interface_only();
+//
+//    return ::f64_size(0, 0);
+//
+//}
+//
+//
+//::f64_size graphics::GetOutputTabbedTextExtent(const ::scoped_string & scopedstr, ::collection::count nTabPositions, ::i32 * lpnTabStopPositions)
+//{
+//
+//    throw ::interface_only();
+//
+//    return ::f64_size(0, 0);
+//
+//}
+//
+
+//void graphics::GrayString(::draw2d::brush* pBrush, bool (CALLBACK* lpfnOutput)(HDC, LPARAM, ::i32), LPARAM lpData, ::i32 nCount, ::f64 x, ::f64 y, ::f64 nWidth, ::f64 nHeight)
+//{
+//
+//    throw ::interface_only();
+//
+//    return false;
+//
+//}
+
+
+   ::u32 graphics::GetTextAlign()
    {
 
       throw ::interface_only();
@@ -1970,7 +2438,7 @@ namespace draw2d_cairo
    }
 
 
-//int graphics::GetTextFace(count nCount, char * lpszFacename)
+//::i32 graphics::GetTextFace(count nCount, char_pointer lpszFacename)
 //{
 //
 //    throw ::interface_only();
@@ -1980,7 +2448,7 @@ namespace draw2d_cairo
 //}
 //
 //
-//int graphics::GetTextFace(string & rString)
+//::i32 graphics::GetTextFace(string & rString)
 //{
 //
 //    throw ::interface_only();
@@ -1993,135 +2461,35 @@ namespace draw2d_cairo
    void graphics::get_text_metrics(::write_text::text_metric * lpMetrics)
    {
 
-      _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      ::draw2d::graphics::get_text_metrics(lpMetrics);
 
-      auto pfont = (::draw2d_cairo::font *) m_pfont->m_pthis;
+      //_synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      if (::is_null(pfont))
-      {
+      //::cast < ::draw2d_cairo::font > pwritetextfont = m_pwritetextfont;
 
-         throw ::exception(error_null_pointer);
+      //if (::is_null(pwritetextfont))
+      //{
 
-      }
+      //   throw ::exception(error_null_pointer);
 
-      if (pfont->m_fontsize.is_null_or_negative() || pfont->m_dFontWidth <= 0.0)
-      {
+      //}
 
-         throw ::exception(error_null_pointer);
+      //if (pwritetextfont->m_fontsize.is_null_or_negative() || pwritetextfont->m_dFontWidth <= 0.0)
+      //{
 
-      }
+      //   throw ::exception(error_null_pointer);
 
-      if (pfont->has_text_metric())
-      {
+      //}
 
-         *lpMetrics = *pfont->get_text_metric_struct();
+      //if (pwritetextfont->has_text_metric())
+      //{
 
-         return;
+      //   *lpMetrics = *pwritetextfont->get_text_metric_struct();
 
-      }
+      //   return;
 
-#if defined(USE_PANGO)
+      //}
 
-      PangoFontDescription * pdesc = (PangoFontDescription *) m_pfont->get_os_data(this);
-
-      if (::is_set(pdesc))
-      {
-
-
-         PangoFontMap * pfontmap = pango_cairo_font_map_get_default();
-
-         PangoContext * pcontext = pango_font_map_create_context(pfontmap);
-
-         PangoFont * ppangofont = pango_font_map_load_font(pfontmap, pcontext, pdesc);
-
-         int iHeight = 0;
-
-         PangoLayout * playout;                            // layout for a paragraph of text
-
-         playout = pango_cairo_create_layout(m_pdc);                 // init pango layout ready for use
-
-         pango_layout_set_text(playout, unitext("IAUMGpqg"),
-                               -1);          // sets the text to be associated with the layout (final arg is length, -1
-         // to calculate automatically when passing a nul-terminated string)
-         pango_layout_set_font_description(playout,
-                                           pdesc);            // assign the previous font description to the layout
-
-         pango_cairo_update_layout(m_pdc,
-                                   playout);                  // if the target surface or transformation properties of the cairo instance
-         // have changed, update the pango layout to reflect this
-         int width = 0;
-
-         PangoRectangle pos;
-
-         pango_layout_get_pixel_size(playout, &width, &iHeight);
-
-//      iHeight = pango_font_description_get_size(pdesc);
-//
-//      if(pango_font_description_get_size_is_absolute(pdesc))
-//      {
-//
-//         iHeight /= PANGO_SCALE;
-//
-//      }
-//      else
-//      {
-//
-//         iHeight = iHeight * 1.333333333333333333 / PANGO_SCALE;
-//
-//      }
-
-         PangoFontMetrics * pfontmetrics = pango_font_get_metrics(ppangofont, nullptr);
-
-         int iAscent = pango_font_metrics_get_ascent(pfontmetrics);
-
-         lpMetrics->m_dAscent = iAscent / PANGO_SCALE;
-
-         int iDescent = pango_font_metrics_get_descent(pfontmetrics);
-
-         lpMetrics->m_dDescent = iDescent / PANGO_SCALE;
-
-         lpMetrics->m_dHeight = (int) iHeight;
-
-         lpMetrics->m_dExternalLeading = (lpMetrics->m_dHeight - (lpMetrics->m_dAscent + lpMetrics->m_dDescent));
-
-         lpMetrics->m_dInternalLeading = (int) 0;
-
-         pango_font_metrics_unref(pfontmetrics);
-
-         g_object_unref(pcontext);
-
-      }
-      else
-
-#endif // USE_PANGO
-
-      {
-
-         _set(m_pfont);
-
-         cairo_font_extents_t fontextents;
-
-         cairo_font_extents(m_pdc, &fontextents);
-
-         lpMetrics->m_dAscent = fontextents.ascent;
-
-         lpMetrics->m_dDescent = fontextents.descent;
-
-         lpMetrics->m_dHeight = fontextents.height;
-
-         lpMetrics->m_dInternalLeading = 0.;
-
-         lpMetrics->m_dExternalLeading = 0.;
-
-         //lpMetrics->m_dInternalLeading = lpMetrics->m_dAscent * 0.2;
-
-         //lpMetrics->m_dExternalLeading = lpMetrics->m_dAscent * 0.2;
-
-      }
-
-      pfont->set_has_text_metric();
-
-      pfont->m_textmetric2 = *lpMetrics;
 
       //return true;
 
@@ -2138,7 +2506,7 @@ namespace draw2d_cairo
    }
 
 
-//int graphics::GetTextCharacterExtra()
+//::i32 graphics::GetTextCharacterExtra()
 //{
 //
 //    throw ::interface_only();
@@ -2148,7 +2516,7 @@ namespace draw2d_cairo
 //}
 //
 //
-//void graphics::GetCharWidth(unsigned int nFirstChar, unsigned int nLastChar, LPINT lpBuffer)
+//void graphics::GetCharWidth(::u32 nFirstChar, ::u32 nLastChar, LPINT lpBuffer)
 //{
 //
 //    throw ::interface_only();
@@ -2158,7 +2526,7 @@ namespace draw2d_cairo
 //}
 //
 //
-//void graphics::GetOutputCharWidth(unsigned int nFirstChar, unsigned int nLastChar, LPINT lpBuffer)
+//void graphics::GetOutputCharWidth(::u32 nFirstChar, ::u32 nLastChar, LPINT lpBuffer)
 //{
 //
 //    throw ::interface_only();
@@ -2168,7 +2536,7 @@ namespace draw2d_cairo
 //}
 //
 //
-//unsigned int graphics::GetFontLanguageInfo()
+//::u32 graphics::GetFontLanguageInfo()
 //{
 //
 //    throw ::interface_only();
@@ -2178,17 +2546,17 @@ namespace draw2d_cairo
 //}
 //
 
-//double_size graphics::GetAspectRatioFilter()
+//::f64_size graphics::GetAspectRatioFilter()
 //{
 //
 //    throw ::interface_only();
 //
-//    return double_size(0, 0);
+//    return ::f64_size(0, 0);
 //
 //}
 //
 //
-//void graphics::ScrollDC(int Δx, int Δy, const ::int_rectangle & rectangleScroll, const ::int_rectangle & rectangleClip, ::draw2d::region* pRgnUpdate, ::int_rectangle * lpRectUpdate)
+//void graphics::ScrollDC(::i32 Δx, ::i32 Δy, const ::i32_rectangle & rectangleScroll, const ::i32_rectangle & rectangleClip, ::draw2d::region* pRgnUpdate, ::i32_rectangle * lpRectUpdate)
 //{
 //
 //    throw ::interface_only();
@@ -2199,7 +2567,7 @@ namespace draw2d_cairo
 //
 //
 //// Printer Escape Functions
-//int graphics::Escape(int nEscape, int nCount, const ::scoped_string & scopedstrInData, LPVOID lpOutData)
+//::i32 graphics::Escape(::i32 nEscape, ::i32 nCount, const ::scoped_string & scopedstrInData, LPVOID lpOutData)
 //{
 //
 //    throw ::interface_only();
@@ -2210,7 +2578,7 @@ namespace draw2d_cairo
 
 
 // graphics 3.1 Specific functions
-   unsigned int graphics::SetBoundsRect(const ::double_rectangle & rectangleBounds, unsigned int flags)
+   ::u32 graphics::SetBoundsRect(const ::f64_rectangle & rectangleBounds, ::u32 flags)
    {
 
       throw ::interface_only();
@@ -2220,7 +2588,7 @@ namespace draw2d_cairo
    }
 
 
-   unsigned int graphics::GetBoundsRect(::double_rectangle * rectangleBounds, unsigned int flags)
+   ::u32 graphics::GetBoundsRect(::f64_rectangle * rectangleBounds, ::u32 flags)
    {
 
       throw ::interface_only();
@@ -2230,7 +2598,7 @@ namespace draw2d_cairo
    }
 
 
-//unsigned int graphics::GetFontData(unsigned int dwTable, unsigned int dwOffset, LPVOID lpData, unsigned int cbData)
+//::u32 graphics::GetFontData(::u32 dwTable, ::u32 dwOffset, LPVOID lpData, ::u32 cbData)
 //{
 //
 //    throw ::interface_only();
@@ -2240,7 +2608,7 @@ namespace draw2d_cairo
 //}
 //
 //
-   int graphics::StartPage()
+   ::i32 graphics::StartPage()
    {
 
       throw ::interface_only();
@@ -2250,7 +2618,7 @@ namespace draw2d_cairo
    }
 
 
-   int graphics::EndPage()
+   ::i32 graphics::EndPage()
    {
 
       throw ::interface_only();
@@ -2260,7 +2628,7 @@ namespace draw2d_cairo
    }
 
 
-//int graphics::SetAbortProc(bool (CALLBACK* lpfn)(HDC, int))
+//::i32 graphics::SetAbortProc(bool (CALLBACK* lpfn)(HDC, ::i32))
 //{
 //
 //    throw ::interface_only();
@@ -2270,7 +2638,7 @@ namespace draw2d_cairo
 //}
 
 
-   int graphics::AbortDoc()
+   ::i32 graphics::AbortDoc()
    {
 
       throw ::interface_only();
@@ -2280,7 +2648,7 @@ namespace draw2d_cairo
    }
 
 
-   int graphics::EndDoc()
+   ::i32 graphics::EndDoc()
    {
 
       throw ::interface_only();
@@ -2290,7 +2658,7 @@ namespace draw2d_cairo
    }
 
 
-//void graphics::MaskBlt(double x, double y, double nWidth, double nHeight, ::draw2d::graphics * pgraphicsSrc, double xSrc, double ySrc, ::draw2d::bitmap& maskBitmap, double xMask, double yMask)
+//void graphics::MaskBlt(::f64 x, ::f64 y, ::f64 nWidth, ::f64 nHeight, ::draw2d::graphics * pgraphicsSrc, ::f64 xSrc, ::f64 ySrc, ::draw2d::bitmap& maskBitmap, ::f64 xMask, ::f64 yMask)
 //{
 //
 //    throw ::interface_only();
@@ -2300,10 +2668,10 @@ namespace draw2d_cairo
 //}
 
 
-//void graphics::PlgBlt(::double_point * lpPoint, ::draw2d::graphics * pgraphicsSrc, int nXSrc, int nYSrc, double nWidth, double nHeight, ::draw2d::bitmap& maskBitmap, double xMask, double yMask)
+//void graphics::PlgBlt(::f64_point * lpPoint, ::draw2d::graphics * pgraphicsSrc, ::i32 nXSrc, ::i32 nYSrc, ::f64 nWidth, ::f64 nHeight, ::draw2d::bitmap& maskBitmap, ::f64 xMask, ::f64 yMask)
 //{
 //
-//    if (::is_null(m_pdc))
+//    if (::is_null(m_pcairo))
 //    {
 //
 //        return true;
@@ -2333,13 +2701,13 @@ namespace draw2d_cairo
 ////
 ////      }
 //
-//    //cairo_matrix_scale(&matrixPlg, (double)dDstWidth / (double)dSrcWidth, (double)dDstHeight / (double)dSrcHeight);
+//    //cairo_matrix_scale(&matrixPlg, (::f64)dDstWidth / (::f64)dSrcWidth, (::f64)dDstHeight / (::f64)dSrcHeight);
 //
 //    cairo_matrix_t matrixShear;
 //
-//    double dWidth = nWidth;
-//    double dHeight = nHeight;
-//    double srcArea = dWidth * dHeight;
+//    ::f64 dWidth = nWidth;
+//    ::f64 dHeight = nHeight;
+//    ::f64 srcArea = dWidth * dHeight;
 //
 //    if(nWidth <= 0 || nHeight <= 0)
 //    {
@@ -2350,7 +2718,7 @@ namespace draw2d_cairo
 //
 //
 //
-//    ::double_point plg[3];
+//    ::f64_point plg[3];
 //
 //
 //    plg[0].x =lpPoint[0].x;
@@ -2362,25 +2730,25 @@ namespace draw2d_cairo
 //
 //
 //    /* X components */
-////    xf.eM11 = (plg[1].x*(int_rectangle[2].y - int_rectangle[0].y) - plg[2].x*(int_rectangle[1].y - int_rectangle[0].y) - plg[0].x*(int_rectangle[2].y - int_rectangle[1].y)) / det;
-////    xf.eM21 = (int_rectangle[1].x*(plg[2].x - plg[0].x) - int_rectangle[2].x*(plg[1].x - plg[0].x) - int_rectangle[0].x*(plg[2].x - plg[1].x)) / det;
-////    xf.eDx  = (int_rectangle[0].x*(int_rectangle[1].y*plg[2].x - int_rectangle[2].y*plg[1].x) -
-////               int_rectangle[1].x*(int_rectangle[0].y*plg[2].x - int_rectangle[2].y*plg[0].x) +
-////               int_rectangle[2].x*(int_rectangle[0].y*plg[1].x - int_rectangle[1].y*plg[0].x)
+////    xf.eM11 = (plg[1].x*(i32_rectangle[2].y - i32_rectangle[0].y) - plg[2].x*(i32_rectangle[1].y - i32_rectangle[0].y) - plg[0].x*(i32_rectangle[2].y - i32_rectangle[1].y)) / det;
+////    xf.eM21 = (i32_rectangle[1].x*(plg[2].x - plg[0].x) - i32_rectangle[2].x*(plg[1].x - plg[0].x) - i32_rectangle[0].x*(plg[2].x - plg[1].x)) / det;
+////    xf.eDx  = (i32_rectangle[0].x*(i32_rectangle[1].y*plg[2].x - i32_rectangle[2].y*plg[1].x) -
+////               i32_rectangle[1].x*(i32_rectangle[0].y*plg[2].x - i32_rectangle[2].y*plg[0].x) +
+////               i32_rectangle[2].x*(i32_rectangle[0].y*plg[1].x - i32_rectangle[1].y*plg[0].x)
 ////               ) / det;
 ////
 ////    xf.eM21 = (nSrcx*(plg[2].x - plg[0].x) + nWitdh(plg[2].x - plg[0].x) - nSrcX*(plg[1].x - plg[0].x) - nSrcx*(plg[2].x - plg[1].x)) / det;
 ////    xf.eM21 = (+ nWitdh(plg[2].x - plg[0].x)  / det;
-////    xf.eDx  = (int_rectangle[0].x*(int_rectangle[1].y*plg[2].x - int_rectangle[2].y*plg[1].x) -
-////               int_rectangle[1].x*(nYSrc*plg[2].x - int_rectangle[2].y*plg[0].x) +
-////               int_rectangle[2].x*(nYSrc*plg[1].x - int_rectangle[1].y*plg[0].x)
+////    xf.eDx  = (i32_rectangle[0].x*(i32_rectangle[1].y*plg[2].x - i32_rectangle[2].y*plg[1].x) -
+////               i32_rectangle[1].x*(nYSrc*plg[2].x - i32_rectangle[2].y*plg[0].x) +
+////               i32_rectangle[2].x*(nYSrc*plg[1].x - i32_rectangle[1].y*plg[0].x)
 ////               ) / det;
-////    xf.eDx  = (nXSrc*(int_rectangle[1].y*plg[2].x - int_rectangle[2].y*plg[1].x) -
-////               int_rectangle[1].x*(nYSrc*plg[2].x - nYSrc*plg[0].x) +
-////               int_rectangle[2].x*(nYSrc*plg[1].x - nYSrc*plg[0].x)
+////    xf.eDx  = (nXSrc*(i32_rectangle[1].y*plg[2].x - i32_rectangle[2].y*plg[1].x) -
+////               i32_rectangle[1].x*(nYSrc*plg[2].x - nYSrc*plg[0].x) +
+////               i32_rectangle[2].x*(nYSrc*plg[1].x - nYSrc*plg[0].x)
 ////               ) / det;
-////    xf.eDx  = (nXSrc*(nYSrc*plg[2].x - int_rectangle[2].y*plg[1].x) -
-////               int_rectangle[1].x*(nYSrc*plg[2].x - nYSrc*plg[0].x) +
+////    xf.eDx  = (nXSrc*(nYSrc*plg[2].x - i32_rectangle[2].y*plg[1].x) -
+////               i32_rectangle[1].x*(nYSrc*plg[2].x - nYSrc*plg[0].x) +
 ////               nXSrc*(nYSrc*plg[1].x - nYSrc*plg[0].x)
 ////               ) / det;
 ////    xf.eDx  = (nXSrc*(nYSrc*plg[2].x - (nYSrc + nHeight)*plg[1].x) -
@@ -2392,19 +2760,19 @@ namespace draw2d_cairo
 ////               nXSrc*(nYSrc*plg[1].x - nYSrc*plg[0].x)
 ////               ) / det;
 //    /* Y components */
-////    xf.eM12 = (plg[1].y*(int_rectangle[2].y - int_rectangle[0].y) - plg[2].y*(int_rectangle[1].y - int_rectangle[0].y) - plg[0].y*(int_rectangle[2].y - int_rectangle[1].y)) / det;
-////    xf.eM22 = (int_rectangle[1].x*(plg[2].y - plg[0].y) - int_rectangle[2].x*(plg[1].y - plg[0].y) - int_rectangle[0].x*(plg[2].y - plg[1].y)) / det;
-////    xf.eDy  = (int_rectangle[0].x*(int_rectangle[1].y*plg[2].y - int_rectangle[2].y*plg[1].y) -
-////               int_rectangle[1].x*(int_rectangle[0].y*plg[2].y - int_rectangle[2].y*plg[0].y) +
-////               int_rectangle[2].x*(int_rectangle[0].y*plg[1].y - int_rectangle[1].y*plg[0].y)
+////    xf.eM12 = (plg[1].y*(i32_rectangle[2].y - i32_rectangle[0].y) - plg[2].y*(i32_rectangle[1].y - i32_rectangle[0].y) - plg[0].y*(i32_rectangle[2].y - i32_rectangle[1].y)) / det;
+////    xf.eM22 = (i32_rectangle[1].x*(plg[2].y - plg[0].y) - i32_rectangle[2].x*(plg[1].y - plg[0].y) - i32_rectangle[0].x*(plg[2].y - plg[1].y)) / det;
+////    xf.eDy  = (i32_rectangle[0].x*(i32_rectangle[1].y*plg[2].y - i32_rectangle[2].y*plg[1].y) -
+////               i32_rectangle[1].x*(i32_rectangle[0].y*plg[2].y - i32_rectangle[2].y*plg[0].y) +
+////               i32_rectangle[2].x*(i32_rectangle[0].y*plg[1].y - i32_rectangle[1].y*plg[0].y)
 ////               ) / det;
-////    xf.eM22 = (int_rectangle[1].x*(plg[2].y - plg[0].y) - int_rectangle[2].x*(plg[1].y - plg[0].y) - int_rectangle[0].x*(plg[2].y - plg[1].y)) / det;
+////    xf.eM22 = (i32_rectangle[1].x*(plg[2].y - plg[0].y) - i32_rectangle[2].x*(plg[1].y - plg[0].y) - i32_rectangle[0].x*(plg[2].y - plg[1].y)) / det;
 ////    xf.eM22 = (nXSrc*(plg[2].y - plg[0].y)+nWidth*(plg[2].y - plg[0].y) - nXSrc*(plg[1].y - plg[0].y) - nXSrc*(plg[2].y - plg[1].y)) / det;
 ////    xf.eM22 = (nWidth*(plg[2].y - plg[0].y) - nXSrc*(plg[1].y ) - nXSrc*(- plg[1].y)) / det;
 ////    xf.eM22 = (nWidth*(plg[2].y - plg[0].y) ) / det;
 //
 //
-//    ::double_point src[3];
+//    ::f64_point src[3];
 //
 //
 //    src[0].x = nXSrc;
@@ -2415,11 +2783,11 @@ namespace draw2d_cairo
 //    src[2].y = nYSrc + nHeight;
 //
 //
-//    //double dX = nXSrc;
-//    //double dY = nYSrc;
-//    double dA = nWidth * nHeight;
-//    //double dX2 = nXSrc + nWidth;
-//    //double dY2 = nYSrc + nHeight;
+//    //::f64 dX = nXSrc;
+//    //::f64 dY = nYSrc;
+//    ::f64 dA = nWidth * nHeight;
+//    //::f64 dX2 = nXSrc + nWidth;
+//    //::f64 dY2 = nYSrc + nHeight;
 //
 //
 //    matrixShear.xx = (plg[1].x - plg[0].x) / dWidth;
@@ -2466,15 +2834,15 @@ namespace draw2d_cairo
 ////
 ////      cairo_matrix_t matrix;
 ////
-////      cairo_get_matrix(m_pdc, &matrix);
+////      cairo_get_matrix(m_pcairo, &matrix);
 ////
 ////      cairo_matrix_multiply(&matrix, &matrix, &matrixShear);
 //
 //    _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 //
-//    cairo_keep keep(m_pdc);
+//    cairo_keep keep(m_pcairo);
 //
-//    if (pgraphicsSrc == nullptr || pgraphicsSrc->get_os_data() == nullptr)
+//    if (pgraphicsSrc == nullptr || pgraphicsSrc->nok())
 //    {
 //
 //        return false;
@@ -2498,52 +2866,52 @@ namespace draw2d_cairo
 //        return false;
 //
 //    }
-//    cairo_transform(m_pdc, &matrixShear);
+//    cairo_transform(m_pcairo, &matrixShear);
 //
-//    int cxImage = cairo_image_surface_get_width(psurface);
+//    ::i32 cxImage = cairo_image_surface_get_width(psurface);
 //
-//    int cyImage = cairo_image_surface_get_height(psurface);
+//    ::i32 cyImage = cairo_image_surface_get_height(psurface);
 //
 //    if(nXSrc > 0 || nYSrc > 0 || nWidth < cxImage || nHeight < cyImage)
 //    {
 //
-//        cairo_rectangle(m_pdc, nXSrc, nYSrc, dWidth, dHeight);
+//        cairo_rectangle(m_pcairo, nXSrc, nYSrc, dWidth, dHeight);
 //
-//        cairo_clip(m_pdc);
+//        cairo_clip(m_pcairo);
 //
 //    }
 //
-//    cairo_set_source(m_pdc, ppattern);
+//    cairo_set_source(m_pcairo, ppattern);
 //
 //   if (m_nStretchBltMode == 0)
 //   {
 //
-//      cairo_pattern_set_filter(cairo_get_source(m_pdc), CAIRO_FILTER_NEAREST);
+//      cairo_pattern_set_filter(cairo_get_source(m_pcairo), CAIRO_FILTER_NEAREST);
 //
 //   }
 //   else if (m_nStretchBltMode == e_interpolation_mode_high_quality_bicubic)
 //   {
 //
-//      cairo_pattern_set_filter(cairo_get_source(m_pdc), CAIRO_FILTER_GOOD);
+//      cairo_pattern_set_filter(cairo_get_source(m_pcairo), CAIRO_FILTER_GOOD);
 //
 //   }
 //   else
 //   {
 //
-//      cairo_pattern_set_filter(cairo_get_source(m_pdc), CAIRO_FILTER_FAST);
+//      cairo_pattern_set_filter(cairo_get_source(m_pcairo), CAIRO_FILTER_FAST);
 //
 //   }
 //
-//   if (m_pregion.is_set() && !m_pregion.cast < region >()->is_simple_positive_region())
+//   if (m_pdraw2dregion.is_set() && !m_pdraw2dregion.cast < region >()->is_simple_positive_region())
 //   {
 //
-//      m_pregion.cast < region >()->mask(m_pdc);
+//      m_pdraw2dregion.cast < region >()->mask(m_pcairo);
 //
 //   }
 //   else
 //   {
 //
-//      cairo_paint(m_pdc);
+//      cairo_paint(m_pcairo);
 //
 //   }
 //
@@ -2556,7 +2924,7 @@ namespace draw2d_cairo
 //}
 
 
-//void graphics::SetPixelV(double x, double y, const ::color::color & color)
+//void graphics::SetPixelV(::f64 x, ::f64 y, const ::color::color & color)
 //{
 //
 //   throw ::interface_only();
@@ -2566,7 +2934,7 @@ namespace draw2d_cairo
 //}
 
 
-//void graphics::SetPixelV(const ::double_point & point, const ::color::color & color)
+//void graphics::SetPixelV(const ::f64_point & point, const ::color::color & color)
 //{
 //
 //   throw ::interface_only();
@@ -2576,7 +2944,7 @@ namespace draw2d_cairo
 //}
 
 
-   void graphics::angle_arc(double x, double y, double nRadius, ::double_angle fStartAngle, ::double_angle fSweepAngle)
+   void graphics::angle_arc(::f64 x, ::f64 y, ::f64 nRadius, ::f64_angle fStartAngle, ::f64_angle fSweepAngle)
    {
 
       throw ::interface_only();
@@ -2587,7 +2955,7 @@ namespace draw2d_cairo
 
 
    void
-   graphics::arc_to(const ::double_rectangle & rectangle, const ::double_point & pointStart, const ::double_point & pointEnd)
+   graphics::arc_to(const ::f64_rectangle & rectangle, const ::f64_point & pointStart, const ::f64_point & pointEnd)
    {
 
       throw ::interface_only();
@@ -2597,7 +2965,7 @@ namespace draw2d_cairo
    }
 
 
-//int graphics::GetArcDirection()
+//::i32 graphics::GetArcDirection()
 //{
 //
 //   throw ::interface_only();
@@ -2607,7 +2975,7 @@ namespace draw2d_cairo
 //}
 
 
-   void graphics::poly_polyline(const ::double_point * lpPoints, const int * lpPolyPoints, ::collection::count nCount)
+   void graphics::poly_polyline(const ::f64_point * lpPoints, const ::i32 * lpPolyPoints, ::collection::count nCount)
    {
 
       throw ::interface_only();
@@ -2620,7 +2988,7 @@ namespace draw2d_cairo
 //::draw2d::pen * graphics::get_current_pen()
 //{
 //
-//   return m_ppen;
+//   return m_pdraw2dpen;
 //
 //}
 
@@ -2628,7 +2996,7 @@ namespace draw2d_cairo
 //::draw2d::brush * graphics::get_current_brush()
 //{
 //
-//    return m_pbrush;
+//    return m_pdraw2dbrush;
 //
 //}
 
@@ -2644,7 +3012,7 @@ namespace draw2d_cairo
 //::write_text::font * graphics::get_current_font()
 //{
 //
-//    return m_pfont;
+//    return m_pwritetextfont;
 //
 //}
 
@@ -2652,12 +3020,12 @@ namespace draw2d_cairo
 //::draw2d::bitmap * graphics::get_current_bitmap()
 //{
 //
-//    return m_pbitmap;
+//    return m_pdraw2dbitmap;
 //
 //}
 
 
-   void graphics::poly_bezier(const ::double_point * lpPoints, ::collection::count nCount)
+   void graphics::poly_bezier(const ::f64_point * lpPoints, ::collection::count nCount)
    {
 
       throw ::interface_only();
@@ -2667,7 +3035,7 @@ namespace draw2d_cairo
    }
 //
 //
-//int graphics::DrawEscape(int nEscape, int nInputSize, const ::scoped_string & scopedstrInputData)
+//::i32 graphics::DrawEscape(::i32 nEscape, ::i32 nInputSize, const ::scoped_string & scopedstrInputData)
 //{
 //
 //    throw ::interface_only();
@@ -2677,7 +3045,7 @@ namespace draw2d_cairo
 //}
 //
 //
-//int graphics::Escape(int nEscape, int nInputSize, const ::scoped_string & scopedstrInputData, int nOutputSize, char * lpszOutputData)
+//::i32 graphics::Escape(::i32 nEscape, ::i32 nInputSize, const ::scoped_string & scopedstrInputData, ::i32 nOutputSize, char_pointer lpszOutputData)
 //{
 //
 //    throw ::interface_only();
@@ -2687,7 +3055,7 @@ namespace draw2d_cairo
 //}
 //
 //
-//void graphics::GetCharWidth(unsigned int nFirstChar, unsigned int nLastChar, float* lpFloatBuffer)
+//void graphics::GetCharWidth(::u32 nFirstChar, ::u32 nLastChar, ::f32* lpFloatBuffer)
 //{
 //
 //    throw ::interface_only();
@@ -2757,7 +3125,7 @@ namespace draw2d_cairo
    }
 
 
-   float graphics::GetMiterLimit()
+   ::f32 graphics::GetMiterLimit()
    {
 
       throw ::interface_only();
@@ -2767,7 +3135,7 @@ namespace draw2d_cairo
    }
 
 //
-//int graphics::GetPath(::double_point * lpPoints, unsigned char * lpTypes, ::collection::count nCount)
+//::i32 graphics::GetPath(::f64_point * lpPoints, ::u8 * lpTypes, ::collection::count nCount)
 //{
 //
 //    throw ::interface_only();
@@ -2777,7 +3145,7 @@ namespace draw2d_cairo
 //}
 
 
-   void graphics::SetMiterLimit(float fMiterLimit)
+   void graphics::SetMiterLimit(::f32 fMiterLimit)
    {
 
       throw ::interface_only();
@@ -2817,12 +3185,17 @@ namespace draw2d_cairo
    }
 
 
-   void graphics::draw(::draw2d::path * ppath)
+   void graphics::draw(::draw2d::path * pdraw2dpath)
    {
+
+      if (pdraw2dpath && pdraw2dpath->m_itema.is_empty())
+      {
+         return;
+      }
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      if (!_set(ppath))
+      if (!_set(pdraw2dpath))
       {
 
          throw ::exception(error_failed);
@@ -2835,12 +3208,17 @@ namespace draw2d_cairo
    }
 
 
-   void graphics::fill(::draw2d::path * ppath)
+   void graphics::fill(::draw2d::path * pdraw2dpath)
    {
+
+      if (pdraw2dpath && pdraw2dpath->m_itema.is_empty())
+      {
+         return;
+      }
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      if (!_set(ppath))
+      if (!_set(pdraw2dpath))
       {
 
          throw ::exception(error_failed);
@@ -2853,12 +3231,17 @@ namespace draw2d_cairo
    }
 
 
-   void graphics::draw(::draw2d::path * ppath, ::draw2d::pen * ppen)
+   void graphics::draw(::draw2d::path * pdraw2dpath, ::draw2d::pen * pdraw2dpen)
    {
+
+      if (pdraw2dpath && pdraw2dpath->m_itema.is_empty())
+      {
+         return;
+      }
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      if (!_set(ppath))
+      if (!_set(pdraw2dpath))
       {
 
          throw ::exception(error_failed);
@@ -2866,24 +3249,29 @@ namespace draw2d_cairo
       }
 
       //return
-      draw(ppen);
+      draw(pdraw2dpen);
 
    }
 
 
-   void graphics::fill(::draw2d::path * ppath, ::draw2d::brush * pbrush)
+   void graphics::fill(::draw2d::path * pdraw2dpath, ::draw2d::brush * pdraw2dbrush)
    {
+
+      if (pdraw2dpath && pdraw2dpath->m_itema.is_empty())
+      {
+         return;
+      }
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      if (!_set(ppath))
+      if (!_set(pdraw2dpath))
       {
 
          throw ::exception(error_failed);
 
       }
 
-      fill(pbrush);
+      fill(pdraw2dbrush);
 
    }
 
@@ -2891,7 +3279,7 @@ namespace draw2d_cairo
 // true blend
 // COLOR_DEST = SRC_ALPHA * COLOR_SRC  + (1 - SRC_ALPHA) * COLOR_DST
 
-// double blend
+// ::f64 blend
 // COLOR_DEST = SRC_ALPHA * BLEND_ALPHA * COLOR_SRC  + (1 - SRC_ALPHA * BLEND_ALPHA) * COLOR_DST
 
 //// Thank you
@@ -2900,12 +3288,12 @@ namespace draw2d_cairo
 //// India India
 //// Member
 //
-//void graphics::_alpha_blend_raw(const ::double_rectangle & rectangleTarget, ::draw2d::graphics * pgraphicsSrc, const ::double_rectangle & rectangleSource, double dRate)
+//void graphics::_alpha_blend_raw(const ::f64_rectangle & rectangleTarget, ::draw2d::graphics * pgraphicsSrc, const ::f64_rectangle & rectangleSource, ::f64 dRate)
 //{
 //
 //    _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 //
-//    cairo_keep keep(m_pdc);
+//    cairo_keep keep(m_pcairo);
 //
 //    try
 //    {
@@ -2924,7 +3312,7 @@ namespace draw2d_cairo
 //
 //        }
 //
-//        if (pgraphicsSrc->get_os_data() == nullptr)
+//        if (pgraphicsSrc->nok())
 //        {
 //
 //            return false;
@@ -2953,7 +3341,7 @@ namespace draw2d_cairo
 //
 //        cairo_matrix_t matrixOld;
 //
-//        cairo_translate(m_pdc, rectangleTarget.left, rectangleTarget.right);
+//        cairo_translate(m_pcairo, rectangleTarget.left, rectangleTarget.right);
 //
 //        cairo_pattern_get_matrix(ppattern, &matrixOld);
 //
@@ -2961,35 +3349,35 @@ namespace draw2d_cairo
 //
 //        cairo_pattern_set_matrix(ppattern, &matrix);
 //
-//        cairo_rectangle(m_pdc, 0, 0, rectangleTarget.width(), rectangleTarget.height());
+//        cairo_rectangle(m_pcairo, 0, 0, rectangleTarget.width(), rectangleTarget.height());
 //
-//        cairo_clip(m_pdc);
+//        cairo_clip(m_pcairo);
 //
-//        cairo_set_source(m_pdc, ppattern);
+//        cairo_set_source(m_pcairo, ppattern);
 //
 //        if (m_ealphamode == ::draw2d::e_alpha_mode_blend)
 //        {
 //
-//            cairo_set_operator(m_pdc, CAIRO_OPERATOR_OVER);
+//            cairo_set_operator(m_pcairo, CAIRO_OPERATOR_OVER);
 //
 //        }
 //        else if (m_ealphamode == ::draw2d::e_alpha_mode_set)
 //        {
 //
-//            cairo_set_operator(m_pdc, CAIRO_OPERATOR_SOURCE);
+//            cairo_set_operator(m_pcairo, CAIRO_OPERATOR_SOURCE);
 //
 //        }
 //
-//        if (m_pregion.is_set() && !m_pregion.cast < region >()->is_simple_positive_region())
+//        if (m_pdraw2dregion.is_set() && !m_pdraw2dregion.cast < region >()->is_simple_positive_region())
 //        {
 //
-//            m_pregion.cast < region >()->mask(m_pdc);
+//            m_pdraw2dregion.cast < region >()->mask(m_pcairo);
 //
 //        }
 //        else
 //        {
 //
-//            cairo_paint_with_alpha(m_pdc, dRate);
+//            cairo_paint_with_alpha(m_pcairo, dRate);
 //
 //        }
 //
@@ -3010,7 +3398,7 @@ namespace draw2d_cairo
 //}
 
 
-//void graphics::TransparentBlt(double xDest, double yDest, int nDestWidth, int nDestHeight, ::draw2d::graphics * pgraphicsSrc, double xSrc, double ySrc, int nSrcWidth, int nSrcHeight, unsigned int crTransparent)
+//void graphics::TransparentBlt(::f64 xDest, ::f64 yDest, ::i32 nDestWidth, ::i32 nDestHeight, ::draw2d::graphics * pgraphicsSrc, ::f64 xSrc, ::f64 ySrc, ::i32 nSrcWidth, ::i32 nSrcHeight, ::u32 crTransparent)
 //{
 //
 //    throw ::interface_only();
@@ -3020,7 +3408,7 @@ namespace draw2d_cairo
 //}
 //
 //
-//void graphics::GradientFill(TRIVERTEX* pVertices, WINULONG nVertices, void * pMesh, WINULONG nMeshElements, unsigned int dwMode)
+//void graphics::GradientFill(TRIVERTEX* pVertices, WINULONG nVertices, void * pMesh, WINULONG nMeshElements, ::u32 dwMode)
 //{
 //
 //    throw ::interface_only();
@@ -3080,7 +3468,7 @@ namespace draw2d_cairo
 //#if (_WIN32_WINNT >= 0x0500)
 //
 //
-//void graphics::GetCharABCWidthsI(unsigned int giFirst, unsigned int cgi, LPWORD pgi, LPABC lpabc)
+//void graphics::GetCharABCWidthsI(::u32 giFirst, ::u32 cgi, LPWORD pgi, LPABC lpabc)
 //{
 //
 //    throw ::interface_only();
@@ -3090,7 +3478,7 @@ namespace draw2d_cairo
 //}
 //
 //
-//void graphics::GetCharWidthI(unsigned int giFirst, unsigned int cgi, LPWORD pgi, LPINT lpBuffer)
+//void graphics::GetCharWidthI(::u32 giFirst, ::u32 cgi, LPWORD pgi, LPINT lpBuffer)
 //{
 //
 //    throw ::interface_only();
@@ -3106,7 +3494,7 @@ namespace draw2d_cairo
 //#if (_WIN32_WINNT >= 0x0500)
 //
 //
-//void graphics::GetTextExtentExPointI(LPWORD pgiIn, int cgi, int nMaxExtent, LPINT lpnFit, LPINT alpDx, LPSIZE32 LPSIZE32)
+//void graphics::GetTextExtentExPointI(LPWORD pgiIn, ::i32 cgi, ::i32 nMaxExtent, LPINT lpnFit, LPINT alpDx, LPSIZE32 LPSIZE32)
 //{
 //
 //    throw ::interface_only();
@@ -3116,7 +3504,7 @@ namespace draw2d_cairo
 //}
 //
 //
-//void graphics::GetTextExtentPointI(LPWORD pgiIn, int cgi, LPSIZE32 LPSIZE32)
+//void graphics::GetTextExtentPointI(LPWORD pgiIn, ::i32 cgi, LPSIZE32 LPSIZE32)
 //{
 //
 //    throw ::interface_only();
@@ -3136,7 +3524,7 @@ namespace draw2d_cairo
 #define HIMETRIC_INCH   2540    // HIMETRIC units per inch
 
 
-   void graphics::DPtoHIMETRIC(::double_size * psize)
+   void graphics::DPtoHIMETRIC(::f64_size * psize)
    {
 
       throw ::interface_only();
@@ -3144,7 +3532,7 @@ namespace draw2d_cairo
    }
 
 
-   void graphics::HIMETRICtoDP(::double_size * psize)
+   void graphics::HIMETRICtoDP(::f64_size * psize)
    {
 
       throw ::interface_only();
@@ -3167,7 +3555,7 @@ namespace draw2d_cairo
 //}
 
 
-//   void graphics::DrawDragRect(const ::int_rectangle & rectangle, const ::double_size & double_size, const ::int_rectangle & rectangleLast, const ::double_size & sizeLast, ::draw2d::brush* pBrush, ::draw2d::brush* pBrushLast)
+//   void graphics::DrawDragRect(const ::i32_rectangle & rectangle, const ::f64_size & size, const ::i32_rectangle & rectangleLast, const ::f64_size & sizeLast, ::draw2d::brush* pBrush, ::draw2d::brush* pBrushLast)
 //   {
 //
 //      throw ::interface_only();
@@ -3175,30 +3563,54 @@ namespace draw2d_cairo
 //   }
 
 
-   void graphics::DeleteDC()
+   void graphics::destroy()
    {
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      if (m_pdc == nullptr)
+      if (m_pcairo != nullptr)
       {
 
-         return;
+         cairo_destroy(m_pcairo);
+
+         m_pcairo = nullptr;
 
       }
 
-      cairo_destroy(m_pdc);
+      // Detach both sides before destroying the image: it may own this graphics.
+      auto pimageOwned = ::transfer(m_pimageOwned);
+      m_pimageTarget.release();
+      if (pimageOwned)
+      {
 
-      m_pdc = nullptr;
+         if (pimageOwned->m_pgraphicsOwned == this)
+         {
 
-      m_osdata[0] = nullptr;
+            pimageOwned->m_pgraphicsOwned.release();
+
+         }
+
+         pimageOwned->destroy();
+
+      }
+
+      // if (m_pcairosurface != nullptr)
+      // {
+      //
+      //    cairo_surface_destroy(m_pcairosurface);
+      //
+      //    m_pcairosurface = nullptr;
+      //
+      // }
+
+      //m_osdata[0] = nullptr;
 
       //return true;
 
    }
 
 
-//int graphics::StartDoc(const ::scoped_string & scopedstrDocName)
+//::i32 graphics::StartDoc(const ::scoped_string & scopedstrDocName)
 //{
 //
 //    throw ::interface_only();
@@ -3208,21 +3620,21 @@ namespace draw2d_cairo
 //}
 
 
-   int graphics::save_graphics_context()
+   ::i32 graphics::save_graphics_context()
    {
 
       _synchronous_lock synchronouslock(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       m_iSaveContext++;
 
-      cairo_save(m_pdc);
+      cairo_save(m_pcairo);
 
       return m_iSaveContext;
 
    }
 
 
-   void graphics::restore_graphics_context(int iSavedContext)
+   void graphics::restore_graphics_context(::i32 iSavedContext)
    {
 
       _synchronous_lock synchronouslock(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -3232,7 +3644,7 @@ namespace draw2d_cairo
       while (m_iSaveContext >= iSavedContext)
       {
 
-         cairo_restore(m_pdc);
+         cairo_restore(m_pcairo);
 
          m_iSaveContext--;
 
@@ -3252,7 +3664,7 @@ namespace draw2d_cairo
    }
 
 
-   ::draw2d::object * graphics::set_stock_object(int nIndex)
+   ::draw2d::object * graphics::set_stock_object(::i32 nIndex)
    {
 
       return nullptr;
@@ -3260,30 +3672,30 @@ namespace draw2d_cairo
    }
 
 
-//void graphics::set(::draw2d::pen* ppen)
+//void graphics::set(::draw2d::pen* pdraw2dpen)
 //{
 //
-//   m_ppen = ppen;
+//   m_pdraw2dpen = pdraw2dpen;
 //
 //   return ::success;
 //
 //}
 
 
-//void graphics::set(::draw2d::brush* pbrush)
+//void graphics::set(::draw2d::brush* pdraw2dbrush)
 //{
 //
-//    m_pbrush = pbrush;
+//    m_pdraw2dbrush = pdraw2dbrush;
 //
 //    return ::success;
 //
 //}
 
 
-//void graphics::set(::write_text::font* pfont)
+//void graphics::set(::write_text::font* pwritetextfont)
 //{
 //
-//    if (!::draw2d::graphics::set(pfont))
+//    if (!::draw2d::graphics::set(pwritetextfont))
 //    {
 //
 //        return ::error_failed;
@@ -3313,7 +3725,7 @@ namespace draw2d_cairo
 //}
 //
 
-//int graphics::SetPolyFillMode(int nPolyFillMode)
+//::i32 graphics::SetPolyFillMode(::i32 nPolyFillMode)
 //{
 //
 //    throw ::interface_only();
@@ -3323,7 +3735,7 @@ namespace draw2d_cairo
 //}
 //
 //
-//int graphics::SetROP2(int nDrawMode)
+//::i32 graphics::SetROP2(::i32 nDrawMode)
 //{
 //
 //    throw ::interface_only();
@@ -3370,13 +3782,13 @@ namespace draw2d_cairo
 //
 //      }
 //
-//      pcairoregion->clip(m_pdc);
+//      pcairoregion->clip(m_pcairo);
 //
 //   }
 
 
 
-//int graphics::SetGraphicsMode(int iMode)
+//::i32 graphics::SetGraphicsMode(::i32 iMode)
 //{
 //
 //    throw ::interface_only();
@@ -3396,7 +3808,7 @@ namespace draw2d_cairo
 //}
 
 
-//void graphics::ModifyWorldTransform(const XFORM* pXform, unsigned int iMode)
+//void graphics::ModifyWorldTransform(const XFORM* pXform, ::u32 iMode)
 //{
 //
 //    throw ::interface_only();
@@ -3406,7 +3818,7 @@ namespace draw2d_cairo
 //}
 
 
-//int graphics::SetMapMode(int nMapMode)
+//::i32 graphics::SetMapMode(::i32 nMapMode)
 //{
 //
 //    return 0;
@@ -3414,7 +3826,7 @@ namespace draw2d_cairo
 //}
 
 
-   //double_point graphics::get_origin()
+   //::f64_point graphics::get_origin()
    //{
 
    //   return ::draw2d::graphics::get_origin();
@@ -3422,7 +3834,7 @@ namespace draw2d_cairo
    //}
 
 
-   //double_point graphics::set_origin(double x, double y)
+   //::f64_point graphics::set_origin(::f64 x, ::f64 y)
    //{
 
    //   return ::draw2d::graphics::set_origin(x, y);
@@ -3430,7 +3842,7 @@ namespace draw2d_cairo
    //}
 
 
-   //double_point graphics::offset_origin(double nWidth, double nHeight)
+   //::f64_point graphics::offset_origin(::f64 nWidth, ::f64 nHeight)
    //{
 
    //   return ::draw2d::graphics::offset_origin(nWidth, nHeight);
@@ -3438,17 +3850,17 @@ namespace draw2d_cairo
    //}
 
 
-   double_size graphics::set_extents(double x, double y)
+   ::f64_size graphics::set_extents(::f64 x, ::f64 y)
    {
 
       throw ::interface_only();
 
-      return ::double_size(0, 0);
+      return ::f64_size(0, 0);
 
    }
 
 
-   double_size graphics::scale_extents(double xNum, double xDenom, double yNum, double yDenom)
+   ::f64_size graphics::scale_extents(::f64 xNum, ::f64 xDenom, ::f64 yNum, ::f64 yDenom)
    {
 
       return ::draw2d::graphics::scale_extents(xNum, xDenom, yNum, yDenom);
@@ -3456,47 +3868,47 @@ namespace draw2d_cairo
    }
 
 
-   double_point graphics::SetWindowOrg(double x, double y)
+   ::f64_point graphics::SetWindowOrg(::f64 x, ::f64 y)
    {
 
       throw ::interface_only();
 
-      return ::int_point();
+      return ::i32_point();
 
    }
 
 
-   double_point graphics::offset_window_org(double nWidth, double nHeight)
+   ::f64_point graphics::offset_window_org(::f64 nWidth, ::f64 nHeight)
    {
 
       throw ::interface_only();
 
-      return ::double_point();
+      return ::f64_point();
 
    }
 
 
-   //double_size graphics::set_window_ext(double x, double y)
+   //::f64_size graphics::set_window_ext(::f64 x, ::f64 y)
    //{
 
    //   throw ::interface_only();
 
-   //   return ::double_size(0, 0);
+   //   return ::f64_size(0, 0);
 
    //}
 
 
-   //double_size graphics::scale_window_ext(double xNum, double xDenom, double yNum, double yDenom)
+   //::f64_size graphics::scale_window_ext(::f64 xNum, ::f64 xDenom, ::f64 yNum, ::f64 yDenom)
    //{
 
    //   throw ::interface_only();
 
-   //   return ::double_size(0, 0);
+   //   return ::f64_size(0, 0);
 
    //}
 
 
-   int graphics::get_clip_box(::double_rectangle & rectangle)
+   ::i32 graphics::get_clip_box(::f64_rectangle & rectangle)
    {
 
       return 0;
@@ -3504,7 +3916,7 @@ namespace draw2d_cairo
    }
 
 
-//int graphics::SelectClipRgn(::draw2d::region * pregion)
+//::i32 graphics::SelectClipRgn(::draw2d::region * pregion)
 //{
 //
 //   _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -3512,13 +3924,13 @@ namespace draw2d_cairo
 //   if (pregion == nullptr)
 //   {
 //
-//      cairo_reset_clip(m_pdc);
+//      cairo_reset_clip(m_pcairo);
 //
 //   }
 //   else
 //   {
 //
-//      pregion->cast < region >()->clip(m_pdc);
+//      pregion->cast < region >()->clip(m_pcairo);
 //
 //   }
 //
@@ -3527,7 +3939,7 @@ namespace draw2d_cairo
 //}
 
 
-//int graphics::ExcludeClipRect(double x1, double y1, double x2, double y2)
+//::i32 graphics::ExcludeClipRect(::f64 x1, ::f64 y1, ::f64 x2, ::f64 y2)
 //{
 //
 //    //throw ::interface_only();
@@ -3537,7 +3949,7 @@ namespace draw2d_cairo
 //}
 //
 
-//int graphics::ExcludeClipRect(const ::int_rectangle & rectangle)
+//::i32 graphics::ExcludeClipRect(const ::i32_rectangle & rectangle)
 //{
 //
 //    throw ::interface_only();
@@ -3547,21 +3959,21 @@ namespace draw2d_cairo
 //}
 //
 
-//int graphics::IntersectClipRect(double x1, double y1, double x2, double y2)
+//::i32 graphics::IntersectClipRect(::f64 x1, ::f64 y1, ::f64 x2, ::f64 y2)
 //{
 //
 //   _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 //
-//   cairo_rectangle(m_pdc, x1, y1, x2 - x1, y2 - y1);
+//   cairo_rectangle(m_pcairo, x1, y1, x2 - x1, y2 - y1);
 //
-//   cairo_clip(m_pdc);
+//   cairo_clip(m_pcairo);
 //
 //   return 0;
 //
 //}
 
 
-//int graphics::IntersectClipRect(const ::int_rectangle & rectangle)
+//::i32 graphics::IntersectClipRect(const ::i32_rectangle & rectangle)
 //{
 //
 //   return IntersectClipRect(rectangle.left, rectangle.top, rectangle.right, rectangle.bottom);
@@ -3569,7 +3981,7 @@ namespace draw2d_cairo
 //}
 
 
-//int graphics::OffsetClipRgn(double x, double y)
+//::i32 graphics::OffsetClipRgn(::f64 x, ::f64 y)
 //{
 //
 //   return ::draw2d::graphics::OffsetClipRgn(x, y);
@@ -3584,24 +3996,24 @@ namespace draw2d_cairo
 //}
 
 
-//int graphics::OffsetClipRgn(const ::double_size & double_size)
+//::i32 graphics::OffsetClipRgn(const ::f64_size & size)
 //{
 //
 //    //throw ::interface_only();
 //
 //    //return 0;
 //
-//    return ::draw2d::graphics::OffsetClipRgn(double_size);
+//    return ::draw2d::graphics::OffsetClipRgn(::f64_size);
 //
 //}
 
 
-//void graphics::move_to(double x, double y)
+//void graphics::move_to(::f64 x, ::f64 y)
 //{
 //
 //    _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 //
-//    cairo_move_to(m_pdc, x, y);
+//    cairo_move_to(m_pcairo, x, y);
 //
 //    m_point.x = x;
 //
@@ -3612,12 +4024,12 @@ namespace draw2d_cairo
 //}
 
 
-   //void graphics::set_current_point(double x1, double y1, double x2, double y2)
+   //void graphics::set_current_point(::f64 x1, ::f64 y1, ::f64 x2, ::f64 y2)
    //{
 
    //   _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-   //   cairo_move_to(m_pdc, x, y);
+   //   cairo_move_to(m_pcairo, x, y);
 
    //   m_point.x = x2;
 
@@ -3628,7 +4040,7 @@ namespace draw2d_cairo
    //}
 
 
-   unsigned int graphics::SetTextAlign(unsigned int nFlags)
+   ::u32 graphics::SetTextAlign(::u32 nFlags)
    {
 
       return 0;
@@ -3636,7 +4048,7 @@ namespace draw2d_cairo
    }
 
 
-//int graphics::SetTextJustification(int nBreakExtra, int nBreakCount)
+//::i32 graphics::SetTextJustification(::i32 nBreakExtra, ::i32 nBreakCount)
 //{
 //
 //    throw ::interface_only();
@@ -3646,7 +4058,7 @@ namespace draw2d_cairo
 //}
 //
 //
-//int graphics::SetTextCharacterExtra(int nCharExtra)
+//::i32 graphics::SetTextCharacterExtra(::i32 nCharExtra)
 //{
 //
 //    throw ::interface_only();
@@ -3656,7 +4068,7 @@ namespace draw2d_cairo
 //}
 //
 //
-//unsigned int graphics::SetMapperFlags(unsigned int dwFlag)
+//::u32 graphics::SetMapperFlags(::u32 dwFlag)
 //{
 //
 //    throw ::interface_only();
@@ -3666,17 +4078,7 @@ namespace draw2d_cairo
 //}
 //
 //
-   unsigned int graphics::GetLayout()
-   {
-
-      throw ::interface_only();
-
-      return 0;
-
-   }
-
-
-   unsigned int graphics::SetLayout(unsigned int dwSetLayout)
+   ::u32 graphics::GetLayout()
    {
 
       throw ::interface_only();
@@ -3686,7 +4088,17 @@ namespace draw2d_cairo
    }
 
 
-//void graphics::ArcTo(double x1, double y1, double x2, double y2, double x3, double y3, double x4, double y4)
+   ::u32 graphics::SetLayout(::u32 dwSetLayout)
+   {
+
+      throw ::interface_only();
+
+      return 0;
+
+   }
+
+
+//void graphics::ArcTo(::f64 x1, ::f64 y1, ::f64 x2, ::f64 y2, ::f64 x3, ::f64 y3, ::f64 x4, ::f64 y4)
 //{
 //
 //    throw ::interface_only();
@@ -3696,7 +4108,7 @@ namespace draw2d_cairo
 //}
 
 
-//int graphics::SetArcDirection(int nArcDirection)
+//::i32 graphics::SetArcDirection(::i32 nArcDirection)
 //{
 //
 //    throw ::interface_only();
@@ -3706,7 +4118,7 @@ namespace draw2d_cairo
 //}
 
 
-   void graphics::polydraw(const ::double_point * lpPoints, const unsigned char * lpTypes, ::collection::count nCount)
+   void graphics::polydraw(const ::f64_point * lpPoints, const ::u8 * lpTypes, ::collection::count nCount)
    {
 
       throw ::interface_only();
@@ -3716,7 +4128,7 @@ namespace draw2d_cairo
    }
 
 
-   void graphics::polyline_to(const ::double_point * lpPoints, ::collection::count nCount)
+   void graphics::polyline_to(const ::f64_point * lpPoints, ::collection::count nCount)
    {
 
       throw ::interface_only();
@@ -3726,7 +4138,7 @@ namespace draw2d_cairo
    }
 
 
-   void graphics::poly_bezier_to(const ::double_point * lpPoints, ::collection::count nCount)
+   void graphics::poly_bezier_to(const ::f64_point * lpPoints, ::collection::count nCount)
    {
 
       throw ::interface_only();
@@ -3736,7 +4148,7 @@ namespace draw2d_cairo
    }
 
 
-   void graphics::SelectClipPath(int nMode)
+   void graphics::SelectClipPath(::i32 nMode)
    {
 
       throw ::interface_only();
@@ -3746,7 +4158,7 @@ namespace draw2d_cairo
    }
 
 
-//int graphics::SelectClipRgn(::draw2d::region* pRgn, ::draw2d::enum_combine ecombine)
+//::i32 graphics::SelectClipRgn(::draw2d::region* pRgn, ::draw2d::enum_combine ecombine)
 //{
 //
 //    return SelectClipRgn(pRgn);
@@ -3754,7 +4166,7 @@ namespace draw2d_cairo
 //}
 
 
-   void graphics::LPtoDP(::double_size * psize)
+   void graphics::LPtoDP(::f64_size * psize)
    {
 
       throw ::interface_only();
@@ -3764,7 +4176,7 @@ namespace draw2d_cairo
    }
 
 
-   void graphics::DPtoLP(::double_size * psize)
+   void graphics::DPtoLP(::f64_size * psize)
    {
 
       throw ::interface_only();
@@ -3774,7 +4186,7 @@ namespace draw2d_cairo
    }
 
 
-//void graphics::draw_text(const ::scoped_string & scopedstrString, character_count nCount, const ::int_rectangle & rectangle, const ::e_align & ealign, const ::e_draw_text & edrawtext)
+//void graphics::draw_text(const ::scoped_string & scopedstrString, character_count nCount, const ::i32_rectangle & rectangle, const ::e_align & ealign, const ::e_draw_text & edrawtext)
 //{
 //
 //    return draw_text(string(lpszString, nCount), rectangle, nFormat);
@@ -3785,7 +4197,7 @@ namespace draw2d_cairo
    //internal_draw_text_cairo - line3651.cpp
 
 
-      void graphics::internal_draw_text_cairo(const ::block & block, const ::double_rectangle & rectangle,
+   void graphics::internal_draw_text_cairo(const ::block & block, const ::f64_rectangle & rectangle,
          const ::e_align & ealign, const ::e_draw_text & edrawtext,
          PFN_CAIRO_TEXT ftext)
    {
@@ -3803,33 +4215,40 @@ namespace draw2d_cairo
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      if (m_pfont.is_null())
+      if (m_pwritetextfont.is_null())
       {
 
          throw ::exception(error_null_pointer);
 
       }
 
-      if (m_pfont->m_dFontWidth <= 0.0)
+      if (m_pwritetextfont->m_dFontWidth <= 0.0)
       {
 
          throw ::exception(error_wrong_state);
 
       }
 
-      cairo_keep keep(m_pdc);
+      if (m_bTargetRectangleModified)
+      {
 
-      double_size sz = get_text_extent(str);
+         defer_on_target_rectangle_update();
 
-      _set(m_pfont);
+      }
+
+      cairo_keep keep(m_pcairo);
+
+      ::f64_size sz = get_text_extent(str);
+
+      _set(m_pwritetextfont);
 
       cairo_font_extents_t e;
 
-      cairo_font_extents(m_pdc, &e);
+      cairo_font_extents(m_pcairo, &e);
 
-      double Δx;
+      ::f64 Δx;
 
-      double Δy;
+      ::f64 Δy;
 
       if (ealign & e_align_right)
       {
@@ -3853,13 +4272,13 @@ namespace draw2d_cairo
       if (ealign & e_align_bottom)
       {
 
-         Δy = rectangle.bottom - rectangle.top - e.ascent;
+         Δy = rectangle.bottom - rectangle.top - e.height;
 
       }
       else if (ealign & e_align_vertical_center)
       {
 
-         Δy = ((rectangle.bottom - rectangle.top) - (e.ascent)) / 2.0;
+         Δy = ((rectangle.bottom - rectangle.top) - e.height) / 2.0;
 
       }
       else
@@ -3869,23 +4288,23 @@ namespace draw2d_cairo
 
       }
 
-      if (m_pfont->m_dFontWidth != 1.0)
+      if (m_pwritetextfont->m_dFontWidth != 1.0)
       {
 
          cairo_matrix_t m;
 
-         cairo_get_matrix(m_pdc, &m);
+         cairo_get_matrix(m_pcairo, &m);
 
-         cairo_matrix_scale(&m, m_pfont->m_dFontWidth, 1.0);
+         cairo_matrix_scale(&m, m_pwritetextfont->m_dFontWidth, 1.0);
 
-         cairo_set_matrix(m_pdc, &m);
+         cairo_set_matrix(m_pcairo, &m);
 
       }
 
-      //if (m_pbrush.is_set())
+      //if (m_pdraw2dbrush.is_set())
       //{
 
-      //    set_os_color(m_pbrush->m_color);
+      //    set_os_color(m_pdraw2dbrush->m_color);
 
       //}
 
@@ -3915,20 +4334,20 @@ namespace draw2d_cairo
 
       stra.add_lines(str);
 
-      int i = 0;
+      ::i32 i = 0;
 
       _fill1();
 
       for (auto & strLine : stra)
       {
 
-         //cairo_move_to(m_pdc, rectangle.left + Δx, rectangle.top + Δy + e.ascent + sz.cy * (i) / stra.get_size());
+         //cairo_move_to(m_pcairo, rectangle.left + Δx, rectangle.top + Δy + e.ascent + sz.cy * (i) / stra.get_size());
 
-         cairo_move_to(m_pdc, rectangle.left + Δx, rectangle.top + Δy + e.ascent + e.ascent * i);
+         cairo_move_to(m_pcairo, rectangle.left + Δx, rectangle.top + Δy + e.ascent + e.height * i);
 
-         (*ftext)(m_pdc, strLine);
+         (*ftext)(m_pcairo, strLine);
 
-         cairo_status_t status = cairo_status(m_pdc);
+         cairo_status_t status = cairo_status(m_pcairo);
 
          if (status != CAIRO_STATUS_SUCCESS)
          {
@@ -3950,7 +4369,7 @@ namespace draw2d_cairo
    }
 
 
-   void graphics::draw_text(const ::scoped_string & scopedstrParam, const ::double_rectangle & rectangleParam, const ::e_align & ealign,
+   void graphics::draw_text(const ::scoped_string & scopedstrParam, const ::f64_rectangle & rectangleParam, const ::e_align & ealign,
                             const ::e_draw_text & edrawtext)
    {
 
@@ -3965,9 +4384,9 @@ namespace draw2d_cairo
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      cairo_keep keep(m_pdc);
+      cairo_keep keep(m_pcairo);
 
-      double_rectangle rectangle;
+      ::f64_rectangle rectangle;
 
       rectangle = rectangleParam;
 
@@ -3976,49 +4395,57 @@ namespace draw2d_cairo
    }
 
 
-   void graphics::internal_draw_text(const block & block, const ::double_rectangle & rectangle, const ::e_align & ealign,
+   ::i32 graphics::_DrawText(const ::scoped_string & scopedstr, const ::f64_rectangle & rectangle,
+                            const ::e_align & ealign, const ::e_draw_text & edrawtext,
+                            ::write_text::font * pfontUnderline)
+   {
+      // The shared text layout takes the font-cache lock and calls back into
+      // Cairo. Take Cairo first, matching internal_draw_text -> font::on_changed,
+      // so concurrent caption and impact rendering cannot invert these locks.
+      _synchronous_lock lock(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      return ::draw2d::graphics::_DrawText(scopedstr, rectangle, ealign, edrawtext, pfontUnderline);
+   }
+
+
+   void graphics::internal_draw_text(const block & block, const ::f64_rectangle & rectangle, const ::e_align & ealign,
                                      const ::e_draw_text & edrawtext)
    {
 
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      auto pfont = (::draw2d_cairo::font *) m_pfont->m_pthis;
+      ::cast < ::draw2d_cairo::font > pwritetextfont = m_pwritetextfont;
 
-      if (::is_null(pfont))
+      if (::is_null(pwritetextfont))
       {
 
          throw ::exception(error_null_pointer);
 
       }
 
-      if (pfont->m_fontsize.is_null_or_negative() || pfont->m_dFontWidth <= 0.0)
+      if (pwritetextfont->m_fontsize.is_null_or_negative() || pwritetextfont->m_dFontWidth <= 0.0)
       {
 
          throw ::exception(error_wrong_state);
 
       }
 
+      ::cast < ::draw2d_cairo::font > pdraw2dcairofont = pwritetextfont;
+
+      pdraw2dcairofont->defer_update(this);
+
 #if defined(USE_PANGO)
 
-      if (::is_set(pfont->get_os_data(this, 0)))
+      if (::is_set(pdraw2dcairofont->m_ppangofontdescription))
       {
 
-         return internal_draw_text_pango(pfont, block, rectangle, ealign, edrawtext, &pango_cairo_show_layout);
-
+         return internal_draw_text_pango(pwritetextfont, block, rectangle, ealign, edrawtext, &pango_cairo_show_layout);
 
       }
 
 #endif
 
-      //if (::is_set(pfont->get_os_data(this, 1)))
-      if (::is_set(pfont->get_os_data(this, 0)))
-      {
-
-         return internal_draw_text_cairo(block, rectangle, ealign, edrawtext, &cairo_show_text);
-
-      }
-      else if (::is_set(pfont->get_os_data(this, 1)))
+      if (::is_set(pdraw2dcairofont->m_pcairofontface))
       {
 
          return internal_draw_text_cairo(block, rectangle, ealign, edrawtext, &cairo_show_text);
@@ -4032,14 +4459,21 @@ namespace draw2d_cairo
 
 #if defined(USE_PANGO)
 
-   void graphics::internal_draw_text_pango(::draw2d_cairo::font * pfont, const block & block,
-                                           const ::double_rectangle & rectangleParam, const ::e_align & ealign,
+   void graphics::internal_draw_text_pango(::draw2d_cairo::font * pwritetextfont, const block & block,
+                                           const ::f64_rectangle & rectangleParam, const ::e_align & ealign,
                                            const ::e_draw_text & edrawtext, PFN_PANGO_TEXT pfnPango)
    {
 
       ::draw2d::save_context savecontext(this);
 
-      PangoFontDescription * pdesc = pfont->m_pdesc;
+      if (m_bTargetRectangleModified)
+      {
+
+         defer_on_target_rectangle_update();
+
+      }
+
+      PangoFontDescription * pdesc = pwritetextfont->m_ppangofontdescription;
 
       string strText((const_char_pointer )block.data(), block.size());
 
@@ -4047,10 +4481,10 @@ namespace draw2d_cairo
 
       draw2d_cairo::font::pango_layout pangolayoutLocal;
 
-      if(pfont->m_bCacheLayout)
+      if(pwritetextfont->m_bCacheLayout)
       {
 
-         ppangolayout = &pfont->m_mapPangoLayout[strText];
+         ppangolayout = &pwritetextfont->m_mapPangoLayout[strText];
 
       }
       else
@@ -4068,7 +4502,7 @@ namespace draw2d_cairo
       {
 
          // drawing will start from).
-         playout = pango_cairo_create_layout(m_pdc);                 // init pango layout ready for use
+         playout = pango_cairo_create_layout(m_pcairo);                 // init pango layout ready for use
 
          //pango_layout_set_width(playout, width(rectangleParam));
 
@@ -4082,18 +4516,18 @@ namespace draw2d_cairo
 
          pango_layout_context_changed(playout);
 
-         //pango_cairo_update_layout(m_pdc, playout);                  // if the target surface or transformation properties of the cairo instance
+         //pango_cairo_update_layout(m_pcairo, playout);                  // if the target surface or transformation properties of the cairo instance
 
          pango_layout_get_pixel_extents(playout, nullptr, &rectangle);
 
       }
 
-      double_point ptRef;
+      ::f64_point ptRef;
 
       if (ealign & e_align_bottom)
       {
 
-         cairo_translate(m_pdc, 0, rectangleParam.bottom - rectangle.height);
+         cairo_translate(m_pcairo, 0, rectangleParam.bottom - rectangle.height);
 
          ptRef.y = rectangleParam.bottom - rectangle.height;
 
@@ -4101,7 +4535,7 @@ namespace draw2d_cairo
       else if (ealign & e_align_vertical_center)
       {
 
-         cairo_translate(m_pdc, 0, ((rectangleParam.top + rectangleParam.bottom) / 2 - (rectangle.height / 2)));
+         cairo_translate(m_pcairo, 0, ((rectangleParam.top + rectangleParam.bottom) / 2 - (rectangle.height / 2)));
 
          ptRef.y = ((rectangleParam.top + rectangleParam.bottom) / 2 - (rectangle.height / 2));
 
@@ -4109,7 +4543,7 @@ namespace draw2d_cairo
       else
       {
 
-         cairo_translate(m_pdc, 0, rectangleParam.top);
+         cairo_translate(m_pcairo, 0, rectangleParam.top);
 
          ptRef.y = rectangleParam.top;
 
@@ -4118,7 +4552,7 @@ namespace draw2d_cairo
       if (ealign & e_align_right)
       {
 
-         cairo_translate(m_pdc, rectangleParam.right - rectangle.width, 0);
+         cairo_translate(m_pcairo, rectangleParam.right - rectangle.width, 0);
 
          ptRef.x = rectangleParam.right - rectangle.width;
 
@@ -4126,7 +4560,7 @@ namespace draw2d_cairo
       else if (ealign & e_align_horizontal_center)
       {
 
-         cairo_translate(m_pdc, ((rectangleParam.left + rectangleParam.right) / 2) - (rectangle.width / 2), 0);
+         cairo_translate(m_pcairo, ((rectangleParam.left + rectangleParam.right) / 2) - (rectangle.width / 2), 0);
 
          ptRef.x = ((rectangleParam.left + rectangleParam.right) / 2) - (rectangle.width / 2);
 
@@ -4134,25 +4568,25 @@ namespace draw2d_cairo
       else
       {
 
-         cairo_translate(m_pdc, rectangleParam.left, 0);
+         cairo_translate(m_pcairo, rectangleParam.left, 0);
 
          ptRef.x = rectangleParam.left;
 
       }
 
-      cairo_scale(m_pdc, m_pfont->m_dFontWidth, 1.0);
+      cairo_scale(m_pcairo, m_pwritetextfont->m_dFontWidth, 1.0);
 
-      if (m_pbrush.is_set())
+      if (m_pdraw2dbrush.is_set())
       {
 
-         _set(m_pbrush, ptRef.x, ptRef.y);
+         _set(m_pdraw2dbrush, ptRef.x, ptRef.y);
 
       }
 
-      pango_cairo_update_layout(m_pdc, playout);
+      pango_cairo_update_layout(m_pcairo, playout);
 
       // have changed, update the pango layout to reflect this
-      (*pfnPango)(m_pdc, playout);                    // draw the pango layout onto the cairo surface
+      (*pfnPango)(m_pcairo, playout);                    // draw the pango layout onto the cairo surface
 
 //   g_object_unref(playout);                         // free the layout
 
@@ -4164,7 +4598,7 @@ namespace draw2d_cairo
 #else
 
 
-   //void graphics::draw_text(const ::scoped_string & scopedstrParam, const ::double_rectangle & rectangle, const ::e_align & ealign, const ::e_draw_text & edrawtext)
+   //void graphics::draw_text(const ::scoped_string & scopedstrParam, const ::f64_rectangle & rectangle, const ::e_align & ealign, const ::e_draw_text & edrawtext)
    //{
 
    //    //return
@@ -4174,7 +4608,7 @@ namespace draw2d_cairo
    //}
 
 
-   //void graphics::internal_draw_text_cairo(const ::block & block, const ::double_rectangle & rectangle, const ::e_align & ealign, const ::e_draw_text & edrawtext, PFN_CAIRO_TEXT pfnCairo)
+   //void graphics::internal_draw_text_cairo(const ::block & block, const ::f64_rectangle & rectangle, const ::e_align & ealign, const ::e_draw_text & edrawtext, PFN_CAIRO_TEXT pfnCairo)
    //{
 
    //    string str((const_char_pointer )block.get_data(), block.get_size());
@@ -4190,35 +4624,35 @@ namespace draw2d_cairo
 
    //    _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-   //    if (m_pfont.is_null())
+   //    if (m_pwritetextfont.is_null())
    //    {
 
    //       throw ::exception(error_null_pointer);
 
    //    }
 
-   //    if (m_pfont->m_dFontWidth <= 0.0)
+   //    if (m_pwritetextfont->m_dFontWidth <= 0.0)
    //    {
 
    //       throw ::exception(error_wrong_state);
 
    //    }
 
-   //    cairo_keep keep(m_pdc);
+   //    cairo_keep keep(m_pcairo);
 
    //    _fill1();
 
-   //    _set(m_pfont);
+   //    _set(m_pwritetextfont);
 
    //    cairo_font_extents_t e;
 
-   //    cairo_font_extents(m_pdc, &e);
+   //    cairo_font_extents(m_pcairo, &e);
 
-   //    double_size sz = get_text_extent(str);
+   //    ::f64_size sz = get_text_extent(str);
 
-   //    double Δx;
+   //    ::f64 Δx;
 
-   //    double Δy;
+   //    ::f64 Δy;
 
    //    if (ealign & e_align_right)
    //    {
@@ -4258,23 +4692,23 @@ namespace draw2d_cairo
 
    //    }
 
-   //    if (m_pfont->m_dFontWidth != 1.0)
+   //    if (m_pwritetextfont->m_dFontWidth != 1.0)
    //    {
 
    //        cairo_matrix_t m;
 
-   //        cairo_get_matrix(m_pdc, &m);
+   //        cairo_get_matrix(m_pcairo, &m);
 
-   //        cairo_matrix_scale(&m, m_pfont->m_dFontWidth, 1.0);
+   //        cairo_matrix_scale(&m, m_pwritetextfont->m_dFontWidth, 1.0);
 
-   //        cairo_set_matrix(m_pdc, &m);
+   //        cairo_set_matrix(m_pcairo, &m);
 
    //    }
 
-   //    //if (m_pbrush.is_set())
+   //    //if (m_pdraw2dbrush.is_set())
    //    //{
 
-   //    //    set_os_color(m_pbrush->m_color);
+   //    //    set_os_color(m_pdraw2dbrush->m_color);
 
    //    //}
 
@@ -4304,16 +4738,16 @@ namespace draw2d_cairo
 
    //    stra.add_lines(str);
 
-   //    int i = 0;
+   //    ::i32 i = 0;
 
    //    for (auto & strLine : stra)
    //    {
 
-   //        cairo_move_to(m_pdc, rectangle.left + Δx, rectangle.top + Δy + e.ascent + sz.cy * (i) / stra.get_size());
+   //        cairo_move_to(m_pcairo, rectangle.left + Δx, rectangle.top + Δy + e.ascent + sz.cy * (i) / stra.get_size());
 
-   //        (*ftext)(m_pdc, strLine);
+   //        (*ftext)(m_pcairo, strLine);
 
-   //        cairo_status_t status = cairo_status(m_pdc);
+   //        cairo_status_t status = cairo_status(m_pcairo);
 
    //        if (status != CAIRO_STATUS_SUCCESS)
    //        {
@@ -4338,7 +4772,7 @@ namespace draw2d_cairo
 #endif
 
 
-   void graphics::draw_text_ex(const ::scoped_string & scopedstr, const ::double_rectangle & rectangle, const ::e_align & ealign,
+   void graphics::draw_text_ex(const ::scoped_string & scopedstr, const ::f64_rectangle & rectangle, const ::e_align & ealign,
                                const ::e_draw_text & edrawtext)
    {
 
@@ -4349,10 +4783,10 @@ namespace draw2d_cairo
    }
 
 
-//   double_size graphics::get_text_extent(const ::scoped_string & scopedstr, character_count iIndex)
+//   ::f64_size graphics::get_text_extent(const ::scoped_string & scopedstr, character_count iIndex)
 //   {
 //
-//      double_size size;
+//      ::f64_size size;
 //
 //      size = get_text_extent(scopedstr, iIndex);
 //
@@ -4361,7 +4795,7 @@ namespace draw2d_cairo
 //   }
 
 
-//   double_size graphics::get_text_extent(const_char_pointer lpszString, character_count nCount)
+//   ::f64_size graphics::get_text_extent(const_char_pointer pszString, character_count nCount)
 //   {
 //
 //      return get_text_extent(lpszString, nCount, -1);
@@ -4369,7 +4803,7 @@ namespace draw2d_cairo
 //   }
 
 
-//   double_size graphics::get_text_extent(const block & block)
+//   ::f64_size graphics::get_text_extent(const block & block)
 //   {
 //
 //      return get_text_extent((const_char_pointer )block.get_data(), block.get_size());
@@ -4377,7 +4811,7 @@ namespace draw2d_cairo
 //   }
 
 
-   ::double_size graphics::_get_text_extent(const ::scoped_string & scopedstr, character_count iIndex)
+   ::f64_size graphics::_get_text_extent(const ::scoped_string & scopedstr, character_count iIndex)
    {
 
       string str(scopedstr.m_begin, minimum_non_negative(iIndex, scopedstr.size()));
@@ -4393,7 +4827,7 @@ namespace draw2d_cairo
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      if (m_pfont.is_null())
+      if (m_pwritetextfont.is_null())
       {
 
          //return false;
@@ -4402,63 +4836,66 @@ namespace draw2d_cairo
 
       }
 
-      if (m_pfont->m_dFontWidth <= 0.0)
+      if (m_pwritetextfont->m_dFontWidth <= 0.0)
       {
 
          throw ::exception(error_wrong_state);
 
       }
 
+      // Font selection is lazy. Measurement must use the same native font as drawing.
+      m_pwritetextfont->defer_update(this);
+
       if (iIndex < 0)
       {
 
-         iIndex = (int) scopedstr.size();
+         iIndex = (::i32) scopedstr.size();
 
       }
 
       if (not_found(str.find_first_character_in("\n\r")))
       {
 
-
 #if defined(USE_PANGO)
 
-         PangoFontDescription * pdesc = (PangoFontDescription *) m_pfont->get_os_data(this);
+         ::cast < ::draw2d_cairo::font > pdraw2dcairofont = m_pwritetextfont;
 
-         if (::is_set(pdesc))
+         auto ppangofontdescription = pdraw2dcairofont->m_ppangofontdescription;
+
+         if (::is_set(ppangofontdescription))
          {
 
-            PangoLayout * playout;                            // layout for a paragraph of text
+            //PangoLayout * playout;                            // layout for a paragraph of text
 
-            playout = pango_cairo_create_layout(m_pdc);                 // init pango layout ready for use
+            auto ppangolayout = pango_cairo_create_layout(m_pcairo);                 // init pango layout ready for use
 
-            pango_layout_set_text(playout, scopedstr.m_begin,
+            pango_layout_set_text(ppangolayout, scopedstr.m_begin,
                                   scopedstr.size());          // sets the text to be associated with the layout (final arg is length, -1
 
             // to calculate automatically when passing a nul-terminated string)
-            pango_layout_set_font_description(playout,
-                                              pdesc);            // assign the previous font description to the layout
+            pango_layout_set_font_description(ppangolayout, ppangofontdescription);            // assign the previous font description to the layout
 
-            pango_cairo_update_layout(m_pdc,
-                                      playout);                  // if the target surface or transformation properties of the cairo instance
+            pango_cairo_update_layout(m_pcairo,
+                                      ppangolayout);                  // if the target surface or transformation properties of the cairo instance
 
             // have changed, update the pango layout to reflect this
-            int width = 0;
+            ::i32 width = 0;
 
-            int height = 0;
+            ::i32 height = 0;
 
             PangoRectangle pos;
 
-            pango_layout_index_to_pos(playout, iIndex, &pos);
+            pango_layout_index_to_pos(ppangolayout, iIndex, &pos);
 
-            pango_layout_get_pixel_size(playout, &width, &height);
+            pango_layout_get_pixel_size(ppangolayout, &width, &height);
 
             //size.cx = ;
 
             //size.cy = height;
 
-            g_object_unref(playout);                         // free the layout
+            g_object_unref(ppangolayout);                         // free the layout
 
-            return {(double) pos.x / (double) PANGO_SCALE, (double) height};
+            return {(::f64) pos.x / (::f64) PANGO_SCALE, (::f64) height};
 
          }
          else
@@ -4467,21 +4904,21 @@ namespace draw2d_cairo
 
          {
 
-            _set(m_pfont);
+            _set(m_pwritetextfont);
 
             cairo_text_extents_t textextents;
 
-            cairo_text_extents(m_pdc, str, &textextents);
+            cairo_text_extents(m_pcairo, str, &textextents);
 
             cairo_font_extents_t fontextents;
 
-            cairo_font_extents(m_pdc, &fontextents);
+            cairo_font_extents(m_pcairo, &fontextents);
 
             //size.cx = x;
 
             //size.cy = x;
 
-            return {textextents.x_advance, textextents.height} ;
+            return {textextents.x_advance, fontextents.height} ;
 
          }
 
@@ -4495,7 +4932,7 @@ namespace draw2d_cairo
 
       straLines.add_lines(str, true);
 
-      ::double_size size;
+      ::f64_size size;
 
       size.cx = 0.0;
 
@@ -4517,17 +4954,17 @@ namespace draw2d_cairo
    }
 
 
-   bool graphics::_GetTextExtent(double_size & size, const_char_pointer lpszString, character_count nCount, character_count iIndex)
+   bool graphics::_GetTextExtent(::f64_size & size, const_char_pointer pszString, character_count nCount, character_count iIndex)
    {
 
       if (iIndex < 0)
       {
 
-         iIndex = (int) nCount;
+         iIndex = (::i32) nCount;
 
       }
 
-      string str(lpszString, minimum(iIndex, nCount));
+      string str(pszString, minimum(iIndex, nCount));
 
       str = ::str::q_valid(str);
 
@@ -4540,14 +4977,14 @@ namespace draw2d_cairo
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      if (m_pfont.is_null())
+      if (m_pwritetextfont.is_null())
       {
 
          return false;
 
       }
 
-      if (m_pfont->m_dFontWidth <= 0.0)
+      if (m_pwritetextfont->m_dFontWidth <= 0.0)
       {
 
          return false;
@@ -4555,37 +4992,39 @@ namespace draw2d_cairo
       }
 
 
-      cairo_keep keep(m_pdc);
+      cairo_keep keep(m_pcairo);
 
 #if defined(USE_PANGO)
 
-      PangoFontDescription * pdesc = (PangoFontDescription *) m_pfont->get_os_data(this);
+      ::cast < ::draw2d_cairo::font > pdraw2dcairofont = m_pwritetextfont;
 
-      if (::is_set(pdesc))
+      auto ppangofontdescription = pdraw2dcairofont->m_ppangofontdescription;
+
+      if (::is_set(ppangofontdescription))
       {
 
-         PangoLayout * playout;                            // layout for a paragraph of text
+         //PangoLayout * playout;                            // layout for a paragraph of text
 
-         playout = pango_cairo_create_layout(m_pdc);                 // init pango layout ready for use
+         auto ppangolayout = pango_cairo_create_layout(m_pcairo);                 // init pango layout ready for use
 
-         pango_layout_set_text(playout, lpszString,
+         pango_layout_set_text(ppangolayout, pszString,
                                -1);          // sets the text to be associated with the layout (final arg is length, -1
          // to calculate automatically when passing a nul-terminated string)
-         pango_layout_set_font_description(playout,
-                                           pdesc);            // assign the previous font description to the layout
+         pango_layout_set_font_description(ppangolayout,
+                                           ppangofontdescription);            // assign the previous font description to the layout
 
-         pango_cairo_update_layout(m_pdc,
-                                   playout);                  // if the target surface or transformation properties of the cairo instance
+         pango_cairo_update_layout(m_pcairo,
+                                   ppangolayout);                  // if the target surface or transformation properties of the cairo instance
          // have changed, update the pango layout to reflect this
-         int width = 0;
+         ::i32 width = 0;
 
-         int height = 0;
+         ::i32 height = 0;
 
-         pango_layout_get_pixel_size(playout, &width, &height);
+         pango_layout_get_pixel_size(ppangolayout, &width, &height);
 
-         g_object_unref(playout);                         // free the layout
+         g_object_unref(ppangolayout);                         // free the layout
 
-         size.cx = width * m_pfont->m_dFontWidth;
+         size.cx = width * m_pwritetextfont->m_dFontWidth;
 
          size.cy = height;
 
@@ -4600,9 +5039,7 @@ namespace draw2d_cairo
 
          cairo_font_extents_t e;
 
-
-
-         cairo_font_extents(m_pdc, &e);
+         cairo_font_extents(m_pcairo, &e);
 
          if (!str.has_character())
          {
@@ -4615,9 +5052,9 @@ namespace draw2d_cairo
 
          }
 
-         cairo_text_extents(m_pdc, str, &ex);
+         cairo_text_extents(m_pcairo, str, &ex);
 
-         cairo_status_t status = cairo_status(m_pdc);
+         cairo_status_t status = cairo_status(m_pcairo);
 
          if (status != CAIRO_STATUS_SUCCESS)
          {
@@ -4628,9 +5065,9 @@ namespace draw2d_cairo
 
          }
 
-         size.cx = (int) (ex.x_advance * m_pfont->m_dFontWidth);
+         size.cx = (::i32) (ex.x_advance * m_pwritetextfont->m_dFontWidth);
 
-         size.cy = (int) e.height;
+         size.cy = (::i32) e.height;
 
       }
 
@@ -4639,7 +5076,7 @@ namespace draw2d_cairo
    }
 
 
-   ::double_size graphics::_get_text_extent(const ::scoped_string & scopedstr)
+   ::f64_size graphics::_get_text_extent(const ::scoped_string & scopedstr)
    {
 
       return get_text_extent(scopedstr, -1);
@@ -4647,7 +5084,7 @@ namespace draw2d_cairo
    }
 
 
-//   void graphics::get_text_extent(double_size & size, const ::scoped_string & scopedstr)
+//   void graphics::get_text_extent(::f64_size & size, const ::scoped_string & scopedstr)
 //   {
 //
 //      return get_text_extent(size, str, str.length());
@@ -4655,7 +5092,7 @@ namespace draw2d_cairo
 //   }
 
 
-   void graphics::fill_rectangle(const ::double_rectangle & rectangle, const ::color::color & color)
+   void graphics::fill_rectangle(const ::f64_rectangle & rectangle, const ::color::color & color)
    {
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -4669,6 +5106,13 @@ namespace draw2d_cairo
 
       }
 
+      if (m_bTargetRectangleModified)
+      {
+
+         defer_on_target_rectangle_update();
+
+      }
+
       _set_os_color(color);
 
 //      if(payload("log_fill_rectangle").is_true())
@@ -4676,7 +5120,7 @@ namespace draw2d_cairo
 //
 //         information() << "graphics::fill_rectangle (2) : " << rectangle << ", color : " << color;
 //
-//         if((int) rectangle.height() == 472 && (int) rectangle.top == 0)
+//         if((::i32) rectangle.height() == 472 && (::i32) rectangle.top == 0)
 //         {
 //
 //
@@ -4691,17 +5135,17 @@ namespace draw2d_cairo
 //
 //      }
 
-      cairo_rectangle(m_pdc, rectangle.left, rectangle.top, rectangle.right - rectangle.left,
+      cairo_rectangle(m_pcairo, rectangle.left, rectangle.top, rectangle.right - rectangle.left,
                       rectangle.bottom - rectangle.top);
 
-      cairo_fill(m_pdc);
+      cairo_fill(m_pcairo);
 
       //return true;
 
    }
 
 
-//void graphics::fill_rectangle(const ::double_rectangle & rectangle, const ::color::color & color)
+//void graphics::fill_rectangle(const ::f64_rectangle & rectangle, const ::color::color & color)
 //{
 //
 //    _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -4715,16 +5159,16 @@ namespace draw2d_cairo
 //
 //   _set_os_color(color);
 //
-//   cairo_rectangle(m_pdc, rectangle.left, rectangle.top, rectangle.right - rectangle.left, rectangle.bottom - rectangle.top);
+//   cairo_rectangle(m_pcairo, rectangle.left, rectangle.top, rectangle.right - rectangle.left, rectangle.bottom - rectangle.top);
 //
-//   cairo_fill(m_pdc);
+//   cairo_fill(m_pcairo);
 //
 //   return true;
 //
 //}
 
 
-//void graphics::text_out(double x, double y, const ::scoped_string & scopedstrString, character_count nCount)
+//void graphics::text_out(::f64 x, ::f64 y, const ::scoped_string & scopedstrString, character_count nCount)
 //{
 //
 //    return text_out(x, y, string(lpszString, nCount));
@@ -4732,24 +5176,24 @@ namespace draw2d_cairo
 //}
 
 
-   void graphics::TextOutRaw(double x, double y, const ::scoped_string & scopedstr)
+   void graphics::TextOutRaw(::f64 x, ::f64 y, const ::scoped_string & scopedstr)
    {
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      cairo_keep keep(m_pdc);
+      cairo_keep keep(m_pcairo);
 
 #if defined(USE_PANGO)
 
-      auto rectangle = ::double_rectangle(double_point(x, y), double_size(65535.0, 65535.0));
+      auto rectangle = ::f64_rectangle(::f64_point(x, y), ::f64_size(65535.0, 65535.0));
 
       internal_draw_text(scopedstr, rectangle, e_align_none);
 
 #else
 
-      ::int_rectangle rectangle = int_rectangle_dimension(
-                        int(x),
-                        int(y),
+      ::i32_rectangle rectangle = i32_rectangle_dimension(
+                        ::i32(x),
+                        ::i32(y),
                         65535,
                         65535
                     );
@@ -4765,56 +5209,56 @@ namespace draw2d_cairo
    }
 
 
-   void graphics::line(double x1, double y1, double x2, double y2)
+   void graphics::line(::f64 x1, ::f64 y1, ::f64 x2, ::f64 y2)
    {
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      cairo_move_to(m_pdc, x1, y1);
+      cairo_move_to(m_pcairo, x1, y1);
 
-      cairo_line_to(m_pdc, x2, y2);
+      cairo_line_to(m_pcairo, x2, y2);
 
       draw();
 
-      m_point.x = x2;
+      m_pointTarget.x = x2;
 
-      m_point.y = y2;
+      m_pointTarget.y = y2;
 
       //return true;
 
    }
 
 
-   void graphics::line(double x1, double y1, double x2, double y2, ::draw2d::pen * ppen)
+   void graphics::line(::f64 x1, ::f64 y1, ::f64 x2, ::f64 y2, ::draw2d::pen * pdraw2dpen)
    {
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      cairo_move_to(m_pdc, x1, y1);
+      cairo_move_to(m_pcairo, x1, y1);
 
-      cairo_line_to(m_pdc, x2, y2);
+      cairo_line_to(m_pcairo, x2, y2);
 
-      draw(ppen);
+      draw(pdraw2dpen);
 
-      m_point.x = x2;
+      m_pointTarget.x = x2;
 
-      m_point.y = y2;
+      m_pointTarget.y = y2;
 
       //return true;
 
    }
 
 
-//void graphics::draw_line(const ::double_point & point1, const ::double_point & point2, ::draw2d::pen * ppen)
+//void graphics::draw_line(const ::f64_point & point1, const ::f64_point & point2, ::draw2d::pen * pdraw2dpen)
 //{
 //
 //    _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 //
-//    cairo_move_to(m_pdc, point1.x, point1.y);
+//    cairo_move_to(m_pcairo, point1.x, point1.y);
 //
-//    cairo_line_to(m_pdc, point2.x, point2.y);
+//    cairo_line_to(m_pcairo, point2.x, point2.y);
 //
-//    draw(ppen);
+//    draw(pdraw2dpen);
 //
 //    m_point = point2;
 //
@@ -4831,7 +5275,7 @@ namespace draw2d_cairo
       /*  try
         {*/
 
-      if (m_pdc == nullptr)
+      if (m_pcairo == nullptr)
       {
 
          throw ::exception(error_wrong_state);
@@ -4841,13 +5285,13 @@ namespace draw2d_cairo
       if (ealphamode == ::draw2d::e_alpha_mode_blend)
       {
 
-         cairo_set_operator(m_pdc, CAIRO_OPERATOR_OVER);
+         cairo_set_operator(m_pcairo, CAIRO_OPERATOR_OVER);
 
       }
       else if (ealphamode == ::draw2d::e_alpha_mode_set)
       {
 
-         cairo_set_operator(m_pdc, CAIRO_OPERATOR_SOURCE);
+         cairo_set_operator(m_pcairo, CAIRO_OPERATOR_SOURCE);
 
       }
 
@@ -4877,7 +5321,7 @@ namespace draw2d_cairo
    void graphics::clear_current_point()
    {
 
-      cairo_new_sub_path(m_pdc);
+      cairo_new_sub_path(m_pcairo);
 
       //return ::success;
 
@@ -4889,27 +5333,27 @@ namespace draw2d_cairo
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      if (m_pdc != nullptr)
+      if (m_pcairo != nullptr)
       {
 
-         cairo_destroy(m_pdc);
+         cairo_destroy(m_pcairo);
 
-         m_pdc = nullptr;
+         m_pcairo = nullptr;
 
-         m_osdata[0] = m_pdc;
+         // m_osdata[0] = m_pcairo;
 
       }
 
-      m_pdc = (cairo_t *) pdata;
+      m_pcairo = (cairo_t *) pdata;
 
-      m_osdata[0] = m_pdc;
+      // m_osdata[0] = m_pcairo;
 
       //return true;
 
    }
 
 
-   void cairo_image_surface_blur(cairo_surface_t * surface, double radius)
+   void cairo_image_surface_blur(cairo_surface_t * surface, ::f64 radius)
    {
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), ::system(), SYNCHRONOUS_LOCK_SUFFIX);
@@ -4918,25 +5362,25 @@ namespace draw2d_cairo
       // Released into the public domain.
 
       // get width, height
-      int width = cairo_image_surface_get_width(surface);
+      ::i32 width = cairo_image_surface_get_width(surface);
 
-      int height = cairo_image_surface_get_height(surface);
+      ::i32 height = cairo_image_surface_get_height(surface);
 
-      unsigned char * dst = (unsigned char *) malloc(width * height * 4);
+      ::u8 * dst = (::u8 *) malloc(width * height * 4);
 
-      unsigned * precalc = (unsigned *) malloc(width * height * sizeof(unsigned));
+      ::u32 * precalc = (::u32 *) malloc(width * height * sizeof(::u32));
 
-      unsigned char * src = cairo_image_surface_get_data(surface);
+      ::u8 * src = cairo_image_surface_get_data(surface);
 
-      double mul = 1.f / ((radius * 2) * (radius * 2));
+      ::f64 mul = 1.f / ((radius * 2) * (radius * 2));
 
-      int channel;
+      ::i32 channel;
 
       // The number of times to perform the averaging. According to wikipedia,
       // three iterations is good enough to pass for a gaussian.
-      const int MAX_ITERATIONS = 3;
+      const ::i32 MAX_ITERATIONS = 3;
 
-      int iteration;
+      ::i32 iteration;
 
       ::memory_copy(dst, src, width * height * 4);
 
@@ -4946,12 +5390,12 @@ namespace draw2d_cairo
          for (channel = 0; channel < 4; channel++)
          {
 
-            double x, y;
+            ::f64 x, y;
 
             // precomputation step.
-            unsigned char * pix = src;
+            ::u8 * pix = src;
 
-            unsigned * pre = precalc;
+            ::u32 * pre = precalc;
 
             pix += channel;
 
@@ -4961,7 +5405,7 @@ namespace draw2d_cairo
                for (x = 0; x < width; x++)
                {
 
-                  int tot = pix[0];
+                  ::i32 tot = pix[0];
 
                   if (x > 0) tot += pre[-1];
 
@@ -4978,32 +5422,32 @@ namespace draw2d_cairo
             }
 
             // blur step.
-            pix = dst + (int) radius * width * 4 + (int) radius * 4 + channel;
+            pix = dst + (::i32) radius * width * 4 + (::i32) radius * 4 + channel;
 
-            for (y = (int) radius; y < height - radius; y++)
+            for (y = (::i32) radius; y < height - radius; y++)
             {
 
-               for (x = (int) radius; x < width - radius; x++)
+               for (x = (::i32) radius; x < width - radius; x++)
                {
 
-                  int l = (int) (x < radius ? 0 : x - radius);
+                  ::i32 l = (::i32) (x < radius ? 0 : x - radius);
 
-                  int t = (int) (y < radius ? 0 : y - radius);
+                  ::i32 t = (::i32) (y < radius ? 0 : y - radius);
 
-                  int r = (int) (x + radius >= width ? width - 1 : x + radius);
+                  ::i32 r = (::i32) (x + radius >= width ? width - 1 : x + radius);
 
-                  int b = (int) (y + radius >= height ? height - 1 : y + radius);
+                  ::i32 b = (::i32) (y + radius >= height ? height - 1 : y + radius);
 
-                  int tot = precalc[r + b * width] + precalc[l + t * width] -
+                  ::i32 tot = precalc[r + b * width] + precalc[l + t * width] -
                             precalc[l + b * width] - precalc[r + t * width];
 
-                  *pix = (unsigned char) (tot * mul);
+                  *pix = (::u8) (tot * mul);
 
                   pix += 4;
 
                }
 
-               pix += (int) radius * 2 * 4;
+               pix += (::i32) radius * 2 * 4;
 
             }
 
@@ -5020,12 +5464,12 @@ namespace draw2d_cairo
    }
 
 
-   void graphics::blur(bool bExpand, double dRadius, const ::double_rectangle & rectangle)
+   void graphics::blur(bool bExpand, ::f64 dRadius, const ::f64_rectangle & rectangle)
    {
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      cairo_pattern_t * ppattern = cairo_get_source(m_pdc);
+      cairo_pattern_t * ppattern = cairo_get_source(m_pcairo);
 
       if (ppattern == nullptr)
       {
@@ -5051,66 +5495,66 @@ namespace draw2d_cairo
    }
 
 
-   double graphics::get_dpix()
-   {
+   //::f64 graphics::get_dpix()
+   //{
 
-      return 72.0;
+   //   return 72.0;
 
-   }
+   //}
 
 
-   bool graphics::_set(::draw2d::brush * pbrush, double x, double y)
+   bool graphics::_set(::draw2d::brush * pdraw2dbrush, ::f64 x, ::f64 y)
    {
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      if (pbrush->m_ebrush == ::draw2d::e_brush_radial_gradient_color)
+      if (pdraw2dbrush->m_ebrush == ::draw2d::e_brush_radial_gradient_color)
       {
 
-         cairo_pattern_t * ppattern = cairo_pattern_create_radial(pbrush->m_point.x - x, pbrush->m_point.y - y, 0,
-                                                                  pbrush->m_point.x - x, pbrush->m_point.y - y,
-                                                                  maximum(pbrush->m_size.cx, pbrush->m_size.cy));
+         cairo_pattern_t * ppattern = cairo_pattern_create_radial(pdraw2dbrush->m_point.x - x, pdraw2dbrush->m_point.y - y, 0,
+                                                                  pdraw2dbrush->m_point.x - x, pdraw2dbrush->m_point.y - y,
+                                                                  maximum(pdraw2dbrush->m_size.cx, pdraw2dbrush->m_size.cy));
 
-         cairo_pattern_add_color_stop_rgba(ppattern, 0., __expand_float_rgba(pbrush->m_color1));
+         cairo_pattern_add_color_stop_rgba(ppattern, 0., __expand_f32_rgba(pdraw2dbrush->m_color1));
 
-         cairo_pattern_add_color_stop_rgba(ppattern, 1., __expand_float_rgba(pbrush->m_color2));
+         cairo_pattern_add_color_stop_rgba(ppattern, 1., __expand_f32_rgba(pdraw2dbrush->m_color2));
 
-         cairo_set_source(m_pdc, ppattern);
+         cairo_set_source(m_pcairo, ppattern);
 
          cairo_pattern_destroy(ppattern);
 
       }
-      else if (pbrush->m_ebrush == ::draw2d::e_brush_linear_gradient_point_color)
+      else if (pdraw2dbrush->m_ebrush == ::draw2d::e_brush_linear_gradient_point_color)
       {
 
-         double x0 = pbrush->m_point1.x - x;
+         ::f64 x0 = pdraw2dbrush->m_point1.x - x;
 
-         double y0 = pbrush->m_point1.y - y;
+         ::f64 y0 = pdraw2dbrush->m_point1.y - y;
 
-         double x1 = pbrush->m_point2.x - x;
+         ::f64 x1 = pdraw2dbrush->m_point2.x - x;
 
-         double y1 = pbrush->m_point2.y - y;
+         ::f64 y1 = pdraw2dbrush->m_point2.y - y;
 
          cairo_pattern_t * ppattern = cairo_pattern_create_linear(x0, y0, x1, y1);
 
-         cairo_pattern_add_color_stop_rgba(ppattern, 0., __expand_double_rgba(pbrush->m_color1));
+         cairo_pattern_add_color_stop_rgba(ppattern, 0., __expand_f64_rgba(pdraw2dbrush->m_color1));
 
-         cairo_pattern_add_color_stop_rgba(ppattern, 1., __expand_double_rgba(pbrush->m_color2));
+         cairo_pattern_add_color_stop_rgba(ppattern, 1., __expand_f64_rgba(pdraw2dbrush->m_color2));
 
-         cairo_set_source(m_pdc, ppattern);
+         cairo_set_source(m_pcairo, ppattern);
 
          // cairo_pattern_destroy(ppattern);
 
 
       }
-      else if (pbrush->m_ebrush == ::draw2d::e_brush_box_gradient)
+      else if (pdraw2dbrush->m_ebrush == ::draw2d::e_brush_box_gradient)
       {
 
-         double_rectangle outer(pbrush->m_point, pbrush->m_size);
-         double_rectangle inner(outer);
-         inner.deflate(pbrush->m_dRadius);
-         double K = 0.5522847498; // For HalfPi arc (90 degrees)
-         double KR = K * pbrush->m_dRadius;
+         ::f64_rectangle outer(pdraw2dbrush->m_point, pdraw2dbrush->m_size);
+         ::f64_rectangle inner(outer);
+         inner.deflate(pdraw2dbrush->m_dRadius);
+         ::f64 K = 0.5522847498; // For HalfPi arc (90 degrees)
+         ::f64 KR = K * pdraw2dbrush->m_dRadius;
 
 
          //https://stackoverflow.com/questions/734076/how-to-best-approximate-a-geometrical-arc-with-a-bezier-curve
@@ -5142,12 +5586,12 @@ namespace draw2d_cairo
          //cairo_mesh_pattern_curve_to (pattern, 60,  30, 130,  60, 100, 100);
          //cairo_mesh_pattern_curve_to (pattern, 60,  70,  30, 130,   0, 100);
          //cairo_mesh_pattern_curve_to (pattern, 30,  70, -30,  30,   0, 0);
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 0, __expand_double_rgba(pbrush->m_color1));
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 1, __expand_double_rgba(pbrush->m_color2));
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 2, __expand_double_rgba(pbrush->m_color2));
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 3, __expand_double_rgba(pbrush->m_color1));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 0, __expand_f64_rgba(pdraw2dbrush->m_color1));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 1, __expand_f64_rgba(pdraw2dbrush->m_color2));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 2, __expand_f64_rgba(pdraw2dbrush->m_color2));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 3, __expand_f64_rgba(pdraw2dbrush->m_color1));
          cairo_mesh_pattern_end_patch(ppattern);
-         int iStatus = cairo_pattern_status(ppattern);
+         ::i32 iStatus = cairo_pattern_status(ppattern);
 
 
          cairo_mesh_pattern_begin_patch(ppattern);
@@ -5155,10 +5599,10 @@ namespace draw2d_cairo
          cairo_mesh_pattern_line_to(ppattern, outer.right, inner.top);
          cairo_mesh_pattern_line_to(ppattern, outer.right, inner.bottom);
          cairo_mesh_pattern_line_to(ppattern, inner.right, inner.bottom);
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 0, __expand_double_rgba(pbrush->m_color1));
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 1, __expand_double_rgba(pbrush->m_color2));
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 2, __expand_double_rgba(pbrush->m_color2));
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 3, __expand_double_rgba(pbrush->m_color1));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 0, __expand_f64_rgba(pdraw2dbrush->m_color1));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 1, __expand_f64_rgba(pdraw2dbrush->m_color2));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 2, __expand_f64_rgba(pdraw2dbrush->m_color2));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 3, __expand_f64_rgba(pdraw2dbrush->m_color1));
          cairo_mesh_pattern_end_patch(ppattern);
 
 ///* Add a Coons patch */
@@ -5199,10 +5643,10 @@ namespace draw2d_cairo
          cairo_mesh_pattern_curve_to(ppattern, outer.right, inner.bottom + KR, inner.right + KR, outer.bottom,
                                      inner.right, outer.bottom);
          cairo_mesh_pattern_line_to(ppattern, inner.right, inner.bottom);
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 0, __expand_double_rgba(pbrush->m_color1));
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 1, __expand_double_rgba(pbrush->m_color2));
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 2, __expand_double_rgba(pbrush->m_color2));
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 3, __expand_double_rgba(pbrush->m_color1));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 0, __expand_f64_rgba(pdraw2dbrush->m_color1));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 1, __expand_f64_rgba(pdraw2dbrush->m_color2));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 2, __expand_f64_rgba(pdraw2dbrush->m_color2));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 3, __expand_f64_rgba(pdraw2dbrush->m_color1));
          cairo_mesh_pattern_end_patch(ppattern);
 
 
@@ -5211,10 +5655,10 @@ namespace draw2d_cairo
          cairo_mesh_pattern_line_to(ppattern, inner.right, outer.bottom);
          cairo_mesh_pattern_line_to(ppattern, inner.left, outer.bottom);
          cairo_mesh_pattern_line_to(ppattern, inner.left, inner.bottom);
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 0, __expand_double_rgba(pbrush->m_color1));
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 1, __expand_double_rgba(pbrush->m_color2));
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 2, __expand_double_rgba(pbrush->m_color2));
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 3, __expand_double_rgba(pbrush->m_color1));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 0, __expand_f64_rgba(pdraw2dbrush->m_color1));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 1, __expand_f64_rgba(pdraw2dbrush->m_color2));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 2, __expand_f64_rgba(pdraw2dbrush->m_color2));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 3, __expand_f64_rgba(pdraw2dbrush->m_color1));
          cairo_mesh_pattern_end_patch(ppattern);
 
 
@@ -5223,10 +5667,10 @@ namespace draw2d_cairo
          cairo_mesh_pattern_line_to(ppattern, inner.right, inner.top);
          cairo_mesh_pattern_line_to(ppattern, inner.right, inner.bottom);
          cairo_mesh_pattern_line_to(ppattern, inner.left, inner.bottom);
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 0, __expand_double_rgba(pbrush->m_color1));
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 1, __expand_double_rgba(pbrush->m_color1));
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 2, __expand_double_rgba(pbrush->m_color1));
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 3, __expand_double_rgba(pbrush->m_color1));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 0, __expand_f64_rgba(pdraw2dbrush->m_color1));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 1, __expand_f64_rgba(pdraw2dbrush->m_color1));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 2, __expand_f64_rgba(pdraw2dbrush->m_color1));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 3, __expand_f64_rgba(pdraw2dbrush->m_color1));
          cairo_mesh_pattern_end_patch(ppattern);
 
          // clockwise bottom-left
@@ -5243,10 +5687,10 @@ namespace draw2d_cairo
          cairo_mesh_pattern_curve_to(ppattern, inner.left - KR, outer.bottom, outer.left, inner.bottom + KR, outer.left,
                                      inner.bottom);
          cairo_mesh_pattern_line_to(ppattern, inner.left, inner.bottom);
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 0, __expand_double_rgba(pbrush->m_color1));
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 1, __expand_double_rgba(pbrush->m_color2));
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 2, __expand_double_rgba(pbrush->m_color2));
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 3, __expand_double_rgba(pbrush->m_color1));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 0, __expand_f64_rgba(pdraw2dbrush->m_color1));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 1, __expand_f64_rgba(pdraw2dbrush->m_color2));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 2, __expand_f64_rgba(pdraw2dbrush->m_color2));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 3, __expand_f64_rgba(pdraw2dbrush->m_color1));
          cairo_mesh_pattern_end_patch(ppattern);
 
 
@@ -5255,10 +5699,10 @@ namespace draw2d_cairo
          cairo_mesh_pattern_line_to(ppattern, outer.left, inner.top);
          cairo_mesh_pattern_line_to(ppattern, outer.left, inner.bottom);
          cairo_mesh_pattern_line_to(ppattern, inner.left, inner.bottom);
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 0, __expand_double_rgba(pbrush->m_color1));
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 1, __expand_double_rgba(pbrush->m_color2));
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 2, __expand_double_rgba(pbrush->m_color2));
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 3, __expand_double_rgba(pbrush->m_color1));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 0, __expand_f64_rgba(pdraw2dbrush->m_color1));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 1, __expand_f64_rgba(pdraw2dbrush->m_color2));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 2, __expand_f64_rgba(pdraw2dbrush->m_color2));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 3, __expand_f64_rgba(pdraw2dbrush->m_color1));
          cairo_mesh_pattern_end_patch(ppattern);
 
 
@@ -5278,10 +5722,10 @@ namespace draw2d_cairo
          cairo_mesh_pattern_curve_to(ppattern, outer.left, inner.top - KR, inner.left - KR, outer.top, inner.left,
                                      outer.top);
          cairo_mesh_pattern_line_to(ppattern, inner.left, inner.top);
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 0, __expand_double_rgba(pbrush->m_color1));
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 1, __expand_double_rgba(pbrush->m_color2));
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 2, __expand_double_rgba(pbrush->m_color2));
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 3, __expand_double_rgba(pbrush->m_color1));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 0, __expand_f64_rgba(pdraw2dbrush->m_color1));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 1, __expand_f64_rgba(pdraw2dbrush->m_color2));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 2, __expand_f64_rgba(pdraw2dbrush->m_color2));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 3, __expand_f64_rgba(pdraw2dbrush->m_color1));
          cairo_mesh_pattern_end_patch(ppattern);
 
 
@@ -5290,28 +5734,42 @@ namespace draw2d_cairo
          cairo_mesh_pattern_line_to(ppattern, inner.left, outer.top);
          cairo_mesh_pattern_line_to(ppattern, inner.right, outer.top);
          cairo_mesh_pattern_line_to(ppattern, inner.right, inner.top);
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 0, __expand_double_rgba(pbrush->m_color1));
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 1, __expand_double_rgba(pbrush->m_color2));
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 2, __expand_double_rgba(pbrush->m_color2));
-         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 3, __expand_double_rgba(pbrush->m_color1));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 0, __expand_f64_rgba(pdraw2dbrush->m_color1));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 1, __expand_f64_rgba(pdraw2dbrush->m_color2));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 2, __expand_f64_rgba(pdraw2dbrush->m_color2));
+         cairo_mesh_pattern_set_corner_color_rgba(ppattern, 3, __expand_f64_rgba(pdraw2dbrush->m_color1));
          cairo_mesh_pattern_end_patch(ppattern);
 
 
-         cairo_set_source(m_pdc, ppattern);
+         cairo_set_source(m_pcairo, ppattern);
 
 
       }
-      else if (pbrush->m_ebrush == ::draw2d::e_brush_pattern)
+      else if (pdraw2dbrush->m_ebrush == ::draw2d::e_brush_pattern)
       {
 
-         if(pbrush->m_pimage.nok())
+         if(pdraw2dbrush->m_pimage.nok())
          {
 
             return false;
 
          }
 
-         cairo_surface_t * psurface = cairo_get_target((cairo_t *) pbrush->m_pimage->g()->get_os_data());
+         ::cast < ::draw2d_cairo::bitmap > pdraw2dcairobitmap = pdraw2dbrush->m_pimage->get_bitmap_as_source(this);
+
+         if (!pdraw2dcairobitmap)
+         {
+
+            information() << "Cairo pattern brush: source bitmap is unavailable";
+            return false;
+
+         }
+
+         //cairo_surface_t * psurface = cairo_get_target((cairo_t *) pdraw2dbrush->m_pimage->get_bitmap_as_source()->get_os_data());
+
+         cairo_surface_t * psurface = pdraw2dcairobitmap->m_pcairosurface;
+            
+            //cairo_get_target((cairo_t *)pdraw2dbrush->m_pimage->get_bitmap_as_source()->get_os_data());
 
          if (psurface == nullptr)
          {
@@ -5329,7 +5787,7 @@ namespace draw2d_cairo
 
             cairo_pattern_set_extend(ppattern, CAIRO_EXTEND_REPEAT);
 
-            cairo_set_source(m_pdc, ppattern);
+            cairo_set_source(m_pcairo, ppattern);
 
          }
 
@@ -5346,7 +5804,7 @@ namespace draw2d_cairo
       else
       {
 
-         cairo_set_source_rgba(m_pdc, __expand_double_rgba(pbrush->m_color));
+         cairo_set_source_rgba(m_pcairo, __expand_f64_rgba(pdraw2dbrush->m_color));
 
       }
 
@@ -5355,40 +5813,40 @@ namespace draw2d_cairo
    }
 
 
-   bool graphics::_set(::draw2d::pen * ppen)
+   bool graphics::_set(::draw2d::pen * pdraw2dpen)
    {
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      if (ppen->m_epen == ::draw2d::e_pen_brush)
+      if (pdraw2dpen->m_epen == ::draw2d::e_pen_brush)
       {
 
-         _set(ppen->m_pbrush);
+         _set(pdraw2dpen->m_pdraw2dbrush);
 
       }
       else
       {
 
-         cairo_set_source_rgba(m_pdc, __expand_double_rgba(ppen->m_color));
+         cairo_set_source_rgba(m_pcairo, __expand_f64_rgba(pdraw2dpen->m_color));
 
       }
 
-      if (ppen->m_elinecapBeg == ::draw2d::e_line_cap_round
-          && ppen->m_elinecapEnd == ::draw2d::e_line_cap_round)
+      if (pdraw2dpen->m_elinecapBeg == ::draw2d::e_line_cap_round
+          && pdraw2dpen->m_elinecapEnd == ::draw2d::e_line_cap_round)
       {
 
-         cairo_set_line_cap(m_pdc, CAIRO_LINE_CAP_ROUND);
+         cairo_set_line_cap(m_pcairo, CAIRO_LINE_CAP_ROUND);
 
       }
-      else if (ppen->m_elinecapBeg == ::draw2d::e_line_cap_flat
-               && ppen->m_elinecapEnd == ::draw2d::e_line_cap_flat)
+      else if (pdraw2dpen->m_elinecapBeg == ::draw2d::e_line_cap_flat
+               && pdraw2dpen->m_elinecapEnd == ::draw2d::e_line_cap_flat)
       {
 
-         cairo_set_line_cap(m_pdc, CAIRO_LINE_CAP_BUTT);
+         cairo_set_line_cap(m_pcairo, CAIRO_LINE_CAP_BUTT);
 
       }
 
-      cairo_set_line_width(m_pdc, ppen->m_dWidth);
+      cairo_set_line_width(m_pcairo, pdraw2dpen->m_dWidth * draw2d_domain()->get_density());
 
       return true;
 
@@ -5407,7 +5865,7 @@ namespace draw2d_cairo
 
       }
 
-      auto pcairodraw2dfont = __font(pfontParam);
+      ::cast < ::draw2d_cairo::font > pcairodraw2dfont = pfontParam;
 
       if (::is_null(pcairodraw2dfont))
       {
@@ -5416,84 +5874,122 @@ namespace draw2d_cairo
 
       }
 
-      auto posdata = pfontParam->get_os_data(this, 1);
+      auto pcairofontface = pcairodraw2dfont->m_pcairofontface;
 
-      if (::is_null(posdata))
+      if (::is_null(pcairofontface))
       {
 
          return false;
 
       }
 
-      cairo_font_face_t * pfontface = (cairo_font_face_t *) posdata;
+      //cairo_font_face_t * pfontface = (cairo_font_face_t *) posdata;
 
-      cairo_set_font_face(m_pdc, pfontface);
+      cairo_set_font_face(m_pcairo, pcairofontface);
 
-      float fPreferredDpiX = 96.0f;
+#if defined(__ANDROID__)
 
-      float fPreferredDpiY = 96.0f;
+      auto pfontoptions = cairo_font_options_create();
 
-      float fPreferredDensity = 1.0f;
+      if (pfontoptions)
+      {
 
-      float fDenominatorDpi;
+         cairo_get_font_options(m_pcairo, pfontoptions);
 
-#ifdef __ANDROID__
+         string strVariations;
 
-      fDenominatorDpi = 160.0;
+         strVariations.formatf("wght=%d,ital=%d",
+            pfontParam->m_fontweight.as_i32() > 0 ? pfontParam->m_fontweight.as_i32() : 400,
+            pfontParam->m_bItalic ? 1 : 0);
 
-#elif defined(MACOS)
+         cairo_font_options_set_variations(pfontoptions, strVariations);
+         cairo_set_font_options(m_pcairo, pfontoptions);
+         cairo_font_options_destroy(pfontoptions);
 
-      fDenominatorDpi = 72.0;
-
-#else
-
-      fDenominatorDpi = 96.0;
+      }
 
 #endif
 
-      //double dFontScaler = 1.0;
-
-
-      //if (::is_set(m_pdraw2dhost))
-      //{
-
-      //   dFontScaler = m_pdraw2dhost->font_scaler();
-
-      //}
-      
-      if (::is_set(m_puserinteractionDraw2dGraphics))
-      {
-
-         fPreferredDpiX = m_puserinteractionDraw2dGraphics->preferred_dpi_x();
-
-         fPreferredDpiY = m_puserinteractionDraw2dGraphics->preferred_dpi_y();
-
-         fPreferredDensity = m_puserinteractionDraw2dGraphics->preferred_density();
-
-      }
-         
-      float fDpi = maximum(fPreferredDpiX, fPreferredDpiY);
-
-      float fDensity = fPreferredDensity;
+      ::f64 fFontSize = pfontParam->m_fontsize.as_f64();
 
       if (pfontParam->m_fontsize.eunit() == ::e_unit_pixel)
       {
 
-         //cairo_set_font_size(m_pdc, pfontParam->m_dFontSize * dFontScaler * fDensity);
+         //cairo_set_font_size(m_pcairo, pfontParam->m_dFontSize * dFontScaler * fDensity);
 
-         cairo_set_font_size(m_pdc, pfontParam->m_fontsize.as_double() * fDensity);
+         //cairo_set_font_size(m_pcairo, fFontSize * fDensity);
+         cairo_set_font_size(m_pcairo, fFontSize);
 
       }
       else
       {
 
-         //cairo_set_font_size(m_pdc, pfontParam->m_dFontSize * dFontScaler * fPreferredDpiX / fDenominatorDpi);
+         ::f32 fScaler = 1.25f;
 
-         cairo_set_font_size(m_pdc, pfontParam->m_fontsize.as_double() * fPreferredDpiX / fDenominatorDpi);
+//         ::f32 fPreferredDpiX = 96.0f;
+//
+//         ::f32 fPreferredDpiY = 96.0f;
+//
+//         ::f32 fPreferredDensity = 1.0f;
+//
+//         ::f32 fDenominatorDpi;
+//
+//#ifdef __ANDROID__
+//
+//         fDenominatorDpi = 160.0;
+//
+//#elif defined(MACOS)
+//
+//         fDenominatorDpi = 72.0;
+//
+//#else
+//
+//         fDenominatorDpi = 96.0;
+//
+//#endif
+
+         //::f64 dFontScaler = 1.0;
+
+         //if (::is_set(m_pdraw2dhost))
+         //{
+
+         //   dFontScaler = m_pdraw2dhost->font_scaler();
+
+         //}
+
+         auto pacmeuserinteractionScaler = m_puserinteractionTopic;
+
+         if(::is_set(pacmeuserinteractionScaler))
+         {
+
+            fScaler *= pacmeuserinteractionScaler->scaler();
+
+         }
+
+//         if (::is_set(m_pacmeuserinteractionAffinity))
+//         {
+//
+//            fPreferredDpiX = m_pacmeuserinteractionAffinity->preferred_dpi_x();
+//
+//            fPreferredDpiY = m_pacmeuserinteractionAffinity->preferred_dpi_y();
+//
+//            fPreferredDensity = m_pacmeuserinteractionAffinity->preferred_density();
+//
+//         }
+//
+//         ::f32 fDpi = maximum(fPreferredDpiX, fPreferredDpiY);
+
+//         ::f32 fDensity = fPreferredDensity;
+
+         //cairo_set_font_size(m_pcairo, pfontParam->m_dFontSize * dFontScaler * fPreferredDpiX / fDenominatorDpi);
+
+//         cairo_set_font_size(m_pcairo, fFontSize * fPreferredDpiX / fDenominatorDpi);
+
+         cairo_set_font_size(m_pcairo, fFontSize * fScaler);
 
       }
 
-      m_pfontDevice = m_pfont;
+      m_pwritetextfontDevice = m_pwritetextfont;
 
       return true;
 
@@ -5505,27 +6001,27 @@ namespace draw2d_cairo
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      bool bPen = m_ppen->m_epen != ::draw2d::e_pen_null;
+      bool bPen = m_pdraw2dpen->m_epen != ::draw2d::e_pen_null;
 
-      cairo_keep keep(m_pdc);
+      cairo_keep keep(m_pcairo);
 
-      if (m_pbrush->m_ebrush != ::draw2d::e_brush_null)
+      if (m_pdraw2dbrush->m_ebrush != ::draw2d::e_brush_null)
       {
 
-         _set(m_pbrush);
+         _set(m_pdraw2dbrush);
 
          set_alpha_mode(m_ealphamode);
 
          if (bPen)
          {
 
-            cairo_fill_preserve(m_pdc);
+            cairo_fill_preserve(m_pcairo);
 
          }
          else
          {
 
-            cairo_fill(m_pdc);
+            cairo_fill(m_pcairo);
 
          }
 
@@ -5536,11 +6032,11 @@ namespace draw2d_cairo
       if (bPen)
       {
 
-         _set(m_ppen);
+         _set(m_pdraw2dpen);
 
          set_alpha_mode(m_ealphamode);
 
-         cairo_stroke(m_pdc);
+         cairo_stroke(m_pcairo);
 
       }
 
@@ -5549,53 +6045,53 @@ namespace draw2d_cairo
    }
 
 
-   bool graphics::fill(::draw2d::brush * pbrush, double xOrg, double yOrg)
+   bool graphics::fill(::draw2d::brush * pdraw2dbrush, ::f64 xOrg, ::f64 yOrg)
    {
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      if (pbrush == nullptr || pbrush->m_ebrush == ::draw2d::e_brush_null)
+      if (pdraw2dbrush == nullptr || pdraw2dbrush->m_ebrush == ::draw2d::e_brush_null)
       {
 
          return true;
 
       }
 
-      _fill1(pbrush, xOrg, yOrg);
+      _fill1(pdraw2dbrush, xOrg, yOrg);
 
-      cairo_fill(m_pdc);
+      cairo_fill(m_pcairo);
 
-      _fill2(pbrush, xOrg, yOrg);
+      _fill2(pdraw2dbrush, xOrg, yOrg);
 
       return true;
 
    }
 
 
-   bool graphics::_fill1(::draw2d::brush * pbrush, double xOrg, double yOrg)
+   bool graphics::_fill1(::draw2d::brush * pdraw2dbrush, ::f64 xOrg, ::f64 yOrg)
    {
 
-      if (pbrush == nullptr || pbrush->m_ebrush == ::draw2d::e_brush_null)
+      if (pdraw2dbrush == nullptr || pdraw2dbrush->m_ebrush == ::draw2d::e_brush_null)
       {
 
          return true;
 
       }
 
-      if (m_pregion.is_set() && !m_pregion.cast<region>()->is_simple_positive_region())
+      if (m_pdraw2dregion.is_set() && !m_pdraw2dregion.cast<region>()->is_simple_positive_region())
       {
 
-         cairo_set_antialias(m_pdc, CAIRO_ANTIALIAS_BEST);
+         cairo_set_antialias(m_pcairo, CAIRO_ANTIALIAS_BEST);
 
-         cairo_push_group(m_pdc);
+         cairo_push_group(m_pcairo);
 
-         _set(pbrush, xOrg, yOrg);
+         _set(pdraw2dbrush, xOrg, yOrg);
 
       }
       else
       {
 
-         _set(pbrush, xOrg, yOrg);
+         _set(pdraw2dbrush, xOrg, yOrg);
 
       }
 
@@ -5604,22 +6100,22 @@ namespace draw2d_cairo
    }
 
 
-   bool graphics::_fill2(::draw2d::brush * pbrush, double xOrg, double yOrg)
+   bool graphics::_fill2(::draw2d::brush * pdraw2dbrush, ::f64 xOrg, ::f64 yOrg)
    {
 
-      if (pbrush == nullptr || pbrush->m_ebrush == ::draw2d::e_brush_null)
+      if (pdraw2dbrush == nullptr || pdraw2dbrush->m_ebrush == ::draw2d::e_brush_null)
       {
 
          return true;
 
       }
 
-      if (m_pregion.is_set() && !m_pregion.cast<region>()->is_simple_positive_region())
+      if (m_pdraw2dregion.is_set() && !m_pdraw2dregion.cast<region>()->is_simple_positive_region())
       {
 
-         cairo_pop_group_to_source(m_pdc);
+         cairo_pop_group_to_source(m_pcairo);
 
-         m_pregion.cast<region>()->mask_fill(m_pdc);
+         m_pdraw2dregion.cast<region>()->mask_fill(m_pcairo);
 
       }
 
@@ -5628,57 +6124,57 @@ namespace draw2d_cairo
    }
 
 
-   bool graphics::fill(double xOrg, double yOrg)
+   bool graphics::fill(::f64 xOrg, ::f64 yOrg)
    {
 
-      return fill(m_pbrush, xOrg, yOrg);
+      return fill(m_pdraw2dbrush, xOrg, yOrg);
 
    }
 
 
-   bool graphics::_fill1(double xOrg, double yOrg)
+   bool graphics::_fill1(::f64 xOrg, ::f64 yOrg)
    {
 
-      return _fill1(m_pbrush, xOrg, yOrg);
+      return _fill1(m_pdraw2dbrush, xOrg, yOrg);
 
    }
 
 
-   bool graphics::_fill2(double xOrg, double yOrg)
+   bool graphics::_fill2(::f64 xOrg, ::f64 yOrg)
    {
 
-      return _fill2(m_pbrush, xOrg, yOrg);
+      return _fill2(m_pdraw2dbrush, xOrg, yOrg);
 
    }
 
 
-   bool graphics::draw(::draw2d::pen * ppen)
+   bool graphics::draw(::draw2d::pen * pdraw2dpen)
    {
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      if (ppen == nullptr || ppen->m_epen == ::draw2d::e_pen_null)
+      if (pdraw2dpen == nullptr || pdraw2dpen->m_epen == ::draw2d::e_pen_null)
       {
 
          return true;
 
       }
 
-      cairo_keep keep(m_pdc);
+      cairo_keep keep(m_pcairo);
 
-      _set(ppen);
+      _set(pdraw2dpen);
 
-      cairo_stroke(m_pdc);
+      cairo_stroke(m_pcairo);
 
       return true;
 
    }
 
 
-   bool graphics::_set(::draw2d::path * ppath)
+   bool graphics::_set(::draw2d::path * pdraw2dpath)
    {
 
-      if (::is_null(ppath) || ppath->m_itema.is_empty())
+      if (::is_null(pdraw2dpath) || pdraw2dpath->m_itema.is_empty())
       {
 
          return false;
@@ -5687,32 +6183,32 @@ namespace draw2d_cairo
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      cairo_keep keep(m_pdc);
+      cairo_keep keep(m_pcairo);
 
-      cairo_new_sub_path(m_pdc);
+      cairo_new_sub_path(m_pcairo);
 
       //if (!m_bOutline)
       {
 
-         if (ppath->m_efillmode == ::draw2d::e_fill_mode_alternate)
+         if (pdraw2dpath->m_efillmode == ::draw2d::e_fill_mode_alternate)
          {
 
-            cairo_set_fill_rule(m_pdc, CAIRO_FILL_RULE_EVEN_ODD);
+            cairo_set_fill_rule(m_pcairo, CAIRO_FILL_RULE_EVEN_ODD);
 
          }
          else
          {
 
-            cairo_set_fill_rule(m_pdc, CAIRO_FILL_RULE_WINDING);
+            cairo_set_fill_rule(m_pcairo, CAIRO_FILL_RULE_WINDING);
 
          }
 
       }
 
-      for (int i = 0; i < ppath->m_itema.get_count(); i++)
+      for (::i32 i = 0; i < pdraw2dpath->m_itema.get_count(); i++)
       {
 
-         _set(ppath->m_itema[i]);
+         _set(pdraw2dpath->m_itema[i]);
 
       }
 
@@ -5752,13 +6248,13 @@ namespace draw2d_cairo
       //   case ::draw2d::e_item_lines:
       //      return _set(pshape->shape<::lines>());
       //      //case ::draw2d::e_item_rect:
-      //      //   return _set(pshape->shape < ::int_rectangle > ());
+      //      //   return _set(pshape->shape < ::i32_rectangle > ());
       //   case ::draw2d::e_item_rectangle:
-      //      return _set(pshape->shape<::double_rectangle>());
+      //      return _set(pshape->shape<::f64_rectangle>());
       //      //case ::draw2d::e_item_polygon:
-      //      //   return _set(pshape->shape < ::int_polygon > ());
+      //      //   return _set(pshape->shape < ::i32_polygon > ());
       //   case ::draw2d::e_item_ellipse:
-      //      return _set(pshape->shape<::double_ellipse>());
+      //      return _set(pshape->shape<::f64_ellipse>());
       //   case ::draw2d::e_item_polygon:
       //      return _set(pshape->shape<::polygon>());
       //   case ::draw2d::e_item_text_out:
@@ -5814,11 +6310,11 @@ namespace draw2d_cairo
 //      case ::draw2d::e_item_lines:
 //         return _set(pitem->cast <::geometry2d::lines_item>()->m_item);
 //         //case ::draw2d::e_item_rect:
-//         //   return _set(pshape->shape < ::int_rectangle > ());
+//         //   return _set(pshape->shape < ::i32_rectangle > ());
 //      case ::draw2d::e_item_rectangle:
 //         return _set(pitem->cast <::geometry2d::rectangle_item>()->m_item);
 //         //case ::draw2d::e_item_polygon:
-//         //   return _set(pshape->shape < ::int_polygon > ());
+//         //   return _set(pshape->shape < ::i32_polygon > ());
 //      case ::draw2d::e_item_ellipse:
 //         return _set(pitem->cast <::geometry2d::ellipse_item>()->m_item);
 //      case ::draw2d::e_item_polygon:
@@ -5836,17 +6332,17 @@ namespace draw2d_cairo
    }
 
 
-   //bool graphics::_set(::draw2d::path * ppath)
+   //bool graphics::_set(::draw2d::path * pdraw2dpath)
    //{
 
-   //   if (::is_null(ppath))
+   //   if (::is_null(pdraw2dpath))
    //   {
 
    //      return false;
 
    //   }
 
-   //   if (ppath->m_itema.is_empty())
+   //   if (pdraw2dpath->m_itema.is_empty())
    //   {
 
    //      return true;
@@ -5856,7 +6352,7 @@ namespace draw2d_cairo
    //   _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
 
-   //   for (auto & pitem : ppath->m_itema)
+   //   for (auto & pitem : pdraw2dpath->m_itema)
    //   {
 
    //      _set(pitem);
@@ -5883,13 +6379,13 @@ namespace draw2d_cairo
    //   //case ::draw2d::e_item_lines:
    //   //   return _set(pshape->shape<::lines>());
    //   //   //case ::draw2d::e_item_rect:
-   //   //   //   return _set(pshape->shape < ::int_rectangle > ());
+   //   //   //   return _set(pshape->shape < ::i32_rectangle > ());
    //   //case ::draw2d::e_item_rectangle:
-   //   //   return _set(pshape->shape<::double_rectangle>());
+   //   //   return _set(pshape->shape<::f64_rectangle>());
    //   //   //case ::draw2d::e_item_polygon:
-   //   //   //   return _set(pshape->shape < ::int_polygon > ());
+   //   //   //   return _set(pshape->shape < ::i32_polygon > ());
    //   //case ::draw2d::e_item_ellipse:
-   //   //   return _set(pshape->shape<::double_ellipse>());
+   //   //   return _set(pshape->shape<::f64_ellipse>());
    //   //case ::draw2d::e_item_polygon:
    //   //   return _set(pshape->shape<::polygon>());
    //   //case ::draw2d::e_item_text_out:
@@ -5913,10 +6409,10 @@ namespace draw2d_cairo
       if (eitem == ::draw2d::e_item_begin_figure)
       {
 
-         if (cairo_has_current_point(m_pdc))
+         if (cairo_has_current_point(m_pcairo))
          {
 
-            cairo_new_sub_path(m_pdc);
+            cairo_new_sub_path(m_pcairo);
 
          }
 
@@ -5926,9 +6422,9 @@ namespace draw2d_cairo
       else if (eitem == ::draw2d::e_item_close_figure)
       {
 
-         cairo_close_path(m_pdc);
+         cairo_close_path(m_pcairo);
 
-         cairo_new_sub_path(m_pdc);
+         cairo_new_sub_path(m_pcairo);
 
          return true;
 
@@ -5949,7 +6445,7 @@ namespace draw2d_cairo
    }
 
 
-   bool graphics::_set(const ::double_arc & arc, const ::pointer<::draw2d::region>& pregion)
+   bool graphics::_set(const ::f64_arc & arc, const ::pointer<::draw2d::region>& pregion)
    {
 
       return _set(arc);
@@ -5959,7 +6455,7 @@ namespace draw2d_cairo
 
    //bool _set(const ::line & line);
    //bool _set(const ::lines & lines);
-   bool graphics::_set(const ::double_rectangle & rectangle, const ::pointer<::draw2d::region>& pregion)
+   bool graphics::_set(const ::f64_rectangle & rectangle, const ::pointer<::draw2d::region>& pregion)
    {
 
       return _set(rectangle);
@@ -5967,7 +6463,7 @@ namespace draw2d_cairo
    }
 
 
-   bool graphics::_set(const ::double_ellipse & ellipse, const ::pointer<::draw2d::region>& pregion)
+   bool graphics::_set(const ::f64_ellipse & ellipse, const ::pointer<::draw2d::region>& pregion)
    {
 
       return _set(ellipse);
@@ -5975,7 +6471,7 @@ namespace draw2d_cairo
    }
 
 
-   bool graphics::_set(const ::double_polygon_base & polygon, const ::pointer<::draw2d::region>& pregion)
+   bool graphics::_set(const ::f64_polygon_base & polygon, const ::pointer<::draw2d::region>& pregion)
    {
 
       return _set(polygon);
@@ -5999,7 +6495,7 @@ namespace draw2d_cairo
    }
 
 
-   bool graphics::_set(const ::double_arc & arc, const ::pointer<::draw2d::path>& ppath)
+   bool graphics::_set(const ::f64_arc & arc, const ::pointer<::draw2d::path>& pdraw2dpath)
    {
 
       return _set(arc);
@@ -6007,7 +6503,7 @@ namespace draw2d_cairo
    }
 
 
-   bool graphics::_set(const ::double_line & line, const ::pointer<::draw2d::path>& ppath)
+   bool graphics::_set(const ::f64_line & line, const ::pointer<::draw2d::path>& pdraw2dpath)
    {
 
       return _set(line);
@@ -6015,7 +6511,7 @@ namespace draw2d_cairo
    }
 
 
-   bool graphics::_set(const ::double_lines & lines, const ::pointer<::draw2d::path>& ppath)
+   bool graphics::_set(const ::f64_lines & lines, const ::pointer<::draw2d::path>& pdraw2dpath)
    {
 
       return _set(lines);
@@ -6023,7 +6519,7 @@ namespace draw2d_cairo
    }
 
 
-   bool graphics::_set(const ::double_rectangle & rectangle, const ::pointer<::draw2d::path>& ppath)
+   bool graphics::_set(const ::f64_rectangle & rectangle, const ::pointer<::draw2d::path>& pdraw2dpath)
    {
 
       return _set(rectangle);
@@ -6031,7 +6527,7 @@ namespace draw2d_cairo
    }
 
 
-   bool graphics::_set(const ::double_ellipse & ellipse, const ::pointer<::draw2d::path>& ppath)
+   bool graphics::_set(const ::f64_ellipse & ellipse, const ::pointer<::draw2d::path>& pdraw2dpath)
    {
 
       return _set(ellipse);
@@ -6039,7 +6535,7 @@ namespace draw2d_cairo
    }
 
 
-   bool graphics::_set(const ::double_polygon_base & polygon, const ::pointer<::draw2d::path>& ppath)
+   bool graphics::_set(const ::f64_polygon_base & polygon, const ::pointer<::draw2d::path>& pdraw2dpath)
    {
 
       return _set(polygon);
@@ -6047,7 +6543,7 @@ namespace draw2d_cairo
    }
 
 
-   bool graphics::_set(const ::write_text::text_out & textout, const ::pointer<::draw2d::path>& ppath)
+   bool graphics::_set(const ::write_text::text_out & textout, const ::pointer<::draw2d::path>& pdraw2dpath)
    {
 
       return _set(textout);
@@ -6055,7 +6551,7 @@ namespace draw2d_cairo
    }
 
 
-   bool graphics::_set(const ::write_text::draw_text & drawtext, const ::pointer<::draw2d::path>& ppath)
+   bool graphics::_set(const ::write_text::draw_text & drawtext, const ::pointer<::draw2d::path>& pdraw2dpath)
    {
 
       return _set(drawtext);
@@ -6063,7 +6559,7 @@ namespace draw2d_cairo
    }
 
 
-   bool graphics::_set(const ::double_arc & arc)
+   bool graphics::_set(const ::f64_arc & arc)
    {
 
       if (arc.radius().cx <= 0.0000001)
@@ -6082,22 +6578,22 @@ namespace draw2d_cairo
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      cairo_keep keep(m_pdc);
+      cairo_keep keep(m_pcairo);
 
-      cairo_translate(m_pdc, arc.center().x, arc.center().y);
+      cairo_translate(m_pcairo, arc.center().x, arc.center().y);
 
-      cairo_scale(m_pdc, 1.0, arc.radius().cy / arc.radius().cx);
+      cairo_scale(m_pcairo, 1.0, arc.radius().cy / arc.radius().cx);
 
       if (arc.m_angleExt > 0)
       {
 
-         cairo_arc(m_pdc, 0.0, 0.0, arc.radius().cx, arc.m_angleBeg, arc.m_angleEnd2);
+         cairo_arc(m_pcairo, 0.0, 0.0, arc.radius().cx, arc.m_angleBeg, arc.m_angleEnd2);
 
       }
       else
       {
 
-         cairo_arc_negative(m_pdc, 0.0, 0.0, arc.radius().cx, arc.m_angleBeg, arc.m_angleEnd2);
+         cairo_arc_negative(m_pcairo, 0.0, 0.0, arc.radius().cx, arc.m_angleBeg, arc.m_angleEnd2);
 
       }
 
@@ -6111,25 +6607,25 @@ namespace draw2d_cairo
 //
 //    _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 //
-//    if (cairo_has_current_point(m_pdc))
+//    if (cairo_has_current_point(m_pcairo))
 //    {
 //
-//      double x;
+//      ::f64 x;
 //
-//      double y;
+//      ::f64 y;
 //
-//      cairo_get_current_point (m_pdc, &x, &y);
+//      cairo_get_current_point (m_pcairo, &x, &y);
 //
 //      if(x != line.m_p1.x || y != line.m_p1.y)
 //      {
 //
-//         cairo_move_to(m_pdc, line.m_p1.x, line.m_p1.y);
+//         cairo_move_to(m_pcairo, line.m_p1.x, line.m_p1.y);
 //
 //      }
 //      else
 //      {
 //
-//         cairo_line_to(m_pdc, line.m_p1.x, line.m_p1.y);
+//         cairo_line_to(m_pcairo, line.m_p1.x, line.m_p1.y);
 //
 //      }
 //
@@ -6137,35 +6633,35 @@ namespace draw2d_cairo
 //    else
 //    {
 //
-//      cairo_move_to(m_pdc, line.m_p1.x, line.m_p1.y);
+//      cairo_move_to(m_pcairo, line.m_p1.x, line.m_p1.y);
 //
 //    }
 //
-//    cairo_line_to(m_pdc, line.m_p2.x, line.m_p2.y);
+//    cairo_line_to(m_pcairo, line.m_p2.x, line.m_p2.y);
 //
 //    return true;
 //
 //}
 
 
-   bool graphics::_set(const ::double_line & line)
+   bool graphics::_set(const ::f64_line & line)
    {
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      if (cairo_has_current_point(m_pdc))
+      if (cairo_has_current_point(m_pcairo))
       {
 
-         double x;
+         ::f64 x;
 
-         double y;
+         ::f64 y;
 
-         cairo_get_current_point(m_pdc, &x, &y);
+         cairo_get_current_point(m_pcairo, &x, &y);
 
          if (is_different(x, line.m_p1.x, 0.0001) || is_different(y, line.m_p1.y, 0.0001))
          {
 
-            cairo_line_to(m_pdc, line.m_p1.x, line.m_p1.y);
+            cairo_line_to(m_pcairo, line.m_p1.x, line.m_p1.y);
 
          }
 
@@ -6173,18 +6669,18 @@ namespace draw2d_cairo
       else
       {
 
-         cairo_move_to(m_pdc, line.m_p1.x, line.m_p1.y);
+         cairo_move_to(m_pcairo, line.m_p1.x, line.m_p1.y);
 
       }
 
-      cairo_line_to(m_pdc, line.m_p2.x, line.m_p2.y);
+      cairo_line_to(m_pcairo, line.m_p2.x, line.m_p2.y);
 
       return true;
 
    }
 
 
-   bool graphics::_set(const ::int_point_array & pointa)
+   bool graphics::_set(const ::i32_point_array & pointa)
    {
 
       if (pointa.get_count() <= 1)
@@ -6196,25 +6692,25 @@ namespace draw2d_cairo
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      if (cairo_has_current_point(m_pdc))
+      if (cairo_has_current_point(m_pcairo))
       {
 
-         double x;
+         ::f64 x;
 
-         double y;
+         ::f64 y;
 
-         cairo_get_current_point(m_pdc, &x, &y);
+         cairo_get_current_point(m_pcairo, &x, &y);
 
          if (x != pointa[0].x || y != pointa[0].y)
          {
 
-            cairo_move_to(m_pdc, pointa[0].x, pointa[0].y);
+            cairo_move_to(m_pcairo, pointa[0].x, pointa[0].y);
 
          }
          else
          {
 
-            cairo_line_to(m_pdc, pointa[0].x, pointa[0].y);
+            cairo_line_to(m_pcairo, pointa[0].x, pointa[0].y);
 
          }
 
@@ -6222,14 +6718,14 @@ namespace draw2d_cairo
       else
       {
 
-         cairo_move_to(m_pdc, pointa[0].x, pointa[0].y);
+         cairo_move_to(m_pcairo, pointa[0].x, pointa[0].y);
 
       }
 
       for (::collection::index i = 1; i < pointa.get_count(); i++)
       {
 
-         cairo_line_to(m_pdc, pointa[i].x, pointa[i].y);
+         cairo_line_to(m_pcairo, pointa[i].x, pointa[i].y);
 
       }
 
@@ -6238,7 +6734,7 @@ namespace draw2d_cairo
    }
 
 
-   bool graphics::_set(const ::double_point_array & pointa)
+   bool graphics::_set(const ::f64_point_array & pointa)
    {
 
       if (pointa.get_count() <= 1)
@@ -6250,25 +6746,25 @@ namespace draw2d_cairo
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      if (cairo_has_current_point(m_pdc))
+      if (cairo_has_current_point(m_pcairo))
       {
 
-         double x;
+         ::f64 x;
 
-         double y;
+         ::f64 y;
 
-         cairo_get_current_point(m_pdc, &x, &y);
+         cairo_get_current_point(m_pcairo, &x, &y);
 
          if (x != pointa[0].x || y != pointa[0].y)
          {
 
-            cairo_move_to(m_pdc, pointa[0].x, pointa[0].y);
+            cairo_move_to(m_pcairo, pointa[0].x, pointa[0].y);
 
          }
          else
          {
 
-            cairo_line_to(m_pdc, pointa[0].x, pointa[0].y);
+            cairo_line_to(m_pcairo, pointa[0].x, pointa[0].y);
 
          }
 
@@ -6276,14 +6772,14 @@ namespace draw2d_cairo
       else
       {
 
-         cairo_move_to(m_pdc, pointa[0].x, pointa[0].y);
+         cairo_move_to(m_pcairo, pointa[0].x, pointa[0].y);
 
       }
 
       for (::collection::index i = 1; i < pointa.get_count(); i++)
       {
 
-         cairo_line_to(m_pdc, pointa[i].x, pointa[i].y);
+         cairo_line_to(m_pcairo, pointa[i].x, pointa[i].y);
 
       }
 
@@ -6304,16 +6800,16 @@ namespace draw2d_cairo
 //
 //   _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 //
-//   cairo_new_sub_path(m_pdc);
+//   cairo_new_sub_path(m_pcairo);
 //
-//   _set((const ::int_point_array &) lines);
+//   _set((const ::i32_point_array &) lines);
 //
 //   return true;
 //
 //}
 
 
-   bool graphics::_set(const double_lines & lines)
+   bool graphics::_set(const f64_lines & lines)
    {
 
       if (lines.get_count() <= 1)
@@ -6325,19 +6821,19 @@ namespace draw2d_cairo
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      cairo_new_sub_path(m_pdc);
+      cairo_new_sub_path(m_pcairo);
 
-      _set((const ::double_point_array &) lines);
+      _set((const ::f64_point_array &) lines);
 
       return true;
 
    }
 
 
-//bool graphics::_set(const ::int_polygon & int_polygon)
+//bool graphics::_set(const ::i32_polygon & i32_polygon)
 //{
 //
-//   if(int_polygon.get_count() <= 1)
+//   if(i32_polygon.get_count() <= 1)
 //   {
 //
 //      return true;
@@ -6346,21 +6842,21 @@ namespace draw2d_cairo
 //
 //   _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 //
-//   cairo_new_sub_path(m_pdc);
+//   cairo_new_sub_path(m_pcairo);
 //
-//   _set((const ::int_point_array &) int_polygon);
+//   _set((const ::i32_point_array &) i32_polygon);
 //
-//   cairo_close_path(m_pdc);
+//   cairo_close_path(m_pcairo);
 //
 //   return true;
 //
 //}
 
 
-   bool graphics::_set(const ::double_polygon_base & int_polygon)
+   bool graphics::_set(const ::f64_polygon_base & i32_polygon)
    {
 
-      if (int_polygon.get_count() <= 1)
+      if (i32_polygon.get_count() <= 1)
       {
 
          return true;
@@ -6369,24 +6865,24 @@ namespace draw2d_cairo
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      cairo_new_sub_path(m_pdc);
+      cairo_new_sub_path(m_pcairo);
 
-      _set((const ::double_point_array &) int_polygon);
+      _set((const ::f64_point_array &) i32_polygon);
 
-      cairo_close_path(m_pdc);
+      cairo_close_path(m_pcairo);
 
       return true;
 
    }
 
 
-//bool graphics::_set(const ::int_rectangle & rectangle)
+//bool graphics::_set(const ::i32_rectangle & rectangle)
 //{
 //
 //    _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 //
 //    cairo_rectangle(
-//      m_pdc,
+//      m_pcairo,
 //      rectangle.left,
 //      rectangle.top,
 //      rectangle.width(),
@@ -6397,13 +6893,13 @@ namespace draw2d_cairo
 //}
 
 
-   bool graphics::_set(const ::double_rectangle & rectangle)
+   bool graphics::_set(const ::f64_rectangle & rectangle)
    {
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       cairo_rectangle(
-         m_pdc,
+         m_pcairo,
          rectangle.left,
          rectangle.top,
          rectangle.width(),
@@ -6414,28 +6910,28 @@ namespace draw2d_cairo
    }
 
 
-   bool graphics::_set(const ::double_ellipse & ellipse)
+   bool graphics::_set(const ::f64_ellipse & ellipse)
    {
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      double Δx = ellipse.center_x();
+      ::f64 Δx = ellipse.center_x();
 
-      double Δy = ellipse.center_y();
+      ::f64 Δy = ellipse.center_y();
 
-      cairo_translate(m_pdc, Δx, Δy);
+      cairo_translate(m_pcairo, Δx, Δy);
 
-      double rx = ellipse.width() / 2.0;
+      ::f64 rx = ellipse.width() / 2.0;
 
-      double ry = ellipse.height() / 2.0;
+      ::f64 ry = ellipse.height() / 2.0;
 
-      cairo_scale(m_pdc, rx, ry);
+      cairo_scale(m_pcairo, rx, ry);
 
-      cairo_arc(m_pdc, 0.0, 0.0, 1.0, 0.0, 2.0 * π);
+      cairo_arc(m_pcairo, 0.0, 0.0, 1.0, 0.0, 2.0 * π);
 
-      cairo_scale(m_pdc, 1.0 / rx, 1.0 / ry);
+      cairo_scale(m_pcairo, 1.0 / rx, 1.0 / ry);
 
-      cairo_translate(m_pdc, -Δx, -Δy);
+      cairo_translate(m_pcairo, -Δx, -Δy);
 
       return true;
 
@@ -6447,7 +6943,7 @@ namespace draw2d_cairo
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      auto rectangle = ::double_rectangle(textout.m_point, double_size(65535.0, 65535.0));
+      auto rectangle = ::f64_rectangle(textout.m_point, ::f64_size(65535.0, 65535.0));
 
       internal_draw_text(textout.m_strText, rectangle, e_align_top_left, e_draw_text_none);
 
@@ -6462,7 +6958,7 @@ namespace draw2d_cairo
 //
 //#endif
 
-      cairo_status_t status = cairo_status(m_pdc);
+      cairo_status_t status = cairo_status(m_pcairo);
 
       if (status != CAIRO_STATUS_SUCCESS)
       {
@@ -6498,7 +6994,7 @@ namespace draw2d_cairo
 //
 //#endif
 
-      cairo_status_t status = cairo_status(m_pdc);
+      cairo_status_t status = cairo_status(m_pcairo);
 
       if (status != CAIRO_STATUS_SUCCESS)
       {
@@ -6527,7 +7023,7 @@ namespace draw2d_cairo
 //
 //    _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 //
-//    cairo_move_to(m_pdc, p.m_x + 0.5, p.m_y + 0.5);
+//    cairo_move_to(m_pcairo, p.m_x + 0.5, p.m_y + 0.5);
 //
 //    return true;
 //
@@ -6538,7 +7034,7 @@ namespace draw2d_cairo
    bool graphics::draw()
    {
 
-      return draw(m_ppen);
+      return draw(m_pdraw2dpen);
 
    }
 
@@ -6548,11 +7044,11 @@ namespace draw2d_cairo
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      cairo_t * p = m_pdc;
+      cairo_t * p = m_pcairo;
 
-      m_osdata[0] = nullptr;
+      //m_osdata[0] = nullptr;
 
-      m_pdc = nullptr;
+      m_pcairo = nullptr;
 
       return p;
 
@@ -6564,7 +7060,7 @@ namespace draw2d_cairo
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      cairo_set_source_rgba(m_pdc, __expand_double_rgba(color));
+      cairo_set_source_rgba(m_pcairo, __expand_f64_rgba(color));
 
       return true;
 
@@ -6576,18 +7072,7 @@ namespace draw2d_cairo
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      cairo_pattern_t * ppattern = cairo_get_source(m_pdc);
-
-      if (ppattern == nullptr)
-      {
-
-         throw ::exception(error_null_pointer);
-
-      }
-
-      cairo_surface_t * psurface = nullptr;
-
-      cairo_pattern_get_surface(ppattern, &psurface);
+      cairo_surface_t * psurface = cairo_get_target(m_pcairo);
 
       if (psurface == nullptr)
       {
@@ -6627,9 +7112,9 @@ namespace draw2d_cairo
 //
 //    }
 //
-//    m_pdc = cairo_create(m_psurfaceAttach);
+//    m_pcairo = cairo_create(m_psurfaceAttach);
 //
-//    if (m_pdc == nullptr)
+//    if (m_pcairo == nullptr)
 //    {
 //
 //        cairo_surface_destroy(m_psurfaceAttach);
@@ -6640,7 +7125,7 @@ namespace draw2d_cairo
 //
 //    m_hdcAttach = hdc;
 //
-//    m_osdata[0] = m_pdc;
+//    // m_osdata[0] = m_pcairo;
 //
 //    return false;
 //
@@ -6684,7 +7169,7 @@ namespace draw2d_cairo
 //
 //    PangoFontFamily ** families;
 //
-//    int n_families = 0;
+//    ::i32 n_families = 0;
 //
 //    pango_font_map_list_families(pfontmap, &families, &n_families);
 //
@@ -6692,7 +7177,7 @@ namespace draw2d_cairo
 //
 //    ::pointer<::write_text::font_enumeration_item>item;
 //
-//    for (int i = 0; i < n_families; i++)
+//    for (::i32 i = 0; i < n_families; i++)
 //    {
 //
 //        item = allocateø ::write_text::font_enumeration_item();
@@ -6773,7 +7258,7 @@ namespace draw2d_cairo
 ////
 ////   FcChar8 *      file;
 ////
-////   int            i;
+////   ::i32            i;
 ////
 ////   if (!g_fcResult)
 ////   {
@@ -6880,7 +7365,7 @@ namespace draw2d_cairo
 //#endif
 //
 //
-//::file::path graphics::get_font_path(const ::scoped_string & scopedstr, int iWeight, bool bItalic)
+//::file::path graphics::get_font_path(const ::scoped_string & scopedstr, ::i32 iWeight, bool bItalic)
 //{
 //
 //#ifdef LINUX
@@ -6998,7 +7483,7 @@ namespace draw2d_cairo
 
       cairo_matrix_t cairomatrix;
 
-      cairo_get_matrix(m_pdc, &cairomatrix);
+      cairo_get_matrix(m_pcairo, &cairomatrix);
 
       copy(&matrix, &cairomatrix);
 
@@ -7012,7 +7497,7 @@ namespace draw2d_cairo
 
       _synchronous_lock ml(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      if (m_pdc == nullptr)
+      if (m_pcairo == nullptr)
       {
 
          throw ::exception(error_null_pointer);
@@ -7023,14 +7508,115 @@ namespace draw2d_cairo
 
       copy(&cairomatrix, &matrix);
 
-      cairo_set_matrix(m_pdc, &cairomatrix);
+      cairo_set_matrix(m_pcairo, &cairomatrix);
 
       //return true;
 
    }
 
 
-   FT_Face graphics::ftface(const ::scoped_string & scopedstrFontName, int iWeight, bool bItalic)
+   namespace
+   {
+
+
+      FT_Fixed fixed_from_axis_value(double dValue)
+      {
+
+         return (FT_Fixed)(dValue * 65536.0);
+
+      }
+
+
+      FT_Fixed clamp_axis_value(FT_Fixed value, const FT_Var_Axis & axis)
+      {
+
+         if (value < axis.minimum)
+         {
+
+            return axis.minimum;
+
+         }
+
+         if (value > axis.maximum)
+         {
+
+            return axis.maximum;
+
+         }
+
+         return value;
+
+      }
+
+
+      void set_variable_font_axes(FT_Library ftlibrary, FT_Face ftface, ::i32 iWeight, bool bItalic)
+      {
+
+         if (!ftface || !FT_HAS_MULTIPLE_MASTERS(ftface))
+         {
+
+            return;
+
+         }
+
+         FT_MM_Var * pmmvar = nullptr;
+
+         if (FT_Get_MM_Var(ftface, &pmmvar) != 0 || !pmmvar)
+         {
+
+            return;
+
+         }
+
+         if (pmmvar->num_axis <= 0)
+         {
+
+            FT_Done_MM_Var(ftlibrary, pmmvar);
+
+            return;
+
+         }
+
+         auto pcoordinates = new FT_Fixed[pmmvar->num_axis];
+
+         for (FT_UInt iAxis = 0; iAxis < pmmvar->num_axis; iAxis++)
+         {
+
+            auto & axis = pmmvar->axis[iAxis];
+            auto value = axis.def;
+
+            if (axis.tag == FT_MAKE_TAG('w', 'g', 'h', 't'))
+            {
+
+               auto iClampedWeight = iWeight > 0 ? iWeight : 400;
+
+               value = fixed_from_axis_value(iClampedWeight);
+
+            }
+            else if (axis.tag == FT_MAKE_TAG('i', 't', 'a', 'l'))
+            {
+
+               value = fixed_from_axis_value(bItalic ? 1.0 : 0.0);
+
+            }
+
+            pcoordinates[iAxis] = clamp_axis_value(value, axis);
+
+         }
+
+         FT_Set_Var_Design_Coordinates(ftface, pmmvar->num_axis, pcoordinates);
+
+         delete[] pcoordinates;
+
+         FT_Done_MM_Var(ftlibrary, pmmvar);
+
+      }
+
+
+   } // namespace
+
+
+   FT_Face graphics::ftface(const ::scoped_string & scopedstrFontName, ::i32 iWeight, bool bItalic)
    {
 
       _synchronous_lock synchronouslock(::draw2d_cairo::mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -7113,6 +7699,8 @@ namespace draw2d_cairo
          else
          {
 
+            set_variable_font_axes(ftlibrary, ftface, iWeight, bItalic);
+
             information() << "Creating font : " << scopedstrFontName;
 
          }
@@ -7154,14 +7742,14 @@ FT_Library __ftlibrary()
 }
 
 
-//bool path::contains(::draw2d::graphics_pointer & pgraphics, const double_point& point)
+//bool path::contains(::draw2d::graphics_pointer & pdraw2dgraphics, const ::f64_point& point)
 //{
 //
-//   pgraphics->set(this);
+//   pdraw2dgraphics->set(this);
 //
-//   pgraphics->fill_contains(point);
+//   pdraw2dgraphics->fill_contains(point);
 //
-//   int iFill = 0;
+//   ::i32 iFill = 0;
 //
 //   for (auto& pmatter : m_shapea)
 //   {

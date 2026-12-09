@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "acme/handler/item.h"
 #include "acme/platform/node.h"
 #include "acme/platform/system.h"
@@ -7,6 +7,7 @@
 #include "berg/user/user/tab_pane.h"
 #include "aura/graphics/draw2d/pen.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/graphics/write_text/font.h"
 #include "aura/graphics/image/image.h"
 #include "aura/graphics/image/drawing.h"
@@ -19,7 +20,7 @@
 #include "berg/user/user/split_layout.h"
 #include "berg/platform/session.h"
 //#include "core/user/userex/_userex.h"
-// pgraphics->get_text_extent("->:<-"); // oh no!! omg!! The int_size is the int_size of the alien!!
+// pdraw2dgraphics->get_text_extent("->:<-"); // oh no!! omg!! The i32_size is the i32_size of the alien!!
 #define MAGIC_PALACE_TAB_SPLT "->:<-"
 #define MAGIC_PALACE_TAB_SIZE "-/-"
 #define MAGIC_PALACE_TAB_TEXT "/"
@@ -42,7 +43,7 @@ namespace experience_tranquillum
    }
 
 
-   ::color::color style::get_color(::user::interaction* pinteraction, ::enum_element eelement, ::user::enum_state estate)
+   ::color::color style::get_color(::user::interaction* pinteraction, const ::e_element & eelement, const ::user::e_state & estate)
    {
 
       if (::is_set(pinteraction))
@@ -96,6 +97,13 @@ namespace experience_tranquillum
             else if (eelement == ::e_element_text)
             {
 
+               if (estate & ::user::e_state_selected)
+               {
+
+                  return is_dark_mode() ? argb(255, 40, 40, 40) : argb(255, 255, 255, 255);
+
+               }
+
                if (estate & ::user::e_state_disabled)
                {
 
@@ -126,7 +134,7 @@ namespace experience_tranquillum
                   else
                   {
 
-                     return argb(255, 160, 160, 160);
+                     return argb(255, 80, 80, 80);
 
                   }
 
@@ -146,20 +154,7 @@ namespace experience_tranquillum
                if (is_dark_mode())
                {
 
-                  //auto pthemecolors = node()->_get_os_theme_colors();
-
-                  auto colorBackground = system()->background_color();
-
-                  //if(pthemecolors && pthemecolors->m_colorBack.get_luminance() < 0.5)
-                  {
-
-                     //return pthemecolors->m_colorBack;
-
-                     return colorBackground;
-
-                  }
-
-                  return argb(255, 51, 51, 51);
+                  return argb(255, 32, 32, 32);
 
                }
                else
@@ -176,21 +171,7 @@ namespace experience_tranquillum
                if (is_dark_mode())
                {
 
-
-                  auto colorBackground = system()->background_color();
-
-                  return colorBackground;
-
-                  //auto pthemecolors = node()->_get_os_theme_colors();
-
-                  //if(pthemecolors && pthemecolors->m_colorBack.get_luminance() < 0.5)
-                  //{
-
-                  //   return pthemecolors->m_colorBack;
-
-                  //}
-
-                  return argb(255, 51, 51, 51);
+                  return argb(255, 32, 32, 32);
 
                }
                else
@@ -562,21 +543,7 @@ namespace experience_tranquillum
             else
             {
 
-               auto colorBackground = system()->background_color();
-
-               return colorBackground;
-
-
-               //auto pthemecolors = node()->_get_os_theme_colors();
-
-               //if(pthemecolors && pthemecolors->m_colorBack.get_luminance() < 0.5)
-               //{
-
-               //   return pthemecolors->m_colorBack;
-
-               //}
-
-               return argb(255, 51, 51, 51);
+               return argb(255, 32, 32, 32);
 
             }
 
@@ -831,38 +798,38 @@ namespace experience_tranquillum
    }
 
 
-   bool style::_001OnDrawMainFrameBackground(::draw2d::graphics_pointer& pgraphics, ::user::interaction* pinteraction)
+   bool style::_001OnDrawMainFrameBackground(::draw2d::graphics_pointer& pdraw2dgraphics, ::user::interaction* pinteraction)
    {
 
-      ::draw2d::save_context savecontext(pgraphics);
+      ::draw2d::save_context savecontext(pdraw2dgraphics);
 
-      pgraphics->m_pdraw2dhost = pinteraction;
+      pdraw2dgraphics->m_puserinteractionTopic = pinteraction;
 
-//      if (!pframe->is_custom_draw() && pgraphics != nullptr && pgraphics->m_pnext == nullptr)
+//      if (!pframe->is_custom_draw() && pdraw2dgraphics != nullptr && pdraw2dgraphics->m_pnext == nullptr)
 //      {
 //
-//         pframe->set_context_org(pgraphics);
+//         pframe->set_context_org(pdraw2dgraphics);
 //
 //      }
 
-      ::int_rectangle rectangleX;
+      ::i32_rectangle rectangleX;
 
       rectangleX = pinteraction->rectangle();
 
-      auto pstyle = pinteraction->get_style(pgraphics);
+      auto pstyle = pinteraction->get_style(pdraw2dgraphics);
 
       status < ::color::color > crBackground = pinteraction->get_color(pstyle, ::e_element_background);
 
       //crBackground = argb(255, 200, 180, 180);
 
-      pgraphics->fill_rectangle(rectangleX, crBackground);
+      pdraw2dgraphics->fill_rectangle(rectangleX, crBackground);
 
       return true;
 
    }
 
 
-   bool style::_001OnTabLayout(::draw2d::graphics_pointer& pgraphics, ::user::tab* ptab)
+   bool style::_001OnTabLayout(::draw2d::graphics_pointer& pdraw2dgraphics, ::user::tab* ptab)
    {
 
       if (!ptab->get_data()->m_bCreated)
@@ -880,17 +847,17 @@ namespace experience_tranquillum
 
       //ptab->defer_handle_auto_hide_tabs(false);
 
-      pgraphics->set_font(ptab, ::e_element_none, ::user::e_state_selected);
+      pdraw2dgraphics->set_font(ptab, ::e_element_none, ::user::e_state_selected);
 
-      ptab->m_pgraphicsextension->get_text_extent(pgraphics, MAGIC_PALACE_TAB_SIZE, ptab->get_data()->m_sizeSep);
+      ptab->m_pgraphicsextension->get_text_extent(pdraw2dgraphics, MAGIC_PALACE_TAB_SIZE, ptab->get_data()->m_sizeSep);
 
       if (ptab->get_data()->m_bVertical)
       {
-         int iTabWidth = 16;
-         int iTabHeight = 8;
-         int cx;
-         int cy;
-         for (int iPane = 0; iPane < ptab->get_data()->m_tabpanea.get_size(); iPane++)
+         ::i32 iTabWidth = 16;
+         ::i32 iTabHeight = 8;
+         ::i32 cx;
+         ::i32 cy;
+         for (::i32 iPane = 0; iPane < ptab->get_data()->m_tabpanea.get_size(); iPane++)
          {
 
             auto& pane = *ptab->get_data()->m_tabpanea[iPane];
@@ -904,11 +871,11 @@ namespace experience_tranquillum
 
             string str = pane.get_title();
 
-            pane.do_split_layout(ptab->m_pgraphicsextension, pgraphics);
+            pane.do_split_layout(ptab->m_pgraphicsextension, pdraw2dgraphics);
 
-            ::double_size size;
+            ::f64_size size;
 
-            ptab->m_pgraphicsextension->get_text_extent(pgraphics, str, size);
+            ptab->m_pgraphicsextension->get_text_extent(pdraw2dgraphics, str, size);
 
             if (pane.m_pimage->is_set())
             {
@@ -916,7 +883,7 @@ namespace experience_tranquillum
                size.cy = maximum(size.cy, pane.m_pimage->height());
             }
 
-            cx = (int)(size.cx + 2.0);
+            cx = (::i32)(size.cx + 2.0);
 
             if (!pane.m_bPermanent)
             {
@@ -927,7 +894,7 @@ namespace experience_tranquillum
             {
                iTabWidth = cx;
             }
-            cy = (int)(size.cy + 2.0);
+            cy = (::i32)(size.cy + 2.0);
             if (cy > iTabHeight)
             {
                iTabHeight = cy;
@@ -953,7 +920,7 @@ namespace experience_tranquillum
 
          ptab->get_data()->m_iTabHeight = iTabHeight;
 
-         ::int_rectangle rectangleX;
+         ::i32_rectangle rectangleX;
          rectangleX = ptab->rectangle(::user::e_layout_lading);
 
          ptab->get_data()->m_rectangleTab.left = rectangleX.left;
@@ -969,7 +936,7 @@ namespace experience_tranquillum
          m_rectangleTab.height(),
          0);*/
 
-         ptab->get_data()->m_rectangleHosting.left = ptab->m_bEffectiveVisibleControl ? ptab->get_data()->m_rectangleTab.right : rectangleX.left;
+         ptab->get_data()->m_rectangleHosting.left = ptab->m_pAutoHide->m_bEffectiveVisibleControl ? ptab->get_data()->m_rectangleTab.right : rectangleX.left;
          ptab->get_data()->m_rectangleHosting.top = ptab->get_data()->m_rectangleTab.top;
          ptab->get_data()->m_rectangleHosting.right = rectangleX.right;
          ptab->get_data()->m_rectangleHosting.bottom = ptab->get_data()->m_rectangleTab.bottom;
@@ -977,16 +944,16 @@ namespace experience_tranquillum
       }
       else
       {
-         int iTabHeight = 16;
-         int cy;
-         pgraphics->set_font(ptab, ::e_element_none, ::user::e_state_selected);
+         ::i32 iTabHeight = 16;
+         ::i32 cy;
+         pdraw2dgraphics->set_font(ptab, ::e_element_none, ::user::e_state_selected);
 
-         ::int_rectangle rectangleX;
+         ::i32_rectangle rectangleX;
          rectangleX = ptab->rectangle(::user::e_layout_lading);
-         int x = rectangleX.left;
+         ::i32 x = rectangleX.left;
 
-         int ixAdd;
-         for (int iPane = 0; iPane < ptab->get_data()->m_tabpanea.get_size(); iPane++)
+         ::i32 ixAdd;
+         for (::i32 iPane = 0; iPane < ptab->get_data()->m_tabpanea.get_size(); iPane++)
          {
 
             auto& pane = *ptab->get_data()->m_tabpanea[iPane];
@@ -1000,24 +967,24 @@ namespace experience_tranquillum
 
             string str = pane.get_title();
 
-            pane.do_split_layout(ptab->m_pgraphicsextension, pgraphics);
+            pane.do_split_layout(ptab->m_pgraphicsextension, pdraw2dgraphics);
 
-            ::double_size size;
+            ::f64_size size;
 
-            ptab->m_pgraphicsextension->get_text_extent(pgraphics, str, size);
+            ptab->m_pgraphicsextension->get_text_extent(pdraw2dgraphics, str, size);
 
             ::write_text::text_metric metric;
 
-            pgraphics->get_text_metrics(&metric);
+            pdraw2dgraphics->get_text_metrics(&metric);
 
             if (pane.m_pimage->is_set())
             {
 
-               size.cy = (int)maximum(maximum(size.cy, pane.m_pimage->size().cy), metric.get_line_height());
+               size.cy = (::i32)maximum(maximum(size.cy, pane.m_pimage->size().cy), metric.get_line_height());
 
             }
 
-            cy = (int)(size.cy + 2.0);
+            cy = (::i32)(size.cy + 2.0);
 
             if (cy > iTabHeight)
             {
@@ -1030,7 +997,7 @@ namespace experience_tranquillum
 
             //            string str = pane.get_title();
 
-            //            ::int_size size;
+            //            ::i32_size size;
 
             ixAdd = 5;
 
@@ -1048,12 +1015,12 @@ namespace experience_tranquillum
 
 
 
-            pane.m_size.cx = (int)(size.cx + ixAdd
+            pane.m_size.cx = (::i32)(size.cx + ixAdd
                + ptab->get_data()->m_rectangleBorder.left + ptab->get_data()->m_rectangleBorder.right
                + ptab->get_data()->m_rectangleMargin.left + ptab->get_data()->m_rectangleMargin.right
                + ptab->get_data()->m_rectangleTextMargin.left + ptab->get_data()->m_rectangleTextMargin.right);
 
-            x += (int)(pane.m_size.cx);
+            x += (::i32)(pane.m_size.cx);
 
          }
 
@@ -1069,7 +1036,7 @@ namespace experience_tranquillum
 
          ptab->get_data()->m_iTabHeight = iTabHeight + 8;
 
-         for (int iPane = 0; iPane < ptab->get_data()->m_tabpanea.get_size(); iPane++)
+         for (::i32 iPane = 0; iPane < ptab->get_data()->m_tabpanea.get_size(); iPane++)
          {
 
             auto& pane = *ptab->get_data()->m_tabpanea[iPane];
@@ -1094,13 +1061,13 @@ namespace experience_tranquillum
          m_rectangleTab.height(),
          0);*/
 
-         int_rectangle& rectangleHosting = ptab->get_data()->m_rectangleHosting;
+         i32_rectangle& rectangleHosting = ptab->get_data()->m_rectangleHosting;
 
          //bool bTabbedClient = ptab->m_bShowTabs && !ptab->top_level_frame()->layout().is_full_screen();
          // bool bTabbedClient = ptab->m_bEffectiveVisibleTabs;
 
          rectangleHosting.left = ptab->get_data()->m_rectangleTab.left;
-         rectangleHosting.top = ptab->m_bEffectiveVisibleControl ? ptab->get_data()->m_rectangleTab.bottom : rectangleX.top;
+         rectangleHosting.top = ptab->m_pAutoHide->m_bEffectiveVisibleControl ? ptab->get_data()->m_rectangleTab.bottom : rectangleX.top;
          rectangleHosting.right = ptab->get_data()->m_rectangleTab.right;
          rectangleHosting.bottom = rectangleX.bottom;
 
@@ -1109,7 +1076,7 @@ namespace experience_tranquillum
 
       }
 
-      for (int iPane = 0; iPane < ptab->get_data()->m_tabpanea.get_size(); iPane++)
+      for (::i32 iPane = 0; iPane < ptab->get_data()->m_tabpanea.get_size(); iPane++)
       {
 
          if (iPane != ptab->get_current_tab_index())
@@ -1128,74 +1095,78 @@ namespace experience_tranquillum
    }
 
 
-   bool style::_001TabOnDrawSchema01(::draw2d::graphics_pointer& pgraphics, ::user::tab* ptab)
+   bool style::_001TabOnDrawSchema01(::draw2d::graphics_pointer& pdraw2dgraphics, ::user::tab* ptab)
    {
 
       //return true;
 
-      ::int_rectangle rectangle;
-      ::int_rectangle rectangleBorder;
-      ::int_rectangle rectangleText;
-      ::int_rectangle rectangleX;
-      ::int_rectangle rectangleIcon;
-      ::int_rectangle rectangleClose;
+      ::i32_rectangle rectangle;
+      ::i32_rectangle rectangleBorder;
+      ::i32_rectangle rectangleText;
+      ::i32_rectangle rectangleX;
+      ::i32_rectangle rectangleIcon;
+      ::i32_rectangle rectangleClose;
 
-      ::int_rectangle r1;
+      ::i32_rectangle r1;
       r1 = ptab->rectangle();
 
       //if (!ptab->get_data()->m_bNoClient)
       //{
 
-      //   pgraphics->fill_rectangle(r1, argb(255, 255, 255, 255));
+      //   pdraw2dgraphics->fill_rectangle(r1, argb(255, 255, 255, 255));
 
       //}
 
-      ptab->get_data()->m_ppen->create_solid(1, rgb(32, 32, 32));
+      ptab->get_data()->m_pdraw2dpen->create_solid(1, rgb(32, 32, 32));
 
-      //pgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias_grid_fit);
+      //pdraw2dgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias_grid_fit);
 
-      //pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      //pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-      ::int_rectangle rcTab;
+      ::i32_rectangle rcTab;
 
       rcTab = ptab->get_data()->m_rectangleTab;
 
       if (!ptab->get_data()->m_bNoClient)
       {
 
-         pgraphics->fill_rectangle(rcTab, argb(255, 255, 255, 255));
+         pdraw2dgraphics->fill_rectangle(rcTab, argb(255, 255, 255, 255));
 
       }
-      ::int_rectangle rcTape(rcTab);
+      ::i32_rectangle rcTape(rcTab);
 
       rcTape.top = rcTape.bottom - 8;
 
 
-      ::int_rectangle rcTabs(rcTab);
+      ::i32_rectangle rcTabs(rcTab);
 
-      ::int_rectangle rcClient;
+      ::i32_rectangle rcClient;
 
       rcClient = ptab->get_data()->m_rectangleHosting;
 
-      int iTabHeight = ptab->get_data()->m_iTabHeight;
+      ::i32 iTabHeight = ptab->get_data()->m_iTabHeight;
 
-      //int iB = rcClient.top;
+      //::i32 iB = rcClient.top;
 
       rcTabs.bottom = rcTabs.top + iTabHeight - ptab->get_data()->m_rectangleBorder.bottom;
 
       rcClient.top = rcTabs.bottom;
 
-      auto pstyle = ptab->get_style(pgraphics);
+      auto pstyle = ptab->get_style(pdraw2dgraphics);
 
       auto crbk = ptab->get_color(pstyle, ::e_element_tab_layout_background);
 
-      pgraphics->fill_rectangle(rcTabs, crbk);
+      pdraw2dgraphics->fill_rectangle(rcTabs, crbk);
 
       crbk = ptab->get_color(pstyle, ::e_element_tab_client_background);
 
-      pgraphics->fill_rectangle(rcClient, crbk);
+      pdraw2dgraphics->fill_rectangle(rcClient, crbk);
 
-      pgraphics->fill_rectangle(rcTape, argb(255, 192, 192, 192));
+      const auto colorTape = pstyle->is_dark_mode()
+         ? argb(255, 56, 56, 56)
+         : argb(255, 192, 192, 192);
+
+      pdraw2dgraphics->fill_rectangle(rcTape, colorTape);
 
       //return true;
 
@@ -1205,7 +1176,7 @@ namespace experience_tranquillum
 
       auto ppenBorder = createø < ::draw2d::pen >();
 
-      for (int iPane = 0; iPane < ptab->get_data()->m_tabpanea.get_size(); iPane++)
+      for (::i32 iPane = 0; iPane < ptab->get_data()->m_tabpanea.get_size(); iPane++)
       {
 
          auto& pane = *ptab->get_data()->m_tabpanea[iPane];
@@ -1248,9 +1219,9 @@ namespace experience_tranquillum
 
          pane.m_pbrushFill->create_solid(ptab->get_color(pstyle, ::e_element_item_background, estate));
 
-         pgraphics->set(pane.m_pbrushFill);
+         pdraw2dgraphics->set(pane.m_pbrushFill);
 
-         pgraphics->fill_rectangle(rectangle);
+         pdraw2dgraphics->fill_rectangle(rectangle);
 
          if (!ptab->get_element_rectangle(iTab, rectangleBorder, ::e_element_border))
          {
@@ -1276,7 +1247,7 @@ namespace experience_tranquillum
             if (ptab->get_element_rectangle(iTab, rectangleIcon, ::e_element_icon))
             {
 
-               pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+               pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
                ::image::image_source imagesource(pane.m_pimage);
 
@@ -1284,7 +1255,7 @@ namespace experience_tranquillum
 
                ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-               pgraphics->draw(imagedrawing);
+               pdraw2dgraphics->draw(imagedrawing);
 
             }
 
@@ -1296,44 +1267,44 @@ namespace experience_tranquillum
                if (ptab->get_data()->m_idaSel.contains(pane.id()))
                {
 
-                  ::int_rectangle rSel;
+                  ::i32_rectangle rSel;
 
                   rSel = rectangleX;
 
                   rSel.bottom = rectangleX.top + 3;
 
-                  pgraphics->fill_rectangle(rSel, argb(255, 120, 155, 240));
+                  pdraw2dgraphics->fill_rectangle(rSel, argb(255, 120, 155, 240));
 
                   pane.m_pbrushFillSel->CreateLinearGradientBrush(rectangleBorder.top_left(), rectangleBorder.bottom_left(), argb(230, 235, 235, 230), argb(250, 255, 255, 250));
 
-                  pgraphics->set(pane.m_pbrushFillSel);
+                  pdraw2dgraphics->set(pane.m_pbrushFillSel);
 
-                  pgraphics->fill(ppath);
+                  pdraw2dgraphics->fill(ppath);
 
                   ppenBorder->create_solid(1.0, ptab->get_color(pstyle, ::e_element_border, ::user::e_state_selected));
 
-                  pgraphics->set(ppenBorder);
+                  pdraw2dgraphics->set(ppenBorder);
 
-                  pgraphics->draw(ppath);
+                  pdraw2dgraphics->draw(ppath);
 
                   if (::is_item(ptab->m_pitemHover, iTab)
                      && !::is_element(ptab->m_pitemHover, ::e_element_close_tab_button)
                      && !::in_element_range(ptab->m_pitemHover, ::e_element_split, 100))
                   {
 
-                     pgraphics->set_font(ptab, ::e_element_none, ::user::e_state_selected | ::user::e_state_hover);
+                     pdraw2dgraphics->set_font(ptab, ::e_element_none, ::user::e_state_selected | ::user::e_state_hover);
 
                   }
                   else
                   {
 
-                     pgraphics->set_font(ptab, ::e_element_none, ::user::e_state_selected);
+                     pdraw2dgraphics->set_font(ptab, ::e_element_none, ::user::e_state_selected);
 
                   }
 
                   pbrushText->create_solid(ptab->get_color(pstyle, ::e_element_item_text, ::user::e_state_selected));
 
-                  pgraphics->set(pbrushText);
+                  pdraw2dgraphics->set(pbrushText);
 
                }
                else
@@ -1356,21 +1327,21 @@ namespace experience_tranquillum
 
                      pane.m_pbrushFillHover->CreateLinearGradientBrush(rectangleBorder.top_left(), rectangleBorder.bottom_left(), argb(230, 215, 215, 210), argb(250, 235, 235, 230));
 
-                     pgraphics->set(pane.m_pbrushFillHover);
+                     pdraw2dgraphics->set(pane.m_pbrushFillHover);
 
-                     pgraphics->fill(ppath);
+                     pdraw2dgraphics->fill(ppath);
 
                      ppenBorder->create_solid(1.0, ptab->get_color(pstyle, ::e_element_border, ::user::e_state_hover));
 
-                     pgraphics->set(ppenBorder);
+                     pdraw2dgraphics->set(ppenBorder);
 
-                     pgraphics->draw(ppath);
+                     pdraw2dgraphics->draw(ppath);
 
-                     pgraphics->set_font(ptab, ::e_element_none, ::user::e_state_hover);
+                     pdraw2dgraphics->set_font(ptab, ::e_element_none, ::user::e_state_hover);
 
                      pbrushText->create_solid(ptab->get_color(pstyle, ::e_element_item_text, ::user::e_state_hover));
 
-                     pgraphics->set(pbrushText);
+                     pdraw2dgraphics->set(pbrushText);
 
                   }
                   else
@@ -1378,17 +1349,17 @@ namespace experience_tranquillum
 
                      pane.m_pbrushFill->CreateLinearGradientBrush(rectangleBorder.top_left(), rectangleBorder.bottom_left(), argb(230, 175, 175, 170), argb(250, 195, 195, 190));
 
-                     pgraphics->set(pane.m_pbrushFill);
+                     pdraw2dgraphics->set(pane.m_pbrushFill);
 
-                     pgraphics->fill(ppath);
+                     pdraw2dgraphics->fill(ppath);
 
                      ppenBorder->create_solid(1.0, ptab->get_color(pstyle, ::e_element_border));
 
-                     pgraphics->set(ppenBorder);
+                     pdraw2dgraphics->set(ppenBorder);
 
-                     pgraphics->draw(ppath);
+                     pdraw2dgraphics->draw(ppath);
 
-                     pgraphics->set_font(ptab, ::e_element_none);
+                     pdraw2dgraphics->set_font(ptab, ::e_element_none);
 
                      pbrushText->create_solid(ptab->get_color(pstyle, ::e_element_item_text));
 
@@ -1407,7 +1378,7 @@ namespace experience_tranquillum
             if (ptab->get_element_rectangle(iTab, rectangleIcon, ::e_element_icon))
             {
 
-               pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+               pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
                ::image::image_source imagesource(pane.m_pimage);
 
@@ -1415,7 +1386,7 @@ namespace experience_tranquillum
 
                ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-               pgraphics->draw(imagedrawing);
+               pdraw2dgraphics->draw(imagedrawing);
 
             }
             //if (iPane == 0)
@@ -1424,9 +1395,9 @@ namespace experience_tranquillum
             //   if (rcTab.left < rectangleBorder.left)
             //   {
 
-            //      pgraphics->set(ptab->get_data()->m_ppenBorder);
+            //      pdraw2dgraphics->set(ptab->get_data()->m_ppenBorder);
 
-            //      pgraphics->line(rcTab.left, rectangleX.bottom, rectangleBorder.left, rectangleX.bottom);
+            //      pdraw2dgraphics->line(rcTab.left, rectangleX.bottom, rectangleBorder.left, rectangleX.bottom);
 
             //   }
 
@@ -1440,38 +1411,38 @@ namespace experience_tranquillum
                if (ptab->get_data()->m_idaSel.contains(pane.id()))
                {
 
-                  ::int_rectangle rSel;
+                  ::i32_rectangle rSel;
 
                   rSel = rectangle;
 
                   rSel.bottom = rectangleX.top + 3;
 
-                  pgraphics->fill_rectangle(rSel, argb(255, 120, 155, 240));
+                  pdraw2dgraphics->fill_rectangle(rSel, argb(255, 120, 155, 240));
 
                   pane.m_pbrushFillSel->create_solid(argb(255, 255, 255, 255));
 
-                  pgraphics->set(pane.m_pbrushFillSel);
+                  pdraw2dgraphics->set(pane.m_pbrushFillSel);
 
-                  //pgraphics->fill(ppath);
+                  //pdraw2dgraphics->fill(ppath);
 
                   ppenBorder->create_solid(1.0, ptab->get_color(pstyle, ::e_element_item_text, ::user::e_state_selected));
 
-                  pgraphics->set(ppenBorder);
+                  pdraw2dgraphics->set(ppenBorder);
 
-                  //pgraphics->draw(ppath);
+                  //pdraw2dgraphics->draw(ppath);
 
                   if (::is_item(ptab->m_pitemHover, iTab)
                      && !::is_element(ptab->m_pitemHover, ::e_element_close_tab_button)
                      && !::in_element_range(ptab->m_pitemHover, ::e_element_split, 100))
                   {
 
-                     pgraphics->set_font(ptab, ::e_element_none, ::user::e_state_hover);
+                     pdraw2dgraphics->set_font(ptab, ::e_element_none, ::user::e_state_hover);
 
                   }
                   else
                   {
 
-                     pgraphics->set_font(ptab, ::e_element_none, ::user::e_state_selected);
+                     pdraw2dgraphics->set_font(ptab, ::e_element_none, ::user::e_state_selected);
 
 
                   }
@@ -1489,15 +1460,15 @@ namespace experience_tranquillum
 
                      pane.m_pbrushFillHover->CreateLinearGradientBrush(rectangleBorder.top_left(), rectangleBorder.bottom_left(), argb(230, 215, 215, 210), argb(250, 235, 235, 230));
 
-                     pgraphics->set(pane.m_pbrushFillHover);
+                     pdraw2dgraphics->set(pane.m_pbrushFillHover);
 
-                     //pgraphics->fill(ppath);
+                     //pdraw2dgraphics->fill(ppath);
 
                      ppenBorder->create_solid(1.0, ptab->get_color(pstyle, ::e_element_border, ::user::e_state_hover));
 
-                     //pgraphics->draw(ppath);
+                     //pdraw2dgraphics->draw(ppath);
 
-                     pgraphics->set_font(ptab, ::e_element_none, ::user::e_state_hover);
+                     pdraw2dgraphics->set_font(ptab, ::e_element_none, ::user::e_state_hover);
 
                      pbrushText->create_solid(ptab->get_color(pstyle, ::e_element_item_text, ::user::e_state_selected));
 
@@ -1507,11 +1478,11 @@ namespace experience_tranquillum
 
                      ppenBorder->create_solid(1.0, ptab->get_color(pstyle, ::e_element_border));
 
-                     pgraphics->set(ppenBorder);
+                     pdraw2dgraphics->set(ppenBorder);
 
-                     //pgraphics->draw(ppath);
+                     //pdraw2dgraphics->draw(ppath);
 
-                     pgraphics->set_font(ptab, ::e_element_none);
+                     pdraw2dgraphics->set_font(ptab, ::e_element_none);
 
                      pbrushText->create_solid(ptab->get_color(pstyle, ::e_element_item_text));
 
@@ -1521,12 +1492,12 @@ namespace experience_tranquillum
 
             }
 
-            ::int_rectangle rVertLine;
+            ::i32_rectangle rVertLine;
 
             rVertLine = rectangle;
 
             rVertLine.left = rVertLine.right - 1;
-            pgraphics->fill_rectangle(rVertLine, argb(127, 80, 80, 80));
+            pdraw2dgraphics->fill_rectangle(rVertLine, argb(127, 80, 80, 80));
 
             //if (iPane == ptab->get_data()->m_panea.get_upper_bound())
             //{
@@ -1534,9 +1505,9 @@ namespace experience_tranquillum
             //   if (rectangleBorder.right - 1 < rcTab.right)
             //   {
 
-            //      pgraphics->set(ptab->get_data()->m_ppenBorder);
+            //      pdraw2dgraphics->set(ptab->get_data()->m_ppenBorder);
 
-            //      pgraphics->line(rectangleBorder.right - 1, rectangleX.bottom, rcTab.right, rectangleX.bottom);
+            //      pdraw2dgraphics->line(rectangleBorder.right - 1, rectangleX.bottom, rcTab.right, rectangleX.bottom);
 
             //   }
 
@@ -1551,7 +1522,7 @@ namespace experience_tranquillum
             if (ptab->get_element_rectangle(iTab, rectangleText, ::e_element_text))
             {
 
-               _001OnTabPaneDrawTitle(pane, ptab, pgraphics, rectangleText, pbrushText, estate);
+               _001OnTabPaneDrawTitle(pane, ptab, pdraw2dgraphics, rectangleText, pbrushText, estate);
 
             }
 
@@ -1563,7 +1534,7 @@ namespace experience_tranquillum
             if (ptab->get_element_rectangle(iTab, rectangleClose, ::e_element_close_tab_button))
             {
 
-               pgraphics->set_font(ptab, ::e_element_close_tab_button);
+               pdraw2dgraphics->set_font(ptab, ::e_element_close_tab_button);
 
                if (::is_item(ptab->m_pitemHover, iTab)
                   && ::is_element(ptab->m_pitemHover, ::e_element_close_tab_button))
@@ -1579,9 +1550,9 @@ namespace experience_tranquillum
 
                }
 
-               pgraphics->set(pbrushText);
+               pdraw2dgraphics->set(pbrushText);
 
-               pgraphics->draw_text("x", rectangleClose, e_align_center);
+               pdraw2dgraphics->draw_text("x", rectangleClose, e_align_center);
 
             }
 
@@ -1594,56 +1565,56 @@ namespace experience_tranquillum
    }
 
 
-   void style::_001OnTabPaneDrawTitle(::user::tab_pane& pane, ::user::tab* ptab, ::draw2d::graphics_pointer& pgraphics, const ::int_rectangle& rectangleParam, ::draw2d::brush_pointer& pbrushText, const ::user::e_state& estate)
+   void style::_001OnTabPaneDrawTitle(::user::tab_pane& pane, ::user::tab* ptab, ::draw2d::graphics_pointer& pdraw2dgraphics, const ::i32_rectangle& rectangleParam, ::draw2d::brush_pointer& pbrushText, const ::user::e_state& estate)
    {
 
       string_array_base& straTitle = pane.m_straTitle;
 
-      pgraphics->set(pbrushText);
+      pdraw2dgraphics->set(pbrushText);
 
       if (straTitle.get_count() <= 1)
       {
 
-         pgraphics->_DrawText(pane.get_title(), rectangleParam, e_align_bottom_left, e_draw_text_no_prefix);
+         pdraw2dgraphics->_DrawText(pane.get_title(), rectangleParam, e_align_bottom_left, e_draw_text_no_prefix);
 
       }
       else
       {
 
-         ::int_rectangle rectangleText(rectangleParam);
+         ::i32_rectangle rectangleText(rectangleParam);
 
          ::write_text::font_pointer pfont;
 
-         pfont = pgraphics->get_current_font();
+         pfont = pdraw2dgraphics->get_current_font();
 
-         int_size sSep = ptab->get_data()->m_sizeSep;
+         i32_size sSep = ptab->get_data()->m_sizeSep;
 
-         auto pstyle = ptab->get_style(pgraphics);
+         auto pstyle = ptab->get_style(pdraw2dgraphics);
 
-         ::int_rectangle rectangleEmp;
+         ::i32_rectangle rectangleEmp;
 
          for (::collection::index i = 0; i < straTitle.get_size(); i++)
          {
             string str = straTitle[i];
-            int_size s = pane.m_sizeaText[i];
+            i32_size s = pane.m_sizeaText[i];
             rectangleText.right = rectangleText.left + s.cx;
-            pgraphics->_DrawText(str, rectangleText, e_align_bottom_left, e_draw_text_no_prefix);
+            pdraw2dgraphics->_DrawText(str, rectangleText, e_align_bottom_left, e_draw_text_no_prefix);
             rectangleText.left += s.cx;
             if (i < straTitle.get_upper_bound())
             {
                rectangleText.right = rectangleText.left + sSep.cx;
                rectangleEmp = rectangleText;
                rectangleEmp.deflate(1, 1);
-               ::draw2d::enum_alpha_mode emode = pgraphics->alpha_mode();
-               pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+               ::draw2d::enum_alpha_mode emode = pdraw2dgraphics->alpha_mode();
+               pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
                if (::is_item(ptab->m_pitemHover, (::collection::index)::e_element_split + i))
                {
 
-                  pgraphics->fill_rectangle(rectangleEmp, argb(128, 149, 184, 255));
+                  pdraw2dgraphics->fill_rectangle(rectangleEmp, argb(128, 149, 184, 255));
 
                   pbrushText->create_solid(ptab->get_color(pstyle, ::e_element_item_text, ::user::e_state_hover));
 
-                  pgraphics->set(pbrushText);
+                  pdraw2dgraphics->set(pbrushText);
 
                }
                else
@@ -1651,13 +1622,13 @@ namespace experience_tranquillum
 
                   pbrushText->create_solid(ptab->get_color(pstyle, ::e_element_item_text));
 
-                  pgraphics->set(pbrushText);
+                  pdraw2dgraphics->set(pbrushText);
 
                }
 
-               pgraphics->set_font(ptab, ::e_element_close_tab_button);
-               pgraphics->set_alpha_mode(emode);
-               pgraphics->_DrawText(MAGIC_PALACE_TAB_TEXT, rectangleText, e_align_center, e_draw_text_no_prefix);
+               pdraw2dgraphics->set_font(ptab, ::e_element_close_tab_button);
+               pdraw2dgraphics->set_alpha_mode(emode);
+               pdraw2dgraphics->_DrawText(MAGIC_PALACE_TAB_TEXT, rectangleText, e_align_center, e_draw_text_no_prefix);
                rectangleText.left += sSep.cx;
 
             }
@@ -1689,19 +1660,19 @@ namespace experience_tranquillum
    //   }
 
 
-   //   bool style::_001DrawToolbarItem(::draw2d::graphics_pointer & pgraphics, ::collection::index iItem, ::user::toolbar * ptoolbar)
+   //   bool style::_001DrawToolbarItem(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iItem, ::user::toolbar * ptoolbar)
    //   {
    //
    ////      if (1)
    //      {
    //
-   //         _001DrawTranquillumToolbarItem(pgraphics, iItem, ptoolbar);
+   //         _001DrawTranquillumToolbarItem(pdraw2dgraphics, iItem, ptoolbar);
    //
    //      }
    ////      else
    ////      {
    ////
-   ////         _001DrawSimpleToolbarItem(pgraphics, iItem, ptoolbar);
+   ////         _001DrawSimpleToolbarItem(pdraw2dgraphics, iItem, ptoolbar);
    ////
    ////      }
    //
@@ -1710,26 +1681,26 @@ namespace experience_tranquillum
    //   }
 
 
-      //void style::_001DrawSimpleToolbarItem(::draw2d::graphics_pointer & pgraphics, ::collection::index iItem, ::user::toolbar * ptoolbar)
+      //void style::_001DrawSimpleToolbarItem(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iItem, ::user::toolbar * ptoolbar)
       //{
 
-      //   pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      //   pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-      //   ::int_rectangle rectangleItem;
+      //   ::i32_rectangle rectangleItem;
 
-      //   ::int_rectangle rectangleImage;
+      //   ::i32_rectangle rectangleImage;
 
-      //   pgraphics->set_font(ptoolbar);
+      //   pdraw2dgraphics->set_font(ptoolbar);
 
       //   ::user::tool_item & item = ptoolbar->m_itema(iItem);
 
-      //   unsigned int nStyle = ptoolbar->GetButtonStyle(iItem);
+      //   ::u32 nStyle = ptoolbar->GetButtonStyle(iItem);
 
       //   bool bHover = ptoolbar->m_pitemHover == iItem;
 
-      //   unsigned int uImage = psession->userex()->menu()->command_image(item.id());
+      //   ::u32 uImage = psession->userex()->menu()->command_image(item.id());
 
-      //   ::user::toolbar::enum_element eelement = ::user::toolbar::e_element_item;
+      //   ::user::toolbarconst ::e_element & eelement = ::user::toolbar::e_element_item;
       //   ::user::toolbar::enum_element eelementImage = ::user::toolbar::element_image;
       //   ::user::toolbar::enum_element eelementText = ::user::toolbar::e_element_text;
       //   if ((nStyle & e_tool_item_style_separator) == 0)
@@ -1778,8 +1749,8 @@ namespace experience_tranquillum
       //   }
 
 
-      //   //int iOffsetX = 0;
-      //   //int iOffsetY = 0;
+      //   //::i32 iOffsetX = 0;
+      //   //::i32 iOffsetY = 0;
 
       //   ptoolbar->index_element_rectangle(iItem, rectangleItem, eelement);
 
@@ -1787,12 +1758,12 @@ namespace experience_tranquillum
 
       //   if ((nStyle & e_tool_item_style_separator) != 0)
       //   {
-      //      ::int_rectangle rectangleSeparator;
+      //      ::i32_rectangle rectangleSeparator;
       //      rectangleSeparator.left = (rectangleImage.left + rectangleImage.right) / 2 - 1;
       //      rectangleSeparator.right = rectangleSeparator.left + 2;
       //      rectangleSeparator.top = rectangleImage.top;
       //      rectangleSeparator.bottom = rectangleImage.bottom;
-      //      pgraphics->draw_inset_3d_rectangle(rectangleSeparator, argb(255, 92, 92, 92), argb(255, 255, 255, 255));
+      //      pdraw2dgraphics->draw_inset_3d_rectangle(rectangleSeparator, argb(255, 92, 92, 92), argb(255, 255, 255, 255));
       //   }
       //   else
       //   {
@@ -1808,14 +1779,14 @@ namespace experience_tranquillum
       //            if ((ptoolbar->m_dwCtrlStyle & TBSTYLE_FLAT) == TBSTYLE_FLAT)
       //            {
       //               psystem->imaging().color_blend(
-      //               pgraphics,
+      //               pdraw2dgraphics,
       //               rectangleItem.left,
       //               rectangleItem.top,
       //               rectangleItem.width(),
       //               rectangleItem.height(),
       //               rgb(255, 255, 250), 208);
 
-      //               pgraphics->draw_inset_3d_rectangle(rectangleItem, argb(255, 127, 127, 127), argb(255, 255, 255, 255));
+      //               pdraw2dgraphics->draw_inset_3d_rectangle(rectangleItem, argb(255, 127, 127, 127), argb(255, 255, 255, 255));
 
       //            }
 
@@ -1826,14 +1797,14 @@ namespace experience_tranquillum
       //               {
 
       //                  // button is enabled
-      //                  psession->userex()->menu()->MenuV033GetImageListBlend()->draw(pgraphics, uImage, rectangleImage.top_left(), 0);
+      //                  psession->userex()->menu()->MenuV033GetImageListBlend()->draw(pdraw2dgraphics, uImage, rectangleImage.top_left(), 0);
 
       //               }
       //               else
       //               {
 
       //                  // button is disabled
-      //                  psession->userex()->menu()->MenuV033GetImageListHueLight()->draw(pgraphics, uImage, rectangleImage.top_left(), 0);
+      //                  psession->userex()->menu()->MenuV033GetImageListHueLight()->draw(pdraw2dgraphics, uImage, rectangleImage.top_left(), 0);
 
       //               }
 
@@ -1843,7 +1814,7 @@ namespace experience_tranquillum
       //         else
       //         {
 
-      //            ::int_rectangle rectangleShadow;
+      //            ::i32_rectangle rectangleShadow;
 
       //            ptoolbar->index_element_rectangle(iItem, rectangleShadow, ::user::toolbar::element_item_hover);
 
@@ -1858,34 +1829,34 @@ namespace experience_tranquillum
 
       //               pbrush->create_solid(argb(123, 177, 184, 255));
 
-      //               ::draw2d::pen * ppenOld = pgraphics->set(ppen);
-      //               ::draw2d::brush * pbrushOld = pgraphics->set(pbrush);
-      //               pgraphics->rectangle(rectangleItem);
-      //               pgraphics->set(ppenOld);
-      //               pgraphics->set(pbrushOld);
+      //               ::draw2d::pen * ppenOld = pdraw2dgraphics->set(ppen);
+      //               ::draw2d::brush * pbrushOld = pdraw2dgraphics->set(pbrush);
+      //               pdraw2dgraphics->rectangle(rectangleItem);
+      //               pdraw2dgraphics->set(ppenOld);
+      //               pdraw2dgraphics->set(pbrushOld);
 
       //            }
 
       //            if (item.m_pimage->is_set())
       //            {
 
-      //               ::int_rectangle rectangle;
+      //               ::i32_rectangle rectangle;
 
       //               ptoolbar->index_element_rectangle(iItem, rectangle, ::user::toolbar::element_image_hover);
 
-      //               pgraphics->color_blend(rectangle.top_left(), rectangle.size(), item.m_pimage->g(), nullptr, 0.80);
+      //               pdraw2dgraphics->color_blend(rectangle.top_left(), rectangle.size(), item.m_pgraphicsImage->, nullptr, 0.80);
 
       //            }
       //            else if (uImage != 0xffffffffu)
       //            {
 
-      //               ::int_rectangle rectangle;
+      //               ::i32_rectangle rectangle;
 
       //               ptoolbar->index_element_rectangle(iItem, rectangle, ::user::toolbar::element_item_hover);
 
-      //               psession->userex()->menu()->MenuV033GetImageListHue()->draw(pgraphics, uImage, rectangle.top_left(), 0);
+      //               psession->userex()->menu()->MenuV033GetImageListHue()->draw(pdraw2dgraphics, uImage, rectangle.top_left(), 0);
 
-      //               psession->userex()->menu()->MenuV033GetImageList()->draw(pgraphics, uImage, rectangleImage.top_left(), 0);
+      //               psession->userex()->menu()->MenuV033GetImageList()->draw(pdraw2dgraphics, uImage, rectangleImage.top_left(), 0);
       //            }
 
       //         }
@@ -1903,28 +1874,28 @@ namespace experience_tranquillum
       //            auto pbrush = createø < ::draw2d::brush >();
 
       //            pbrush->create_solid(argb(255, 255, 255, 255));
-      //            ::draw2d::pen * ppenOld = pgraphics->set(ppen);
-      //            ::draw2d::brush * pbrushOld = pgraphics->set(pbrush);
-      //            pgraphics->rectangle(rectangleItem);
-      //            pgraphics->set(ppenOld);
-      //            pgraphics->set(pbrushOld);
+      //            ::draw2d::pen * ppenOld = pdraw2dgraphics->set(ppen);
+      //            ::draw2d::brush * pbrushOld = pdraw2dgraphics->set(pbrush);
+      //            pdraw2dgraphics->rectangle(rectangleItem);
+      //            pdraw2dgraphics->set(ppenOld);
+      //            pdraw2dgraphics->set(pbrushOld);
 
       //         }
 
       //         if (item.m_pimage->is_set())
       //         {
 
-      //            ::int_rectangle rectangle;
+      //            ::i32_rectangle rectangle;
 
       //            ptoolbar->index_element_rectangle(iItem, rectangle, ::user::toolbar::element_image_press);
 
-      //            pgraphics->color_blend(rectangle.top_left(), rectangle.size(), item.m_pimage->g(), nullptr, 1.0);
+      //            pdraw2dgraphics->color_blend(rectangle.top_left(), rectangle.size(), item.m_pgraphicsImage->, nullptr, 1.0);
 
       //         }
       //         else if (uImage != 0xffffffff)
       //         {
 
-      //            psession->userex()->menu()->MenuV033GetImageList()->draw(pgraphics, uImage, rectangleImage.top_left(), 0);
+      //            psession->userex()->menu()->MenuV033GetImageList()->draw(pdraw2dgraphics, uImage, rectangleImage.top_left(), 0);
 
       //         }
 
@@ -1937,25 +1908,25 @@ namespace experience_tranquillum
 
       //            ptoolbar->index_element_rectangle(iItem, rectangleItem, ::user::toolbar::e_element_item);
 
-      //            pgraphics->fill_rectangle(rectangleItem, argb(184, 255, 255, 255));
+      //            pdraw2dgraphics->fill_rectangle(rectangleItem, argb(184, 255, 255, 255));
 
       //         }
 
       //         if ((nStyle & TBBS_CHECKED) != 0)
       //         {
 
-      //            pgraphics->draw_inset_3d_rectangle(rectangleItem, argb(255, 127, 127, 127), argb(255, 255, 255, 255));
+      //            pdraw2dgraphics->draw_inset_3d_rectangle(rectangleItem, argb(255, 127, 127, 127), argb(255, 255, 255, 255));
 
       //         }
 
       //         if (item.m_pimage->is_set())
       //         {
 
-      //            ::int_rectangle rectangle;
+      //            ::i32_rectangle rectangle;
 
       //            ptoolbar->index_element_rectangle(iItem, rectangle, ::user::toolbar::element_image);
 
-      //            pgraphics->color_blend(rectangle.top_left(), rectangle.size(), item.m_pimage->g(), nullptr, 0.20);
+      //            pdraw2dgraphics->color_blend(rectangle.top_left(), rectangle.size(), item.m_pgraphicsImage->, nullptr, 0.20);
 
       //         }
       //         else if (uImage != 0xffffffff)
@@ -1964,13 +1935,13 @@ namespace experience_tranquillum
       //            if ((nStyle & e_tool_item_style_disabled) == 0)
       //            {
 
-      //               psession->userex()->menu()->MenuV033GetImageListBlend()->draw(pgraphics, uImage, rectangleImage.top_left(), 0);
+      //               psession->userex()->menu()->MenuV033GetImageListBlend()->draw(pdraw2dgraphics, uImage, rectangleImage.top_left(), 0);
 
       //            }
       //            else
       //            {
 
-      //               psession->userex()->menu()->MenuV033GetImageListHueLight()->draw(pgraphics, uImage, rectangleImage.top_left(), 0);
+      //               psession->userex()->menu()->MenuV033GetImageListHueLight()->draw(pdraw2dgraphics, uImage, rectangleImage.top_left(), 0);
 
       //            }
 
@@ -1983,9 +1954,9 @@ namespace experience_tranquillum
       //   if (item.m_str.has_character())
       //   {
 
-      //      ptoolbar->select_font(pgraphics, ::user::font_toolbar);
+      //      ptoolbar->select_font(pdraw2dgraphics, ::user::font_toolbar);
 
-      //      ::int_rectangle rectangleText;
+      //      ::i32_rectangle rectangleText;
 
       //      auto pbrushText = createø < ::draw2d::brush > ();
 
@@ -2002,12 +1973,12 @@ namespace experience_tranquillum
 
       //      }
 
-      //      pgraphics->set(pbrushText);
+      //      pdraw2dgraphics->set(pbrushText);
 
       //      if (ptoolbar->index_element_rectangle(iItem, rectangleText, eelementText) && rectangleText.right > 0)
       //      {
 
-      //         pgraphics->_DrawText(item.m_str, item.m_str.length(), rectangleText, e_align_bottom_left, e_draw_text_no_prefix);
+      //         pdraw2dgraphics->_DrawText(item.m_str, item.m_str.length(), rectangleText, e_align_bottom_left, e_draw_text_no_prefix);
 
       //      }
 
@@ -2016,26 +1987,26 @@ namespace experience_tranquillum
       //}
 
 
-      //void style::_001DrawTranquillumToolbarItem(::draw2d::graphics_pointer & pgraphics, ::collection::index iItem, ::user::toolbar * ptoolbar)
+      //void style::_001DrawTranquillumToolbarItem(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iItem, ::user::toolbar * ptoolbar)
       //{
 
-      //   pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      //   pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-      //   ::int_rectangle rectangleItem;
+      //   ::i32_rectangle rectangleItem;
 
-      //   ::int_rectangle rectangleImage;
+      //   ::i32_rectangle rectangleImage;
 
-      //   ptoolbar->select_font(pgraphics, ::user::font_toolbar);
+      //   ptoolbar->select_font(pdraw2dgraphics, ::user::font_toolbar);
 
       //   ::user::tool_item & item = ptoolbar->m_itema(iItem);
 
-      //   unsigned int nStyle = ptoolbar->GetButtonStyle(iItem);
+      //   ::u32 nStyle = ptoolbar->GetButtonStyle(iItem);
 
       //   bool bHover = ptoolbar->m_pitemHover == iItem;
 
-      //   unsigned int uImage = psession->userex()->menu()->command_image(item.id());
+      //   ::u32 uImage = psession->userex()->menu()->command_image(item.id());
 
-      //   ::user::toolbar::enum_element eelement = ::user::toolbar::e_element_item;
+      //   ::user::toolbarconst ::e_element & eelement = ::user::toolbar::e_element_item;
       //   ::user::toolbar::enum_element eelementImage = ::user::toolbar::element_image;
       //   ::user::toolbar::enum_element eelementText = ::user::toolbar::e_element_text;
       //   if ((nStyle & e_tool_item_style_separator) == 0)
@@ -2084,8 +2055,8 @@ namespace experience_tranquillum
       //   }
 
 
-      //   //int iOffsetX = 0;
-      //   //int iOffsetY = 0;
+      //   //::i32 iOffsetX = 0;
+      //   //::i32 iOffsetY = 0;
 
       //   ptoolbar->index_element_rectangle(iItem, rectangleItem, eelement);
 
@@ -2093,12 +2064,12 @@ namespace experience_tranquillum
 
       //   if (item.id().case_insensitive_order("separator") == 0)
       //   {
-      //      /*::int_rectangle rectangleSeparator;
+      //      /*::i32_rectangle rectangleSeparator;
       //      rectangleSeparator.left = (rectangleImage.left + rectangleImage.right) / 2 - 1;
       //      rectangleSeparator.right = rectangleSeparator.left + 2;
       //      rectangleSeparator.top = rectangleImage.top;
       //      rectangleSeparator.bottom = rectangleImage.bottom;*/
-      //      //pgraphics->Draw3dRect(rectangleSeparator, argb(255, 92, 92, 92), argb(255, 255, 255, 255));
+      //      //pdraw2dgraphics->Draw3dRect(rectangleSeparator, argb(255, 92, 92, 92), argb(255, 255, 255, 255));
       //   }
       //   else
       //   {
@@ -2114,14 +2085,14 @@ namespace experience_tranquillum
       //            if ((ptoolbar->m_dwCtrlStyle & TBSTYLE_FLAT) == TBSTYLE_FLAT)
       //            {
       //               psystem->imaging().color_blend(
-      //               pgraphics,
+      //               pdraw2dgraphics,
       //               rectangleItem.left,
       //               rectangleItem.top,
       //               rectangleItem.width(),
       //               rectangleItem.height(),
       //               rgb(255, 255, 250), 208);
 
-      //               pgraphics->draw_inset_3d_rectangle(rectangleItem, argb(255, 127, 127, 127), argb(255, 255, 255, 255));
+      //               pdraw2dgraphics->draw_inset_3d_rectangle(rectangleItem, argb(255, 127, 127, 127), argb(255, 255, 255, 255));
 
       //            }
 
@@ -2132,14 +2103,14 @@ namespace experience_tranquillum
       //               {
 
       //                  // button is enabled
-      //                  psession->userex()->menu()->MenuV033GetImageListBlend()->draw(pgraphics, uImage, rectangleImage.top_left(), 0);
+      //                  psession->userex()->menu()->MenuV033GetImageListBlend()->draw(pdraw2dgraphics, uImage, rectangleImage.top_left(), 0);
 
       //               }
       //               else
       //               {
 
       //                  // button is disabled
-      //                  psession->userex()->menu()->MenuV033GetImageListHueLight()->draw(pgraphics, uImage, rectangleImage.top_left(), 0);
+      //                  psession->userex()->menu()->MenuV033GetImageListHueLight()->draw(pdraw2dgraphics, uImage, rectangleImage.top_left(), 0);
 
       //               }
 
@@ -2149,7 +2120,7 @@ namespace experience_tranquillum
       //         else
       //         {
 
-      //            ::int_rectangle rectangleShadow;
+      //            ::i32_rectangle rectangleShadow;
 
       //            ptoolbar->index_element_rectangle(iItem, rectangleShadow, ::user::toolbar::element_item_hover);
 
@@ -2162,34 +2133,34 @@ namespace experience_tranquillum
       //               auto pbrush = createø < ::draw2d::brush >();
 
       //               pbrush->create_solid(ptoolbar->_001GetColor(::user::color_button_background_hover));
-      //               ::draw2d::pen * ppenOld = pgraphics->set(ppen);
-      //               ::draw2d::brush * pbrushOld = pgraphics->set(pbrush);
-      //               pgraphics->rectangle(rectangleItem);
-      //               pgraphics->set(ppenOld);
-      //               pgraphics->set(pbrushOld);
+      //               ::draw2d::pen * ppenOld = pdraw2dgraphics->set(ppen);
+      //               ::draw2d::brush * pbrushOld = pdraw2dgraphics->set(pbrush);
+      //               pdraw2dgraphics->rectangle(rectangleItem);
+      //               pdraw2dgraphics->set(ppenOld);
+      //               pdraw2dgraphics->set(pbrushOld);
 
       //            }
 
       //            if (item.m_pimage->is_set())
       //            {
 
-      //               ::int_rectangle rectangle;
+      //               ::i32_rectangle rectangle;
 
       //               ptoolbar->index_element_rectangle(iItem, rectangle, ::user::toolbar::element_image_hover);
 
-      //               pgraphics->color_blend(rectangle.top_left(), rectangle.size(), item.m_pimage->g(), nullptr, 0.80);
+      //               pdraw2dgraphics->color_blend(rectangle.top_left(), rectangle.size(), item.m_pgraphicsImage->, nullptr, 0.80);
 
       //            }
       //            else if (uImage != 0xffffffffu)
       //            {
 
-      //               ::int_rectangle rectangle;
+      //               ::i32_rectangle rectangle;
 
       //               ptoolbar->index_element_rectangle(iItem, rectangle, ::user::toolbar::element_item_hover);
 
-      //               psession->userex()->menu()->MenuV033GetImageListHue()->draw(pgraphics, uImage, rectangle.top_left(), 0);
+      //               psession->userex()->menu()->MenuV033GetImageListHue()->draw(pdraw2dgraphics, uImage, rectangle.top_left(), 0);
 
-      //               psession->userex()->menu()->MenuV033GetImageList()->draw(pgraphics, uImage, rectangleImage.top_left(), 0);
+      //               psession->userex()->menu()->MenuV033GetImageList()->draw(pdraw2dgraphics, uImage, rectangleImage.top_left(), 0);
       //            }
 
       //         }
@@ -2207,28 +2178,28 @@ namespace experience_tranquillum
       //            auto pbrush = createø < ::draw2d::brush >();
 
       //            pbrush->create_solid(ptoolbar->_001GetColor(::user::color_button_background_press));
-      //            ::draw2d::pen * ppenOld = pgraphics->set(ppen);
-      //            ::draw2d::brush * pbrushOld = pgraphics->set(pbrush);
-      //            pgraphics->rectangle(rectangleItem);
-      //            pgraphics->set(ppenOld);
-      //            pgraphics->set(pbrushOld);
+      //            ::draw2d::pen * ppenOld = pdraw2dgraphics->set(ppen);
+      //            ::draw2d::brush * pbrushOld = pdraw2dgraphics->set(pbrush);
+      //            pdraw2dgraphics->rectangle(rectangleItem);
+      //            pdraw2dgraphics->set(ppenOld);
+      //            pdraw2dgraphics->set(pbrushOld);
 
       //         }
 
       //         if (item.m_pimage->is_set())
       //         {
 
-      //            ::int_rectangle rectangle;
+      //            ::i32_rectangle rectangle;
 
       //            ptoolbar->index_element_rectangle(iItem, rectangle, ::user::toolbar::element_image_press);
 
-      //            pgraphics->color_blend(rectangle.top_left(), rectangle.size(), item.m_pimage->g(), nullptr, 1.0);
+      //            pdraw2dgraphics->color_blend(rectangle.top_left(), rectangle.size(), item.m_pgraphicsImage->, nullptr, 1.0);
 
       //         }
       //         else if (uImage != 0xffffffff)
       //         {
 
-      //            psession->userex()->menu()->MenuV033GetImageList()->draw(pgraphics, uImage, rectangleImage.top_left(), 0);
+      //            psession->userex()->menu()->MenuV033GetImageList()->draw(pdraw2dgraphics, uImage, rectangleImage.top_left(), 0);
 
       //         }
 
@@ -2241,14 +2212,14 @@ namespace experience_tranquillum
 
       //            ptoolbar->index_element_rectangle(iItem, rectangleItem, ::user::toolbar::e_element_item);
 
-      //            pgraphics->fill_rectangle(rectangleItem, argb(184, 255, 255, 255));
+      //            pdraw2dgraphics->fill_rectangle(rectangleItem, argb(184, 255, 255, 255));
 
       //         }
 
       //         if ((nStyle & TBBS_CHECKED) != 0)
       //         {
 
-      //            pgraphics->draw_inset_3d_rectangle(rectangleItem, argb(255, 127, 127, 127), argb(255, 255, 255, 255));
+      //            pdraw2dgraphics->draw_inset_3d_rectangle(rectangleItem, argb(255, 127, 127, 127), argb(255, 255, 255, 255));
 
       //         }
 
@@ -2267,22 +2238,22 @@ namespace experience_tranquillum
       //                                (nStyle & e_tool_item_style_disabled) == 0 ?
       //                                ::user::color_button_background :
       //                                ::user::color_button_background_disabled));
-      //            ::draw2d::pen * ppenOld = pgraphics->set(ppen);
-      //            ::draw2d::brush * pbrushOld = pgraphics->set(pbrush);
-      //            pgraphics->rectangle(rectangleItem);
-      //            pgraphics->set(ppenOld);
-      //            pgraphics->set(pbrushOld);
+      //            ::draw2d::pen * ppenOld = pdraw2dgraphics->set(ppen);
+      //            ::draw2d::brush * pbrushOld = pdraw2dgraphics->set(pbrush);
+      //            pdraw2dgraphics->rectangle(rectangleItem);
+      //            pdraw2dgraphics->set(ppenOld);
+      //            pdraw2dgraphics->set(pbrushOld);
 
       //         }
 
       //         if (item.m_pimage->is_set())
       //         {
 
-      //            ::int_rectangle rectangle;
+      //            ::i32_rectangle rectangle;
 
       //            ptoolbar->index_element_rectangle(iItem, rectangle, ::user::toolbar::element_image);
 
-      //            pgraphics->color_blend(rectangle.top_left(), rectangle.size(), item.m_pimage->g(), nullptr, 0.20);
+      //            pdraw2dgraphics->color_blend(rectangle.top_left(), rectangle.size(), item.m_pgraphicsImage->, nullptr, 0.20);
 
       //         }
       //         else if (uImage != 0xffffffff)
@@ -2291,13 +2262,13 @@ namespace experience_tranquillum
       //            if ((nStyle & e_tool_item_style_disabled) == 0)
       //            {
 
-      //               psession->userex()->menu()->MenuV033GetImageListBlend()->draw(pgraphics, uImage, rectangleImage.top_left(), 0);
+      //               psession->userex()->menu()->MenuV033GetImageListBlend()->draw(pdraw2dgraphics, uImage, rectangleImage.top_left(), 0);
 
       //            }
       //            else
       //            {
 
-      //               psession->userex()->menu()->MenuV033GetImageListHueLight()->draw(pgraphics, uImage, rectangleImage.top_left(), 0);
+      //               psession->userex()->menu()->MenuV033GetImageListHueLight()->draw(pdraw2dgraphics, uImage, rectangleImage.top_left(), 0);
 
       //            }
 
@@ -2310,9 +2281,9 @@ namespace experience_tranquillum
       //   if (item.m_str.has_character())
       //   {
 
-      //      ptoolbar->select_font(pgraphics, ::user::font_toolbar);
+      //      ptoolbar->select_font(pdraw2dgraphics, ::user::font_toolbar);
 
-      //      ::int_rectangle rectangleText;
+      //      ::i32_rectangle rectangleText;
 
       //      auto pbrushText = createø < ::draw2d::brush > ();
 
@@ -2321,7 +2292,7 @@ namespace experience_tranquillum
 
       //         pbrushText->create_solid(argb(255, 255, 255, 255));
 
-      //         pgraphics->set_text_color(argb(255, 255, 255, 255));
+      //         pdraw2dgraphics->set_solid_color(argb(255, 255, 255, 255));
 
       //      }
       //      else
@@ -2329,7 +2300,7 @@ namespace experience_tranquillum
 
       //         pbrushText->create_solid(::user::color_button_text_disabled);
 
-      //         pgraphics->set_text_color(ptoolbar->_001GetColor(
+      //         pdraw2dgraphics->set_solid_color(ptoolbar->_001GetColor(
 
       //                                   ::user::color_button_text_disabled));
 
@@ -2338,7 +2309,7 @@ namespace experience_tranquillum
       //      if (ptoolbar->index_element_rectangle(iItem, rectangleText, eelementText) && rectangleText.right > 0)
       //      {
 
-      //         pgraphics->_DrawText(item.m_str, item.m_str.length(), rectangleText, e_align_bottom_left, e_draw_text_no_prefix);
+      //         pdraw2dgraphics->_DrawText(item.m_str, item.m_str.length(), rectangleText, e_align_bottom_left, e_draw_text_no_prefix);
 
       //      }
 
@@ -2347,25 +2318,25 @@ namespace experience_tranquillum
       //}
 
 
-   bool style::_001OnDrawSplitLayout(::draw2d::graphics_pointer& pgraphics, ::user::split_layout* psplitlayout)
+   bool style::_001OnDrawSplitLayout(::draw2d::graphics_pointer& pdraw2dgraphics, ::user::split_layout* psplitlayout)
    {
 
-      ::int_rectangle rectangleX;
+      ::i32_rectangle rectangleX;
 
       rectangleX = psplitlayout->rectangle();
 
-      auto pstyle = psplitlayout->get_style(pgraphics);
+      auto pstyle = psplitlayout->get_style(pdraw2dgraphics);
 
       if (pstyle->is_dark_mode())
       {
 
-         pgraphics->fill_rectangle(rectangleX, argb(255, 110, 110, 110));
+         pdraw2dgraphics->fill_rectangle(rectangleX, argb(255, 110, 110, 110));
 
       }
       else
       {
 
-         pgraphics->fill_rectangle(rectangleX, argb(255, 255, 255, 255));
+         pdraw2dgraphics->fill_rectangle(rectangleX, argb(255, 255, 255, 255));
 
       }
 

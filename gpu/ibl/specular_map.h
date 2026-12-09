@@ -35,33 +35,33 @@ namespace gpu
             
             ::floating_matrix4 mvp;
 
-            float roughness;
+            ::f32 roughness;
          };
 
 
          // prefiltered environment map
-         int m_iPrefilteredEnvMapMipCount = -1;
-         const unsigned int m_uPrefilteredEnvMapWidth = 128;
-         const unsigned int m_uPrefilteredEnvMapHeight = 128;
+         ::i32 m_iPrefilteredEnvMapMipCount = -1;
+         const ::u32 m_uPrefilteredEnvMapWidth = 128;
+         const ::u32 m_uPrefilteredEnvMapHeight = 128;
 
-         //unsigned int m_uEnvironmentCubemapId;
+         //::u32 m_uEnvironmentCubemapId;
 
          //::graphics3d::renderable * m_prenderableSkybox = nullptr;
 
          ::pointer<::gpu::shader> m_pshaderPrefilteredEnvMap;
          //::pointer<mipmap_cubemap_framebuffer> m_pframebufferPrefilteredEnvMap;
-         ::pointer<::gpu::texture> m_ptexturePrefilteredEnvMapCubemap;
+         ::pointer<::gpu::texture_site> m_ptexturesitePrefilteredEnvMapCubemap;
          ::pointer<::graphics3d::renderable> m_prenderableCube;
          ;
         
          // brdf convolution
-         unsigned int m_uBrdfConvolutionMapId;
-         const unsigned int m_uBrdfConvolutionMapWidth = 512;
-         const unsigned int m_uBrdfConvolutionMapHeight = 512;
+         ::u32 m_uBrdfConvolutionMapId;
+         const ::u32 m_uBrdfConvolutionMapWidth = 512;
+         const ::u32 m_uBrdfConvolutionMapHeight = 512;
 
          ::pointer<::gpu::shader> m_pshaderBrdfConvolution;
          //::pointer<brdf_convolution_framebuffer> m_pframebufferBrdfConvolution;
-         ::pointer<::gpu::texture> m_ptextureBrdfConvolutionMap;
+         ::pointer<::gpu::texture_site> m_ptexturesiteBrdfConvolutionMap;
          ::pointer<::gpu::full_screen_quad> m_pfullscreenquadBrdf;
          //::pointer < ::gpu::full_screen_quad > m_pfullscreenquad;
 
@@ -81,24 +81,24 @@ namespace gpu
          virtual ::memory brdf_convolution_frag_memory();
 
 
-         //virtual void initialize_specular_map(::gpu::context  * pgpucontext,  const ::scoped_string & scopedstrengineRoot, const unsigned int environmentCubemapId);
+         //virtual void initialize_specular_map(::gpu::context  * pgpucontext,  const ::scoped_string & scopedstrengineRoot, const ::u32 environmentCubemapId);
 
          //virtual void initialize_specular_map(::graphics3d::scene_base * pscenebase, ::graphics3d::renderable * prenderableSkybox);
          /// it uses current skybox renderable in pscenebase
-         virtual void initialize_specular_map(::graphics3d::scene_base *pscenebase);
+         virtual void initialize_specular_map(::graphics3d::scene_base *pscenebase, ::gpu::context * pgpucontext);
 
 
          /**
           * Render the pre-filtered environment map.
           */
-         virtual void computePrefilteredEnvMap(::gpu::command_buffer *pgpucommandbuffer);
+         virtual void computePrefilteredEnvMap(::gpu::command_buffer *pgpucommandbuffer, ::graphics3d::scene_base * pscenebase);
 
 
          /**
           * Get the GL texture ID of the computed pre-filtered environment cubemap.
           * @return
           */
-         //unsigned int getPrefilteredEnvMapId();
+         //::u32 getPrefilteredEnvMapId();
 
 
          /**
@@ -110,7 +110,7 @@ namespace gpu
           * Get the GL texture ID of the computed BRDF convolution map.
           * @return
           */
-         //unsigned int getBrdfConvolutionMapId();
+         //::u32 getBrdfConvolutionMapId();
 
 
       };

@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "aura/graphics/image/image.h"
 #include "acme/_operating_system.h"
 #include "_gpu_opengl.h"
@@ -14,7 +14,9 @@
 CLASS_DECL_GPU_OPENGL void image_gl_set(::image::image *pimage)
 {
 
-   unsigned char* data = (unsigned char *) pimage->m_pimage32Raw;
+   auto ppixmapImage = pimage->map();
+
+   ::u8* data = (::u8 *) ppixmapImage->image32();
 
    if (data)
    {

@@ -10,30 +10,30 @@ namespace app_just_apex_message_box
 
 
    class CLASS_DECL_APP_JUST_APEX_MESSAGE_BOX_APP application :
-      virtual public ::app_just_message_box::application,
+      virtual public ::just_message_box::application,
       virtual public ::apex::application
    {
    public:
 
 
-      application();
-      //~application() override;
       
       __DECLARE_APPLICATION_RELEASE_TIME();
 
+      application();
+      ~application() override;
 
 
       //void init_instance() override;
       //void term_application() override;
 
 
-      //void on_request(::request * prequest) override;
+      void on_request(::request * prequest) override;
 //
 //
 //#ifdef _DEBUG
 //
-//      virtual long long increment_reference_count() override;
-//      virtual long long decrement_reference_count() override;
+//      virtual ::i64 increment_reference_count() override;
+//      virtual ::i64 decrement_reference_count() override;
 //
 //#endif
 

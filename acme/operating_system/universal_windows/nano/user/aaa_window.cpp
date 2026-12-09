@@ -1,8 +1,8 @@
-#include "framework.h"
+#include "platform.h"
 #include "window.h"
 #include "acme/operating_system/universal_windows/_winrt_foundation.h"
 #include "acme/platform/application.h"
-#include "acme/platform/platform.h"
+#include "acme/platform/platform_platform.h"
 #include "acme/user/micro/button.h"
 #include "acme/user/micro/window.h"
 #include "acme/user/micro/user.h"
@@ -117,7 +117,7 @@ void operating_system_initialize_nano_user(::factory::factory * pfactory)
    //pfactory->add_factory_item < ::windows::nano::graphics::brush, ::nano::graphics::brush >();
    //pfactory->add_factory_item < ::windows::nano::graphics::font, ::nano::graphics::font >();
    //pfactory->add_factory_item < ::windows::nano::graphics::pen, ::nano::graphics::pen >();
-   //pfactory->add_factory_item < ::windows::nano::graphics::device, ::nano::graphics::device >();
+   //pfactory->add_factory_item < ::windows::nano::graphics::context, ::nano::graphics::context >();
 
 
 }

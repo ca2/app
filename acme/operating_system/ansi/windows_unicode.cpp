@@ -6,15 +6,15 @@
 //  15:07
 //  Copyright (c) 2022 Camilo Sasuke Thomas Borregaard Soerensen. All rights reserved.
 //
-#include "framework.h"
+#include "platform.h"
 #include "windows_unicode.h"
 
 #include <iconv.h>
 
 
 #ifndef UNIVERSAL_WINDOWS
-
-string iconv_charset_from_windows_code_page(unsigned int CodePage)
+//#error "Seem Ok you may comment it out again"
+string iconv_charset_from_windows_code_page(::u32 CodePage)
 {
 
    switch(CodePage)
@@ -31,14 +31,14 @@ string iconv_charset_from_windows_code_page(unsigned int CodePage)
 }
 
 
-int
+::i32
 MultiByteToWideChar2(
-unsigned int     CodePage,
-unsigned int    dwFlags,
+::u32     CodePage,
+::u32    dwFlags,
 const_char_pointer pMultiByteStr,
-int      cbMultiByte,
+::i32      cbMultiByte,
 ::wd16_character *   pWideCharStr,
-int      cchWideChar)
+::i32      cchWideChar)
 {
   string str(pMultiByteStr, cbMultiByte);
 
@@ -55,15 +55,15 @@ int      cchWideChar)
      {
         if(cbMultiByte < 0)
         {
-           return (int) (wstr.length() + 1);
+           return (::i32) (wstr.length() + 1);
         }
         else
         {
-           return (int) wstr.length();
+           return (::i32) wstr.length();
         }
      }
 
-     int iLen = (int) minimum(cchWideChar, wstr.length());
+     ::i32 iLen = (::i32) minimum(cchWideChar, wstr.length());
 
      if(pWideCharStr != nullptr)
      {
@@ -122,12 +122,12 @@ int      cchWideChar)
 
         size_t sOutIn = sOut;
 
-        iconv(iconvPlease, (char **) &pMultiByteStr, &sIn, (char **) &psz, &sOut);
+        iconv(iconvPlease, (char_pointer *) &pMultiByteStr, &sIn, (char_pointer *) &psz, &sOut);
 
 
         iconv_close(iconvPlease);
 
-        return (int) (((sOutIn - sOut) / sizeof(::wd16_character)) + (cbMultiByte < 0 ? 1 : 0));
+        return (::i32) (((sOutIn - sOut) / sizeof(::wd16_character)) + (cbMultiByte < 0 ? 1 : 0));
 
      }
      else
@@ -142,12 +142,12 @@ int      cchWideChar)
 
         size_t sOutIn = sOut;
 
-        iconv(iconvPlease, (char **) &pMultiByteStr, &sIn, (char **) &psz, &sOut);
+        iconv(iconvPlease, (char_pointer *) &pMultiByteStr, &sIn, (char_pointer *) &psz, &sOut);
 
 
         iconv_close(iconvPlease);
 
-        return (int) (((sOutIn - sOut) / sizeof(::wd16_character))  + (cbMultiByte < 0 ? 1 : 0));
+        return (::i32) (((sOutIn - sOut) / sizeof(::wd16_character))  + (cbMultiByte < 0 ? 1 : 0));
 
      }
 
@@ -156,14 +156,14 @@ int      cchWideChar)
 }
 
 
-int
+::i32
 MultiByteToWideChar2(
-unsigned int     CodePage,
-unsigned int    dwFlags,
+::u32     CodePage,
+::u32    dwFlags,
 const_char_pointer pMultiByteStr,
-int      cbMultiByte,
+::i32      cbMultiByte,
 ::wd32_character *   pWideCharStr,
-int      cchWideChar)
+::i32      cchWideChar)
 {
   string str(pMultiByteStr, cbMultiByte);
 
@@ -180,15 +180,15 @@ int      cchWideChar)
      {
         if(cbMultiByte < 0)
         {
-           return (int) (wstr.length() + 1);
+           return (::i32) (wstr.length() + 1);
         }
         else
         {
-           return (int) wstr.length();
+           return (::i32) wstr.length();
         }
      }
 
-     int iLen = (int) minimum(cchWideChar, wstr.length());
+     ::i32 iLen = (::i32) minimum(cchWideChar, wstr.length());
 
      if(pWideCharStr != nullptr)
      {
@@ -247,12 +247,12 @@ int      cchWideChar)
 
         size_t sOutIn = sOut;
 
-        iconv(iconvPlease, (char **) &pMultiByteStr, &sIn, (char **) &psz, &sOut);
+        iconv(iconvPlease, (char_pointer *) &pMultiByteStr, &sIn, (char_pointer *) &psz, &sOut);
 
 
         iconv_close(iconvPlease);
 
-        return (int) (((sOutIn - sOut) / sizeof(::wd32_character)) + (cbMultiByte < 0 ? 1 : 0));
+        return (::i32) (((sOutIn - sOut) / sizeof(::wd32_character)) + (cbMultiByte < 0 ? 1 : 0));
 
      }
      else
@@ -267,12 +267,12 @@ int      cchWideChar)
 
         size_t sOutIn = sOut;
 
-        iconv(iconvPlease, (char **) &pMultiByteStr, &sIn, (char **) &psz, &sOut);
+        iconv(iconvPlease, (char_pointer *) &pMultiByteStr, &sIn, (char_pointer *) &psz, &sOut);
 
 
         iconv_close(iconvPlease);
 
-        return (int) (((sOutIn - sOut) / sizeof(::wd32_character))  + (cbMultiByte < 0 ? 1 : 0));
+        return (::i32) (((sOutIn - sOut) / sizeof(::wd32_character))  + (cbMultiByte < 0 ? 1 : 0));
 
      }
 
@@ -281,15 +281,143 @@ int      cchWideChar)
 }
 
 
-int  WideCharToMultiByte2(
-unsigned int     CodePage,
-unsigned int    dwFlags,
+
+
+::i32
+MultiByteToWideChar2(
+::u32     CodePage,
+::u32    dwFlags,
+const_char_pointer pMultiByteStr,
+::i32      cbMultiByte,
+::wide_character *   pWideCharStr,
+::i32      cchWideChar)
+{
+  string str(pMultiByteStr, cbMultiByte);
+
+
+  if(CodePage == CP_UTF8)
+  {
+
+     str = string(pMultiByteStr, cbMultiByte);
+
+
+     wstring wstr(str);
+
+     if(cchWideChar == 0)
+     {
+        if(cbMultiByte < 0)
+        {
+           return (::i32) (wstr.length() + 1);
+        }
+        else
+        {
+           return (::i32) wstr.length();
+        }
+     }
+
+     ::i32 iLen = (::i32) minimum(cchWideChar, wstr.length());
+
+     if(pWideCharStr != nullptr)
+     {
+
+        ::utf_to_utf(pWideCharStr, wstr.c_str(), iLen);
+
+        if(cchWideChar > 0 && cbMultiByte < 0)
+        {
+
+           pWideCharStr[iLen] = L'\0';
+
+
+        }
+
+     }
+
+     if(cbMultiByte < 0)
+     {
+        return iLen + 1;
+     }
+     else
+     {
+        return iLen;
+     }
+
+  }
+  else
+  {
+
+     size_t sIn;
+
+     if(cbMultiByte < 0)
+        sIn = ansi_len(pMultiByteStr);
+
+     else
+        sIn = cbMultiByte;
+
+     if(cchWideChar <= 0)
+     {
+
+        wide_string wstr;
+
+        size_t sOut = sIn * 4;
+
+        wstr.get_buffer(sOut);
+
+        sOut *= sizeof(::wide_character);
+
+        ::wide_character * psz = (::wide_character *) (const ::wide_character *) wstr;
+
+
+        pWideCharStr = psz;
+
+
+        iconv_t iconvPlease = iconv_open("UTF-32LE", iconv_charset_from_windows_code_page(CodePage));
+
+        size_t sOutIn = sOut;
+
+        iconv(iconvPlease, (char_pointer *) &pMultiByteStr, &sIn, (char_pointer *) &psz, &sOut);
+
+
+        iconv_close(iconvPlease);
+
+        return (::i32) (((sOutIn - sOut) / sizeof(::wide_character)) + (cbMultiByte < 0 ? 1 : 0));
+
+     }
+     else
+     {
+
+        ::wide_character * psz = (::wide_character *) (const ::wide_character *) pWideCharStr;
+
+
+        size_t sOut = cchWideChar * sizeof(::wide_character);
+
+        iconv_t iconvPlease = iconv_open("UTF-32LE", iconv_charset_from_windows_code_page(CodePage));
+
+        size_t sOutIn = sOut;
+
+        iconv(iconvPlease, (char_pointer *) &pMultiByteStr, &sIn, (char_pointer *) &psz, &sOut);
+
+
+        iconv_close(iconvPlease);
+
+        return (::i32) (((sOutIn - sOut) / sizeof(::wide_character))  + (cbMultiByte < 0 ? 1 : 0));
+
+     }
+
+  }
+
+}
+
+
+
+::i32  WideCharToMultiByte2(
+::u32     CodePage,
+::u32    dwFlags,
 const ::wide_character *  pWideCharStr,
-int      cchWideChar,
-char *   pMultiByteStr,
-int      cbMultiByte,
+::i32      cchWideChar,
+char_pointer pMultiByteStr,
+::i32      cbMultiByte,
 const_char_pointer pDefaultChar,
-int_bool *  pUsedDefaultChar)
+::i32_bool *  pUsedDefaultChar)
 {
 
   wstring wstr(pWideCharStr, cchWideChar);
@@ -299,11 +427,11 @@ int_bool *  pUsedDefaultChar)
   if(CodePage == CP_UTF8)
   {
 
-     auto len = unichar_to_utf8_len(wstr);
+     auto len = widechar_to_utf8_len(wstr, wstr.length());
 
-     char * psz = str.get_buffer(len);
+     char_pointer psz = str.get_buffer(len);
 
-     unichar_to_utf8(psz, wstr, len);
+     widechar_to_utf8(psz, wstr, len);
 
   }
   else
@@ -311,7 +439,7 @@ int_bool *  pUsedDefaultChar)
 
      size_t sIn = wstr.length() * 2;
 
-     char * psz = str.get_buffer(sIn);
+     char_pointer psz = str.get_buffer(sIn);
 
 
      size_t sOut = wstr.length() * 8;
@@ -320,7 +448,7 @@ int_bool *  pUsedDefaultChar)
 
      iconv_t iconvPlease = iconv_open(strCodePage, "UTF-16LE");
 
-     iconv(iconvPlease, (char **) &pWideCharStr, &sIn, &psz, &sOut);
+     iconv(iconvPlease, (char_pointer *) &pWideCharStr, &sIn, &psz, &sOut);
 
 
      iconv_close(iconvPlease);
@@ -333,15 +461,15 @@ int_bool *  pUsedDefaultChar)
   {
      if(cchWideChar < 0)
      {
-        return (int) str.length() + 1;
+        return (::i32) str.length() + 1;
      }
      else
      {
-        return (int) str.length();
+        return (::i32) str.length();
      }
   }
 
-  int iLen = (int) minimum(cbMultiByte, str.length());
+  ::i32 iLen = (::i32) minimum(cbMultiByte, str.length());
 
   if(pMultiByteStr != nullptr)
 
@@ -372,7 +500,7 @@ int_bool *  pUsedDefaultChar)
 }
 
 
-//CLASS_DECL_ACME string ::windows::last_error_message(unsigned int dwError)
+//CLASS_DECL_ACME string ::windows::last_error_message(::u32 dwError)
 //{
 //
 //   string str;

@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "incoming_socket.h"
 #include "socket.h"
 #include "socket_thread.h"
@@ -44,7 +44,7 @@ namespace httpd
    void socket_thread::destroy()
    {
 
-      m_psocket.defer_destroy();
+      m_psocket.defer_destroy_and_release();
 
       ::sockets::socket_thread::destroy();
 

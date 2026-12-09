@@ -1,5 +1,5 @@
 // From interprocess*.h/*.cpp by camilo on 2022-10-11 00:18 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "channel.h"
 #include "caller.h"
 #include "target.h"
@@ -64,7 +64,7 @@ namespace interprocess
    }
 
 
-   //bool channel::ensure_caller(int message, void * pdata, int len, time timeTimeout)
+   //bool channel::ensure_caller(::i32 message, void * pdata, ::i32 len, time timeTimeout)
    //{
 
    //   if (message == WM_APP + WM_USER)

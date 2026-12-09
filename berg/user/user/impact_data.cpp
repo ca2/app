@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "impact_data.h"
 #include "aura/user/user/system.h"
 #include "aura/message/user.h"
@@ -30,7 +30,7 @@ namespace user
    void impact_data::impact_data_common_construct()
    {
 
-      m_iId = id().is_integer() ? id().as_long_long() : -1;
+      m_iId = id().is_integer() ? id().as_i64() : -1;
       m_iExtendOnParent = 0;
       m_pimpactdata = nullptr;
       m_bOk = false;

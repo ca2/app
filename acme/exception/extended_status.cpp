@@ -1,14 +1,14 @@
 //
 // Created by camilo on 2020-11-06.
 //
-#include "framework.h"
+#include "platform.h"
 
 
-namespace extended
-{
+//namespace extended
+//{
 
 
-    int g_iSkipCallStack = SKIP_CALLSTACK;
+  //  ::i32 g_iSkipCallStack = SKIP_CALLSTACK;
 
 
 
@@ -129,7 +129,7 @@ namespace extended
     //}
 
 
-    //void status::set_skip_callstack(int iSkip)
+    //void status::set_skip_callstack(::i32 iSkip)
     //{
 
     //    g_iSkipCallStack = iSkip;
@@ -137,7 +137,7 @@ namespace extended
     //}
 
 
-    //int status::get_skip_callstack()
+    //::i32 status::get_skip_callstack()
     //{
 
     //    return g_iSkipCallStack;
@@ -370,6 +370,6 @@ namespace extended
 
     //}
 
-} // namespace status
+//} // namespace status
 
 

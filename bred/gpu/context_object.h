@@ -2,6 +2,9 @@
 #pragma once
 
 
+#include "bred/gpu/context_pointer.h"
+
+
 namespace gpu
 {
 
@@ -12,7 +15,7 @@ namespace gpu
    public:
 
 
-      ::pointer < ::gpu::context > m_pgpucontext;
+      ::gpu::context_pointer m_pgpucontext;
 
 
       context_object();
@@ -24,7 +27,7 @@ namespace gpu
       virtual void on_initialize_gpu_context_object();
 
 
-      ::gpu::context* context();
+      virtual ::gpu::context_lease acquire_context(::draw2d::graphics * pdraw2dgraphics);
 
 
    };

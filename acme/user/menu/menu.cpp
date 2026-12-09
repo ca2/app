@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "menu.h"
 
 namespace menu
@@ -38,7 +38,7 @@ menu::~menu()
 //   }
 //
 //
-//   void menu::update_flags(int iFlags)
+//   void menu::update_flags(::i32 iFlags)
 //   {
 //
 //      m_iFlags = iFlags;
@@ -46,7 +46,7 @@ menu::~menu()
 //   }
 //
 //
-//   void menu::update_position(const ::int_point & point)
+//   void menu::update_position(const ::i32_point & point)
 //   {
 //
 //      m_bPositionHint = true;
@@ -56,7 +56,7 @@ menu::~menu()
 //   }
 //
 //
-//   void menu::hints(int iFlags, const ::int_point & point)
+//   void menu::hints(::i32 iFlags, const ::i32_point & point)
 //   {
 //
 //      update_flags(iFlags);
@@ -324,7 +324,7 @@ menu::~menu()
 //   }
 //
 //
-//   ::menu::item * menu::GetSubMenu(int i)
+//   ::menu::item * menu::GetSubMenu(::i32 i)
 //   {
 //
 //      return get_menu_item()->m_pmenuitema->element_at(i);
@@ -358,7 +358,7 @@ menu::~menu()
 //
 //      auto pdraw2d = psystem->draw2d();
 //
-//      auto pgraphics = pdraw2d->create_memory_graphics(this);
+//      auto pdraw2dgraphics = pdraw2d->create_memory_graphics({}, this);
 //
 //      if (m_bCloseButton)
 //      {
@@ -374,7 +374,7 @@ menu::~menu()
 //
 //            ::pointer<::user::interaction>pinteraction = m_pitemClose->m_puserinteraction;
 //
-//            pinteraction = create_menu_button(pgraphics, m_pitemClose);
+//            pinteraction = create_menu_button(pdraw2dgraphics, m_pitemClose);
 //
 //            m_pitemClose->m_puserinteraction = pinteraction;
 //
@@ -406,7 +406,7 @@ menu::~menu()
 //
 //      }
 //
-//      if (!m_pmenuitem->create_buttons(pgraphics, this))
+//      if (!m_pmenuitem->create_buttons(pdraw2dgraphics, this))
 //      {
 //
 //         ASSERT(false);
@@ -477,7 +477,7 @@ menu::~menu()
 //      if (!is_window())
 //      {
 //
-//         //         int iStyleEx = 0;
+//         //         ::i32 iStyleEx = 0;
 //         //
 //         //         if (puiParent == nullptr)
 //         //         {
@@ -561,7 +561,7 @@ menu::~menu()
 //
 //      //      create_buttons(m_pmenuitem);
 //
-//      //on_layout(pgraphics);
+//      //on_layout(pdraw2dgraphics);
 //
 //      //auto rectangleX = puiParent->rectangle();
 //
@@ -586,7 +586,7 @@ menu::~menu()
 //   bool menu::track_popup_menu(::channel * pchannelNotify, ::user::interaction * puiParent)
 //   {
 //
-//      m_procedureOnAfterCreate = [this]()
+//      m_procedureaOnAfterCreate.add([this]()
 //         {
 //
 //            if (m_bUsePositionHint)
@@ -606,11 +606,11 @@ menu::~menu()
 //
 //               //   auto pdraw2d = psystem->draw2d();
 //
-//               //   auto pgraphics = pdraw2d->create_memory_graphics(this);
+//               //   auto pdraw2dgraphics = pdraw2d->create_memory_graphics({}, this);
 //
 //               //   m_pointTrack = m_pointPositionHint;
 //
-//               //   layout_menu(pgraphics);
+//               //   layout_menu(pdraw2dgraphics);
 //
 //               //   m_bMenuOk = true;
 //
@@ -661,10 +661,10 @@ menu::~menu()
 //   }
 //
 //
-//   //void menu::layout_menu(::draw2d::graphics_pointer & pgraphics)
+//   //void menu::layout_menu(::draw2d::graphics_pointer & pdraw2dgraphics)
 //   //{
 //
-//   //   ::int_point point = m_pointTrack;
+//   //   ::i32_point point = m_pointTrack;
 //
 //   //   if (get_parent() != nullptr)
 //   //   {
@@ -673,11 +673,11 @@ menu::~menu()
 //
 //   //   }
 //
-//   //   auto pstyle = get_style(pgraphics);
+//   //   auto pstyle = get_style(pdraw2dgraphics);
 //
-//   //   pgraphics->set(get_font(pstyle));
+//   //   pdraw2dgraphics->set(get_font(pstyle));
 //
-//   //   auto metrics = pgraphics->get_text_metrics();
+//   //   auto metrics = pdraw2dgraphics->get_text_metrics();
 //
 //   //   auto dMaxHeight = metrics.get_line_height();
 //
@@ -697,15 +697,15 @@ menu::~menu()
 //
 //   //   auto rectanglePadding = get_padding(pstyle);
 //
-//   //   //int iElementPadding = rectanglePadding.left;
+//   //   //::i32 iElementPadding = rectanglePadding.left;
 //
-//   //   int x = (int) (rectangleMargin.left + rectangleBorder.left + rectanglePadding.left);
+//   //   ::i32 x = (::i32) (rectangleMargin.left + rectangleBorder.left + rectanglePadding.left);
 //
-//   //   int y = (int) (rectangleMargin.top + rectangleBorder.top + rectanglePadding.top);
+//   //   ::i32 y = (::i32) (rectangleMargin.top + rectangleBorder.top + rectanglePadding.top);
 //
 //   //   class calc_size calcsize;
 //
-//   //   calcsize.m_pgraphics = pgraphics;
+//   //   calcsize.m_pgraphics = pdraw2dgraphics;
 //
 //   //   if (m_bCloseButton)
 //   //   {
@@ -721,7 +721,7 @@ menu::~menu()
 //
 //   //   }
 //
-//   //   int yClose = y;
+//   //   ::i32 yClose = y;
 //
 //   //   m_iaColumnWidth.set_size(1);
 //
@@ -733,12 +733,12 @@ menu::~menu()
 //
 //   //   index iColumn = 0;
 //
-//   //   for (int i = 0; i < pmenuitema->get_size(); i++)
+//   //   for (::i32 i = 0; i < pmenuitema->get_size(); i++)
 //   //   {
 //
 //   //      string strButtonText = pmenuitema->element_at(i)->m_puserinteraction->get_window_text();
 //
-//   //      pmenuitema->element_at(i)->m_iColumn = (int) iColumn;
+//   //      pmenuitema->element_at(i)->m_iColumn = (::i32) iColumn;
 //
 //   //      pmenuitema->element_at(i)->m_puserinteraction->on_calc_size(&calcsize);
 //
@@ -775,12 +775,12 @@ menu::~menu()
 //
 //   //   }
 //
-//   //   m_size.cx = (int) (m_iaColumnWidth.get_sum()
+//   //   m_size.cx = (::i32) (m_iaColumnWidth.get_sum()
 //   //               + rectangleMargin.left + rectangleMargin.right
 //   //               + rectangleBorder.left + rectangleBorder.right
 //   //               + rectanglePadding.left + rectanglePadding.right);
 //
-//   //   m_size.cy = (int) (m_iaColumnHeight.get_maximum_value()
+//   //   m_size.cy = (::i32) (m_iaColumnHeight.get_maximum_value()
 //   //               + rectangleMargin.top + rectangleMargin.bottom
 //   //               + rectangleBorder.top + rectangleBorder.bottom
 //   //               + rectanglePadding.top + rectanglePadding.bottom);
@@ -794,14 +794,14 @@ menu::~menu()
 //
 //   //   ::pointer<::berg::style>pbergstyle = pstyle;
 //
-//   //   for (int i = 0; i < iItemCount; i++)
+//   //   for (::i32 i = 0; i < iItemCount; i++)
 //   //   {
 //
 //   //      ::menu::item * pitem = pmenuitema->element_at(i);
 //
 //   //      pmenuitema->element_at(i)->m_rectangleUi.right = x + m_iaColumnWidth[pitem->m_iColumn];
 //
-//   //      pbergstyle->prepare_menu(pgraphics, pitem);
+//   //      pbergstyle->prepare_menu(pdraw2dgraphics, pitem);
 //
 //   //      pitem->m_rectangleUi.right = maximum(pitem->m_rectangleUi.right, pitem->m_rectangleUi.left + m_sizeMinimum.cx);
 //
@@ -814,7 +814,7 @@ menu::~menu()
 //   //   if (pbergstyle && m_bCloseButton)
 //   //   {
 //
-//   //      pbergstyle->prepare_menu(pgraphics, m_pitemClose);
+//   //      pbergstyle->prepare_menu(pdraw2dgraphics, m_pitemClose);
 //
 //   //      m_pitemClose->m_puserinteraction->place(m_pitemClose->m_rectangleUi);
 //
@@ -822,14 +822,14 @@ menu::~menu()
 //
 //   //   }
 //
-//   //   ::int_rectangle rectangleWindow;
+//   //   ::i32_rectangle rectangleWindow;
 //
 //   //   rectangleWindow.left = point.x;
 //   //   rectangleWindow.top = point.y;
 //   //   rectangleWindow.right = rectangleWindow.left + m_size.cx;
 //   //   rectangleWindow.bottom = rectangleWindow.top + m_size.cy;
 //
-//   //   ::int_rectangle rectangleMonitor;
+//   //   ::i32_rectangle rectangleMonitor;
 //
 //   //   auto iMonitor = get_best_monitor(&rectangleMonitor, rectangleWindow);
 //   //
@@ -885,33 +885,33 @@ menu::~menu()
 //   //}
 //
 //
-//   void menu::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+//   void menu::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
 //   {
 //
-//      auto pstyle = m_puserinteractionOwner->get_style(pgraphics);
+//      auto pstyle = m_puserinteractionOwner->get_style(pdraw2dgraphics);
 //
 //      auto crBackground = get_color(pstyle, e_element_background);
 //
 //      if (crBackground.is_translucent())
 //      {
 //
-//         ::double_rectangle rectangleClip;
+//         ::f64_rectangle rectangleClip;
 //
-//         pgraphics->get_clip_box(rectangleClip);
+//         pdraw2dgraphics->get_clip_box(rectangleClip);
 //
 //         auto rectangleX = this->rectangle();
 //
-//         //pgraphics->reset_clip();
+//         //pdraw2dgraphics->reset_clip();
 //
-//         //auto pointOffset = pgraphics->get_origin();
+//         //auto pointOffset = pdraw2dgraphics->get_origin();
 //
-//         //::memory_set(pgraphics->m_pimage->m_pimage32, 80, pgraphics->m_pimage->scan_area_in_bytes());
+//         //::memory_set(pdraw2dgraphics->m_pimage->m_pimage32, 80, pdraw2dgraphics->m_pimage->scan_area_in_bytes());
 //
-//         pgraphics->fill_rectangle(rectangleX, argb(255, 255, 255, 255));
+//         pdraw2dgraphics->fill_rectangle(rectangleX, argb(255, 255, 255, 255));
 //
 //      }
 //
-//      ::user::interaction::_001OnDraw(pgraphics);
+//      ::user::interaction::_001OnDraw(pdraw2dgraphics);
 //
 //   }
 //   void menu::on_message_left_button_down(::message::message * pmessage)
@@ -1012,7 +1012,7 @@ menu::~menu()
 //      ////
 //      ////                           m_psubmenu->m_pmenuParent = this;
 //      ////
-//      ////                           ::int_rectangle rectangle;
+//      ////                           ::i32_rectangle rectangle;
 //      ////
 //      ////                           ptopic->user_interaction()->window_rectangle(rectangle);
 //      ////
@@ -1186,7 +1186,7 @@ menu::~menu()
 //
 //      m_pmenuSubMenu = __initialize(allocateø ::user::menu(pmenuitem));
 //
-//      ::int_rectangle rectangle;
+//      ::i32_rectangle rectangle;
 //
 //      pmenuitem->m_puserinteraction->window_rectangle(rectangle);
 //
@@ -1276,10 +1276,10 @@ menu::~menu()
 //
 //
 //
-//   void menu::on_timer(::timer * ptimer)
+//   void menu::operator()(::timer * ptimer)
 //      {
 //
-//         ::user::interaction::on_timer(ptimer);
+//         ::user::interaction::operator()(ptimer);
 //
 //         ::pointer<::menu::item>pitemThis = get_menu_item();
 //
@@ -1292,7 +1292,7 @@ menu::~menu()
 //
 //         ::pointer<::menu::item_ptra>pmenuitema = pitemThis->m_pmenuitema;
 //
-//         if (ptimer->m_uTimer == e_timer_menu)
+//         if (ptimer->m_etimer == e_timer_menu)
 //         {
 //
 //            kill_timer(e_timer_menu);
@@ -1340,7 +1340,7 @@ menu::~menu()
 //
 //            //   m_psubmenu->initialize(this);
 //
-//            //   ::int_rectangle rectangle;
+//            //   ::i32_rectangle rectangle;
 //
 //            //   pmenuitema->find(m_atomTimerMenu)->m_puserinteraction->window_rectangle(rectangle);
 //
@@ -1353,7 +1353,7 @@ menu::~menu()
 //            //m_atomTimerMenu.is_empty();
 //
 //         }
-//         else if (ptimer->m_uTimer == ::e_timer_command_probe)
+//         else if (ptimer->m_etimer == ::e_timer_command_probe)
 //         {
 //
 //            {
@@ -1368,7 +1368,7 @@ menu::~menu()
 //            //{
 //            //   ::message::command commandui(this);
 //            //   commandui.m_pitema          = pmenuitema;
-//            //   for(int i = 0; i < pmenuitema->get_size(); i++)
+//            //   for(::i32 i = 0; i < pmenuitema->get_size(); i++)
 //            //   {
 //            //
 //            //      commandui.m_iIndex    = i;
@@ -1380,7 +1380,7 @@ menu::~menu()
 //            //      if(puiTarget != nullptr)
 //            //      {
 //            //         /* xxx if(puserinteractionParent->on_command(0,
-//            //          MAKELONG((int)CN_UPDATE_::message::command, ::user::e_message_command+WM_REFLECT_BASE),
+//            //          MAKELONG((::i32)CN_UPDATE_::message::command, ::user::e_message_command+WM_REFLECT_BASE),
 //            //          &commandui, nullptr))
 //            //          continue;*/
 //            //         if(puiTarget->_001SendUpdateCmdUi(&commandui))
@@ -1428,7 +1428,7 @@ menu::~menu()
 //      //       {
 //      //          ::message::command commandui(this);
 //      //          commandui.m_pitema          = pmenuitema;
-//      //          for(int i = 0; i < pmenuitema->get_size(); i++)
+//      //          for(::i32 i = 0; i < pmenuitema->get_size(); i++)
 //      //          {
 //
 //      //             commandui.m_iIndex    = i;
@@ -1440,7 +1440,7 @@ menu::~menu()
 //      //             {
 //      //                /*
 //      //                 if(puserinteractionParent->on_command(0,
-//      //                 MAKELONG((int)CN_UPDATE_::message::command, ::user::e_message_command+WM_REFLECT_BASE),
+//      //                 MAKELONG((::i32)CN_UPDATE_::message::command, ::user::e_message_command+WM_REFLECT_BASE),
 //      //                 &commandui, nullptr))
 //      //                 continue;
 //      //                 */
@@ -1530,7 +1530,7 @@ menu::~menu()
 //      }
 //
 //
-//      int_size menu::get_window_minimum_size()
+//      i32_size menu::get_window_minimum_size()
 //      {
 //
 //         return m_sizeMinimum;
@@ -1565,7 +1565,7 @@ menu::~menu()
 //         //else
 //         //{
 //
-//         //   ::int_rectangle * prectangle = (::int_rectangle *)pusermessage->m_lparam.m_lparam;
+//         //   ::i32_rectangle * prectangle = (::i32_rectangle *)pusermessage->m_lparam.m_lparam;
 //
 //         //   prectangle->left = m_pointTrack.x;
 //
@@ -1782,10 +1782,10 @@ menu::~menu()
 //      }
 //
 //
-//      ::pointer<::user::menu_interaction>menu::create_menu_button(::draw2d::graphics_pointer & pgraphics, ::menu::item * pitem)
+//      ::pointer<::user::menu_interaction>menu::create_menu_button(::draw2d::graphics_pointer & pdraw2dgraphics, ::menu::item * pitem)
 //      {
 //
-//         auto pstyle = m_puserinteractionOwner->get_style(pgraphics);
+//         auto pstyle = m_puserinteractionOwner->get_style(pdraw2dgraphics);
 //
 //         ::pointer<::berg::session>psession = get_session();
 //
@@ -1872,7 +1872,7 @@ menu::~menu()
 //      }
 //
 //
-//      void menu::on_perform_top_down_layout(::draw2d::graphics_pointer & pgraphics)
+//      void menu::on_perform_top_down_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
 //      {
 //
 //         ::pointer<::menu::item>pitem = get_menu_item();
@@ -1884,7 +1884,7 @@ menu::~menu()
 //
 //         }
 //
-//         ::int_point point;
+//         ::i32_point point;
 //
 //         if (get_parent() == nullptr)
 //         {
@@ -1900,11 +1900,11 @@ menu::~menu()
 //
 //            }
 //
-//            //auto pgraphics = pdraw2d->create_memory_graphics(this);
+//            //auto pdraw2dgraphics = pdraw2d->create_memory_graphics({}, this);
 //
 //            m_pointTrack = m_pointPositionHint;
 //
-//            //void menu::layout_menu(::draw2d::graphics_pointer & pgraphics)
+//            //void menu::layout_menu(::draw2d::graphics_pointer & pdraw2dgraphics)
 //            //{
 //
 //            point = m_pointTrack;
@@ -1928,11 +1928,11 @@ menu::~menu()
 //
 //         //auto pdraw2d = psystem->draw2d();
 //
-//         auto pstyle = m_puserinteractionOwner->get_style(pgraphics);
+//         auto pstyle = m_puserinteractionOwner->get_style(pdraw2dgraphics);
 //
-//         pgraphics->set(get_font(pstyle));
+//         pdraw2dgraphics->set(get_font(pstyle));
 //
-//         auto metrics = pgraphics->get_text_metrics();
+//         auto metrics = pdraw2dgraphics->get_text_metrics();
 //
 //         auto dMaxHeight = metrics.get_line_height();
 //
@@ -1950,22 +1950,22 @@ menu::~menu()
 //
 //         auto rectanglePadding = get_padding(pstyle);
 //
-//         //int iElementPadding = rectanglePadding.left;
+//         //::i32 iElementPadding = rectanglePadding.left;
 //
-//         int x = (int)(rectangleMargin.left + rectangleBorder.left + rectanglePadding.left);
+//         ::i32 x = (::i32)(rectangleMargin.left + rectangleBorder.left + rectanglePadding.left);
 //
-//         int y = (int)(rectangleMargin.top + rectangleBorder.top + rectanglePadding.top);
+//         ::i32 y = (::i32)(rectangleMargin.top + rectangleBorder.top + rectanglePadding.top);
 //
 //         //class calc_size calcsize;
 //
-//         //calcsize.m_pgraphics = pgraphics;
+//         //calcsize.m_pgraphics = pdraw2dgraphics;
 //
-//         ::int_size size;
+//         ::i32_size size;
 //
 //         if (m_bCloseButton)
 //         {
 //
-//            size = m_pitemClose->m_puserinteraction->get_preferred_size(pgraphics);
+//            size = m_pitemClose->m_puserinteraction->get_preferred_size(pdraw2dgraphics);
 //
 //            information() << "close_button size : " << size;
 //
@@ -1978,7 +1978,7 @@ menu::~menu()
 //
 //         }
 //
-//         int yClose = y;
+//         ::i32 yClose = y;
 //
 //         m_iaColumnWidth.set_size(1);
 //
@@ -1990,11 +1990,11 @@ menu::~menu()
 //
 //         ::collection::index iColumn = 0;
 //
-//         int iMaximumButtonHeight = 0;
+//         ::i32 iMaximumButtonHeight = 0;
 //
 //         // Calculate buttons sizes
 //
-//         for (int i = 0; i < pmenuitema->get_size(); i++)
+//         for (::i32 i = 0; i < pmenuitema->get_size(); i++)
 //         {
 //
 //            auto pmenuitem = pmenuitema->element_at(i);
@@ -2015,7 +2015,7 @@ menu::~menu()
 //            if (puserinteraction)
 //            {
 //
-//               size = puserinteraction->get_preferred_size(pgraphics);
+//               size = puserinteraction->get_preferred_size(pdraw2dgraphics);
 //
 //               information() << "button text and size : \"" << strButtonText << "\", " << size;
 //
@@ -2029,11 +2029,11 @@ menu::~menu()
 //
 //         }
 //
-//         int iSeparatorHeight = iMaximumButtonHeight / 3;
+//         ::i32 iSeparatorHeight = iMaximumButtonHeight / 3;
 //
-//         int iRow = 0;
+//         ::i32 iRow = 0;
 //
-//         for (int i = 0; i < pmenuitema->get_size(); i++)
+//         for (::i32 i = 0; i < pmenuitema->get_size(); i++)
 //         {
 //
 //            auto pmenuitem = pmenuitema->element_at(i);
@@ -2051,7 +2051,7 @@ menu::~menu()
 //
 //            }
 //
-//            pmenuitem->m_iColumn = (int) iColumn;
+//            pmenuitem->m_iColumn = (::i32) iColumn;
 //
 //            pmenuitem->m_iRow = iRow;
 //
@@ -2089,7 +2089,7 @@ menu::~menu()
 //
 //         }
 //
-//         for (int i = 0; i < pmenuitema->get_size(); i++)
+//         for (::i32 i = 0; i < pmenuitema->get_size(); i++)
 //         {
 //
 //            auto pmenuitem = pmenuitema->element_at(i);
@@ -2103,21 +2103,21 @@ menu::~menu()
 //
 //         }
 //
-//         //::int_size sizeSeparator;
+//         //::i32_size sizeSeparator;
 //
-//         //for (int i = 0; i < pmenuitema->get_size(); i++)
+//         //for (::i32 i = 0; i < pmenuitema->get_size(); i++)
 //         //{
 //
 //         //   string strButtonText = pmenuitema->element_at(i)->m_puserinteraction->get_window_text();
 //
-//         //   pmenuitema->element_at(i)->m_iColumn = (int)iColumn;
+//         //   pmenuitema->element_at(i)->m_iColumn = (::i32)iColumn;
 //
 //         //   auto puserinteraction = pmenuitema->element_at(i)->m_puserinteraction;
 //
 //         //   if (puserinteraction)
 //         //   {
 //
-//         //      size = pmenuitema->element_at(i)->m_puserinteraction->get_preferred_size(pgraphics);
+//         //      size = pmenuitema->element_at(i)->m_puserinteraction->get_preferred_size(pdraw2dgraphics);
 //
 //         //      information() << "button text and size : \"" << strButtonText << "\", " << size;
 //
@@ -2172,12 +2172,12 @@ menu::~menu()
 //
 //         //}
 //
-//         m_size.cx = (int)(m_iaColumnWidth.get_sum()
+//         m_size.cx = (::i32)(m_iaColumnWidth.get_sum()
 //                     + rectangleMargin.left + rectangleMargin.right
 //                     + rectangleBorder.left + rectangleBorder.right
 //                     + rectanglePadding.left + rectanglePadding.right);
 //
-//         m_size.cy = (int)(m_iaColumnHeight.get_maximum_value()
+//         m_size.cy = (::i32)(m_iaColumnHeight.get_maximum_value()
 //                     + rectangleMargin.top + rectangleMargin.bottom
 //                     + rectangleBorder.top + rectangleBorder.bottom
 //                     + rectanglePadding.top + rectanglePadding.bottom);
@@ -2190,7 +2190,7 @@ menu::~menu()
 //
 //         ::pointer<::berg::style>pbergstyle = pstyle;
 //
-//         for (int i = 0; i < iItemCount; i++)
+//         for (::i32 i = 0; i < iItemCount; i++)
 //         {
 //
 //            ::menu::item * pitem = pmenuitema->element_at(i);
@@ -2205,7 +2205,7 @@ menu::~menu()
 //
 //            }
 //
-//               pbergstyle->prepare_menu(pgraphics, pitem);
+//               pbergstyle->prepare_menu(pdraw2dgraphics, pitem);
 //
 //            //pitem->m_rectangleUi.right = maximum(pitem->m_rectangleUi.right, pitem->m_rectangleUi.left + m_sizeMinimum.cx);
 //
@@ -2221,7 +2221,7 @@ menu::~menu()
 //            if (pbergstyle)
 //            {
 //
-//               pbergstyle->prepare_menu(pgraphics, m_pitemClose);
+//               pbergstyle->prepare_menu(pdraw2dgraphics, m_pitemClose);
 //
 //            }
 //
@@ -2234,14 +2234,14 @@ menu::~menu()
 //         if (get_parent() == nullptr)
 //         {
 //
-//            ::int_rectangle rectangleWindow;
+//            ::i32_rectangle rectangleWindow;
 //
 //            rectangleWindow.left = point.x;
 //            rectangleWindow.top = point.y;
 //            rectangleWindow.right = rectangleWindow.left + m_size.cx;
 //            rectangleWindow.bottom = rectangleWindow.top + m_size.cy;
 //
-//            ::int_rectangle rectangleMonitor;
+//            ::i32_rectangle rectangleMonitor;
 //
 //            auto iMonitor = get_best_monitor(&rectangleMonitor, rectangleWindow);
 //
@@ -2282,7 +2282,7 @@ menu::~menu()
 //
 //            information() << "::user::menu::layout_menu place : " << rectangleWindow;
 //
-//            place(rectangleWindow, ::user::e_layout_layout, pgraphics);
+//            place(rectangleWindow, ::user::e_layout_layout, pdraw2dgraphics);
 //
 //            //display(e_display_normal, ::user::e_activation_no_activate);
 //
@@ -2291,7 +2291,7 @@ menu::~menu()
 //         else
 //         {
 //
-//            set_size(m_size, ::user::e_layout_layout, pgraphics);
+//            set_size(m_size, ::user::e_layout_layout, pdraw2dgraphics);
 //
 //         }
 //
@@ -2302,6 +2302,5 @@ menu::~menu()
 
 
 } // namespace menu
-
 
 

@@ -1,15 +1,20 @@
-#include "framework.h"
+#include "platform.h"
 #include "main_window.h"
 #include "acme/constant/user_message.h"
 #include "acme/handler/item.h"
 #include "acme/platform/node.h"
 #include "acme/platform/system.h"
 #include "acme/user/user/tool.h"
+#include "aura/graphics/draw2d/brush.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/graphics/user/control_box_button.h"
+#include "aura/graphics/write_text/font.h"
 #include "aura/message/user.h"
 #include "acme/prototype/mathematics/mathematics.h"
 #include "aura/platform/application.h"
+#include "aura/user/user/style.h"
+#include "startup_delay_debug.h"
 
 
 #define STEPPY_DEBUG 0
@@ -22,7 +27,10 @@ namespace app_app
    main_window::main_window()
    {
 
+      m_iFrameSerial = 0;
+
       m_bTransparent = true;
+      m_dDrawControlBox = true;
 
       m_rectangleInitialRateOrSize = { 0.05, 0.05, 0.4, 0.4 };
 
@@ -57,6 +65,9 @@ namespace app_app
    void main_window::on_message_create(::message::message * pmessage)
    {
 
+      // The inherited handler creates the default control-box items.
+      pmessage->previous();
+
 #if !STEPPY_DEBUG
 
       if (is_sandboxed())
@@ -79,8 +90,17 @@ namespace app_app
    }
 
 
-   void main_window::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void main_window::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
+
+      if (m_iFrameSerial == 0)
+      {
+         
+         m_timeFirstFrame.Now();
+
+      }
+
+      m_iFrameSerial++;
 
       m_iCloseButtonDraw = 0;
 
@@ -95,36 +115,36 @@ namespace app_app
 
       }
 
-      pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-      pgraphics->set_smooth_mode(::draw2d::e_smooth_mode_none);
+      pdraw2dgraphics->set_smooth_mode(::draw2d::e_smooth_mode_none);
 
       if (system()->background_color().get_luminance() < 0.5)
       {
 
-         pgraphics->fill_rectangle(rectangleX, argb(255, 127, 127, 127));
+         pdraw2dgraphics->fill_rectangle(rectangleX, argb(255, 127, 127, 127));
 
       }
       else
       {
 
-         pgraphics->fill_rectangle(rectangleX, argb(255, 255, 255, 255));
+         pdraw2dgraphics->fill_rectangle(rectangleX, argb(255, 255, 255, 255));
 
       }
 
-      auto dMinimumDimension = (double)rectangleX.minimum_signed_absolute_dimension();
+      auto dMinimumDimension = (::f64)rectangleX.minimum_signed_absolute_dimension();
 
-      double dBase = dMinimumDimension / 17.0;
+      ::f64 dBase = dMinimumDimension / 17.0;
 
-      double x = dBase * 3;
+      ::f64 x = dBase * 3;
 
-      double y = dBase * 3;
+      ::f64 y = dBase * 3;
 
-      pgraphics->fill_rectangle(::double_rectangle_dimension(x, y, dBase * 5.0, dBase * 5.0), ::argb(127, 40, 150, 235));
+      pdraw2dgraphics->fill_rectangle(::f64_rectangle_dimension(x, y, dBase * 5.0, dBase * 5.0), ::argb(127, 40, 150, 235));
 
-      pgraphics->fill_rectangle(::double_rectangle_dimension(x + dBase * 6.0, y, dBase * 5.0, dBase * 5.0), ::argb(127, 40, 150, 235));
+      pdraw2dgraphics->fill_rectangle(::f64_rectangle_dimension(x + dBase * 6.0, y, dBase * 5.0, dBase * 5.0), ::argb(127, 40, 150, 235));
 
-      pgraphics->fill_rectangle(::double_rectangle_dimension(x, y + dBase * 6.0, dBase * 11.0, dBase * 5.0), ::argb(127, 255, 110, 150));
+      pdraw2dgraphics->fill_rectangle(::f64_rectangle_dimension(x, y + dBase * 6.0, dBase * 11.0, dBase * 5.0), ::argb(127, 255, 110, 150));
 
       if (m_dDrawOnlyMainRectangles)
       {
@@ -133,7 +153,7 @@ namespace app_app
 
       }
 
-      rectangleX.deflate((int)dBase);
+      rectangleX.deflate((::i32)dBase);
 
       ::color::color colorInset;
 
@@ -150,14 +170,14 @@ namespace app_app
 
       }
 
-      pgraphics->draw_inset_rectangle(rectangleX, colorInset, dBase);
+      pdraw2dgraphics->draw_inset_rectangle(rectangleX, colorInset, dBase);
 
       //m_dDrawControlBox = true;
 
       if (should_show_platform_control_box())
       {
 
-         pgraphics->set_smooth_mode(::draw2d::e_smooth_mode_high);
+         pdraw2dgraphics->set_smooth_mode(::draw2d::e_smooth_mode_high);
 
          auto pitemClose = user_item(tool().item(::e_element_close_button));
 
@@ -170,7 +190,7 @@ namespace app_app
 
             bool bHover = ::is_element(m_pitemHover, ::e_element_close_button);
 
-            double dSourcePeriod;
+            ::f64 dSourcePeriod;
 
             if (bHover)
             {
@@ -185,19 +205,19 @@ namespace app_app
 
             }
 
-            double time = m_timeStart.elapsed().floating_second();
+            ::f64 time = m_timeStart.elapsed().floating_second();
 
-            double dFrequency = 1.0 / m_dBreathPeriod;
+            ::f64 dFrequency = 1.0 / m_dBreathPeriod;
 
             //auto pmathematics = mathematics();
 
-            double omega = 2.0 * π * dFrequency;
+            ::f64 omega = 2.0 * π * dFrequency;
 
-            double angle = omega * time;
+            ::f64 angle = omega * time;
 
             angle += m_dPhaseShift;
 
-            double dNewPeriod = m_dBreathPeriod;
+            ::f64 dNewPeriod = m_dBreathPeriod;
 
             if (dSourcePeriod < dNewPeriod)
             {
@@ -223,7 +243,7 @@ namespace app_app
 
                omega = 2.0 * π * dFrequency;
 
-               double angleNew = omega * time;
+               ::f64 angleNew = omega * time;
 
                m_dPhaseShift = angle - angleNew;
 
@@ -231,7 +251,7 @@ namespace app_app
 
             }
 
-            int iSize = (int)(::sin(angle) * 25.0 + 64.0);
+            ::i32 iSize = (::i32)(::sin(angle) * 25.0 + 64.0);
 
             pitemClose->m_rectangle2 = this->rectangle();
 
@@ -277,12 +297,48 @@ namespace app_app
 
       }
 
-      ::user::interaction::_001OnDraw(pgraphics);
+      ::user::interaction::_001OnDraw(pdraw2dgraphics);
+      if (m_dDrawControlBox)
+      {
+         informationf("CONTROL_BOX first draw: enabled=%d platform=%d items=%lld close=%p zoom=%p minimize=%p closeDraws=%d",
+            (int)m_bEnableDefaultControlBox, (int)should_show_platform_control_box(),
+            (long long)tool().item_count(), tool().item(::e_element_close_button),
+            tool().item(::e_element_maximize_button), tool().item(::e_element_minimize_button),
+            m_iCloseButtonDraw);
+         m_dDrawControlBox = false;
+      }
+
+
+#if STARTUP_DELAY_DEBUG
+
+      auto timeElapsed = m_timeFirstFrame - ::system()->m_timeStart;
+
+      auto dSeconds = timeElapsed.floating_second();
+
+      ::string str;
+
+      str.formatf("Startup delay: %.3f seconds", dSeconds);
+
+      auto pbrush = createø < ::draw2d::brush >();
+
+      pbrush->create_solid(argb(255, 255, 255, 255));
+
+      pdraw2dgraphics->set(pbrush);
+
+      auto pfont = createø < ::write_text::font >();
+
+      pfont->create_font(e_font_sans_ui, 16.0_pt);
+
+      pdraw2dgraphics->set(pfont);
+
+      pdraw2dgraphics->text_out({10, 10}, str);
+
+#endif
 
    }
 
 
-   void main_window::_001DrawItem(::draw2d::graphics_pointer & pgraphics, ::user::item & useritem, const ::user::e_state & estate)
+   void main_window::_001DrawItem(::draw2d::graphics_pointer & pdraw2dgraphics, ::user::item & useritem, const ::user::e_state & estate)
    {
 
       auto pitem = useritem.m_pitem;
@@ -296,8 +352,12 @@ namespace app_app
 
       if (pitem->m_item.m_eelement == ::e_element_close_button)
       {
+         
+         auto pstyle = get_style(pdraw2dgraphics);
+         
+         pstyle->draw_item(pdraw2dgraphics, this, useritem, estate);
 
-         ::user::draw_close_button(pgraphics, this, useritem, estate);
+         //::user::draw_close_button(pdraw2dgraphics, this, useritem, estate);
 
          m_iCloseButtonDraw++;
 
@@ -312,7 +372,7 @@ namespace app_app
 
       }
 
-      ::user::interaction::_001DrawItem(pgraphics, useritem, estate);
+      ::user::interaction::_001DrawItem(pdraw2dgraphics, useritem, estate);
 
    }
 

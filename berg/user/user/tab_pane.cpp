@@ -1,5 +1,5 @@
 // Created by Camilo 2021-01-08 <3TBS!!
-#include "framework.h"
+#include "platform.h"
 #include "tab.h"
 #include "tab_pane.h"
 //#include "acme/prototype/text/_.h"
@@ -97,6 +97,15 @@ namespace user
    }
 
 
+   void tab_pane::destroy()
+   {
+
+      ::item::destroy();
+      ::property_object::destroy();
+      ::draw2d::holder::destroy();
+
+   }
+
    void tab_pane::set_title(const ::scoped_string & scopedstrTitle)
    {
 
@@ -122,7 +131,7 @@ namespace user
    }
 
 
-   void tab_pane::do_split_layout(::draw2d::graphics_extension * pgraphicsextension, ::draw2d::graphics_pointer & pgraphics)
+   void tab_pane::do_split_layout(::draw2d::graphics_extension * pgraphicsextension, ::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       auto straTitle = m_straTitle.c_stra();
@@ -131,10 +140,10 @@ namespace user
 
       m_sizeaText.set_size(straTitle.get_count());
 
-      for (int iTitle = 0; iTitle < straTitle.get_count(); iTitle++)
+      for (::i32 iTitle = 0; iTitle < straTitle.get_count(); iTitle++)
       {
 
-         pgraphicsextension->get_text_extent(pgraphics, straTitle[iTitle], m_sizeaText[iTitle]);
+         pgraphicsextension->get_text_extent(pdraw2dgraphics, straTitle[iTitle], m_sizeaText[iTitle]);
 
       }
 

@@ -8,26 +8,26 @@ namespace graphics
 {
 
 
-   class CLASS_DECL_AURA double_buffer :
+   class CLASS_DECL_AURA double_buffer_graphics :
       virtual public graphics
    {
    public:
 
 
-      int                           m_iGoodStride;
+      ::i32                           m_iGoodStride;
       //::image::image_pointer               m_imageaBuffer[2];
-      //::pointer_array < ::mutex >   m_mutexa;
+      //::pointer_array < ::parallelization::mutex >   m_mutexa;
       //bool                          m_bSingleBufferMode;
 
 
-      bool                          m_bDibIsHostingBuffer;
+      //bool                          m_bDibIsHostingBuffer;
 
 
-      int                           m_iCurrentBuffer;
+      ::i32                           m_iCurrentBuffer;
 
 
-      double_buffer();
-      ~double_buffer() override;
+      double_buffer_graphics();
+      ~double_buffer_graphics() override;
 
 
       void initialize_graphics_graphics(::windowing::window * pwindow) override;
@@ -52,8 +52,8 @@ namespace graphics
       //virtual ::image::image_pointer & get_screen_image() override;
 
 
-      ::collection::index get_buffer_index() const;
-      ::collection::index get_screen_index() const;
+      ::collection::index get_buffer_index() const override;
+      ::collection::index get_screen_index() const override;
 
       using graphics::update_screen;
       void update_screen() override;
@@ -61,7 +61,7 @@ namespace graphics
       virtual void _on_configure_window(buffer_item *pbufferitem);
 
       //::particle * get_draw_lock() override;
-      bool _on_begin_draw(buffer_item * pbufferitem) override;
+      bool _on_begin(buffer_item * pbufferitem) override;
 
 
       void destroy_buffer() override;

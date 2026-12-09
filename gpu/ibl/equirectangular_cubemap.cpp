@@ -1,6 +1,6 @@
 // From github:/tristancalderbank/OpenGL-PBR-Renderer/equirectangular_cubemap.cpp by
 // camilo on 2025-09-26 19:53 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "equirectangular_cubemap.h"
 #include "bred/gpu/binding.h"
 #include "bred/gpu/command_buffer.h"
@@ -9,7 +9,8 @@
 #include "bred/gpu/debug_scope.h"
 #include "bred/gpu/shader.h"
 #include "bred/gpu/texture.h"
-#include "bred/graphics3d/engine.h"
+#include "bred/gpu/texture_site.h"
+#include "bred/graphics3d/engine_instance.h"
 #include "bred/graphics3d/shape_factory.h"
 #include "bred/platform/timer.h"
 #include "bred/gpu/device.h"
@@ -84,16 +85,19 @@ namespace gpu
             m_pgpucontext->m_pgpurenderer, embedded_ibl_hdri_cube_vert(), embedded_ibl_hdri_cube_frag(), 
             pinputlayoutVertex);
 
-         constructø(m_ptextureHdr);
+         construct_newø(m_ptexturesiteHdr);
 
-         m_ptextureHdr->m_textureflags.m_bShaderResource = true;
+         constructø(m_ptexturesiteHdr->m_pgputextureSite);
 
-         m_ptextureHdr->initialize_hdr_texture_on_memory(m_pgpucontext, block);
+         m_ptexturesiteHdr->gpu_texture()->m_textureflags.m_bShaderResource = true;
 
-         constructø(m_ptextureCubemap);
+         m_ptexturesiteHdr->gpu_texture()->create_hdr_texture_on_memory(m_pgpucontext, block);
 
-         ::gpu::texture_attributes textureattributes(::int_rectangle{API_CHANGED_ARGUMENT, m_uCubemapWidth,
-                                                                    m_uCubemapHeight});
+         construct_newø(m_ptexturesiteCubemap);
+
+         constructø(m_ptexturesiteCubemap->m_pgputextureSite);
+
+         ::gpu::texture_attributes textureattributes(::i32_size(m_uCubemapWidth, m_uCubemapHeight));
 
          textureattributes.set_cubemap_all_mips();
 
@@ -104,12 +108,12 @@ namespace gpu
          textureflags.m_bTransferTarget = true;
          textureflags.m_bTransferSource = true;
 
-         m_ptextureCubemap->initialize_texture(
+         m_ptexturesiteCubemap->gpu_texture()->create_texture(
             m_pgpucontext, 
             textureattributes,
             textureflags);
 
-         m_prenderableCube = m_pgpucontext->m_pengine->shape_factory()->create_cube_001(m_pgpucontext, 2.f);
+         m_prenderableCube = m_pgpucontext->m_pgraphics3dengineinstance->shape_factory()->create_cube_001(m_pgpucontext, 2.f);
 
       }
 
@@ -158,23 +162,25 @@ namespace gpu
 
          }
 
-         floating_matrix4 projection = m_pgpucontext->m_pengine->perspective(
+         floating_matrix4 projection = m_pgpucontext->m_pgraphics3dengineinstance->perspective(
             90_f_degrees, // 90 degrees to cover one face
             1.0f, // its a square
             0.1f,
             2.0f);
 
-         m_pgpucontext->m_rectangle.set_size(m_ptextureCubemap->size());
+         m_pgpucontext->set_size(m_ptexturesiteCubemap->size());
 
-         m_ptextureHdr->set_state(pgpucommandbuffer, ::gpu::e_texture_state_shader_read);
+         m_ptexturesiteHdr->gpu_texture()->set_state(pgpucommandbuffer, ::gpu::e_texture_state_shader_read);
 
-         m_ptextureCubemap->set_current_mip(-1);
+         auto ptextureCubemap = m_ptexturesiteCubemap->gpu_texture();
 
-         m_ptextureCubemap->set_current_layer(-1);
+         ptextureCubemap->set_current_mip(-1);
+         
+         ptextureCubemap->set_current_layer(-1);
 
-         m_ptextureCubemap->set_state(pgpucommandbuffer, ::gpu::e_texture_state_color_attachment);
+         ptextureCubemap->set_state(pgpucommandbuffer, ::gpu::e_texture_state_color_attachment);
 
-         m_ptextureCubemap->set_current_mip(0);
+         ptextureCubemap->set_current_mip(0);
 
          for (auto iFace = 0; iFace < 6; iFace++)
          {
@@ -187,9 +193,9 @@ namespace gpu
 
             auto impact = cameraAngles[iFace];
 
-            m_ptextureCubemap->set_current_layer(iFace);
+            ptextureCubemap->set_current_layer(iFace);
 
-            pgpucommandbuffer->begin_render(m_pshaderHdri, m_ptextureCubemap);
+            pgpucommandbuffer->begin_render(m_pshaderHdri, m_ptexturesiteCubemap);
 
             //pgpucommandbuffer->set_source(m_ptextureHdr);
 
@@ -199,7 +205,7 @@ namespace gpu
 
             m_pshaderHdri->push_properties(pgpucommandbuffer);
 
-            ::int_rectangle rectangleViewport;
+            ::i32_rectangle rectangleViewport;
 
             rectangleViewport.set(0, 0, m_uCubemapWidth, m_uCubemapHeight);
 
@@ -207,7 +213,7 @@ namespace gpu
 
             pgpucommandbuffer->set_scissor(rectangleViewport);
 
-            pgpucommandbuffer->set_source(m_ptextureHdr);
+            pgpucommandbuffer->set_source(m_ptexturesiteHdr);
 
             pgpucommandbuffer->draw(m_prenderableCube);
 
@@ -215,15 +221,15 @@ namespace gpu
 
          }
 
-         m_ptextureCubemap->generate_mipmap(pgpucommandbuffer);
+         ptextureCubemap->generate_mipmap(pgpucommandbuffer);
 
-         m_ptextureCubemap->set_current_mip(-1);
+         ptextureCubemap->set_current_mip(-1);
 
-         m_ptextureCubemap->set_current_layer(-1);
+         ptextureCubemap->set_current_layer(-1);
 
-         m_ptextureCubemap->set_state(pgpucommandbuffer, ::gpu::e_texture_state_shader_read);
+         ptextureCubemap->set_state(pgpucommandbuffer, ::gpu::e_texture_state_shader_read);
 
-         m_ptextureCubemap->set_ok_flag();
+         ptextureCubemap->set_ok_flag();
 
          //m_pgpucontext->endSingleTimeCommands(pgpucommandbuffer);
 
@@ -240,7 +246,7 @@ namespace gpu
 
 BEGIN_GPU_PROPERTIES(::gpu::ibl::equirectangular_cubemap::push_constants)
 GPU_PROPERTY("mvp", ::gpu::e_type_mat4)
-GPU_PROPERTY("sampler:hdri", ::gpu::e_type_int)
+GPU_PROPERTY("sampler:hdri", ::gpu::e_type_i32)
 END_GPU_PROPERTIES()
 
 

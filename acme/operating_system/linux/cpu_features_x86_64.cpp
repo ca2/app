@@ -1,7 +1,7 @@
 //
 // Created by camilo on 2025-12-19 17:47 <3ThomasBorregaardSørensen!!
 //
-#include "framework.h"
+#include "platform.h"
 #include "acme/operating_system/cpu_features.h"
 #include <cpuid.h>     // __get_cpuid, __cpuid_count
 //#include <immintrin.h> // _xgetbv
@@ -21,7 +21,7 @@ static inline uint64_t xgetbv(uint32_t index)
 }
 cpu_features::cpu_features()
 {
-   unsigned int eax, ebx, ecx, edx;
+   ::u32 eax, ebx, ecx, edx;
 
    // CPUID leaf 1: SSE / AVX / XSAVE
    if (__get_cpuid(1, &eax, &ebx, &ecx, &edx))
@@ -44,7 +44,12 @@ cpu_features::cpu_features()
       m_bAVX  = false;
    }
 
+auto uMaximumLeaf = __get_cpuid_max(0, nullptr);
+
+if(uMaximumLeaf >= 7)
+{
    // CPUID leaf 7, subleaf 0: AVX2
    __cpuid_count(7, 0, eax, ebx, ecx, edx);
+}
    m_bAVX2 = (ebx & (1u << 5)) != 0; // AVX2
 }

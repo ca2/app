@@ -17,6 +17,8 @@ namespace filemanager
 
 
       bool m_bVoidSync;
+      string m_strDisplayPath;
+      ::file::path m_pathDisplayTarget;
 
 
       path_impact();
@@ -24,11 +26,14 @@ namespace filemanager
 
       void install_message_routing(::channel * pchannel) override;
 
-      //virtual void _001OnAfterChangeText(const ::action_context & action_context);
+      ::file::path resolve_folder(const ::scoped_string & scopedstrText, bool bFindParent);
+      bool browse_typed_path(bool bFindParent);
+      DECLARE_MESSAGE_HANDLER(on_message_key_down);
+      DECLARE_MESSAGE_HANDLER(on_message_kill_focus);
 
       void handle(::topic * ptopic, ::handler_context * phandlercontext) override;
 
-      void _001OnDraw(::draw2d::graphics_pointer & pgraphics) override;
+      void _001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
       void browse_sync(const ::action_context & action_context) override;
 

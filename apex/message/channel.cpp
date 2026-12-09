@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "channel.h"
 #include "acme/operating_system/message.h"
 #include "acme/platform/message.h"
@@ -10,7 +10,7 @@
 #include "apex/message/simple_command.h"
 
 
-//::pointer < ::mutex >channel::s_pmutexChannel;
+//::pointer < ::parallelization::mutex >channel::s_pmutexChannel;
 
 
 channel::channel()
@@ -474,7 +474,7 @@ void channel::_route_command_probe(::message::command * pcommand)
    pmessage->m_lparam = lparam;
 
 
-//::pointer<::message::message>channel::get_message(::user::enum_message eusermessage, ::wparam wparam, ::lparam lparam, const ::int_point & point)
+//::pointer<::message::message>channel::get_message(::user::enum_message eusermessage, ::wparam wparam, ::lparam lparam, const ::i32_point & point)
 ::pointer<::message::message>channel::get_message(::user::enum_message eusermessage, ::wparam wparam, ::lparam lparam, ::user::enum_message_prototype eprototype)
 {
 
@@ -532,7 +532,7 @@ void channel::_route_command_probe(::message::command * pcommand)
 //
 //   zero(msg);
 //
-//   msg.message = (unsigned int) atom.m_emessage;
+//   msg.message = (::u32) atom.m_emessage;
 //   msg.wParam = wparam;
 //   msg.lParam = lparam;
 //
@@ -569,7 +569,10 @@ void channel::erase_all_routes()
 
       {
 
-         critical_section_lock synchronouslock(::system()->channel_critical_section());
+         // Application channels can outlive the global system during teardown.
+         auto psystem = ::system();
+
+         critical_section_lock synchronouslock(psystem ? psystem->channel_critical_section() : nullptr);
 
          //for (auto & i : m_dispatchermapNormal)
          //{

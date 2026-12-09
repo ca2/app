@@ -1,5 +1,5 @@
 // Created by camilo on 2023-10-09 11:54 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "color_selector_popup.h"
 #include "acme/prototype/geometry2d/_text_stream.h"
 
@@ -32,7 +32,7 @@ namespace user
    }
 
 
-   void color_selector_popup::show_popup(const ::int_point & point)
+   void color_selector_popup::show_popup(const ::i32_point & point)
    {
 
       information() << "show_popup : " << point;

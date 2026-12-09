@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 
 
 __IMPLEMENT_APPLICATION_RELEASE_TIME(app_just_apex_message_box);
@@ -30,10 +30,11 @@ namespace app_just_apex_message_box
    }
 
 
-   //application::~application()
-   //{
+   application::~application()
+   {
 
-   //}
+   
+   }
 
 
    //void application::init_instance()
@@ -61,18 +62,22 @@ namespace app_just_apex_message_box
    //}
 
 
-//   void application::on_request(::request * prequest)
-//   {
-//
+   void application::on_request(::request * prequest)
+   {
+
 //      show_message_box();
-//
-//   }
+
+      ::just_message_box::application::on_request(prequest);
+
+   }
+
+
 //
 //
 ////#ifdef _DEBUG
 ////
 ////
-////   long long application::increment_reference_count()
+////   ::i64 application::increment_reference_count()
 ////   {
 ////
 ////      return ::object::increment_reference_count();
@@ -80,7 +85,7 @@ namespace app_just_apex_message_box
 ////   }
 ////
 ////
-////   long long application::decrement_reference_count()
+////   ::i64 application::decrement_reference_count()
 ////   {
 ////
 ////      return ::object::decrement_reference_count();
@@ -102,7 +107,7 @@ namespace app_just_apex_message_box
 //
 //         send(pmessageboxpayload);
 //
-//         auto result = pmessagebox->m_payloadResult.as_atom().m_edialogresult;
+//         auto result = pmessagebox->get_dialog_response().as_atom().m_edialogresult;
 //
 //         if (result == e_dialog_result_cancel)
 //         {

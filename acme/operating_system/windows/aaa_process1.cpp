@@ -1,7 +1,7 @@
 // Recreated by camilo on 2021-12-16 19:41 BRT <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 ////#include "acme/exception/exception.h"
-#include "acme/operating_system/process.h"
+#include "acme/operating_system/process_process.h"
 #include "acme/parallelization/single_lock.h"
 #include "acme/platform/node.h"
 //#include "acme/prototype/collection/string_array_base.h"
@@ -9,7 +9,7 @@
 
 
 
-CLASS_DECL_ACMEunsigned long long translate_processor_affinity(int iOrder)
+CLASS_DECL_ACME::u64 translate_processor_affinity(::i32 iOrder)
 {
 
    DWORD_PTR dwProcessAffinityMask;
@@ -18,9 +18,9 @@ CLASS_DECL_ACMEunsigned long long translate_processor_affinity(int iOrder)
    {
       return 0;
    }
-   int j = 0;
+   ::i32 j = 0;
    uptr dwMask = 1;
-   for (int i = 0; i < sizeof(dwProcessAffinityMask) * 8; i++)
+   for (::i32 i = 0; i < sizeof(dwProcessAffinityMask) * 8; i++)
    {
       if ((dwMask & dwProcessAffinityMask) != 0)
       {
@@ -39,7 +39,7 @@ CLASS_DECL_ACMEunsigned long long translate_processor_affinity(int iOrder)
 
 
 
-int get_current_process_affinity_order()
+::i32 get_current_process_affinity_order()
 {
 
 
@@ -53,9 +53,9 @@ int get_current_process_affinity_order()
 
    }
 
-   int iCount = 0;
+   ::i32 iCount = 0;
    uptr dwMask = 1;
-   for (int i = 0; i < sizeof(dwProcessAffinityMask) * 8; i++)
+   for (::i32 i = 0; i < sizeof(dwProcessAffinityMask) * 8; i++)
    {
       if ((dwMask & dwProcessAffinityMask) != 0)
       {
@@ -73,7 +73,7 @@ int get_current_process_affinity_order()
 
 
 
-int get_current_process_maximum_affinity()
+::i32 get_current_process_maximum_affinity()
 {
 
    DWORD_PTR dwProcessAffinityMask;
@@ -82,9 +82,9 @@ int get_current_process_maximum_affinity()
    {
       return 0;
    }
-   int iMax = -1;
+   ::i32 iMax = -1;
    uptr dwMask = 1;
-   for (int i = 0; i < sizeof(dwProcessAffinityMask) * 8; i++)
+   for (::i32 i = 0; i < sizeof(dwProcessAffinityMask) * 8; i++)
    {
       if ((dwMask & dwProcessAffinityMask) != 0)
       {

@@ -16,7 +16,7 @@ namespace calculator
       {
       public:
 
-         virtual ::pointer< ::mutex > get_mutex()
+         virtual ::pointer< ::parallelization::mutex > get_mutex()
          {
             return mutex();
          }
@@ -42,9 +42,9 @@ namespace calculator
 
       bool keyboard_focus_is_focusable();
 
-      virtual long long increment_reference_count();
+      virtual ::i64 increment_reference_count();
 
-      virtual long long decrement_reference_count();
+      virtual ::i64 decrement_reference_count();
 
    };
 

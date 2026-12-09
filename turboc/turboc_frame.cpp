@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include <math.h>
 
 
@@ -15,7 +15,7 @@ namespace turboc
 
       window_enable_full_screen();
 
-      m_bWindowFrame = !papp->m_bExperienceMainFrame;
+      //m_bWindowFrame = !papp->m_emainuserinterface;
 
    }
 
@@ -58,7 +58,7 @@ namespace turboc
    }
 
 
-   bool frame::get_translucency(::user::enum_translucency & etranslucency, ::enum_element eelement, ::user::style_context * pinteraction)
+   bool frame::get_translucency(::user::enum_translucency & etranslucency, const ::e_element & eelement, ::user::style_context * pinteraction)
    {
 
       etranslucency = ::user::e_translucency_present;

@@ -1,8 +1,8 @@
-#include "framework.h"
+#include "platform.h"
 #include <math.h>
 
 
-void kf_cexp(kiss_fft_cpx * x,double phase) /* returns e ** (j*phase)   */
+void kf_cexp(kiss_fft_cpx * x,::f64 phase) /* returns e ** (j*phase)   */
 {
 #ifdef FIXED_POINT
     x->r = (kiss_fft_scalar) (32767 * cos (phase));

@@ -2,11 +2,14 @@ cmake_minimum_required(VERSION 3.16)
 project(berg CXX)
 
 
+message("PROJECT_NAME = ${PROJECT_NAME}")
+
+
 list(APPEND library_source
    #const/charset.h
    #const/GLOBAL_ID.h
-   constant/idpool.cpp
-   constant/idpool.h
+   #constant/idpool.cpp
+   #constant/idpool.h
    #    const/procedure.h
    #include/_.cpp
    html/user/document.cpp
@@ -45,7 +48,7 @@ list(APPEND library_source
    platform/system.cpp
    platform/system.h
    user/experience/_.h
-   user/experience/_constant.h
+   #user/experience/_constant.h
    #user/experience/_experience.h
    user/experience/button.cpp
    user/experience/button.h
@@ -76,6 +79,8 @@ list(APPEND library_source
    user/form/update_hint.h
    user/form/impact.cpp
    user/form/impact.h
+   user/impact/about_the_operating_system_impact.cpp
+   user/impact/about_the_operating_system_impact.h
    user/menu/_.h
    #user/menu/_menu.h
    user/menu/button.cpp
@@ -145,6 +150,10 @@ list(APPEND library_source
    user/user/form_handler.cpp
    user/user/frame_window.cpp
    user/user/frame_window.h
+   user/user/render_lines.cpp
+   user/user/render_lines.h
+   user/user/fps_statistics.cpp
+   user/user/fps_statistics.h
    user/user/hotplugin.cpp
    user/user/image_list.cpp
    user/user/image_list.h
@@ -245,8 +254,8 @@ list(APPEND library_source
    callback.h
    console.h
    #context_glx.cpp
-   framework.cpp
-   framework.h
+   platform.cpp
+   platform.h
    #framework_c.h
    id.h
    library.h
@@ -300,10 +309,10 @@ list(TRANSFORM static_library_references PREPEND static_)
 target_compile_definitions(static_${PROJECT_NAME} PRIVATE CUBE)
 
 
-if (NOT ${NO_PRECOMPILED_HEADER})
+if (${USE_PRECOMPILED_HEADER})
 
-   target_precompile_headers(${PROJECT_NAME} PRIVATE framework.h)
-   target_precompile_headers(static_${PROJECT_NAME} PRIVATE framework.h)
+   target_precompile_headers(${PROJECT_NAME} PRIVATE platform.h)
+   target_precompile_headers(static_${PROJECT_NAME} PRIVATE platform.h)
 
 endif ()
 
@@ -315,14 +324,41 @@ set_target_properties(static_${PROJECT_NAME} PROPERTIES LINKER_LANGUAGE CXX)
 if(${WIN32})
 
 
-   target_compile_options(${PROJECT_NAME} PRIVATE "/MD$<$<CONFIG:Debug>:d>")
-   target_link_options(${PROJECT_NAME} PRIVATE "/DEFAULTLIB:msvcrt$<$<CONFIG:Debug>:d>")
-   target_link_options(${PROJECT_NAME} PRIVATE "/IMPLIB:${LIBRARY_OUTPUT_PATH}/berg.lib")
-   #target_link_options(${PROJECT_NAME} PRIVATE "/DEF:${CMAKE_CURRENT_SOURCE_DIR}/berg.def")
+
+
+
+
+   if(MSVC)
+
+
+      target_compile_options(${PROJECT_NAME} PRIVATE    "/MD$<$<CONFIG:Debug>:d>")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/DEFAULTLIB:msvcrt$<$<CONFIG:Debug>:d>")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/SUBSYSTEM:WINDOWS")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/bigobj")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/IMPLIB:${LIBRARY_OUTPUT_PATH}/${PROJECT_NAME}.lib")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/DEF:${CMAKE_CURRENT_SOURCE_DIR}/${PROJECT_NAME}.def")
+
+
+   else()
+
+
+      target_link_options(${PROJECT_NAME} PRIVATE "-mwindows")
+      target_sources(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/${PROJECT_NAME}.def")
+
+
+   endif()
+
+
+
+
+   ##target_link_options(${PROJECT_NAME}   PRIVATE "/IMPLIB:${LIBRARY_OUTPUT_PATH}/${PROJECT_NAME}.lib")
+   ##target_link_options(${PROJECT_NAME}   PRIVATE "/DEF:${CMAKE_CURRENT_SOURCE_DIR}/${PROJECT_NAME}.def")
+
+
    target_link_libraries(${PROJECT_NAME} PRIVATE acme apex aqua aura axis)
 
 
-elseif (${LINUX} OR ${__BSD__} OR ${ANDROID})
+elseif (${LINUX} OR ${__BSD__} OR ${__ANDROID__} OR ${__SUNOS__} OR ${__HAIKU__})
 
    #target_compile_features(${PROJECT_NAME} PRIVATE cxx_std_20)
    #set_target_properties(${PROJECT_NAME} PROPERTIES CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
@@ -357,4 +393,36 @@ target_include_directories(static_${PROJECT_NAME} PRIVATE ${library_include_dire
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE _${PROJECT_NAME}_project)
 
+if(BUILD_TESTING)
+    enable_testing()
+    add_executable(frame_control_bar_layout_test test/frame_control_bar_layout.cpp)
+    target_compile_features(frame_control_bar_layout_test PRIVATE cxx_std_20)
+    target_include_directories(frame_control_bar_layout_test PRIVATE ${library_include_directories})
+    target_link_libraries(frame_control_bar_layout_test PRIVATE berg axis aura aqua apex acme)
+    if(MSVC)
+        target_compile_options(frame_control_bar_layout_test PRIVATE /bigobj)
+    endif()
+    add_test(NAME frame_control_bar_layout_test COMMAND frame_control_bar_layout_test)
 
+    add_executable(form_impact_system_test test/form_impact_system.cpp)
+    target_compile_features(form_impact_system_test PRIVATE cxx_std_20)
+    target_include_directories(form_impact_system_test PRIVATE ${library_include_directories})
+    target_link_libraries(form_impact_system_test PRIVATE berg axis aura aqua apex acme)
+    if(MSVC)
+        target_compile_options(form_impact_system_test PRIVATE /bigobj)
+    endif()
+    add_test(NAME form_impact_system_test COMMAND form_impact_system_test)
+endif()
+
+
+
+if(BUILD_TESTING)
+    add_executable(owned_dialog_frame_test test/owned_dialog_frame.cpp)
+    target_compile_features(owned_dialog_frame_test PRIVATE cxx_std_20)
+    target_include_directories(owned_dialog_frame_test PRIVATE ${library_include_directories})
+    target_link_libraries(owned_dialog_frame_test PRIVATE berg axis aura aqua apex acme)
+    if(MSVC)
+        target_compile_options(owned_dialog_frame_test PRIVATE /bigobj)
+    endif()
+    add_test(NAME owned_dialog_frame_test COMMAND owned_dialog_frame_test)
+endif()

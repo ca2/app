@@ -1,8 +1,12 @@
 //
 // Created by camilo on 19/01/2021. --<33ThomasBS!!
 //
-#include "framework.h"
+#include "platform.h"
+#include "acme/parallelization/mutex.h"
+#include "startup_delay_debug.h"
 #include "node.h"
+#include "acme/windowing/windowing.h"
+#include "acme/windowing/file_icon_provider.h"
 //#include "sequencer.h"
 #include "application.h"
 #include "session.h"
@@ -18,10 +22,13 @@
 #include "acme/filesystem/filesystem/folder_dialog.h"
 #include "acme/handler/request.h"
 #include "acme/memory/counter.h"
+#include "acme/operating_system/cpu_features.h"
 #include "acme/platform/exclusive.h"
-#include "acme/operating_system/application.h"
+//#include "acme/operating_system/application.h"
+#include "acme/operating_system/summary.h"
 #include "acme/parallelization/install_mutex.h"
 #include "acme/parallelization/asynchronous.h"
+#include "acme/parallelization/synchronous_lock.h"
 #include "acme/exception/interface_only.h"
 //#include "acme/prototype/collection/array.h"
 //#include "acme/prototype/collection/string_array.h"
@@ -33,15 +40,18 @@
 #include "acme/user/user/os_theme_colors.h"
 #include "acme/windowing/windowing.h"
 #include "filesystem/filesystem/listing.h"
+#include "windowing/display.h"
+#include "acme/parallelization/mutex.h"
+CLASS_DECL_ACME ::string friendly_byte_count(::u64 ul, const_char_pointer pszFormat = nullptr);
 
 #ifdef WINDOWS_DESKTOP
 
-__FACTORY_EXPORT void nano_http_wininet_factory(::factory::factory * pfactory);
+//__FACTORY_EXPORT void nano_http_winhttp_factory(::factory::factory * pfactory);
 __FACTORY_EXPORT void nano_compress_windows_factory(::factory::factory * pfactory);
 
 #endif
 
-::string errno_error_message(int iError);
+::string errno_error_message(::i32 iError);
 
 #if REFERENCING_DEBUGGING
 CLASS_DECL_ACME::reference_referer* refdbg_get_top_referer();
@@ -54,7 +64,7 @@ CLASS_DECL_ACME ::string as_string(::windowing::enum_toolkit etoolkit);
 
 //CLASS_DECL_ACME void operating_system_open_url(const ::scoped_string & scopedstrUrl);
 
-int get_processor_count();
+::i32 get_processor_count();
 
 
 namespace platform
@@ -63,6 +73,8 @@ namespace platform
 
    node::node()
    {
+
+      defer_create_synchronization();
 
       //m_bUserDarkMode = false;
 
@@ -134,7 +146,7 @@ namespace platform
 #ifdef _DEBUG
 
 
-   long long node::increment_reference_count()
+   ::i64 node::increment_reference_count()
    {
 
       return ::object::increment_reference_count();
@@ -142,7 +154,7 @@ namespace platform
    }
 
 
-   long long node::decrement_reference_count()
+   ::i64 node::decrement_reference_count()
    {
 
       return ::object::decrement_reference_count();
@@ -161,7 +173,7 @@ namespace platform
    }
 
 
-   void node::call_async(const ::scoped_string & scopedstrPath, const ::scoped_string & scopedstrParam, const ::scoped_string & scopedstrDir, ::e_display edisplay, bool bPrivileged, unsigned int * puiPid)
+   void node::call_async(const ::scoped_string & scopedstrPath, const ::scoped_string & scopedstrParam, const ::scoped_string & scopedstrDir, ::e_display edisplay, bool bPrivileged, ::u32 * puiPid)
    {
 
       throw ::interface_only();
@@ -171,7 +183,7 @@ namespace platform
    }
 
 
-   void node::call_sync(const ::scoped_string & scopedstrPath, const ::scoped_string & scopedstrParam, const ::scoped_string & scopedstrDir, ::e_display edisplay, const class time & timeTimeout, ::property_set & set, int * piExitCode)
+   void node::call_sync(const ::scoped_string & scopedstrPath, const ::scoped_string & scopedstrParam, const ::scoped_string & scopedstrDir, ::e_display edisplay, const class time & timeTimeout, ::property_set & set, ::i32 * piExitCode)
    {
 
       throw ::interface_only();
@@ -217,7 +229,7 @@ namespace platform
 
       string_array_base stra2;
 
-      ::int_array_base iaPid2;
+      ::i32_array_base iaPid2;
 
       auto psystem = system();
 
@@ -240,7 +252,7 @@ namespace platform
 
                string strProcessId = a[1];
 
-               int iProcessId = ansi_to_int(strProcessId);
+               ::i32 iProcessId = ansi_to_int(strProcessId);
 
                stra2.case_insensitive_add_unique(strProcessName);
 
@@ -290,7 +302,7 @@ namespace platform
    }
 
 
-   ::enum_id node::key_command(::user::enum_key ekey, ::user::key_state* pkeystate)
+   ::enum_id node::key_command(const ::user::e_key & ekey)
    {
 
       return ::id_none;
@@ -308,7 +320,7 @@ namespace platform
    ::particle_pointer node::create_mutex()
    {
 
-      return createø < ::mutex >();
+      return create_newø < ::parallelization::mutex >();
 
    }
   
@@ -333,7 +345,7 @@ namespace platform
    }
 
 
-   void node::node_application_on_status(const_char_pointer pszStatus, void * p, long long hi)
+   void node::node_application_on_status(const_char_pointer pszStatus, void * p, ::i64 hi)
    {
       
       
@@ -351,13 +363,21 @@ namespace platform
    void node::node_implement_main()
    {
 
+      STARTUP_DELAY_TRACE_SCOPE("node::node_implement_main");
+
       //m_pparticleQuit = create_quit_particle(pnode);
 
       auto psystem = system();
       
-      psystem->m_papplication->__task_init();
+      {
+         STARTUP_DELAY_TRACE_SCOPE("node::node_implement_main: application task setup");
+         psystem->m_papplication->__task_init();
+      }
 
-      psystem->init_task();
+      {
+         STARTUP_DELAY_TRACE_SCOPE("node::node_implement_main: system task setup");
+         psystem->init_task();
+      }
 
       if (application()->m_bSession)
       {
@@ -366,7 +386,10 @@ namespace platform
 
       }
 
-      psystem->m_papplication->init_task();
+      {
+         STARTUP_DELAY_TRACE_SCOPE("node::node_implement_main: application init_task");
+         psystem->m_papplication->init_task();
+      }
 
       if (psystem->m_pfnImplement)
       {
@@ -385,7 +408,10 @@ namespace platform
 
          psystem->m_papplication->property_set().merge(prequest->property_set());
 
-         psystem->m_papplication->main();
+         {
+            STARTUP_DELAY_TRACE_SCOPE("node::node_implement_main: application main");
+            psystem->m_papplication->main();
+         }
          
          if(psystem->m_iExitCode == 0)
          {
@@ -441,7 +467,14 @@ namespace platform
 
       on_start_system();
 
+      // Finish the generic node startup before entering the windowing main
+      // loop. This posts the application's initial request through the
+      // generic windowing interface, allowing the app task to create its
+      // first window while the main thread pumps native events.
+      psystem->node_did_finish_launching();
+
       on_system_main();
+
 
    }
 
@@ -458,7 +491,30 @@ namespace platform
 
          system()->m_itask = nullptr;
 
-         system()->branch_synchronously({.m_ptaskhandler = system()->acme_windowing()});
+         if (system()->m_bSystemLoadedFromALibrary)
+         {
+
+            system()->call_init_task();
+
+         }
+         else
+         {
+
+            // if (system()->m_pacmewindowing)
+            // {
+            //
+            //    system()->branch_synchronously({.m_ptaskhandler = ::system()->m_pacmewindowing});
+            //
+            // }
+            // else
+            {
+
+               system()->branch_synchronously();
+
+            }
+
+         }
+
          //system()->acme_windowing()->on_start_system();
 
       }
@@ -545,6 +601,7 @@ namespace platform
    void node::_did_finish_launching()
    {
       
+      system()->acme_windowing()->_did_finish_launching();
       
    }
 
@@ -575,8 +632,13 @@ namespace platform
 
    string node::veriwell_multimedia_music_midi_get_default_implementation_name()
    {
-
+#ifdef __SUNOS__
+      // ALSA is not a SunOS backend. Keep MIDI optional unless an installed
+      // implementation has been explicitly selected in appconfig.
+      return system()->implementation_name("music_midi", "");
+#else
       return system()->implementation_name("music_midi", "alsa");
+#endif
 
    }
 
@@ -820,9 +882,86 @@ namespace platform
    }
 
 
-   //allocateø < ::pointer < ::mutex > >(this, false, "Local\\ca2-appmatter")
+   //allocateø < ::pointer < ::parallelization::mutex > >(this, false, "Local\\ca2-appmatter")
 
-   ::pointer < ::mutex > node::create_local_named_mutex(::particle * pparticleContext, bool bInitialOwner, const ::scoped_string & scopedstrName, security_attributes * psecurityattributes)
+   // ::pointer < ::parallelization::mutex > node::create_local_named_mutex(::particle * pparticleContext, bool bInitialOwner, const ::scoped_string & scopedstrName, security_attributes * psecurityattributes)
+   // {
+   //
+   //    return nullptr;
+   //
+   // }
+   //
+   //
+   // ::pointer < ::parallelization::mutex > node::create_global_named_mutex(::particle * pparticleContext, bool bInitialOwner, const ::scoped_string & scopedstrName, security_attributes * psecurityattributes)
+   // {
+   //
+   //    return nullptr;
+   //
+   // }
+   //
+   //
+   // ::pointer < ::parallelization::mutex > node::open_local_named_mutex(::particle * pparticleContext, const ::scoped_string & scopedstrName)
+   // {
+   //
+   //    return nullptr;
+   //
+   // }
+   //
+   //
+   // ::pointer < ::parallelization::mutex > node::open_global_named_mutex(::particle * pparticleContext, const ::scoped_string & scopedstrName)
+   // {
+   //
+   //    return nullptr;
+   //
+   // }
+   //
+   //
+   // ::pointer < ::parallelization::mutex > node::get_install_mutex(::particle *pparticleContext, const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrSuffix)
+   // {
+   //
+   //    string strName = "::ca2::account::ccwarehouse::install::" + scopedstrPlatform + "::200010001951042219770204-11dd-ae16-0800200c7784" + scopedstrSuffix;
+   //
+   //    return open_global_named_mutex(pparticleContext, strName);
+   //
+   // //allocateø< ::install::pointer < ::parallelization::mutex > >(this, process_platform_name()
+   //
+   // }
+
+
+   ::pointer < ::parallelization::mutex > node::create_named_mutex(::particle * pparticleContext, bool bInitiallyOwn, const_char_pointer pszName, security_attributes * psecurityattributes)
+   {
+
+      //return allocateø mutex(pparticleContext, bInitiallyOwn, pszName ADD_PARAM_SEC_ATTRS);
+      return allocateø ::parallelization::mutex(pparticleContext, bInitiallyOwn, pszName, psecurityattributes);
+
+   }
+
+
+   ::pointer < ::parallelization::mutex > node::create_local_named_mutex(::particle * pparticleContext, bool bInitiallyOwned, const ::scoped_string & scopedstrName, security_attributes * psecurityattributes)
+   {
+
+      ::string strLocalName;
+
+      strLocalName = "Local\\" + scopedstrName;
+
+      return create_named_mutex(pparticleContext, bInitiallyOwned, strLocalName, psecurityattributes);
+
+   }
+
+
+   ::pointer < ::parallelization::mutex > node::create_global_named_mutex(::particle * pparticleContext, bool bInitiallyOwned, const ::scoped_string & scopedstrName, security_attributes * psecurityattributes)
+   {
+
+      ::string strGlobalName;
+
+      strGlobalName = "Global\\" + scopedstrName;
+
+      return create_named_mutex(pparticleContext, bInitiallyOwned, strGlobalName, psecurityattributes);
+
+   }
+
+
+   ::pointer < ::parallelization::mutex > node::open_local_named_mutex(::particle * pparticleContext, const ::scoped_string & scopedstrName)
    {
 
       return nullptr;
@@ -830,7 +969,7 @@ namespace platform
    }
 
 
-   ::pointer < ::mutex > node::create_global_named_mutex(::particle * pparticleContext, bool bInitialOwner, const ::scoped_string & scopedstrName, security_attributes * psecurityattributes)
+   ::pointer < ::parallelization::mutex > node::open_global_named_mutex(::particle * pparticleContext, const ::scoped_string & scopedstrName)
    {
 
       return nullptr;
@@ -838,30 +977,10 @@ namespace platform
    }
 
 
-   ::pointer < ::mutex > node::open_local_named_mutex(::particle * pparticleContext, const ::scoped_string & scopedstrName)
+   ::pointer < ::parallelization::mutex > node::get_install_mutex(::particle * pparticleContext, const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrSuffix)
    {
 
       return nullptr;
-
-   }
-
-
-   ::pointer < ::mutex > node::open_global_named_mutex(::particle * pparticleContext, const ::scoped_string & scopedstrName)
-   {
-
-      return nullptr;
-
-   }
-
-
-   ::pointer < ::mutex > node::get_install_mutex(::particle *pparticleContext, const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrSuffix)
-   {
-
-      string strName = "::ca2::account::ccwarehouse::install::" + scopedstrPlatform + "::200010001951042219770204-11dd-ae16-0800200c7784" + scopedstrSuffix;
-
-      return open_global_named_mutex(pparticleContext, strName);
-
-   //allocateø< ::install::pointer < ::mutex > >(this, process_platform_name()
 
    }
 
@@ -1061,11 +1180,11 @@ namespace platform
 
       }
 
-      ::file::path pathFile = directory_system()->roaming() / strAppId / "last_run_path.txt";
+      ::file::path pathFile = directory_system()->application_app_data_path(strAppId) / "last_run_path.txt";
 
       //const ::file::path & pathFile = pathFile;
 
-      information() << "node::get_last_run_application_path_file pathFile:" << pathFile;
+      debug() << "node::get_last_run_application_path_file pathFile: " << pathFile;
 
       return pathFile;
 
@@ -1091,7 +1210,7 @@ namespace platform
 
       ::file::path pathFile = get_last_run_application_path_file(scopedstrAppId);
 
-      information() << "node::set_last_run_application_path_file path:" << path;
+      debug() << "node::set_last_run_application_path path: " << path;
 
       return file_system()->put_contents(pathFile, path);
 
@@ -1115,7 +1234,7 @@ namespace platform
    }
 
 
-   int node::node_init_check(int *pi, char *** ppz)
+   ::i32 node::node_init_check(::i32 *pi, char_pointer ** ppz)
    {
 
       return -1;
@@ -1257,7 +1376,7 @@ namespace platform
    // }
 
 
-//   int node::get_simple_ui_darkness()
+//   ::i32 node::get_simple_ui_darkness()
 //   {
 //
 //      return m_iWeatherDarkness;
@@ -1265,7 +1384,7 @@ namespace platform
 //   }
 //
 //
-//   void node::set_simple_ui_darkness(int iWeatherDarkness)
+//   void node::set_simple_ui_darkness(::i32 iWeatherDarkness)
 //   {
 //
 //      m_iWeatherDarkness = iWeatherDarkness;
@@ -1304,7 +1423,7 @@ namespace platform
 
 
 
-   //double node::get_user_luminance()
+   //::f64 node::get_user_luminance()
    //{
 
    //   return m_dUserLuminance;
@@ -1312,7 +1431,7 @@ namespace platform
    //}
 
 
-   //void node::set_system_app_luminance(double dLuminance)
+   //void node::set_system_app_luminance(::f64 dLuminance)
    //{
 
    //   m_dSystemLuminance = dLuminance;
@@ -1371,11 +1490,11 @@ namespace platform
 //   }
 
 
-   string node::get_file_icon_path(const ::scoped_string & scopedstrPath, int iSize)
+   string node::get_file_icon_path(const ::scoped_string & scopedstrPath, ::i32 iSize)
    {
-
-      return "";
-
+      auto windowing = system()->acme_windowing();
+      auto provider = dynamic_cast<::acme::windowing::file_icon_provider *>(windowing);
+      return provider ? provider->file_icon_path(scopedstrPath, iSize) : ::string();
    }
 
 
@@ -1387,7 +1506,7 @@ namespace platform
    }
 
 
-   int node::os_launch_uri(const ::scoped_string & scopedstrUri, char * pszError, int iBufferSize)
+   ::i32 node::os_launch_uri(const ::scoped_string & scopedstrUri, char_pointer pszError, ::i32 iBufferSize)
    {
 
       return -1;
@@ -1543,7 +1662,7 @@ namespace platform
   }
 
 
-   void node::set_console_colors(unsigned int dwScreenColors, unsigned int dwPopupColors, unsigned int dwWindowAlpha)
+   void node::set_console_colors(::u32 dwScreenColors, ::u32 dwPopupColors, ::u32 dwWindowAlpha)
    {
 
 
@@ -1572,7 +1691,7 @@ namespace platform
    }
 
 
-   double node::get_time_zone()
+   ::f64 node::get_time_zone()
    {
 
       return 0.;
@@ -1596,7 +1715,7 @@ namespace platform
    //}
 
 
-   //void node::system_time_to_earth_time(posix_time * ptime, const system_time & systemtime, int nDST)
+   //void node::system_time_to_earth_time(posix_time * ptime, const system_time & systemtime, ::i32 nDST)
    //{
 
    //   throw ::interface_only();
@@ -1630,6 +1749,12 @@ namespace platform
 
    string node::font_name(enum_font efont)
    {
+
+#ifdef __ANDROID__
+
+      return android_font_name(efont);
+
+#else
 
       if(efont == e_font_sans)
       {
@@ -1688,10 +1813,12 @@ namespace platform
 
       return "";
 
+#endif
+
    }
 
 
-   //string node::font_name(enum_operating_system eoperatingsystem, int iVariant, enum_font efont)
+   //string node::font_name(enum_operating_system eoperatingsystem, ::i32 iVariant, enum_font efont)
    //{
 
    //   switch (eoperatingsystem)
@@ -1737,7 +1864,7 @@ namespace platform
 //
 //#ifdef MACOS
 //      
-//   void node::ns_launch_app(const ::scoped_string & scopedstr, const ::string &* argv, int iFlags)
+//   void node::ns_launch_app(const ::scoped_string & scopedstr, const ::string &* argv, ::i32 iFlags)
 //   {
 //      
 //      
@@ -1745,14 +1872,14 @@ namespace platform
 //      
 //#endif
 
-   enum_operating_system node::get_operating_system() const
-   {
+   //enum_operating_system node::get_operating_system() const
+   //{
 
-      throw ::interface_only();
+   //   throw ::interface_only();
 
-      return e_operating_system_unknown;
+   //   return e_operating_system_unknown;
 
-   }
+   //}
 
 
 
@@ -1803,7 +1930,7 @@ namespace platform
 #endif
 
 
-   void node::launch_app(const ::scoped_string & scopedstr, const_char_pointer *argv, int iFlags)
+   void node::launch_app(const ::scoped_string & scopedstr, const_char_pointer *argv, ::i32 iFlags)
    {
       
       throw ::interface_only();
@@ -1852,11 +1979,11 @@ namespace platform
       else
       {
 
-         strName = "shared_" + strName + ".exe";
+         strName = "_" + strName + ".exe";
 
       }
 
-#elif defined(LINUX) || defined(__BSD__)
+#elif defined(LINUX) || defined(__BSD__) || defined(__SUNOS__)
 
       strName = "_" + strName;
 
@@ -2282,7 +2409,7 @@ return false;
    }
 
 
-   void node::launch_application(::particle * pparticle, const ::scoped_string & scopedstrAppId, const ::scoped_string & scopedstrParams, int iBitCount)
+   void node::launch_application(::particle * pparticle, const ::scoped_string & scopedstrAppId, const ::scoped_string & scopedstrParams, ::i32 iBitCount)
    {
 
       //throw ::interface_only();
@@ -2306,7 +2433,9 @@ return false;
                                             , const ::scoped_string & scopedstrTarget)
    {
 
-      open_internet_link(scopedstrUrl, scopedstrProfile, scopedstrTarget);
+      // Use the platform shell when no browser-specific implementation exists.
+      // Calling open_internet_link here recurses through its base fallback.
+      shell_open(scopedstrUrl, {}, {});
 
    }
 
@@ -2331,7 +2460,7 @@ void node::open_internet_link(const ::scoped_string & scopedstrUrl, const ::scop
    }
 
 
-   int node::shell_execute_sync(const ::scoped_string & scopedstrFile, const ::scoped_string & scopedstrParams, const class time & timeTimeout, const ::file::path& pathWorkingDirectory)
+   ::i32 node::shell_execute_sync(const ::scoped_string & scopedstrFile, const ::scoped_string & scopedstrParams, const class time & timeTimeout, const ::file::path& pathWorkingDirectory)
    {
 
       //throw ::interface_only();
@@ -2357,7 +2486,7 @@ void node::open_internet_link(const ::scoped_string & scopedstrUrl, const ::scop
    }
 
 
-   int node::root_execute_sync(const ::scoped_string & scopedstrFile, const ::scoped_string & scopedstrParams, const class ::time& timeTimeout, const ::file::path& pathWorkingDirectory)
+   ::i32 node::root_execute_sync(const ::scoped_string & scopedstrFile, const ::scoped_string & scopedstrParams, const class ::time& timeTimeout, const ::file::path& pathWorkingDirectory)
    {
 
       //throw ::interface_only();
@@ -2381,7 +2510,12 @@ void node::open_internet_link(const ::scoped_string & scopedstrUrl, const ::scop
    void node::report_exception_to_user(::particle* pparticle, ::exception& exception, const ::scoped_string & scopedstrMoreDetails)
    {
 
-      send(__initialize_new ::message_box_payload(exception, scopedstrMoreDetails));
+      auto pmessagebox = createø < ::user_interface::message_box >();
+      pmessagebox->initialize_message_box(exception, scopedstrMoreDetails);
+      
+      pmessagebox->display(e_display_normal, {});
+      
+      pmessagebox->wait_for_dialog_response();
 
    }
 
@@ -2604,7 +2738,7 @@ void node::open_internet_link(const ::scoped_string & scopedstrUrl, const ::scop
    //}
 
 
-   //string node::get_callstack(const ::scoped_string & scopedstrFormat, int iSkip, void * caller_address, int iCount)
+   //string node::get_callstack(const ::scoped_string & scopedstrFormat, ::i32 iSkip, void * caller_address, ::i32 iCount)
    //{
 
    //   return {};
@@ -2628,7 +2762,7 @@ void node::open_internet_link(const ::scoped_string & scopedstrUrl, const ::scop
    }
 
 
-   int node::is_debug_build()
+   ::i32 node::is_debug_build()
    {
 
 #ifdef _DEBUG
@@ -2645,7 +2779,7 @@ void node::open_internet_link(const ::scoped_string & scopedstrUrl, const ::scop
    }
 
 
-   int node::is_release_build()
+   ::i32 node::is_release_build()
    {
 
 #ifdef _DEBUG
@@ -2858,7 +2992,7 @@ void node::open_internet_link(const ::scoped_string & scopedstrUrl, const ::scop
    }
 
 
-   int node::get_current_process_affinity_order()
+   ::i32 node::get_current_process_affinity_order()
    {
 
       return -1;
@@ -2866,7 +3000,7 @@ void node::open_internet_link(const ::scoped_string & scopedstrUrl, const ::scop
    }
 
 
-   int node::get_current_process_maximum_affinity()
+   ::i32 node::get_current_process_maximum_affinity()
    {
 
       return -1;
@@ -2874,7 +3008,7 @@ void node::open_internet_link(const ::scoped_string & scopedstrUrl, const ::scop
    }
 
 
-   unsigned long long node::translate_processor_affinity(int i)
+   ::u64 node::translate_processor_affinity(::i32 i)
    {
 
       return 0;
@@ -2882,7 +3016,7 @@ void node::open_internet_link(const ::scoped_string & scopedstrUrl, const ::scop
    }
 
 
-   int node::get_current_processor_index()
+   ::i32 node::get_current_processor_index()
    {
 
       return -1;
@@ -2902,7 +3036,7 @@ void node::open_internet_link(const ::scoped_string & scopedstrUrl, const ::scop
    }
 
 
-//   void node::command_system(string_array_base & straOutput, int & iExitCode, const ::scoped_string & scopedstr, enum_command_system ecommandsystem, const class time & timeTimeout, ::particle * pparticleSynchronization, ::file::file * pfileLines)
+//   void node::command_system(string_array_base & straOutput, ::i32 & iExitCode, const ::scoped_string & scopedstr, enum_command_system ecommandsystem, const class time & timeTimeout, ::particle * pparticleSynchronization, ::file::file * pfileLines)
 //   {
 //
 //      throw interface_only();
@@ -2912,7 +3046,7 @@ void node::open_internet_link(const ::scoped_string & scopedstrUrl, const ::scop
 
 
 
-//   int node::command_system(const ::scoped_string & scopedstr, const trace_function & tracefunction)
+//   ::i32 node::command_system(const ::scoped_string & scopedstr, const trace_function & tracefunction)
 //   {
 //
 //      return command_system(scopedstr, tracefunction);
@@ -3013,7 +3147,22 @@ void node::open_internet_link(const ::scoped_string & scopedstrUrl, const ::scop
          return "libarchive";
 
       }
-      else if(scopedstrComponentName == "nano_http")
+#if defined(WINDOWS)
+      else if (scopedstrComponentName == "nano_compress")
+      {
+
+         return "windows";
+      }
+      else if (scopedstrComponentName == "nano_idn")
+      {
+#if defined(__REACTOS__)
+         return "libidn";
+#else
+         return "windows_common";
+#endif
+      }
+#endif
+      else if (scopedstrComponentName == "nano_http")
       {
 
 #if defined(FREEBSD)
@@ -3034,7 +3183,7 @@ void node::open_internet_link(const ::scoped_string & scopedstrUrl, const ::scop
 
 #elif defined(WINDOWS_DESKTOP)
 
-         return "wininet";
+         return "winhttp";
 
 #endif
          
@@ -3066,30 +3215,30 @@ bool node::defer_component_factory(const ::scoped_string & scopedstrComponent)
 
 #ifdef WINDOWS_DESKTOP
 
-   if (scopedstrComponent == "nano_http")
-   {
+   //if (scopedstrComponent == "nano_http")
+   //{
 
-      auto pfactory = allocateø::factory::factory();
+   //   auto pfactory = allocateø::factory::factory();
 
-      nano_http_wininet_factory(pfactory);
+   //   nano_http_winhttp_factory(pfactory);
 
-      pfactory->merge_to_global_factory();
+   //   pfactory->merge_to_global_factory();
 
-      return true;
+   //   return true;
 
-   }
-      else if (scopedstrComponent == "nano_compress")
-      {
+   //}
+      //if (scopedstrComponent == "nano_compress")
+      //{
 
-         auto pfactory = allocateø::factory::factory();
+      //   auto pfactory = allocateø::factory::factory();
 
-         nano_compress_windows_factory(pfactory);
+      //   nano_compress_windows_factory(pfactory);
 
-         pfactory->merge_to_global_factory();
+      //   pfactory->merge_to_global_factory();
 
-         return true;
+      //   return true;
 
-      }
+      //}
 
 #endif
 
@@ -3498,56 +3647,58 @@ bool node::_is_smart_git_installed()
    //}
 
 
-   ::pointer < ::operating_system::application > node::module_path_application(const ::scoped_string & scopestr)
-   {
-
-      throw ::interface_only();
-
-      return nullptr;
-
-   }
-
-   
-   ::pointer < ::operating_system::application > node::process_identifier_application(::process_identifier processidentifier)
-   {
-      
-      auto papplication = createø < ::operating_system::application >();
-      
-      papplication->open_by_process_identifier(processidentifier);
-      
-      return papplication;
-      
-   }
-
-
-   ::pointer < ::operating_system::application > node::application_predicate(const ::function < bool(::operating_system::application * papplication) > & function)
-   {
-
-      auto processidentifiera = processes_identifiers();
-
-      for (auto & processidentifier : processidentifiera)
-      {
-
-         auto papplication = createø < ::operating_system::application >();
-
-         papplication->open_by_process_identifier(processidentifier);
-
-         if (function(papplication))
-         {
-
-            return papplication;
-
-         }
-
-      }
-
-      return nullptr;
-
-   }
+   // ::pointer < ::operating_system::application > node::module_path_application(const ::scoped_string & scopestr)
+   // {
+   //
+   //    throw ::interface_only();
+   //
+   //    return nullptr;
+   //
+   // }
+   //
+   //
+   // ::pointer < ::operating_system::application > node::process_identifier_application(::process_identifier processidentifier)
+   // {
+   //
+   //    auto papplication = createø < ::operating_system::application >();
+   //
+   //    papplication->open_by_process_identifier(processidentifier);
+   //
+   //    return papplication;
+   //
+   // }
+   //
+   //
+   // ::pointer < ::operating_system::application > node::application_predicate(const ::function < bool(::operating_system::application * papplication) > & function)
+   // {
+   //
+   //    auto processidentifiera = processes_identifiers();
+   //
+   //    for (auto & processidentifier : processidentifiera)
+   //    {
+   //
+   //       auto papplication = createø < ::operating_system::application >();
+   //
+   //       papplication->open_by_process_identifier(processidentifier);
+   //
+   //       if (function(papplication))
+   //       {
+   //
+   //          return papplication;
+   //
+   //       }
+   //
+   //    }
+   //
+   //    return nullptr;
+   //
+   // }
 
 
    ::string node::get_character_set_default_sample_text(enum_character_set echaracterset)
    {
+
+      _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       if (m_mapCharacterSetDefaultSampleText.is_empty())
       {
@@ -3594,16 +3745,16 @@ bool node::_is_smart_git_installed()
    }
 
 
-//   void node::application_handle(long long l, void * p)
+//   void node::application_handle(::i64 l, void * p)
 //   {
 //
 //      
 //   }
 
 
-#if defined(__BSD__) || defined(__APPLE__)
+#if defined(__BSD__) || defined(__APPLE__) || defined(__SUNOS__)
 
-   void node::arp_a(void *p, void(*callback)(void * addr, unsigned int uIp, const_char_pointer status))
+   void node::arp_a(void *p, void(*callback)(void * addr, ::u32 uIp, const_char_pointer status))
    {
       
       
@@ -3614,10 +3765,10 @@ bool node::_is_smart_git_installed()
 
 #if !defined(ANDROID)
 
-   string node::_get_call_stack_trace(const ::scoped_string & scopedstrFormat, int iSkip, void * caller_address, int iCount)
+   string node::_get_call_stack_trace(const ::scoped_string & scopedstrFormat, ::i32 iSkip, void * caller_address, ::i32 iCount)
    {
       
-      int frame_count = get_call_stack_default_frame_count();
+      ::i32 frame_count = get_call_stack_default_frame_count();
 
       if(frame_count <= 0)
       {
@@ -3647,10 +3798,10 @@ bool node::_is_smart_git_installed()
 
 #if !defined(ANDROID) && !defined(LINUX)
 
-#if !defined(__APPLE__) && !defined(__BSD__)
+#if !defined(__APPLE__) && !defined(__BSD__) && !defined(__SUNOS__) && !defined(__HAIKU__)
 
 
-   string node::_get_call_stack_trace(void ** stack, int frame_count, const ::scoped_string& scopedstrFormat , int iSkip , void* caller_address, int iCount)
+   string node::_get_call_stack_trace(void ** stack, ::i32 frame_count, const ::scoped_string& scopedstrFormat , ::i32 iSkip , void* caller_address, ::i32 iCount)
    {
 
       ::string strCallStack = get_call_stack_trace(stack, frame_count, scopedstrFormat, iSkip);
@@ -3668,9 +3819,37 @@ bool node::_is_smart_git_installed()
 
 bool node::is_application_running_good_effort(const ::scoped_string & scopedstrRepos, const ::scoped_string & scopedstrApp)
 {
-   
+
+   auto currentPid = this->current_process_identifier();
+
+   for (bool bSingleExecutable : { false, true })
+   {
+
+      auto pathExe = get_executable_path_by_app_id(scopedstrRepos, scopedstrApp, bSingleExecutable);
+
+      if (pathExe.has_character())
+      {
+
+         auto pida = module_path_processes_identifiers(pathExe, false);
+
+         for (auto pid : pida)
+         {
+
+            if (pid != currentPid)
+            {
+
+               return true;
+
+            }
+
+         }
+
+      }
+
+   }
+
    return are_framework_shared_libraries_busy(scopedstrRepos, scopedstrApp);
-   
+
 }
 
 
@@ -3772,7 +3951,7 @@ bool node::are_any_shared_libraries_mapped(const ::file::path_array_base & patha
       if(errorcode.m_etype == e_error_code_type_errno)
       {
 
-         return errno_error_message((int) errorcode.m_iOsError);
+         return errno_error_message((::i32) errorcode.m_iOsError);
 
       }
 
@@ -3797,12 +3976,141 @@ bool node::are_any_shared_libraries_mapped(const ::file::path_array_base & patha
    }
 
 
+   bool node::defer_process_picker_protocol_path(::file::path & path)
+   {
+
+      return false;
+
+   }
+
+
    void node::destroy()
    {
 
       ::acme::shell::destroy();
 
    }
+
+
+   void node::google_drive_appdata_set_data(const ::scoped_string & scopedstrPath, const ::block & block)
+   {
+
+      auto pdatablock = create_newø<::data::block>();
+
+      pdatablock->initialize_set_operation(scopedstrPath, "application/octet-stream", block);
+
+      construct_newø(pdatablock->m_pmanualresethappening);
+
+      this->post_google_drive_appdata_operation(pdatablock);
+
+      pdatablock->m_pmanualresethappening->wait(1_min);
+
+   }
+
+
+   ::memory node::google_drive_appdata_get_data(const ::scoped_string & scopedstrPath)
+   {
+
+      auto pdatablock = create_newø<::data::block>();
+
+      pdatablock->initialize_get_operation(scopedstrPath, "application/octet-stream");
+
+      construct_newø(pdatablock->m_pmanualresethappening);
+
+      this->post_google_drive_appdata_operation(pdatablock);
+
+      pdatablock->m_pmanualresethappening->wait(1_min);
+
+      return pdatablock->m_memory;
+
+
+   }
+
+
+   ::string node::google_drive_appdata_list()
+   {
+
+      auto pdatablock = create_newø<::data::block>();
+
+      pdatablock->initialize_get_operation("", "application/x-ca2-google-drive-appdata-list");
+
+      construct_newø(pdatablock->m_pmanualresethappening);
+
+      this->post_google_drive_appdata_operation(pdatablock);
+
+      pdatablock->m_pmanualresethappening->wait(1_min);
+
+      return pdatablock->m_memory.get_string();
+
+
+   }
+
+
+   void node::google_drive_appdata_delete(const ::scoped_string & scopedstrPath)
+   {
+
+      auto pdatablock = create_newø<::data::block>();
+
+      pdatablock->initialize_set_operation(
+         scopedstrPath,
+         "application/x-ca2-google-drive-appdata-delete",
+         {});
+
+      construct_newø(pdatablock->m_pmanualresethappening);
+
+      this->post_google_drive_appdata_operation(pdatablock);
+
+      pdatablock->m_pmanualresethappening->wait(1_min);
+
+   }
+
+
+   bool node::secure_app_storage_set(const ::scoped_string & scopedstrName, const ::scoped_string & scopedstrValue)
+   {
+
+      return false;
+
+   }
+
+
+   ::string node::secure_app_storage_get(const ::scoped_string & scopedstrName)
+   {
+
+      return {};
+
+   }
+
+
+   bool node::secure_app_storage_delete(const ::scoped_string & scopedstrName)
+   {
+
+      return false;
+
+   }
+
+
+   bool node::secure_app_storage_contains(const ::scoped_string & scopedstrName)
+   {
+
+      return false;
+
+   }
+
+
+   ::string node::get_google_access_token(const ::scoped_string & scopedstrScope)
+   {
+
+      return {};
+
+   }
+
+
+   void node::clear_google_access_token(const ::scoped_string & scopedstrScope, const ::scoped_string & scopedstrAccessToken)
+   {
+
+
+   }
+
 
 
 //   string node::get_command_line()
@@ -4176,7 +4484,7 @@ bool node::are_any_shared_libraries_mapped(const ::file::path_array_base & patha
 
 //#ifdef WINDOWS
 //
-//   DECLSPEC_NO_RETURN void node::raise_exception(unsigned int dwExceptionCode, unsigned int dwExceptionFlags)
+//   DECLSPEC_NO_RETURN void node::raise_exception(::u32 dwExceptionCode, ::u32 dwExceptionFlags)
 //   {
 //
 //
@@ -4217,7 +4525,7 @@ bool node::are_any_shared_libraries_mapped(const ::file::path_array_base & patha
    //}
 
 
-   //void node::edit_link_icon(const ::file::path& path, int iIcon, const ::file::path& pathLink)
+   //void node::edit_link_icon(const ::file::path& path, ::i32 iIcon, const ::file::path& pathLink)
    //{
 
    //   throw ::exception(error_interface_only);
@@ -4299,7 +4607,7 @@ bool node::are_any_shared_libraries_mapped(const ::file::path_array_base & patha
 //         return false;
 //
 //      }
-//      char* pszRealPath = ::pfilesystemcacheitem(scopedstr, NULL);
+//      char_pointer pszRealPath = ::pfilesystemcacheitem(scopedstr, NULL);
 //
 //      if (scopedstrRealPath == NULL)
 //      {
@@ -4340,9 +4648,9 @@ bool node::are_any_shared_libraries_mapped(const ::file::path_array_base & patha
 //         
 //         string strLink;
 //
-//         char * psz = strLink.get_buffer(4096);
+//         char_pointer psz = strLink.get_buffer(4096);
 //
-//         int count = (int) readlink(path, psz, 4096);
+//         ::i32 count = (::i32) readlink(path, psz, 4096);
 //
 //         if (count < 0)
 //         {
@@ -4612,7 +4920,7 @@ bool node::are_any_shared_libraries_mapped(const ::file::path_array_base & patha
    void node::list_process(::file::path_array_base& patha, ::process_identifier_array& uaPid)
    {
 
-      ASSERT(sizeof(unsigned int) == sizeof(unsigned int));
+      ASSERT(sizeof(::u32) == sizeof(::u32));
 
       uaPid = this->processes_identifiers();
 
@@ -4806,7 +5114,7 @@ bool node::are_any_shared_libraries_mapped(const ::file::path_array_base & patha
 
 
    
-   int node::building_core_count(bool bDedicatedBuilder)
+   ::i32 node::building_core_count(bool bDedicatedBuilder)
    {
 
       if (bDedicatedBuilder)
@@ -4828,7 +5136,7 @@ bool node::are_any_shared_libraries_mapped(const ::file::path_array_base & patha
    }
 
 
-   int node::performance_core_count()
+   ::i32 node::performance_core_count()
    {
 
       return ::get_processor_count();
@@ -4836,7 +5144,7 @@ bool node::are_any_shared_libraries_mapped(const ::file::path_array_base & patha
    }
 
 
-   int node::efficiency_core_count()
+   ::i32 node::efficiency_core_count()
    {
 
       return 0;
@@ -4867,14 +5175,14 @@ bool node::are_any_shared_libraries_mapped(const ::file::path_array_base & patha
 //   }
 //
 //
-//   void node::windowing_system_display_error_trap_push(int i)
+//   void node::windowing_system_display_error_trap_push(::i32 i)
 //   {
 //
 //
 //   }
 //
 //
-//   void node::windowing_system_display_error_trap_pop_ignored(int i)
+//   void node::windowing_system_display_error_trap_pop_ignored(::i32 i)
 //   {
 //
 //
@@ -4889,7 +5197,7 @@ bool node::are_any_shared_libraries_mapped(const ::file::path_array_base & patha
    }*/
 
 
-   bool node::_get_monitor_rectangle(::collection::index iMonitor, ::int_rectangle & rectangle)
+   bool node::_get_monitor_rectangle(::collection::index iMonitor, ::i32_rectangle & rectangle)
    {
 
       return false;
@@ -4897,7 +5205,7 @@ bool node::are_any_shared_libraries_mapped(const ::file::path_array_base & patha
    }
 
 
-   bool node::_get_workspace_rectangle(::collection::index iWorkspace, ::int_rectangle & rectangle)
+   bool node::_get_workspace_rectangle(::collection::index iWorkspace, ::i32_rectangle & rectangle)
    {
 
       return false;
@@ -5005,6 +5313,12 @@ bool node::are_any_shared_libraries_mapped(const ::file::path_array_base & patha
          pdatablock->m_pmanualresethappening->wait(1_min);
 
       }
+      else if(scopedstrProtocol == "gdrive-appdata")
+      {
+
+         google_drive_appdata_set_data(scopedstrPath, block);
+
+      }
       else
       {
 
@@ -5034,6 +5348,12 @@ bool node::are_any_shared_libraries_mapped(const ::file::path_array_base & patha
          return pdatablock->m_memory;
 
       }
+      else if(scopedstrProtocol == "gdrive-appdata")
+      {
+
+         return google_drive_appdata_get_data(scopedstrPath);
+
+      }
       else
       {
 
@@ -5061,10 +5381,160 @@ bool node::are_any_shared_libraries_mapped(const ::file::path_array_base & patha
 //   }
 //
 
+   ::string node::get_current_operating_system_name()
+   {
+
+      auto psummary = operating_system_summary();
+
+      auto strFriendlyName = psummary->m_strFriendlyName;
+
+      return strFriendlyName;
+
+   }
+
+
+   ::string node::get_more_operating_system_version_information()
+   {
+
+      auto psummary = operating_system_summary();
+
+      auto strSystemReleaseName = psummary->m_strSystemReleaseName;
+
+      return strSystemReleaseName;
+
+   }
+
+
+   ::i32_size node::get_main_monitor_size()
+   {
+
+      return system()->acme_windowing()->acme_display()->get_main_screen_size();
+
+   }
+
 
    ::string_array_base node::get_operating_system_information_lines() 
    {
-      return {}; 
+      
+      ::string_array_base stra;
+
+      auto size = get_main_monitor_size();
+
+      ::string strDisplayResolution;
+
+      if (size.cx > 0 && size.cy > 0)
+      {
+
+         ::string strDisplayResolutionOptionalHelper;
+
+         if (size.cx == 1920 && size.cy == 1080)
+         {
+
+            strDisplayResolutionOptionalHelper = " (Full HD)";
+
+         }
+         else if (size.cx == 2560 && size.cy == 1440)
+         {
+
+            strDisplayResolutionOptionalHelper = " (2k - Quad HD)";
+
+         }
+         else if (size.cx == 3840 && size.cy == 2160)
+         {
+
+            strDisplayResolutionOptionalHelper = " (4K  -Ultra HD)";
+
+         }
+         else
+         {
+         
+            strDisplayResolutionOptionalHelper.empty();
+
+         }
+
+         strDisplayResolution.format("Display Resolution: {}x{}{}", size.cx, size.cy,
+                                     strDisplayResolutionOptionalHelper);
+      }
+
+      auto psummary = this->operating_system_summary();
+
+      ::string strDesktopAmbient;
+
+      if (psummary->m_strAmbientName.has_character())
+         strDesktopAmbient = "Desktop Ambient: " + psummary->m_strAmbientName;
+      else if (psummary->m_strAmbient.has_character())
+         strDesktopAmbient = "Desktop Ambient: " + psummary->m_strAmbient;
+      if (strDesktopAmbient.has_character() && psummary->m_strAmbientVersion.has_character())
+         strDesktopAmbient += " " + psummary->m_strAmbientVersion;
+
+#if defined(LINUX)
+
+      auto strOperatingAmbient = psummary->m_strAmbient;
+
+      if (strOperatingAmbient.has_character())
+      {
+
+         if (strOperatingAmbient.contains("gnome"))
+         {
+
+            strDesktopAmbient.format("Desktop Ambient: GNOME {}", system()->acme_windowing()->get_version());
+
+         }
+
+      }
+
+#endif
+
+      auto strMachineArchitecture = ::operating_system::machine_architecture();
+
+      if (strMachineArchitecture.has_character())
+      {
+
+         strMachineArchitecture = "Machine Architecture: " + strMachineArchitecture;
+
+      }
+
+      auto memsizeApplicationMemoryUsage = get_current_memory_usage();
+
+      ::string strApplicationMemoryUsage;
+
+      if (memsizeApplicationMemoryUsage > 0)
+      {
+         strApplicationMemoryUsage.format("Application Memory Usage: {}",
+                                          friendly_byte_count(memsizeApplicationMemoryUsage));
+      }
+
+      ::string strOperatingSystemName = get_current_operating_system_name();
+
+      if (strOperatingSystemName.has_character())
+      {
+         
+         strOperatingSystemName = "#" + strOperatingSystemName;
+
+      }
+
+      ::string strMoreOperatingSystemVersionInformation = get_more_operating_system_version_information();
+      if (strMoreOperatingSystemVersionInformation.has_character())
+      {
+
+         strMoreOperatingSystemVersionInformation = "-#" + strMoreOperatingSystemVersionInformation;
+      }
+
+      stra.add(strOperatingSystemName);
+      stra.add(strMoreOperatingSystemVersionInformation);
+      if (psummary->m_strKernelName.has_character())
+         stra.add("Kernel: " + psummary->m_strKernelName + " " + psummary->m_strKernelVersion);
+      stra.add("<br />");
+      stra.add(strDesktopAmbient);
+      stra.add(strMachineArchitecture);
+      stra.add(strDisplayResolution);
+      stra.add(strApplicationMemoryUsage);
+
+      stra.trim();
+      stra.erase_empty();
+
+      return stra;
+
       
    }
 
@@ -5085,15 +5555,180 @@ bool node::are_any_shared_libraries_mapped(const ::file::path_array_base & patha
 
    }
 
+
+   void node::run_loop1(::task* ptask)
+   {
+
+      ptask->run_default_loop1();
+
+   }
+
+
+
+   ::string node::decode_os_release_value(::string strValue)
+   {
+
+      strValue.trim();
+
+      if (strValue.length() >= 2)
+      {
+
+         const auto chFirst = strValue[0];
+         const auto chLast = strValue[strValue.length() - 1];
+
+         if ((chFirst == '"' && chLast == '"')
+            || (chFirst == '\'' && chLast == '\''))
+         {
+
+            strValue =
+               strValue.substr(
+                  1,
+                  strValue.length() - 2);
+
+         }
+
+      }
+
+      // Quoted values in os-release may contain escaped characters.
+      strValue.find_replace("\\\"", "\"");
+      strValue.find_replace("\\'", "'");
+      strValue.find_replace("\\\\", "\\");
+
+      return strValue;
+
+   }
+
+
+   ::string_to_string_base node::read_os_release()
+   {
+
+      ::string strOsRelease;
+
+      try
+      {
+
+         strOsRelease =
+            file()->as_string(
+               "/etc/os-release");
+
+      }
+      catch (...)
+      {
+
+      }
+
+      if (strOsRelease.is_empty())
+      {
+
+         try
+         {
+
+            strOsRelease =
+               file()->as_string(
+                  "/usr/lib/os-release");
+
+         }
+         catch (...)
+         {
+
+         }
+
+      }
+
+      ::string_to_string_base mapOsRelease;
+
+      if (strOsRelease.is_empty())
+      {
+
+         return mapOsRelease;
+
+      }
+
+      ::string_array_base straLines;
+
+      straLines.add_lines(strOsRelease);
+
+      for (auto strLine : straLines)
+      {
+
+         strLine.trim();
+
+         if (strLine.is_empty()
+            || strLine.begins("#"))
+         {
+
+            continue;
+
+         }
+
+         const auto iEqual =
+            strLine.find_index('=');
+
+         if (iEqual <= 0)
+         {
+
+            continue;
+
+         }
+
+         auto strKey =
+            strLine.substr(0, iEqual);
+
+         auto strValue =
+            strLine.substr(iEqual + 1);
+
+         strKey.trim();
+
+         if (strKey.is_empty())
+         {
+
+            continue;
+
+         }
+
+         strValue =
+            decode_os_release_value(strValue);
+
+         mapOsRelease[strKey] =
+            strValue;
+
+      }
+
+      return mapOsRelease;
+
+   }
+
+
+   ::string node::os_release_value(
+      ::string_to_string_base & mapOsRelease,
+      const ::scoped_string & scopedstrKey)
+   {
+
+      // operator[] returns an empty ca2 string when the key has
+      // not previously been populated.
+      return mapOsRelease[scopedstrKey];
+
+   }
+
+
+   bool node::terminate_other_instances_by_executable_path(const ::file::path & pathExecutable, const ::comparable_array_base < process_identifier > & processidentifiera)
+   {
+
+      throw ::interface_only();
+
+      return false;
+
+   }
+
+
 } // namespace platform
 
 
-void node_application_send_status(const_char_pointer pszStatus, void * p, long long hi)
+void node_application_send_status(const_char_pointer pszStatus, void * p, ::i64 hi)
 {
    
    system()->node()->node_application_on_status(pszStatus, p, hi);
    
 }
-
 
 

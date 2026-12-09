@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "wait_message_dialog.h"
 #include "acme/constant/id.h"
 #include "acme/constant/timer.h"
@@ -150,7 +150,7 @@ namespace userex
 
          string str;
 
-         str.formatf("%d", time.integral_second());
+         str.formatf("%lld", static_cast<long long>(time.integral_second()));
 
          pinteraction->set_text(str, ::e_source_sync);
 

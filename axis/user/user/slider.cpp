@@ -1,8 +1,9 @@
-#include "framework.h"
+#include "platform.h"
 #include "slider.h"
 #include "acme/constant/user_message.h"
 #include "aura/message/user.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 
 
 namespace user
@@ -42,11 +43,11 @@ namespace user
 
    }
 
-   void slider::on_timer(::timer * ptimer)
+
+   void slider::operator()(::timer * ptimer)
    {
 
-      ::user::interaction::on_timer(ptimer);
-
+      return ::user::interaction::operator()(ptimer);
 
    }
 
@@ -56,7 +57,7 @@ namespace user
 
       auto pmouse = pmessage->m_union.m_pmouse;
 
-      //::int_rectangle rectangle;
+      //::i32_rectangle rectangle;
 
       //get_slider_rect(rectangle);
 
@@ -135,10 +136,10 @@ namespace user
 
 
 
-   double slider::get_slide_rate()
+   ::f64 slider::get_slide_rate()
    {
 
-      double dScalar = m_scalar.get_rate();
+      ::f64 dScalar = m_scalar.get_rate();
 
       auto pointCursor = mouse_cursor_position();
 
@@ -149,7 +150,7 @@ namespace user
       if(rectangle.width() != 0)
       {
 
-         dScalar = (double) (pointCursor.x - rectangle.left) / (double) rectangle.width();
+         dScalar = (::f64) (pointCursor.x - rectangle.left) / (::f64) rectangle.width();
 
       }
 
@@ -168,7 +169,7 @@ namespace user
    }
 
 
-   void slider::set_rate(double dRate)
+   void slider::set_rate(::f64 dRate)
    {
 
       if(dRate < 0.0)
@@ -183,7 +184,7 @@ namespace user
    }
 
 
-   void slider::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void slider::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
 
@@ -203,44 +204,44 @@ namespace user
 
       auto rectangleX = this->rectangle();
 
-      unsigned char bAlpha1 = (unsigned char) (128.0* get_alpha());
+      ::u8 bAlpha1 = (::u8) (128.0* get_alpha());
 
-      pgraphics->fill_rectangle(rectangleX, argb(bAlpha1, 250,255,255));
+      pdraw2dgraphics->fill_rectangle(rectangleX, argb(bAlpha1, 250,255,255));
 
-      ::int_rectangle rectangle;
+      ::i32_rectangle rectangle;
 
       get_slider_rect(rectangle);
 
-      unsigned char bAlpha = (unsigned char) (220.0* get_alpha());
+      ::u8 bAlpha = (::u8) (220.0* get_alpha());
 
-      pgraphics->draw_inset_3d_rectangle(rectangle,argb(bAlpha / 255,108,100,210),argb(bAlpha,90,70,180), 1.0);
+      pdraw2dgraphics->draw_inset_3d_rectangle(rectangle,argb(bAlpha / 255,108,100,210),argb(bAlpha,90,70,180), 1.0);
       rectangle.deflate(1,1);
-      pgraphics->draw_inset_3d_rectangle(rectangle,argb(bAlpha / 255,150,120,150),argb(bAlpha,60,80,150), 1.0);
+      pdraw2dgraphics->draw_inset_3d_rectangle(rectangle,argb(bAlpha / 255,150,120,150),argb(bAlpha,60,80,150), 1.0);
       rectangle.deflate(1,1);
-      pgraphics->draw_inset_3d_rectangle(rectangle,argb(bAlpha / 255,108,100,210),argb(bAlpha,90,70,180), 1.0);
+      pdraw2dgraphics->draw_inset_3d_rectangle(rectangle,argb(bAlpha / 255,108,100,210),argb(bAlpha,90,70,180), 1.0);
       rectangle.deflate(1,1);
-      pgraphics->fill_rectangle(rectangle,argb(bAlpha1,140,108,120));
+      pdraw2dgraphics->fill_rectangle(rectangle,argb(bAlpha1,140,108,120));
       //if(m_bSlide)
       //{
-      //   pgraphics->set_current_point(rectangle.center());
+      //   pdraw2dgraphics->set_current_point(rectangle.center());
       //   auto point = psession->get_cursor_position();
       //   screen_to_client()(point);
-      //   pgraphics->line_to(point);
+      //   pdraw2dgraphics->line_to(point);
       //}
    }
 
 
-   void slider::get_slider_rect(::int_rectangle & rectangle)
+   void slider::get_slider_rect(::i32_rectangle & rectangle)
    {
 
       auto rectangleX = this->rectangle();
 
-      int iWidth = 16;
+      ::i32 iWidth = 16;
 
       rectangle.top = rectangleX.top;
       rectangle.bottom = rectangleX.bottom;
-      rectangle.left = (int)minimum(rectangleX.right,m_dRate * (rectangleX.width() - iWidth));
-      rectangle.right = (int)minimum(rectangleX.right,m_dRate * ((rectangleX.width() - iWidth)) + iWidth);
+      rectangle.left = (::i32)minimum(rectangleX.right,m_dRate * (rectangleX.width() - iWidth));
+      rectangle.right = (::i32)minimum(rectangleX.right,m_dRate * ((rectangleX.width() - iWidth)) + iWidth);
 
 
    }

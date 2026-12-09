@@ -1,5 +1,5 @@
 // Created by camilo on 2023-06-28 18:27 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "font_family.h"
 #include "acme/platform/node.h"
 
@@ -56,6 +56,14 @@ namespace write_text
       m_strFamilyName = fontfamily.m_strFamilyName;
 
       return *this;
+
+   }
+
+
+   bool font_family::operator==(const font_family &fontfamily) const
+   {
+
+      return m_efont == fontfamily.m_efont && m_strFamilyName == fontfamily.m_strFamilyName;
 
    }
 

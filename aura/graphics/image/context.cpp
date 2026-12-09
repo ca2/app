@@ -1,7 +1,6 @@
-#include "framework.h"
+#include "platform.h"
 #include "context.h"
 #include "icon.h"
-#include "frame_array.h"
 #include "image.h"
 #include "acme/exception/not_implemented.h"
 #include "acme/filesystem/file/binary_stream.h"
@@ -11,14 +10,24 @@
 #include "acme/platform/node.h"
 #include "acme/filesystem/filesystem/directory_context.h"
 #include "acme/filesystem/filesystem/file_context.h"
+#include "aura/graphics/draw2d/domain.h"
 #include "aura/graphics/draw2d/draw2d.h"
 #include "aura/graphics/draw2d/lock.h"
+#include "acme/graphics/image/frame_array.h"
+#include "aura/graphics/image/load_image.h"
+#include "aura/user/user/interaction_thread.h"
 #include "aura/windowing/icon.h"
+#include "aura/windowing/window.h"
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "stb/stb_image_write.h"
 
+// Successful reads are opt-in; loader failures are always reported by load_image.
+#ifndef AURA_IMAGE_LOAD_TRACE_LEVEL
+#define AURA_IMAGE_LOAD_TRACE_LEVEL 0
+#endif
 
-void stb_memory_write(void* context, void* data, int size)
+
+void stb_memory_write(void* context, void* data, ::i32 size)
 {
 
    auto pmemory = (::memory*)context;
@@ -93,9 +102,9 @@ namespace image
    }
 
 
-   unsigned char * image_context::like_stbi_load_from_memory(
-      const unsigned char * buffer, int len, int * x, int * y,
-                                               int * channels_in_file, int desired_channels)
+   ::u8 * image_context::like_stbi_load_from_memory(
+      const ::u8 * buffer, ::i32 len, ::i32 * x, ::i32 * y,
+                                               ::i32 * channels_in_file, ::i32 desired_channels)
    {
 
       auto pmemoryfile = create_memory_file({buffer, len});
@@ -108,13 +117,15 @@ namespace image
 
       *channels_in_file = 4;
 
-      int target_scan = *x * 4;
+      ::i32 target_scan = *x * 4;
 
       auto pimage32 = (image32_t *) memory_allocate( *y * target_scan);
 
-      pimage32->copy({*x, *y}, target_scan, pimage);
+      auto ppixmapImage = pimage->map();
 
-      return (unsigned char *) pimage32;
+      pimage32->copy({*x, *y}, target_scan, ppixmapImage->image32(), ppixmapImage->scan_size());
+
+      return (::u8 *) pimage32;
 
    }
 
@@ -152,7 +163,58 @@ namespace image
    }
 
 
-   ::image::image_pointer image_context::create_image(const ::int_size& size, const image32_t* pcolor, int iScan, ::enum_flag eflagCreate)
+   ::image::image_pointer image_context::create_image(const ::i32_size & size, ::draw2d::domain * pdraw2ddomain, ::enum_flag eflagCreate)
+   {
+
+      auto pimage = m_papplication->createø < ::image::image >();
+
+      if (!pimage)
+      {
+
+         return nullptr;
+
+      }
+      
+      pimage->set_draw2d_domain(pdraw2ddomain);
+
+//      auto puserinteraction = ::user::task_interaction();
+//
+//      if (puserinteraction)
+//      {
+//
+//         pimage->m_puserinteractionTopic = puserinteraction;
+//
+//      }
+
+      //if (::is_set(pixmap.m_pimage32))
+      //{
+
+      //   pimage->create_from_data(pixmap, eflagCreate);
+
+      //}
+      //else
+      {
+
+         pimage->create_as_descriptor(size, pdraw2ddomain, eflagCreate);
+
+         // if (::is_set(pcolor))
+         //{
+
+         //   pimage->map();
+
+         //   pimage->data()->copy(size, pimage->m_iScan, pcolor, iScan);
+
+         //}
+
+      }
+
+      return ::transfer(pimage);
+
+   }
+
+
+
+   ::image::image_pointer image_context::create_image_from_data(const ::pixmap_t& pixmap, ::draw2d::domain * pdraw2ddomain, ::enum_flag eflagCreate)
    {
 
       auto pimage = m_papplication->createø < ::image::image >();
@@ -164,14 +226,27 @@ namespace image
 
       }
 
-      pimage->create(size, eflagCreate);
+      pimage->set_draw2d_domain(pdraw2ddomain);
 
-      if (::is_set(pcolor))
+      if (::is_set(pixmap.m_pimage32))
       {
 
-         pimage->map();
+         pimage->create_from_data(pixmap, pdraw2ddomain, eflagCreate);
 
-         pimage->data()->copy(size, pimage->m_iScan, pcolor, iScan);
+      }
+      else
+      {
+
+         pimage->create_as_descriptor(pixmap.m_size, pdraw2ddomain, eflagCreate);
+
+         // if (::is_set(pcolor))
+         //{
+
+         //   pimage->map();
+
+         //   pimage->data()->copy(size, pimage->m_iScan, pcolor, iScan);
+
+         //}
 
       }
 
@@ -180,7 +255,7 @@ namespace image
    }
 
 
-   ::image::pool_image image_context::pool_image(const ::int_size& size)
+   ::image::pool_image image_context::pool_image(const ::i32_size& size, ::draw2d::domain* pdraw2ddomain)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -194,7 +269,7 @@ namespace image
 
       }
 
-      return { this, create_image(size) };
+      return { this, create_image(size, pdraw2ddomain) };
 
    }
 
@@ -211,7 +286,7 @@ namespace image
    }
 
 
-   ::image::image_pointer image_context::defer_stretch_image(::image::image * pimage, const ::int_size& size)
+   ::image::image_pointer image_context::defer_stretch_image(::image::image * pimage, const ::i32_size& size)
    {
 
       if (pimage->size() == size)
@@ -221,21 +296,23 @@ namespace image
 
       }
 
-      auto pimageStreched = create_image(size);
+      auto pimageStreched = create_image(size, pimage->draw2d_domain());
 
-      pimageStreched->stretch_image(pimage);
+      auto pdraw2dgraphicsImageStretched = pimageStreched->acquire_graphics();
+
+      pdraw2dgraphicsImageStretched->stretch_image(pimage);
 
       return pimageStreched;
 
    }
 
 
-   int image_context::image_integer(const ::file::path& path)
+   ::i32 image_context::image_integer(const ::file::path& path)
    {
 
       _synchronous_lock  synchronouslock(this->synchronization());
 
-      int iImage = -1;
+      ::i32 iImage = -1;
 
       if (!m_mapPathInt.find(path, iImage))
       {
@@ -255,24 +332,26 @@ namespace image
    }
 
 
-   int image_context::create_image_integer(int w, int h, const image32_t* pimage32, int iScan)
+   ::i32 image_context::create_image_integer(const ::pixmap_t & pixmap, ::draw2d::domain * pdraw2ddomain)
    {
 
-      if (w <= 0 || h <= 0)
+      if (pixmap.m_size.area()    <= 0)
       {
 
          throw ::exception(::error_bad_argument);
 
       }
 
+      auto iScan = pixmap.m_iScan;
+
       if (iScan < 0)
       {
 
-         iScan = w * sizeof(color32_t);
+         iScan = pixmap.m_sizeRaw.cx * sizeof(color32_t);
 
       }
 
-      auto pimage = create_image({ w, h }, pimage32, iScan);
+      auto pimage = create_image_from_data(pixmap, pdraw2ddomain);
 
       string strPath;
 
@@ -295,7 +374,7 @@ namespace image
    }
 
 
-   ::image::image_pointer image_context::integer_image(int iImage)
+   ::image::image_pointer image_context::integer_image(::i32 iImage)
    {
 
       _synchronous_lock  synchronouslock(this->synchronization());
@@ -309,6 +388,78 @@ namespace image
    }
 
 
+   ::image::image_pointer & image_context::_path_image(const ::file::path &path)
+   {
+
+      _synchronous_lock synchronouslock(this->synchronization());
+
+      auto &pimage = m_mapPathImage[path];
+
+      if (pimage.ok())
+      {
+
+         return pimage;
+
+      }
+
+      auto pathProcessed = m_papplication->defer_process_path(path);
+
+      auto &pimage2 = m_mapPathImage[pathProcessed];
+
+      if (pimage2.ok())
+      {
+         
+         pimage = pimage2;
+
+         return pimage2;
+
+      }
+
+      pimage2 = get_image(pathProcessed,
+         {.draw2d_domain = system()->draw2d()->main_draw2d_domain()});
+
+      pimage = pimage2;
+
+      return pimage2;
+
+   }
+
+
+
+   ::pixmap_pointer &image_context::_path_pixmap(const ::file::path &path)
+   {
+
+      _synchronous_lock synchronouslock(this->synchronization());
+
+      auto &ppixmap = m_mapPathPixmap[path];
+
+      if (ppixmap.ok())
+      {
+
+         return ppixmap;
+      }
+
+      auto pathProcessed = m_papplication->defer_process_path(path);
+
+      auto &ppixmap2 = m_mapPathPixmap[pathProcessed];
+
+      if (ppixmap2.ok())
+      {
+
+         ppixmap = ppixmap2;
+
+         return ppixmap2;
+      }
+
+      construct_newø(ppixmap2);
+
+      ppixmap = ppixmap2;
+
+      return ppixmap2;
+   }
+
+
+
    ::image::image_pointer image_context::path_image(const ::file::path& path)
    {
 
@@ -316,15 +467,190 @@ namespace image
 
       auto& pimage = m_mapPathImage[path];
 
-      if (::is_null(pimage))
+      if (pimage.nok())
       {
 
-         pimage = get_image(path);
+         auto pathProcessed = m_papplication->defer_process_path(path);
+
+         auto & pimage2 = m_mapPathImage[pathProcessed];
+
+         if (pimage2.nok())
+         {
+
+            pimage2 = get_image(pathProcessed,
+               {.draw2d_domain = system()->draw2d()->main_draw2d_domain()});
+
+         }
+        
+         pimage = pimage2;
 
       }
 
       return pimage;
 
+
+   }
+
+
+   ::image::image_pointer image_context::path_resized_image(const ::file::path &path, const ::i32_size & size)
+   {
+
+      _synchronous_lock synchronouslock(this->synchronization());
+
+      auto &pimage = m_mapPathResizedImage[path][size];
+
+      if (pimage.nok())
+      {
+
+         auto & pimageOriginal = _path_image(path);
+
+         if (pimageOriginal.ok())
+         {
+
+            if (pimageOriginal->size() == size)
+            {
+
+               pimage = pimageOriginal;
+
+            }
+            else
+            {
+
+               pimage = pimageOriginal->get_resized_image(size);
+
+            }
+
+         }
+         else
+         {
+
+            constructø(pimage);
+
+            auto ploadimage = pimage->create_load_image(this, {});
+
+            //auto ploadimage = create_newø<::image::load_image>();
+
+            //construct_newø(pimage->m_ppixmapOwned);
+
+            //ploadimage->initialize_load_image(pimage->image_frame_array_loaded_callback(),
+              // this, pimage->m_ppixmapOwned);
+
+            ploadimage->m_sizePreferred = size;
+
+            _load_image(ploadimage, path);
+
+         }
+
+      }
+
+      return pimage;
+
+   }
+
+
+   ::pixmap_pointer image_context::path_resized_pixmap(const ::file::path &path, const ::i32_size &size)
+   {
+
+      _synchronous_lock synchronouslock(this->synchronization());
+
+      auto &ppixmap = m_mapPathResizedPixmap[path][size];
+
+      if (ppixmap.nok())
+      {
+
+         auto &ppixmapOriginal = _path_pixmap(path);
+
+         if (ppixmapOriginal.ok())
+         {
+
+            if (ppixmapOriginal->size() == size)
+            {
+
+               ppixmap = ppixmapOriginal;
+
+            }
+            else
+            {
+
+               ppixmap = ppixmapOriginal->get_resized_pixmap(size);
+
+            }
+
+         }
+         else
+         {
+
+            auto ppixmapLoad = create_newø<::pixmap>();
+
+            //defer_construct_newø(ppixmapOriginal);
+
+            auto ploadimage = create_newø<::image::load_image>();
+
+            ploadimage->initialize_load_image(this, ppixmapLoad);
+
+            ploadimage->m_sizePreferred = size;
+
+            ploadimage->m_loadoptions.sync = true;
+
+            _load_image(ploadimage, path);
+
+            if (ppixmapLoad.ok())
+            {
+
+               if (ppixmapLoad->size() == size)
+               {
+
+                  ppixmap = ppixmapLoad;
+
+               }
+               else
+               {
+
+                  ppixmapOriginal = ppixmapLoad;
+
+                  ppixmap = ppixmapOriginal->get_resized_pixmap(size);
+
+               }
+
+            }
+
+         }
+
+      }
+
+      return ppixmap;
+
+   }
+
+
+   ::pixmap_pointer image_context::path_pixmap(const ::file::path &path)
+   {
+
+      _synchronous_lock synchronouslock(this->synchronization());
+
+      auto &ppixmap = m_mapPathPixmap[path];
+
+      const bool bCacheHit = ppixmap.is_set();
+
+      if (::is_null(ppixmap))
+      {
+
+         ppixmap = get_pixmap(path);
+
+      }
+
+      if (ppixmap.nok())
+      {
+         errorf("[image.pixmap] invalid path-cache return path=%s cache_hit=%d object=%p raw=%p pixels=%p size=%dx%d raw_size=%dx%d stride=%d ok_flag=%d",
+            path.c_str(), (int)bCacheHit, (void *)ppixmap.m_p,
+            ppixmap ? (void *)ppixmap->m_pimage32Raw : nullptr,
+            ppixmap ? (void *)ppixmap->m_pimage32 : nullptr,
+            ppixmap ? ppixmap->m_size.cx : 0, ppixmap ? ppixmap->m_size.cy : 0,
+            ppixmap ? ppixmap->m_sizeRaw.cx : 0, ppixmap ? ppixmap->m_sizeRaw.cy : 0,
+            ppixmap ? ppixmap->m_iScan : 0, ppixmap ? (int)ppixmap->has_ok_flag() : 0);
+      }
+
+      return ppixmap;
 
    }
 
@@ -373,11 +699,18 @@ namespace image
 
    ::image::image_pointer image_context::get_image(const ::payload& payloadFile, const ::image::load_options& loadoptions)
    {
+      
+      if(::is_null(loadoptions.draw2d_domain))
+      {
+         
+         throw ::exception(error_wrong_state);
+         
+      }
 
       ::image::image_pointer pimage;
 
       constructø(pimage);
-
+      
       _get_image(pimage, payloadFile, loadoptions);
 
       return pimage;
@@ -385,7 +718,22 @@ namespace image
    }
 
 
-   ::image::image_pointer image_context::matter_image(const ::scoped_string & scopedstrMatter, const ::image::load_options& loadoptions)
+   ::pixmap_pointer image_context::get_pixmap(const ::payload &payloadFile,
+                                                   const ::image::load_options &loadoptions)
+   {
+
+      ::pixmap_pointer ppixmap;
+
+      construct_newø(ppixmap);
+
+      _get_pixmap(ppixmap, payloadFile, loadoptions);
+
+      return ppixmap;
+   }
+
+
+   ::image::image_pointer image_context::matter_image(const ::scoped_string &scopedstrMatter,
+                                                      const ::image::load_options &loadoptions)
    {
 
       ::image::image_pointer pimage;
@@ -441,9 +789,26 @@ namespace image
 
       }
 
-      _load_image(pimage, payloadFile, loadoptions);
+      auto ploadimage = pimage->create_load_image(this, loadoptions);
+
+      _load_image(ploadimage, payloadFile);
 
       return pimage;
+
+   }
+
+
+   void image_context::load_image(::image::image_pointer& pimage, const ::payload& payloadFile, const ::image::load_options& loadoptions)
+   {
+
+      defer_constructø(pimage);
+
+      auto loadoptionsNew = loadoptions;
+
+      pimage->load_image_callback(loadoptionsNew.functionaLoaded);
+
+      load_image(payloadFile, loadoptionsNew);
+
 
    }
 
@@ -526,7 +891,7 @@ namespace image
    }
 
 
-   ::image::image_pointer image_context::load_thumbnail(const ::payload& payloadFile, int w, int h)
+   ::image::image_pointer image_context::load_thumbnail(const ::payload& payloadFile, ::draw2d::domain * pdraw2ddomain, ::i32 w, ::i32 h)
    {
 
       ::image::image_pointer pimage;
@@ -544,7 +909,7 @@ namespace image
 
       //estatus = 
 
-      _load_thumbnail(pimage, payloadFile, w, h);
+      _load_thumbnail(pimage, pdraw2ddomain, payloadFile, w, h);
 
       //if (!estatus)
       //{
@@ -633,7 +998,7 @@ namespace image
 
       auto pwindowingicon = createø < ::windowing::icon >();
 
-      pwindowingicon->load_file(payloadFile);
+      pwindowingicon->set_file(payloadFile);
 
       //auto estatus = 
       picon->initialize_with_windowing_icon(pwindowingicon);
@@ -653,13 +1018,81 @@ namespace image
 
    void image_context::_get_image(::image::image* pimage, const ::payload& payloadFile, const ::image::load_options& loadoptions)
    {
-
-      _load_image(pimage, payloadFile, loadoptions);
+      
+      auto ploadimage = pimage->create_load_image(this, loadoptions);
+      
+      _load_image(ploadimage, payloadFile);
 
    }
 
 
-   void image_context::_matter_image(::image::image* pimage, const ::scoped_string & scopedstrMatter, const ::image::load_options& loadoptions)
+   ::pointer<::image::load_image> image_context::create_load_pixmap(::pixmap * ppixmap, const load_options & loadoptions)
+   {
+
+      auto ploadimage = create_newø<::image::load_image>();
+
+      ploadimage->initialize_load_image(this);
+
+      if (::is_null(loadoptions.draw2d_domain))
+      {
+
+         ploadimage->set_draw2d_domain(system()->draw2d()->main_draw2d_domain());
+
+         if (::is_null(ploadimage->draw2d_domain()))
+         {
+
+            throw ::exception(error_wrong_state, "image loading requires a draw2d domain");
+
+         }
+
+      }
+
+      ploadimage->m_loadoptions = loadoptions;
+
+      ploadimage->m_loadoptions.functionaLoaded.insert_at(0, [this, ppixmap](::image::load_image * ploadimage)
+      {
+
+         ploadimage->set_pixmap(ppixmap);
+
+      });
+
+      return ploadimage;
+
+   }
+
+
+
+   void image_context::_get_pixmap(::pixmap *ppixmap, const ::payload &payloadFile,
+                                  const ::image::load_options &loadoptions)
+   {
+
+
+      auto ploadimage = create_load_pixmap(ppixmap, loadoptions);
+
+      _load_image(ploadimage, payloadFile);
+
+
+      //auto ploadimage = create_newø<::image::load_image>();
+
+      //ploadimage->initialize_load_image(this, ppixmap);
+
+      //_load_image(ploadimage, payloadFile, loadoptions);
+
+      //if (loadoptions.sync && !ppixmap->is_ok())
+      //{
+      //   errorf("[image.pixmap] synchronous load returned invalid destination path=%s loader_ok=%d callback=%d object=%p size=%dx%d stride=%d raw=%p pixels=%p ok_flag=%d",
+      //      payloadFile.as_file_path().c_str(), (int)ploadimage->is_ok(),
+      //      (int)ploadimage->m_loadoptions.functionaLoaded.get_count(), (void *)ppixmap,
+      //      ppixmap->m_size.cx, ppixmap->m_size.cy, ppixmap->m_iScan,
+      //      (void *)ppixmap->m_pimage32Raw, (void *)ppixmap->m_pimage32,
+      //      (int)ppixmap->has_ok_flag());
+      //}
+
+   }
+
+
+   void image_context::_matter_image(::image::image *pimage, const ::scoped_string &scopedstrMatter,
+                                     const ::image::load_options &loadoptions)
    {
 
       if (loadoptions.sync)
@@ -681,21 +1114,36 @@ namespace image
    }
 
 
-   void image_context::_load_image(::image::image* pimage, const ::payload& payloadFile, const ::image::load_options& loadoptions)
+   void image_context::_load_image(::image::load_image* pimage, const ::payload& payloadFile)
    {
 
    }
 
 
-   void image_context::_load_matter_image(::image::image* pimage, const ::scoped_string & scopedstrMatter, const ::image::load_options& loadoptions)
+   //void image_context::_load_pixmap(::pixmap*ppixmap, const ::payload &payloadFile,
+   //                                const ::image::load_options &loadoptions)
+   //{
+   //}
+
+
+   void image_context::_load_matter_image(::image::image *pimage, const ::scoped_string &scopedstrMatter,
+                                          const ::image::load_options &loadoptions)
    {
 
       // auto pcontext = get_context();
 
       ::file::path path = directory()->matter(scopedstrMatter);
 
+      auto ploadimage = pimage->create_load_image(this, loadoptions);
+
+      //auto ploadimage = create_newø<::image::load_image>();
+
+      //construct_newø(pimage->m_ppixmapOwned);
+
+      //ploadimage->initialize_load_image(this, pimage->m_ppixmapOwned);
+
       //auto estatus = 
-      _load_image(pimage, path, loadoptions);
+      _load_image(ploadimage, path);
 
       //if (!estatus)
       //{
@@ -725,7 +1173,13 @@ namespace image
 
          //auto estatus = 
 
-         _load_image(pimage, path);
+
+         auto ploadimage = pimage->create_load_image(this, {});
+         //auto ploadimage = create_newø<::image::load_image>();
+
+         //ploadimage->initialize_load_image(this, pimage);
+
+         _load_image(ploadimage, path);
 
          if (pimage->is_ok())
          {
@@ -748,14 +1202,14 @@ namespace image
    }
 
 
-   void image_context::_load_thumbnail(::image::image* pimage, const ::payload& payloadFile, int w, int h)
+   void image_context::_load_thumbnail(::image::image* pimage, ::draw2d::domain * pdraw2ddomain, const ::payload& payloadFile, ::i32 w, ::i32 h)
    {
 
       //try
       //{
 
          //if (!)
-      pimage->create({ w, h });
+      pimage->create_as_descriptor({w, h}, pdraw2ddomain);
       //{
 
       //   return false;
@@ -773,7 +1227,7 @@ namespace image
 
       //}
 
-      pimage->on_load_image();
+      //pimage->on_load_image();
 
       pimage->set_ok_flag();
 
@@ -798,7 +1252,7 @@ namespace image
       ::file::path path = payloadFile.as_file_path();
 
       //if (!pimage->create_thumbnail(path))
-      pimage->create_thumbnail(path);
+      //pimage->create_thumbnail(path);
       //{
 
       //   pimage->set_nok();
@@ -807,7 +1261,7 @@ namespace image
 
       //}
 
-      pimage->set_ok_flag();
+      //pimage->set_ok_flag();
 
       //return true;
 
@@ -844,7 +1298,7 @@ namespace image
 
       //}
 
-      pimage->on_load_image();
+      //pimage->on_load_image();
 
       pimage->set_ok_flag();
 
@@ -891,9 +1345,12 @@ namespace image
       case ::image::e_format_bmp:
       {
 
-         auto m = pimage->vertical_swap_copy_with_no_stride();
+         auto ppixmapImage = pimage->map();
 
-         stbi_write_bmp_to_func(&::stb_memory_write, &memory, pimage->width(), pimage->height(), 4, (const uint8_t*)m.data());
+         ppixmapImage->y_swap_copy_with_no_stride();
+
+         stbi_write_bmp_to_func(&::stb_memory_write, &memory,
+            ppixmapImage->width(), ppixmapImage->height(), 4, (const uint8_t*)ppixmapImage->data());
 
 
       }
@@ -901,9 +1358,12 @@ namespace image
       case ::image::e_format_tga:
       {
 
-         auto m = pimage->vertical_swap_copy_with_no_stride();
+         auto ppixmapImage = pimage->map();
 
-         stbi_write_tga_to_func(&::stb_memory_write, &memory, pimage->width(), pimage->height(), 4, (const uint8_t*)m.data());
+         ppixmapImage->y_swap_copy_with_no_stride();
+
+         stbi_write_tga_to_func(&::stb_memory_write, &memory,
+         ppixmapImage->width(), ppixmapImage->height(), 4, (const uint8_t*)ppixmapImage->data());
 
 
       }
@@ -971,7 +1431,7 @@ namespace image
 
 
 
-   void image_context::_load_image(::image::image* pimage, ::pointer<image_frame_array>& pframea, ::memory& memory)
+   void image_context::_load_image(::pixmap * ppixmap, ::pointer<image_frame_array>& pframea, ::memory& memory)
    {
 
       //return ::success;
@@ -1047,23 +1507,23 @@ namespace image
    //}
 
 
-   void image_context::_load_multi_frame_image(::image::image* pimage, memory& memory)
+   void image_context::_load_multi_frame_image(::image::load_image * ploadimage, memory& memory)
    {
 
-      ::pointer<image_frame_array>pframea;
+      auto & pframea = ploadimage->m_pimageframearray;
 
       construct_newø(pframea);
 
-      pframea->m_pimage = this;
+      pframea->m_pparticleImage = this;
 
-      ::image::image_pointer pimageCompose;
+      ::pixmap_pointer ppixmapCompose;
 
-      pimage->constructø(pimageCompose);
+      ploadimage->construct_newø(ppixmapCompose);
 
-      pimageCompose->set_ok_flag();
+      ppixmapCompose->set_ok_flag();
 
       //auto estatus = 
-      _load_image(pimageCompose, pframea, memory);
+      _load_image(ppixmapCompose, pframea, memory);
 
       //if (!estatus)
       //{
@@ -1077,7 +1537,7 @@ namespace image
       if (pframea->is_empty())
       {
 
-         pimage->set_nok();
+         ploadimage->set_nok();
 
          return;
 
@@ -1085,23 +1545,27 @@ namespace image
       else if (pframea->get_count() == 1)
       {
 
-         pimage->m_estatus = ::success;
+         pframea->m_ppixmap = pframea->first_pointer()->m_ppixmap;
 
-         pimage->set_ok_flag();
+         ploadimage->m_estatus = ::success;
+
+         ploadimage->set_ok_flag();
 
          return;
 
       }
 
-      auto pextension = pimage->get_extension();
+      ///auto pextension = ploadimage->m_ppixmap->get_extension();
 
-      pextension->m_pframea = pframea;
+      //pextension->m_pframea = pframea;
 
-      pimage->pixmap::initialize(pframea->m_size, nullptr, 0);
+      defer_construct_newø(pframea->m_ppixmap);
 
-      pimage->m_estatus = ::success;
+      pframea->m_ppixmap->pixmap_t::initialize_pixmap(pframea->m_size, nullptr, 0);
 
-      pimage->set_ok_flag();
+      pframea->m_ppixmap->m_estatus = ::success;
+
+      pframea->m_ppixmap->set_ok_flag();
 
       class ::time timeTotal;
 
@@ -1117,6 +1581,10 @@ namespace image
       }
 
       pframea->m_timeTotal = timeTotal;
+
+      // The caller sends the completion notification after checking this status.
+      ploadimage->m_estatus = ::success;
+      ploadimage->set_ok_flag();
 
    }
 
@@ -1154,11 +1622,30 @@ namespace image
 
 #endif // UNIVERSAL_WINDOWS
 
+   class load_exception :
+      virtual public ::exception
+   {
+   public:
 
-   void image_context::_task_load_image(::image::image* pimage, ::payload payload, bool bCache)
+      load_exception(const ::e_status & estatus, const ::scoped_string & scopedstrMessage = {}) :
+         ::exception(estatus, scopedstrMessage)
+      {
+
+
+      }
+
+      ~load_exception()
+      {
+
+      }
+
+   };
+
+
+   void image_context::_task_load_image(::image::load_image *ploadimage, ::payload payload, bool bCache)
    {
 
-      pimage->m_estatus = ::error_failed;
+      ploadimage->m_estatus = ::error_failed;
 
       ::file::path path = payload.as_file_path();
 
@@ -1179,37 +1666,51 @@ namespace image
 
       auto dt = t2 - t1;
 
-      information("file_as_memory time " + ::as_string(dt.floating_millisecond()) + "ms");
+#if AURA_IMAGE_LOAD_TRACE_LEVEL >= 1
+      informationf("[image.load] read path=%s bytes=%llu elapsed_ms=%.3f cache=%d",
+         path.c_str(), (unsigned long long)memory.size(), dt.floating_millisecond(), (int)bCache);
+#endif
 
       const ::ansi_character* psz = (const_char_pointer )memory.data();
 
       auto size = memory.size();
 
-      if (::is_null(psz))
+      if (::is_null(psz) || size <= 0)
       {
 
-         pimage->set_nok();
+         //throw ::image::load_exception(error_failed, "image load: file read returned no bytes: " + path);
 
-         pimage->m_estatus = ::error_failed;
+         ::string strError;
+
+         strError = "image load: file read returned no bytes: " + path;
+
+         warning(strError);
+
+         ploadimage->set_nok();
+
+         ploadimage->m_estatus = ::error_failed;
 
          return;
+
 
       }
 
       {
 
-         ::draw2d::lock draw2dlock(this);
+         // Decoding and format probing produce CPU pixmaps, not device resources.
+         // A synchronous caller may hold the GPU/D2D lock while loading a scene;
+         // taking that same lock on this worker deadlocks until its send times out.
+         // GPU upload/drawing must remain synchronized at the consuming backend.
+         image()->load_svg(ploadimage, memory);
 
-         image()->load_svg(pimage, memory);
-
-         if (pimage->m_estatus.succeeded())
+         if (ploadimage->m_estatus.succeeded())
          {
 
-            pimage->on_load_image();
+            //ploadimageinterface->on_load_image();
 
-            pimage->set_ok_flag();
+            ploadimage->set_ok_flag();
 
-            pimage->m_estatus = ::success;
+            ploadimage->m_estatus = ::success;
 
             return;
 
@@ -1218,26 +1719,26 @@ namespace image
          if (memory.size() > 3 && ansi_nicmp(psz, "gif", 3) == 0)
          {
 
-            _load_multi_frame_image(pimage, memory);
+            _load_multi_frame_image(ploadimage, memory);
 
-            if (pimage->has_failed_status())
+            if (ploadimage->has_failed_status())
             {
 
-               pimage->set_nok();
+               ploadimage->set_nok();
 
-               pimage->m_estatus = ::error_failed;
+               ploadimage->m_estatus = ::error_failed;
 
                return;
 
             }
 
-            pimage->defer_update_image();
+            ///ploadimage->m_ppixmap->defer_update_image();
 
-            pimage->on_load_image();
+            ploadimage->on_image_loaded(::success);
 
-            pimage->set_ok_flag();
+            //ploadimage->set_ok_flag();
 
-            pimage->m_estatus = ::success;
+            //ploadimage->m_estatus = ::success;
 
             return;
 
@@ -1245,12 +1746,12 @@ namespace image
 
       }
 
-      _os_load_image(pimage, memory);
+      _os_load_image(ploadimage, memory);
 
    }
 
 
-   void image_context::_os_load_image(::image::image* pimage, memory& memory)
+   void image_context::_os_load_image(::image::load_image* ploadimage, memory& memory)
    {
 
 
@@ -1381,13 +1882,13 @@ namespace image
       if (payloadEncodingOptions["quality"].is_floating())
       {
 
-         encodingoptions.m_iQuality = (int)(payloadEncodingOptions["quality"].as_double() * 100.0);
+         encodingoptions.m_iQuality = (::i32)(payloadEncodingOptions["quality"].as_f64() * 100.0);
 
       }
       else if (payloadEncodingOptions["quality"].is_integer())
       {
 
-         encodingoptions.m_iQuality = payloadEncodingOptions["quality"].as_int();
+         encodingoptions.m_iQuality = payloadEncodingOptions["quality"].as_i32();
 
       }
 
@@ -1398,7 +1899,7 @@ namespace image
 
       }
 
-      encodingoptions.m_iDpi = payloadEncodingOptions["dpi"].as_int();
+      encodingoptions.m_iDpi = payloadEncodingOptions["dpi"].as_i32();
 
       if (encodingoptions.m_iDpi <= 0)
       {
@@ -1471,6 +1972,171 @@ namespace image
       }
 
    }
+
+
+   ::image::enum_format image_context::quick_file_to_format(::file::file *pfile)
+   {
+
+      try
+      {
+
+      ::image::enum_format eformat = ::image::e_format_none;
+         ::memory memory;
+      memory.set_size(16);
+      auto position = pfile->get_position();
+      {
+         auto size = pfile->read(memory.data(), memory.size());
+
+         memory.set_size(size);
+      }
+      pfile->translate(position, e_seek_set);
+      if (memory.size() < 16)
+      {
+
+         return ::image::e_format_none;
+      }
+
+      auto pszData = memory.data();
+
+   const ::u8 pngSignature[] = {137, 80, 78, 71, 13, 10, 26, 10};
+
+   bool bPng = false;
+
+   const auto iPngSignatureSize = sizeof(pngSignature);
+
+   if (memory.size() >= iPngSignatureSize)
+   {
+
+      bPng = ::memory_order(pszData, pngSignature, iPngSignatureSize) == 0;
+
+      if (bPng)
+      {
+
+         return ::image::e_format_png;
+
+      }
+
+   }
+
+   informationf("bPng: %s", (bPng ? "true" : "false"));
+
+   bool bJpegBegins = false;
+
+   bool bJpegEnds = false;
+
+   bool bJpeg = false;
+
+      const ::u8 jpegBeginSignature[] = {0xff, 0xd8};
+
+      const ::u8 jpegEndSignature[] = {0xff, 0xd9};
+
+      bJpegBegins = memory.begins(::block(jpegBeginSignature, sizeof(jpegBeginSignature)));
+
+      informationf("bJpegBegins: %s", (bJpegBegins ? "true" : "false"));
+
+      bJpegEnds = memory.ends(::block(jpegEndSignature, sizeof(jpegEndSignature)));
+
+      informationf("bJpegEnds: %s", (bJpegEnds ? "true" : "false"));
+
+      bJpeg = bJpegBegins && bJpegEnds;
+
+      informationf("bJpeg: %s", (bJpeg ? "true" : "false"));
+
+      if (bJpeg)
+      {
+         return ::image::e_format_jpeg;
+      }
+   //}
+
+   bool bGif87a = false;
+
+   bool bGif89a = false;
+
+   bool bGif = false;
+
+   //if (!bPng && !bJpeg)
+   //{
+
+      bGif87a = memory.begins("GIF87a");
+
+      informationf("bGif87a: %s", (bGif87a ? "true" : "false"));
+
+      bGif89a = memory.begins("GIF89a");
+
+      informationf("bGif89a: %s", (bGif89a ? "true" : "false"));
+
+      bGif = bGif87a || bGif89a;
+
+      informationf("bGif: %s", (bGif ? "true" : "false"));
+
+      if (bGif)
+      {
+
+         return ::image::e_format_gif;
+
+      }
+   //}
+
+   bool bJfif = false;
+
+
+      bJfif = memory.begins("JFIF");
+
+      informationf("bJfif: %s", (bJfif ? "true" : "false"));
+      if (bJfif)
+      {
+
+         return ::image::e_format_jfif;
+
+      }
+
+   bool bExif = false;
+
+   //if (!bPng && !bJpeg && !bGif && !bJfif)
+   //{
+
+      bExif = memory.begins("Exif");
+
+      informationf("bExif: %s", (bExif ? "true" : "false"));
+      if (bExif)
+      {
+
+         return ::image::e_format_exif;
+
+      }
+   //}
+
+
+      bool bWebP = true;
+
+
+         if (memory.size() < 12)
+         {
+            bWebP = false; // File is too small to be a valid WebP
+         }
+
+         // Check for "RIFF" at bytes 0-3 and "WEBP" at bytes 8-11
+         if (memcmp(memory.data(), "RIFF", 4) != 0 || memcmp(memory.data() + 8, "WEBP", 4) != 0)
+         {
+            bWebP = false;
+         }
+
+         if (bWebP)
+         {
+
+            return ::image::e_format_webp;
+
+         }
+
+   }
+catch (...) {}
+
+   return ::image::e_format_none;
+
+   }
+
+
+
 
 
 } // namespace image

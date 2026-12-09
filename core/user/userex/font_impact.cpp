@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "font_impact.h"
 #include "top_impact.h"
 #include "top_edit_impact.h"
@@ -88,7 +88,7 @@ namespace userex
          }
 
       }
-      else if (ptopic->user_interaction_id() == FONTSEL_IMPACT)
+      else if (ptopic->user_interaction_id() == "font_selection_impact")
       {
 
          if (ptopic->id() == ::id_after_change_cur_sel)
@@ -103,9 +103,9 @@ namespace userex
 
                m_ptopimpact->m_peditimpact->set_text(strText, ::e_source_sync);
 
-               defer_constructø(m_ptopimpact->m_peditimpact->m_pfont);
+               defer_constructø(m_ptopimpact->m_peditimpact->m_pwritetextfont);
 
-               m_ptopimpact->m_peditimpact->m_pfont->set_family_name(strText);
+               m_ptopimpact->m_peditimpact->m_pwritetextfont->set_family_name(strText);
 
                m_pimpact->m_pfontlist->m_strText = "";
 
@@ -134,9 +134,9 @@ namespace userex
 
       SetSplitOrientation(e_orientation_horizontal);
 
-      auto preferredDensity = preferred_density();
+      auto fScaler = scaler();
 
-      set_position(0, (int) (24.f * preferredDensity));
+      set_position(0, (::i32) (24.f * fScaler));
 
       initialize_split_layout();
 
@@ -149,7 +149,7 @@ namespace userex
 
       }
 
-      m_pimpact = create_impact < ::user::font_list_impact >(nullptr, get_pane_holder(1), FONTSEL_IMPACT);
+      m_pimpact = create_impact < ::user::font_list_impact >(nullptr, get_pane_holder(1), "font_selection_impact");
 
       if (m_pimpact == nullptr)
       {
@@ -173,17 +173,17 @@ namespace userex
 //   void font_impact::do_graphics()
 //   {
 //
-//      //m_pprimitiveimpl->defer_do_graphics(pgraphics);
+//      //m_pprimitiveimpl->defer_do_graphics(pdraw2dgraphics);
 //
 //      ::user::split_impact::do_graphics();
 //
 //   }
 
 
-   void font_impact::on_layout(::draw2d::graphics_pointer & pgraphics)
+   void font_impact::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::user::split_impact::on_layout(pgraphics);
+      ::user::split_impact::on_layout(pdraw2dgraphics);
 
    }
 
@@ -196,9 +196,9 @@ namespace userex
 
          m_ptopimpact->m_peditimpact->set_text(scopedstr, ::e_source_sync);
 
-         defer_constructø(m_ptopimpact->m_peditimpact->m_pfont);
+         defer_constructø(m_ptopimpact->m_peditimpact->m_pwritetextfont);
 
-         m_ptopimpact->m_peditimpact->m_pfont->set_family_name(scopedstr);
+         m_ptopimpact->m_peditimpact->m_pwritetextfont->set_family_name(scopedstr);
 
       }
 
@@ -248,9 +248,9 @@ namespace userex
 
    //            m_ptopimpact->m_peditimpact->set_text(strText, ::e_source_sync);
 
-   //            m_ptopimpact->m_peditimpact->m_pfont.defer_create(this);
+   //            m_ptopimpact->m_peditimpact->m_pwritetextfont.defer_create(this);
 
-   //            m_ptopimpact->m_peditimpact->m_pfont->set_family_name(strText);
+   //            m_ptopimpact->m_peditimpact->m_pwritetextfont->set_family_name(strText);
 
    //            m_pimpact->m_pfontlist->m_strText = "";
 

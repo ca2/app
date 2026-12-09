@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "form.h"
 #include "form_callback.h"
 #include "acme/constant/user_message.h"
@@ -174,12 +174,12 @@ namespace user
    }
 
 
-   void form::set_form_callback(::user::form_callback *pcallback)
+   void form::set_form_callback(::user::form_callback *pformcallback)
    {
 
       //auto estatus = 
 
-      m_pcallback = pcallback;
+      m_pformcallback = pformcallback;
 
       /*     if (!estatus)
            {
@@ -213,7 +213,7 @@ namespace user
    ::user::form_callback *form::get_form_callback()
    {
 
-      return m_pcallback.get();
+      return m_pformcallback.get();
 
    }
 

@@ -16,7 +16,7 @@ namespace account
 
       
       ::pointer<::account::credentials>     m_pcredentials;
-      ::pointer < ::mutex >                                m_pmutexResponse;
+      ::pointer < ::parallelization::mutex >                                m_pmutexResponse;
       manual_reset_happening                     m_happeningSubmit;
       string                                 m_strResponse;
       ::user::still *                        m_pstillUser;
@@ -31,13 +31,13 @@ namespace account
       string                        m_strPassword;
 
       bool                          m_bSelfLayout;
-      double                        m_dRateX;
-      double                        m_dRateY;
+      ::f64                        m_dRateX;
+      ::f64                        m_dRateY;
 
       bool                          m_bCred;
       string                        m_strCred;
 
-      ::image::icon *                m_picon95; // the best int_size to fit current ca2 icon (as of 2014)
+      ::image::icon *                m_picon95; // the best i32_size to fit current ca2 icon (as of 2014)
 
 
       impact();
@@ -46,7 +46,7 @@ namespace account
 
       void install_message_routing(::channel * pchannel) override;
 
-      void _001OnDraw(::draw2d::graphics_pointer & pgraphics) override;
+      void _001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
       bool on_action(const ::scoped_string & scopedstrId) override;
 
@@ -54,13 +54,13 @@ namespace account
 
       void defer_translate(const ::scoped_string & scopedstrUser, const ::scoped_string & scopedstrPass, const ::scoped_string & scopedstrOpen);
 
-      void on_layout(::draw2d::graphics_pointer & pgraphics) override;
+      void on_layout(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
       DECLARE_MESSAGE_HANDLER(on_message_create);
 
-      void _000OnDraw(::draw2d::graphics_pointer & pgraphics) override;
+      void _000OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
-      void _001DrawChildren(::draw2d::graphics_pointer & pgraphics) override;
+      void _001DrawChildren(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
       void interactive_credentials(::account::credentials * pcredentials);
 

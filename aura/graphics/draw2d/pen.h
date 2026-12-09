@@ -19,20 +19,21 @@ namespace draw2d
       enum_line_cap           m_elinecapEnd;
       enum_line_join          m_elinejoin;
       enum_pen_align          m_epenalign;
-      double                  m_dWidth;
-      ::color::color                 m_color;
-      ::pointer<brush>       m_pbrush;
+      ::f64                   m_dWidth;
+      ::color::color          m_color;
+      ::pointer<brush>        m_pdraw2dbrush;
 
 
       pen();
       ~pen() override;
 
-
+      virtual bool is_similar_attributes(const pen * ppenSrc);
+      virtual bool copy_attributes(const pen * ppenSrc);
       // void dump(dump_context & dumpcontext) const override;
 
       virtual bool create_null();
-      virtual bool create_solid(double dWidth, const ::color::color &color);
-      virtual bool create_brush(double dWidth, ::draw2d::brush * pbrush);
+      virtual bool create_solid(::f64 dWidth, const ::color::color &color);
+      virtual bool create_brush(::f64 dWidth, ::draw2d::brush * pdraw2dbrush);
 
       virtual enum_line_cap get_beg_cap();
       virtual bool set_beg_cap(enum_line_cap ebegcap);
@@ -62,8 +63,8 @@ namespace draw2d
    //   {
    //   }
 
-   //   pen_pointer(pen * ppen) :
-   //      ::pointer<pen>(ppen)
+   //   pen_pointer(pen * pdraw2dpen) :
+   //      ::pointer<pen>(pdraw2dpen)
    //   {
    //   }
 
@@ -77,10 +78,10 @@ namespace draw2d
    //   {
    //   }
 
-   //   pen_pointer(const ::allocer & allocer, double dWidth, ::color::color crColor);
+   //   pen_pointer(const ::allocer & allocer, ::f64 dWidth, ::color::color crColor);
    //   /*
-   //         pen_pointer(::particle * pparticle, int nPenStyle, int nWidth, const LOGBRUSH* pLogBrush,
-   //            int nStyleCount = 0, const unsigned int* pStyle = nullptr) :
+   //         pen_pointer(::particle * pparticle, ::i32 nPenStyle, ::i32 nWidth, const LOGBRUSH* pLogBrush,
+   //            ::i32 nStyleCount = 0, const ::u32* pStyle = nullptr) :
 
    //            ::pointer<pen>(pparticle)
    //         {
@@ -90,10 +91,10 @@ namespace draw2d
    //   */
 
 
-   //   pen_pointer & operator = (::draw2d::pen * ppen)
+   //   pen_pointer & operator = (::draw2d::pen * pdraw2dpen)
    //   {
 
-   //      ::pointer<pen>:operator = (ppen);
+   //      ::pointer<pen>:operator = (pdraw2dpen);
 
    //      return *this;
 
@@ -102,14 +103,14 @@ namespace draw2d
 
    //};
 
-   //inline pen_pointer solid_pen(double dWidth, const ::color::color& color)
+   //inline pen_pointer solid_pen(::f64 dWidth, const ::color::color& color)
    //{
 
-   //   auto ppen = ::createø < pen >();
+   //   auto pdraw2dpen = ::createø < pen >();
 
-   //   ppen->create_solid(dWidth, color);
+   //   pdraw2dpen->create_solid(dWidth, color);
 
-   //   return ppen;
+   //   return pdraw2dpen;
 
    //}
 

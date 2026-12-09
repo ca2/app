@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "control_box.h"
 #include "frame_window.h"
 #include "frame.h"
@@ -9,15 +9,17 @@
 #include "acme/constant/timer.h"
 #include "acme/constant/windowing2.h"
 #include "acme/platform/system.h"
-#include "acme/platform/timer.h"
+//#include "acme/platform/timer.h"
 #include "acme/prototype/geometry2d/_text_stream.h"
 #include "acme/windowing/windowing.h"
 #include "aura/graphics/draw2d/brush.h"
+#include "aura/graphics/draw2d/domain.h"
 #include "aura/graphics/draw2d/pen.h"
 #include "aura/graphics/write_text/font.h"
 #include "aura/message/user.h"
 #include "berg/platform/session.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 
 
 namespace experience
@@ -27,7 +29,7 @@ namespace experience
    control_box::control_box()
    {
 
-      m_bVisibleIfWindowActive = true;
+
 
       m_strInteractionTag = "control_box";
 
@@ -48,6 +50,7 @@ namespace experience
 
    control_box::~control_box()
    {
+      if (m_pAutoHide) m_pAutoHide->erase_auto_hide_interaction(this);
 
    }
 
@@ -87,7 +90,7 @@ namespace experience
           && m_pframewindow->m_pframe->is_control_box_moveable())
       {
 
-         ::int_point point = pmouse->m_pointAbsolute;
+         ::i32_point point = pmouse->m_pointAbsolute;
 
          m_pframewindow->screen_to_client()(point);
 
@@ -109,7 +112,7 @@ namespace experience
 
       auto pmouse = pmessage->m_union.m_pmouse;
 
-      auto_hide_on_message_mouse_move(pmessage);
+      if (m_pAutoHide) m_pAutoHide->auto_hide_on_message_mouse_move(pmessage);
 
       if (m_pframewindow != nullptr
           && m_pframewindow->m_pframe != nullptr
@@ -119,7 +122,7 @@ namespace experience
          if (m_bDrag)
          {
 
-            ::int_point point = pmouse->m_pointHost;
+            ::i32_point point = pmouse->m_pointHost;
 
             m_pframewindow->host_to_client()(point);
 
@@ -137,15 +140,15 @@ namespace experience
    void control_box::on_message_mouse_leave(::message::message * pmessage)
    {
 
-      auto_hide_on_message_mouse_leave(pmessage);
+      if (m_pAutoHide) m_pAutoHide->auto_hide_on_message_mouse_leave(pmessage);
 
    }
 
 
-   void control_box::drag(const ::int_point & point)
+   void control_box::drag(const ::i32_point & point)
    {
 
-      //int x = point.x - m_pointDrag.x;
+      //::i32 x = point.x - m_pointDrag.x;
 
       //if (x < 0)
       //{
@@ -154,15 +157,15 @@ namespace experience
 
       //}
 
-      //::int_rectangle rectangleParent;
+      //::i32_rectangle rectangleParent;
 
       //get_parent()->rectangle(rectangleParent);
 
-      //::int_rectangle rectangleX;
+      //::i32_rectangle rectangleX;
 
       //this->rectangle(rectangleX);
 
-      //::int_rectangle rectangleWindow;
+      //::i32_rectangle rectangleWindow;
 
       //window_rectangle(rectangleWindow);
 
@@ -174,15 +177,15 @@ namespace experience
 
       //x = m_pframewindow->m_pframe->calc_control_box_left(true);
 
-      //::int_point point(x, rectangleWindow.top);
+      //::i32_point point(x, rectangleWindow.top);
 
-      //::int_point pointScreen(point);
+      //::i32_point pointScreen(point);
 
       //get_parent()->client_to_screen(pointScreen);
 
       //m_pframewindow->m_pframe->m_iControlBoxRight = rectangleParent.right - point.x - rectangleWindow.width();
 
-      //int iControlBoxRight = m_pframewindow->m_pframe->m_iControlBoxRight;
+      //::i32 iControlBoxRight = m_pframewindow->m_pframe->m_iControlBoxRight;
 
       //m_pframewindow->prop("control_box_right_to_right") = iControlBoxRight;
 
@@ -217,139 +220,17 @@ namespace experience
    }
 
 
-   void control_box::on_timer(::timer * ptimer)
+   void control_box::operator()(::timer * ptimer)
    {
-
-      ::user::auto_hide::on_timer(ptimer);
-
-      if (ptimer->m_uTimer == e_timer_check_hover)
-      {
-
-         if (top_level()->layout().is_moving())
-         {
-
-            //informationf("experience control_box : top level is moving : ignoring ::user::e_message_timer");
-
-            return;
-
-         } else if (top_level()->layout().is_sizing())
-         {
-
-            //informationf("experience control_box : top level is sizing : ignoring ::user::e_message_timer");
-
-            return;
-
-         }
-
-         ::int_point pointCursorHost;
-
-         pointCursorHost = host_mouse_cursor_position();
-
-         if (is_window_visible())
-         {
-
-            if (m_bDrag)
-            {
-
-               m_timeShow.Now();
-
-            } else
-            {
-
-               if (m_pframewindow != nullptr)
-               {
-
-                  if (m_pframewindow->layout().is_full_screen())
-                  {
-
-                     auto rectangleHost = host_rectangle();
-
-                     if (rectangleHost.contains(pointCursorHost))
-                     {
-
-                        m_timeShow.Now();
-
-                     }
-                     else
-                     {
-
-                        if (m_timeShow.elapsed() > 1_s)
-                        {
-
-                           display(e_display_none);
-
-                        }
-
-                     }
-
-                  }
-
-               }
-
-            }
-
-         } else if (m_bShowAttempt)
-         {
-            //if ((m_timeShowTime.elapsed()) > 284)
-            {
-               if (m_pframewindow != nullptr)
-               {
-
-                  if (m_pframewindow->layout().is_full_screen())
-                  {
-
-                     auto rectangleHost = host_rectangle();
-
-                     if (pointCursorHost.x >= rectangleHost.left
-                     && pointCursorHost.x <= rectangleHost.right &&
-                        pointCursorHost.y == 0)
-                     {
-
-                        order(e_zorder_top);
-
-                        display();
-
-                     }
-
-                     m_bShowAttempt = false;
-
-                  }
-
-               }
-
-            }
-         } else
-         {
-
-            if (m_pframewindow->layout().is_full_screen())
-            {
-
-               auto rectangleHost = host_rectangle();
-
-               if (pointCursorHost.x >= rectangleHost.left
-                   && pointCursorHost.x <= rectangleHost.right &&
-                   pointCursorHost.y == 0)
-               {
-
-                  m_bShowAttempt = true;
-
-                  m_timeShow.Now();
-
-               }
-
-            }
-
-         }
-
-      }
-
+      ::user::box::operator()(ptimer);
    }
 
 
    void control_box::on_message_create(::message::message * pmessage)
    {
 
-      auto_hide_on_message_create(pmessage);
+      m_pAutoHide = m_pframewindow->full_screen_auto_hide();
+      m_pAutoHide->add_auto_hide_interaction(this);
 
       constructø(m_pbrushButtonBack);
       constructø(m_pbrushButtonBackSel);
@@ -386,6 +267,8 @@ namespace experience
 
    void control_box::on_message_destroy(::message::message * pmessage)
    {
+      if (m_pAutoHide) m_pAutoHide->erase_auto_hide_interaction(this);
+      m_pAutoHide.release();
 
       m_pbrushButtonBack.release();
       m_pbrushButtonBackSel.release();
@@ -556,7 +439,7 @@ namespace experience
    }
 
 
-   int control_box::auto_hide_threshold_height()
+   ::i32 control_box::auto_hide_threshold_height()
    {
 
       return this->height();
@@ -564,7 +447,7 @@ namespace experience
    }
 
 
-   void control_box::_layout_button(enum_button ebutton, ::int_rectangle & rectangle)
+   void control_box::_layout_button(enum_button ebutton, ::i32_rectangle & rectangle, ::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       auto pbutton = get_box_button(ebutton);
@@ -572,9 +455,9 @@ namespace experience
       if (should_show_button(ebutton))
       {
 
-         auto sizeButton = get_button_size(ebutton);
+         auto sizeButton = get_button_size(ebutton, pdraw2dgraphics);
 
-         auto rectangleMargin = get_button_margin(ebutton);
+         auto rectangleMargin = get_button_margin(ebutton, pdraw2dgraphics);
 
          rectangle.right = rectangle.left - rectangleMargin.right;
 
@@ -600,6 +483,8 @@ namespace experience
 
             pbutton->place(rectangle);
 
+            pbutton->place(rectangle, ::user::e_layout_layout);
+
             pbutton->display();
 
             pbutton->UpdateWndRgn();
@@ -615,7 +500,7 @@ namespace experience
          if (pbutton)
          {
 
-            pbutton->hide();
+            pbutton->display(e_display_hide, {});
 
          }
 
@@ -624,57 +509,77 @@ namespace experience
    }
 
 
-   void control_box::on_perform_top_down_layout(::draw2d::graphics_pointer & pgraphics)
+   void control_box::destroy()
    {
 
-      auto_hide_calculate_control_visibility();
-//      ::int_rectangle rectangleWindow = m_pframewindow->window_rectangle(::user::e_layout_lading);
+      m_pfontMarlett.defer_destroy_and_release();
+
+      m_pbrushButtonBack.defer_destroy_and_release();
+      m_pbrushButtonBackSel.defer_destroy_and_release();
+      m_pbrushButtonBackFocus.defer_destroy_and_release();
+      m_pbrushButtonBackDisabled.defer_destroy_and_release();
+
+      m_ppenButtonBack.defer_destroy_and_release();
+      m_ppenButtonBackSel.defer_destroy_and_release();
+      m_ppenButtonBackFocus.defer_destroy_and_release();
+      m_ppenButtonBackDisabled.defer_destroy_and_release();
+
+      ::user::box::destroy();
+
+   }
+
+
+   void control_box::on_perform_top_down_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
+   {
+
+      if (m_pAutoHide) m_pAutoHide->auto_hide_calculate_control_visibility();
+//      ::i32_rectangle rectangleWindow = m_pframewindow->window_rectangle(::user::e_layout_lading);
 //
-//      ::int_rectangle rectangleParent(rectangleWindow);
+//      ::i32_rectangle rectangleParent(rectangleWindow);
 //
 //      m_pframewindow->screen_to_client(::user::e_layout_lading)(rectangleParent);
 //
-//      ::int_rectangle rectangle;
+//      ::i32_rectangle rectangle;
 //
 //      window_rectangle(rectangle, ::user::e_layout_lading);
 //
 //      m_pframewindow->screen_to_client(::user::e_layout_lading)(rectangle);
 
-//      reset_layout(pgraphics);
+//      reset_layout(pdraw2dgraphics);
 
-      layout_control_box_buttons();
+      layout_control_box_buttons(pdraw2dgraphics);
 
       order(e_zorder_top);
 
    }
 
 
-   void control_box::layout_control_box_buttons()
+   void control_box::layout_control_box_buttons(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      auto rectangle = this->rectangle(::user::e_layout_lading);
+      auto rectangle = this->rectangle(::user::e_layout_layout);
 
-//      int iWidth = rectangleX.width();
+//      ::i32 iWidth = rectangleX.width();
 //
       rectangle.left = rectangle.right;
 
-      _layout_button(e_button_close, rectangle);
+      _layout_button(e_button_close, rectangle, pdraw2dgraphics);
 
-      _layout_button(e_button_up, rectangle);
+      _layout_button(e_button_up, rectangle, pdraw2dgraphics);
 
-      _layout_button(e_button_down, rectangle);
+      _layout_button(e_button_down, rectangle, pdraw2dgraphics);
 
-      _layout_button(e_button_maximize, rectangle);
+      _layout_button(e_button_maximize, rectangle, pdraw2dgraphics);
 
-      _layout_button(e_button_restore, rectangle);
+      _layout_button(e_button_restore, rectangle, pdraw2dgraphics);
 
-      _layout_button(e_button_minimize, rectangle);
+      _layout_button(e_button_minimize, rectangle, pdraw2dgraphics);
 
-      _layout_button(e_button_notify_icon, rectangle);
+      _layout_button(e_button_notify_icon, rectangle, pdraw2dgraphics);
 
-      _layout_button(e_button_transparent_frame, rectangle);
+      _layout_button(e_button_transparent_frame, rectangle, pdraw2dgraphics);
 
-      _layout_button(e_button_dock, rectangle);
+      _layout_button(e_button_dock, rectangle, pdraw2dgraphics);
 
    }
 
@@ -863,31 +768,31 @@ namespace experience
       switch (ebutton)
       {
          case e_button_close:
-            strCaption = (char) 114;
+            strCaption = (::i8) 114;
             break;
          case e_button_up:
-            strCaption = (char) 53;
+            strCaption = (::i8) 53;
             break;
          case e_button_down:
-            strCaption = (char) 54;
+            strCaption = (::i8) 54;
             break;
          case e_button_minimize:
-            strCaption = (char) 48;
+            strCaption = (::i8) 48;
             break;
          case e_button_maximize:
-            strCaption = (char) 49;
+            strCaption = (::i8) 49;
             break;
          case e_button_restore:
-            strCaption = (char) 50;
+            strCaption = (::i8) 50;
             break;
          case e_button_notify_icon:
-            strCaption = (char) 0x69;
+            strCaption = (::i8) 0x69;
             break;
          case e_button_transparent_frame:
-            strCaption = (char) ' ';
+            strCaption = (::i8) ' ';
             break;
          case e_button_dock:
-            strCaption = (char) 0x6E;
+            strCaption = (::i8) 0x6E;
             break;
 
          default:
@@ -902,7 +807,7 @@ namespace experience
    enum_stock_icon control_box::get_control_box_button_stock_icon(enum_button ebutton)
    {
 
-      return (enum_stock_icon) ((int) ebutton - (int) e_button_begin + (int) e_stock_icon_control_box_begin);
+      return (enum_stock_icon) ((::i32) ebutton - (::i32) e_button_begin + (::i32) e_stock_icon_control_box_begin);
 
    }
 
@@ -1032,17 +937,17 @@ namespace experience
    }
 
 
-//   void control_box::reset_layout(::draw2d::graphics_pointer & pgraphics)
+//   void control_box::reset_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
 //   {
 //
-//      int iDefaultButtonSize = calculate_button_size(pgraphics);
+//      ::i32 iDefaultButtonSize = calculate_button_size(pdraw2dgraphics);
 //
-//      m_sizeButtonDefault = ::int_size(iDefaultButtonSize, iDefaultButtonSize);
+//      m_sizeButtonDefault = ::i32_size(iDefaultButtonSize, iDefaultButtonSize);
 //
 //   }
 
 
-   int_size control_box::get_button_size(enum_button ebutton)
+   i32_size control_box::get_button_size(enum_button ebutton, ::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       return m_sizeButtonDefault;
@@ -1050,29 +955,35 @@ namespace experience
    }
 
 
-   int_rectangle control_box::get_button_margin(enum_button ebutton)
+   i32_rectangle control_box::get_button_margin(enum_button ebutton, ::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::int_rectangle rectangleMargin;
+      ::i32_rectangle rectangleMargin;
+
+      auto fDensity = pdraw2dgraphics->draw2d_domain()->get_density();
+      auto iMargin = (::i32) (m_iDefaultButtonMargin * fDensity + 0.5f);
 
       rectangleMargin.left = 0;
-      rectangleMargin.top = m_iDefaultButtonMargin;
-      rectangleMargin.right = m_iDefaultButtonMargin;
-      rectangleMargin.bottom = m_iDefaultButtonMargin;
+      rectangleMargin.top = iMargin;
+      rectangleMargin.right = iMargin;
+      rectangleMargin.bottom = iMargin;
 
       return rectangleMargin;
 
    }
 
 
-   int control_box::calculate_button_size(::draw2d::graphics_pointer & pgraphics)
+   ::i32 control_box::calculate_button_size(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      auto dFontHeight = m_pfontMarlett->get_height(pgraphics);
+      auto dFontHeight = m_pfontMarlett->text_metric(pdraw2dgraphics).get_line_height();
 
-      int iButtonSize = (int) (dFontHeight + m_iDefaultButtonMargin * 3);
+      auto fDensity = pdraw2dgraphics->draw2d_domain()->get_density();
+      auto iMargin = (::i32) (m_iDefaultButtonMargin * fDensity + 0.5f);
 
-      m_sizeButtonDefault = ::int_size(iButtonSize, iButtonSize);
+      ::i32 iButtonSize = (::i32) (dFontHeight + iMargin * 3);
+
+      m_sizeButtonDefault = ::i32_size(iButtonSize, iButtonSize);
 
       return iButtonSize;
 
@@ -1103,12 +1014,12 @@ namespace experience
    }
 
 
-   int control_box::calculate_control_box_width(::draw2d::graphics_pointer & pgraphics)
+   ::i32 control_box::calculate_control_box_width(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      m_iDefaultButtonSize = calculate_button_size(pgraphics);
+      m_iDefaultButtonSize = calculate_button_size(pdraw2dgraphics);
 
-      int iWidth = 0;
+      ::i32 iWidth = 0;
 
       for (auto & pitem: m_itemmap.payloads())
       {
@@ -1120,7 +1031,8 @@ namespace experience
 
             iWidth += m_iDefaultButtonSize;
 
-            iWidth += m_iDefaultButtonMargin;
+            auto fDensity = m_pframewindow ? m_pframewindow->get_density_for_window() : get_density_for_window();
+            iWidth += (::i32) (m_iDefaultButtonMargin * fDensity + 0.5f);
 
          }
 
@@ -1180,11 +1092,11 @@ namespace experience
    void control_box::on_message_move(::message::message * pmessage)
    {
 
-      ::int_rectangle rectangleWindow;
+      ::i32_rectangle rectangleWindow;
 
       m_pframewindow->window_rectangle(rectangleWindow);
 
-      ::int_rectangle rectangle;
+      ::i32_rectangle rectangle;
 
       window_rectangle(rectangle);
 
@@ -1233,10 +1145,10 @@ namespace experience
    }
 
 
-   void control_box::_001OnClip(::draw2d::graphics_pointer & pgraphics)
+   void control_box::_001OnClip(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      //return ::user::box::_001OnClip(pgraphics);
+      //return ::user::box::_001OnClip(pdraw2dgraphics);
 
 //#ifdef MACOS
 //
@@ -1248,11 +1160,11 @@ namespace experience
 //      try
 //      {
 //
-//         ::int_rectangle rectangleClip;
+//         ::i32_rectangle rectangleClip;
 //
-//         ::aura::draw_context * pdrawcontext = pgraphics->::aura::simple_chain < ::aura::draw_context >::get_last();
+//         ::aura::draw_context * pdrawcontext = pdraw2dgraphics->::aura::simple_chain < ::aura::draw_context >::get_last();
 //
-//         ::int_rectangle rectangleX;
+//         ::i32_rectangle rectangleX;
 //
 //         bool bFirst = true;
 //
@@ -1279,7 +1191,7 @@ namespace experience
 //
 //            ::user::interaction * pinteraction = this;
 //
-//            ::int_rectangle rectangleFocus;
+//            ::i32_rectangle rectangleFocus;
 //
 //            while (pinteraction != nullptr)
 //            {
@@ -1298,9 +1210,9 @@ namespace experience
 //
 //         }
 //
-//         pgraphics->reset_clip();
+//         pdraw2dgraphics->reset_clip();
 //
-//         pgraphics->add_shapes(*m_pshapeaClip);
+//         pdraw2dgraphics->add_shapes(*m_pshapeaClip);
 //
 //      }
 //      catch (...)
@@ -1313,17 +1225,17 @@ namespace experience
    }
 
 
-   void control_box::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void control_box::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::user::box::_001OnDraw(pgraphics);
+      ::user::box::_001OnDraw(pdraw2dgraphics);
 
-      draw_display_normal_label(pgraphics);
+      draw_display_normal_label(pdraw2dgraphics);
 
    }
 
 
-   void control_box::draw_display_normal_label(::draw2d::graphics_pointer & pgraphics)
+   void control_box::draw_display_normal_label(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       auto pframewindow = m_pframewindow;
@@ -1343,19 +1255,19 @@ namespace experience
          if (edisplay == e_display_normal)
          {
 
-            pgraphics->text_out(0, 0, "Normal");
+            pdraw2dgraphics->text_out(0, 0, "Normal");
 
          }
          else if (edisplay == e_display_compact)
          {
 
-            pgraphics->text_out(0, 0, "Compact");
+            pdraw2dgraphics->text_out(0, 0, "Compact");
 
          }
          else if (edisplay == e_display_broad)
          {
 
-            pgraphics->text_out(0, 0, "Broad");
+            pdraw2dgraphics->text_out(0, 0, "Broad");
 
          }
 
@@ -1370,7 +1282,28 @@ namespace experience
 
       ::user::box::handle(ptopic, phandlercontext);
 
-      ::user::auto_hide::handle(ptopic, phandlercontext);
+      if (ptopic->id() == "auto_hide_visibility"
+         && ptopic->payload("coordinated").is_true())
+      {
+         bool bVisible = ptopic->payload("visible").is_true();
+         if (const_layout().sketch().is_visible() != bVisible)
+         {
+            order(e_zorder_top);
+            display(bVisible ? e_display_normal : e_display_none);
+            set_need_redraw();
+            post_redraw();
+         }
+      }
+
+   }
+
+
+   void control_box::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
+   {
+
+      ::user::box::on_layout(pdraw2dgraphics);
+
+      layout_control_box_buttons(pdraw2dgraphics);
 
    }
 

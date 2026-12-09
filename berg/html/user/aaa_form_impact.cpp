@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "form_impact.h"
 #include "document.h"
 #include "acme/constant/happening.h"
@@ -65,10 +65,10 @@ void html_form_impact::on_form_implemented()
 
 ///////////////////////////////////////////////////////////////////////////////
 //// html_form_impact drawing
-//void html_form_impact::OnDraw(::draw2d::graphics_pointer & pgraphics)
+//void html_form_impact::OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
 //{
 //
-//   __UNREFERENCED_PARAMETER(pgraphics);
+//   __UNREFERENCED_PARAMETER(pdraw2dgraphics);
 //
 //}
 
@@ -113,7 +113,7 @@ string html_form_impact::GetLocationURL()
 
 }
 
-bool html_form_impact::Refresh2(int i)
+bool html_form_impact::Refresh2(::i32 i)
 {
    __UNREFERENCED_PARAMETER(i);
    get_document()->on_open_document(GetLocationURL());

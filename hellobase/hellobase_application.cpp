@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 
 
 namespace hellobase
@@ -17,7 +17,7 @@ namespace hellobase
 
       m_ptemplateHelloBaseMain = nullptr;
 
-      m_strAppName = "app/hellobase";
+      m_strAppName = "hellobase";
       m_strLibraryName = "app/hellobase";
       m_strBaseSupportId = "ca2_flag";
       m_bLicense = false;
@@ -86,7 +86,7 @@ namespace hellobase
    }
 
 
-   int application::exit_application()
+   ::i32 application::exit_application()
    {
 
       ::helloaxis::application::exit_application();

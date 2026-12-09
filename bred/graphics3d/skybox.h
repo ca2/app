@@ -16,18 +16,22 @@ namespace graphics3d
 
 
    class CLASS_DECL_BRED skybox :
-   virtual public ::graphics3d::scene_renderable
-   
+      virtual public ::graphics3d::scene_renderable
    {
    public:
 
+
       using Vertex = ::graphics3d::shape_factory::Vertex;
 
-      struct cube_face
+      class cube_face :
+         virtual public ::particle
       {
+      public:
+
 
          ::file::path               m_path;
-         ::image::image_pointer     m_pimage;
+         //::image::image_pointer     m_pimage;
+         ::pixmap_pointer           m_ppixmap;
 
 
          cube_face() {}
@@ -41,24 +45,30 @@ namespace graphics3d
       };
 
 
-      struct cube :
-         public ::block_array < cube_face, 6 >
+      class cube :
+         virtual public ::pointer_array < cube_face >
       {
       public:
 
-         cube()
-         {
+         using BASE_ARRAY = ::pointer_array < cube_face >;
 
-         }
+         using BASE_ARRAY::BASE_ARRAY;
+         using BASE_ARRAY::operator =;
+
+         cube() { }
+         cube(const cube & cube) : BASE_ARRAY(cube) { }
+         cube(cube && cube) noexcept: BASE_ARRAY(::transfer(cube)) { }
          cube(::std::initializer_list < ::file::path > list)
          {
 
-            int i = 0;
+            ::i32 i = 0;
 
             for (auto& item : list)
             {
 
-               this->element_at(i).m_path = item;
+               øraw_construct(element_at(i));
+
+               this->element_at(i)->m_path = item;
 
                i++;
 
@@ -66,13 +76,25 @@ namespace graphics3d
 
          }
 
+         void add(const ::file::path &path)
+         { 
+
+            auto pcubeface = allocateø cube_face(path);
+            
+            ::pointer_array<cube_face>::add(pcubeface);
+
+         }
+
+         cube & operator = (const cube & cube){BASE_ARRAY::operator =(cube);return *this;}
+         cube & operator = (cube && cube) noexcept{BASE_ARRAY::operator =(::transfer(cube));return *this;}
+
       };
       //::particle* pparticle, const ::string_array_base& faces
 
-      //::pointer < engine >                m_pengine;
+      //::pointer < engine >                m_pgraphics3dengineinstance;
 ///      ::pointer < ::graphics3d::renderable >          m_pmodelCube;
-      ::pointer < ::gpu::texture >                    m_ptexture;
-      ::int_size                                      m_sizeSquare;
+      ::pointer < ::gpu::texture_site >               m_ptexturesite;
+      ::i32_size                                      m_sizeSquare;
       ::string                                        m_strTexture;
       //::string                                        m_strModel;
       //::string                                        m_strObject;
@@ -88,12 +110,12 @@ namespace graphics3d
       ~skybox();
 
 
-      virtual void initialize_sky_box(::graphics3d::scene_base * pscene, const ::scoped_string & scopedstrName);
+      virtual void initialize_sky_box(::graphics3d::graphics3d * pgraphics3d, ::gpu::context * pgpucontext, const ::scoped_string & scopedstrName);
 
-      virtual void SetupSkybox();
+      virtual void SetupSkybox(::gpu::context * pgpucontext);
 
-      virtual void load_cube_map_images();
-      virtual void load_cube_map_textures();
+      virtual void load_cube_map_pixmaps(::gpu::context * pgpucontext);
+      virtual void load_cube_map_textures(::gpu::context * pgpucontext);
 
       virtual void bind(::gpu::command_buffer* pgpucommandbuffer);
       virtual void draw(::gpu::command_buffer* pgpucommandbuffer);
@@ -113,8 +135,8 @@ namespace graphics3d
 
 
 
-      //unsigned int skyboxVAO, skyboxVBO, skyboxEBO;
-      //unsigned int cubemapTexture;
+      //::u32 skyboxVAO, skyboxVBO, skyboxEBO;
+      //::u32 cubemapTexture;
       //::string_array_base facesCubemap;
 
       

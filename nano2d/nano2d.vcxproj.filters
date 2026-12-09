@@ -47,7 +47,7 @@
     <ClInclude Include="font_sink.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="framework.h">
+    <ClInclude Include="platform.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="ImageImpact.h">
@@ -65,6 +65,9 @@
     <ClInclude Include="text_box.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="circle_stroke_alignment.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="_.cpp">
@@ -79,11 +82,16 @@
     <ClCompile Include="font_sink.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="framework.cpp">
+    <ClCompile Include="platform.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="_factory.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="nano2d.def">
+      <Filter>Source Files</Filter>
+    </None>
   </ItemGroup>
 </Project>

@@ -1,18 +1,20 @@
-#include "framework.h"
-#include "scene_base.h"
-#include "acme/filesystem/filesystem/file_context.h"
+#include "platform.h"
 #include "asset_manager.h"
+#include "point_light.h"
+#include "scene_base.h"
+#include "skybox.h"
+#include "acme/filesystem/filesystem/file_context.h"
+#include "acme/prototype/geometry2d/angle.h"
+#include "bred/gpu/command_buffer.h"
 #include "bred/gpu/context_lock.h"
 #include "bred/gpu/device.h"
 #include "bred/gpu/texture.h"
-#include "bred/graphics3d/engine.h"
+#include "bred/gpu/texture_site.h"
+#include "bred/graphics3d/engine_instance.h"
+#include "bred/graphics3d/graphics3d.h"
 #include "bred/graphics3d/global_ubo1.h"
 #include "bred/graphics3d/immersion_layer.h"
 #include "bred/prodevian/actor.h"
-#include "openssl/ct.h"
-#include "point_light.h"
-#include "skybox.h"
-
 
 
 namespace graphics3d
@@ -39,7 +41,7 @@ namespace graphics3d
    void scene_base::initialize_scene(::graphics3d::immersion_layer *pimmersionlayer)
    {
 
-      initialize_gpu_context_object(pimmersionlayer->m_pengine->get_gpu_context());
+      initialize_gpu_context_object(pimmersionlayer->m_pgraphics3dengineinstance->get_gpu_context());
 
       m_pimmersionlayer = pimmersionlayer;
 
@@ -50,10 +52,20 @@ namespace graphics3d
    }
 
 
+   ::graphics3d::graphics3d * scene_base::graphics3d()
+   {
+
+      ::cast < ::bred::application > pbredapplication = m_papplication;
+
+      return pbredapplication->graphics3d();
+
+   }
+
+
    void scene_base::on_initialize_scene() {}
 
 
-   void scene_base::set_skybox(::graphics3d::skybox *pskybox)
+   void scene_base::set_skybox(::graphics3d::skybox *pskybox, ::gpu::context * pgpucontext)
    {
       // m_iSkyboxId = pobject->getId();
       // m_pskyboxCurrent = pskybox ;
@@ -63,7 +75,7 @@ namespace graphics3d
          
          m_pskyboxCurrent2 = pskybox;
 
-         generateIbl();
+         generateIbl(pgpucontext);
 
       }
 
@@ -86,7 +98,7 @@ namespace graphics3d
    //}
 
 
-   void scene_base::update(float dt)
+   void scene_base::update(::f32 dt)
    {
 
       for (auto &pprodevianactor: m_prodevianactora)
@@ -112,15 +124,15 @@ namespace graphics3d
       auto intensity = setObject.get("intensity", 15.8f);
       const auto &colorsJson = setObject["colors"];
 
-      for (int i = 0; i < count; ++i)
+      for (::i32 i = 0; i < count; ++i)
       {
 
-         float angle = i * _2πf / count;
+         ::f32 angle = i * 2_πf / count;
 
          floating_sequence3 pos = {radius * std::cos(angle), height, radius * std::sin(angle)};
 
          auto colorArray = colorsJson[i % colorsJson.array_get_count()];
-         auto color = ::argb(1.0f, colorArray[0].as_float(), colorArray[1].as_float(), colorArray[2].as_float());
+         auto color = ::argb(1.0f, colorArray[0].as_f32(), colorArray[1].as_f32(), colorArray[2].as_f32());
 
          auto ppointlight = this->create_point_light(intensity, 0.1f, color);
 
@@ -214,7 +226,9 @@ namespace graphics3d
 
          pskybox->m_prenderable = prenderable;
 
-         pskybox->m_ptexture = ptextureCubemap;
+         defer_construct_newø(pskybox->m_ptexturesite);
+            
+         pskybox->m_ptexturesite->m_pgputextureSite = ptextureCubemap;
 
          ////pskybox->m_strCubemapTextureName = setObject["cube"].as_string();
 
@@ -228,7 +242,9 @@ namespace graphics3d
             m_strSkybox = strName;
          }
 
-         m_mapSkybox[strName] = pskybox;
+         auto pgraphics3d = graphics3d();
+
+         pgraphics3d->m_mapSkybox[strName] = pskybox;
          //// Store or fallback cubemap texture name on scene_base-wide variable
          ////if (isSkybox) {
          // if (pskybox->m_strCubemapTextureName.has_character())
@@ -282,17 +298,17 @@ namespace graphics3d
 
       pscenerenderable->set_renderable(prenderable);
 
-      auto pos = setObject.get("position", ::float_array_base{0.f, 0.f, 0.f});
-      auto rot = setObject.get("rotation", ::float_array_base{0.f, 0.f});
-      auto scl = setObject.get("scale", ::float_array_base{1.f, 1.f, 1.f});
+      auto pos = setObject.get("position", ::f32_array_base{0.f, 0.f, 0.f});
+      auto rot = setObject.get("rotation", ::f32_array_base{0.f, 0.f});
+      auto scl = setObject.get("scale", ::f32_array_base{1.f, 1.f, 1.f});
 
-      pscenerenderable->m_sequence3Translation = {pos.ø(0), pos.ø(1), pos.ø(2)};
-      pscenerenderable->m_matrixRotation = ::graphics3d::floating_rotation(::degrees(rot.ø(0)), ::degrees(rot.ø(1))).as_rotation_matrix();
-      pscenerenderable->m_sequence3Scaling = {scl.ø(0), scl.ø(1), scl.ø(2)};
+      pscenerenderable->m_sequence3Translation = {pos.atø(0), pos.atø(1), pos.atø(2)};
+      pscenerenderable->m_matrixRotation = ::graphics3d::floating_rotation(::degrees(rot.atø(0)), ::degrees(rot.atø(1))).as_rotation_matrix();
+      pscenerenderable->m_sequence3Scaling = {scl.atø(0), scl.atø(1), scl.atø(2)};
 
-      //transform.m_sequence3Position = {pos.ø(0), pos.ø(1), pos.ø(2)};
-      //transform.m_rotation = {::degrees(rot.ø(0)), ::degrees(rot.ø(1)};
-      //transform.m_sequence3Scale = {scl.ø(0), scl.ø(1), scl.ø(2)};
+      //transform.m_sequence3Position = {pos.atø(0), pos.atø(1), pos.atø(2)};
+      //transform.m_rotation = {::degrees(rot.atø(0)), ::degrees(rot.atø(1)};
+      //transform.m_sequence3Scale = {scl.atø(0), scl.atø(1), scl.atø(2)};
 
       informationf("Loaded GameObject '%s' - Pos: (%0.2f, %0.2f, %0.2f), Rot: (%0.2f, %0.2f, %0.2f), Scale: (%0.2f, "
                    "%0.2f, %0.2f)",
@@ -323,7 +339,7 @@ namespace graphics3d
    }
 
 
-   void scene_base::loadSceneFile(const ::scoped_string &fileName)
+   void scene_base::loadSceneFile(const ::scoped_string &fileName, ::gpu::context * pgpucontext)
    {
 
       ::file::path path = "matter://scenes/" + fileName + ".json";
@@ -389,17 +405,21 @@ namespace graphics3d
          m_pimmersionlayer->on_initial_camera_load();
       }
 
-      informationf("Scene '%s' loaded. Total renderables: %d", fileName.c_str(), m_mapSceneRenderable.size());
+      informationf("Scene '%s' loaded. Total renderables: %lld", fileName.c_str(), static_cast<long long>(m_mapSceneRenderable.size()));
 
                if (m_strSkybox.has_character())
       {
 
-         auto pskybox = m_mapSkybox[m_strSkybox];
+                  //::cast < ::bred::application > pbredapplication = m_papplication;
+
+                  auto pgraphics3d = graphics3d();
+
+         auto pskybox = pgraphics3d->m_mapSkybox[m_strSkybox];
 
          if (pskybox)
          {
 
-            set_skybox(pskybox);
+            set_skybox(pskybox, pgpucontext);
          }
       }
 
@@ -488,9 +508,9 @@ namespace graphics3d
       if (m_pcameraDefault)
       {
 
-         m_pimmersionlayer->m_pengine->m_transform.m_sequence3Position = m_pcameraDefault->position();
-         m_pimmersionlayer->m_pengine->m_transform.m_rotation = m_pcameraDefault->m_rotation;
-         //m_pimmersionlayer->m_pengine->m_transform.m_anglePitch = m_pcameraDefault->pitch();
+         m_pimmersionlayer->m_pgraphics3dengineinstance->m_transform.m_sequence3Position = m_pcameraDefault->position();
+         m_pimmersionlayer->m_pgraphics3dengineinstance->m_transform.m_rotation = m_pcameraDefault->m_rotation;
+         //m_pimmersionlayer->m_pgraphics3dengineinstance->m_transform.m_anglePitch = m_pcameraDefault->pitch();
 
       }
 
@@ -634,7 +654,7 @@ namespace graphics3d
                                                                            const ::file::path &path)
    {
 
-      auto pgpucontext = m_pimmersionlayer->m_pengine->gpu_context();
+      auto pgpucontext = m_pimmersionlayer->m_pgraphics3dengineinstance->gpu_context();
 
       ::gpu::renderable_t model;
 
@@ -705,7 +725,7 @@ namespace graphics3d
    }
 
 
-   ::pointer<::graphics3d::point_light> scene_base::create_point_light(float intensity, float radius,
+   ::pointer<::graphics3d::point_light> scene_base::create_point_light(::f32 intensity, ::f32 radius,
                                                                        const ::color::color &color)
    {
       auto ppointlight = allocateø ::graphics3d::point_light;
@@ -752,15 +772,21 @@ namespace graphics3d
 
 
    void scene_base::on_update(::gpu::context *pgpucontext) {}
+   
+   
+   void scene_base::on_before_render(::gpu::context *pgpucontext) {}
 
 
    void scene_base::on_render(::gpu::context *pgpucontext) {}
+
+
+   void scene_base::on_render_last(::gpu::context *pgpucontext) {}
 
    //
    // ::pointer < ::graphics3d::renderable> scene_base::create_tinyobj_renderable(const ::file::path& path)
    // {
    //
-   //    auto pmodel = m_pengine->create_tinyobjloader_model(path);
+   //    auto pmodel = m_pgraphics3dengineinstance->create_tinyobjloader_model(path);
    //
    //    return pmodel;
    //
@@ -790,7 +816,7 @@ namespace graphics3d
    // ::pointer < ::graphics3d::renderable> scene_base::create_tinyobj_scene_object(const ::file::path& path)
    // {
    //
-   //    auto pengine = m_pengine;
+   //    auto pengine = m_pgraphics3dengineinstance;
    //
    //    auto pgpucontext = pengine->gpu_context();
    //
@@ -811,7 +837,7 @@ namespace graphics3d
    // }
 
 
-   void scene_base::generateIbl()
+   void scene_base::generateIbl(::gpu::context * pgpucontext)
    {
 
       // void scene::generateIbl()
@@ -864,62 +890,87 @@ namespace graphics3d
       //      }
       //   }
       //}
-      auto pcommandbuffer = m_pgpucontext->beginSingleTimeCommands(m_pgpucontext->m_pgpudevice->graphics_queue());
+      auto pcommandbuffer = pgpucontext->beginSingleTimeCommands(pgpucontext->m_pgpudevice->graphics_queue());
       // this->flushCommandBuffer(layoutCmd, m_vkqueueTransfer3, true);
-      m_pgpucontext->m_pcommandbufferMain = pcommandbuffer;
+      pgpucontext->m_pcommandbufferMain = pcommandbuffer.operator gpu::command_buffer *();
+
+      bool bCommandBufferRecordingSucceeded = true;
 
       try
       {
 
          // Generate BRDF LUT first (your existing function)
-         generateIblBRDFlut();
+         generateIblBRDFlut(pgpucontext);
       }
       catch (...)
       {
+
+         bCommandBufferRecordingSucceeded = false;
+
       }
 
-      // Now generate irradiance and prefiltered maps using environmentCube (must be valid)
-      if (!m_pgpucontext->m_pengine->m_pimmersionlayer->m_passetmanager->m_ptextureEnvironmentCube)
+      if (bCommandBufferRecordingSucceeded)
       {
-         
-         error("[scene] environmentCube is null - aborting IBL generation to avoid descriptor errors.");
+
+         // Now generate irradiance and prefiltered maps using environmentCube (must be valid)
+         if (!m_pgpucontext->m_pgraphics3dengineinstance->m_pimmersionlayer->m_passetmanager->m_ptextureEnvironmentCube)
+         {
+
+            error("[scene] environmentCube is null - aborting IBL generation to avoid descriptor errors.");
+
+         }
+         else
+         {
+            try
+            {
+
+               generateIblIrradianceMap(pgpucontext);
+               generateIblPrefilteredEnvMap(pgpucontext);
+
+               information("[scene] IBL assets generated successfully.");
+            }
+            catch (const ::exception &e)
+            {
+               errorf("[scene] IBL generation failed: %s", e.get_message().c_str());
+
+               bCommandBufferRecordingSucceeded = false;
+
+            }
+
+         }
+
+      }
+
+      if (bCommandBufferRecordingSucceeded)
+      {
+
+         pcommandbuffer.commit();
 
       }
       else
       {
-         try
-         {
 
+         pcommandbuffer.cancel();
 
-            generateIblIrradianceMap();
-            generateIblPrefilteredEnvMap();
-
-            information("[scene] IBL assets generated successfully.");
-         }
-         catch (const ::exception &e)
-         {
-            errorf("[scene] IBL generation failed: %s", e.get_message().c_str());
-         }
       }
 
-                  m_pgpucontext->endSingleTimeCommands(pcommandbuffer);
-      m_pgpucontext->m_pcommandbufferMain.release();
+      pgpucontext->m_pcommandbufferMain.release();
 
 
       //}
    }
 
 
-   void scene_base::generateIblBRDFlut()
+   void scene_base::generateIblBRDFlut(::gpu::context * pgpucontext)
    {
 
       // return {};
    }
 
-   void scene_base::generateIblPrefilteredEnvMap() {}
+   void scene_base::generateIblPrefilteredEnvMap(::gpu::context * pgpucontext) {}
 
 
-   void scene_base::generateIblIrradianceMap() {}
+   void scene_base::generateIblIrradianceMap(::gpu::context * pgpucontext) {}
 
 
    //::pointer<::gpu::texture> scene_base::generatePrefilteredEnvMap(::gpu::texture *environmentCubeExisting,

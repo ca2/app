@@ -1,11 +1,11 @@
-#include "framework.h"
+#include "platform.h"
 #include "string.h"
 //#include "acme/prototype/collection/string_array.h"
 
 
-// CLASS_DECL_ACME const char g_ptrailingBytesForUTF8[256] =
+// CLASS_DECL_ACME const ::i8 g_ptrailingBytesForUTF8[256] =
 // {
-//    (const char)  -1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+//    (const ::i8)  -1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 //    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 //    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
 //    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,

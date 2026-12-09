@@ -7,7 +7,7 @@
 
 
 #include "graphics.h"
-#include "process.h"
+#include "process_process.h"
 //#include "cross_win_gdi.h"
 #include "cross_win_file.h"
 #include "app/apex/operating_system/freedesktop/desktop_file.h"
@@ -19,7 +19,7 @@
 
 
 
-//unsigned int get_tick();
+//::u32 get_tick();
 
 
 
@@ -34,7 +34,7 @@ CLASS_DECL_ACME void get_last_status();
 CLASS_DECL_ACME void set_last_status(::e_status estatus);
 
 
-CLASS_DECL_ACME bool _istlead(int ch);
+CLASS_DECL_ACME bool _istlead(::i32 ch);
 
 
 

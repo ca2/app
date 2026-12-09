@@ -40,7 +40,7 @@ namespace hotplugin
       bool                                   m_bTryInitWindow;
       bool                                   m_bWindowOk;
       bool                                   m_bOk;
-      ::int_rectangle                                 m_rectangle;
+      ::i32_rectangle                                 m_rectangle;
       bool                                   m_bResponsive;
       string                                 m_strEntryHallText;
       class ::time m_timeEntryHallTextStart;
@@ -81,7 +81,7 @@ namespace hotplugin
       // if composer on paint returns (returns true), it has painted something meaningful : no other painting is needed or even desired (finally when system, and host are ok,
       // if host returns in a fashion-timed way the response for bitmap, it draw this bitmap, and not the default waiting [hall] screen painted by this composer).
 
-      virtual bool windows_on_paint(::draw2d::graphics_pointer & pgraphics);
+      virtual bool windows_on_paint(::draw2d::graphics_pointer & pdraw2dgraphics);
 
 
       virtual bool      open_link(const ::scoped_string & scopedstrLink,const ::scoped_string & scopedstrTarget);
@@ -92,7 +92,7 @@ namespace hotplugin
 
       virtual ::aura::system * get_composer_system();
       virtual bool defer_start_composer_system();
-      static unsigned int c_cdecl composer_system_main(LPVOID pVoid);
+      static ::u32 c_cdecl composer_system_main(LPVOID pVoid);
 
       virtual void defer_stop_composer_system();
 

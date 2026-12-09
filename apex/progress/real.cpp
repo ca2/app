@@ -1,5 +1,5 @@
 // Created by camilo on 2021-08-08 14:11 BRT <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "real.h"
 
 
@@ -28,7 +28,7 @@ namespace progress
    }
 
 
-   bool real::on_set_scalar(enum_scalar escalar, ::number::number number, int iFlags)
+   bool real::on_set_scalar(enum_scalar escalar, ::number::number number, ::i32 iFlags)
    {
 
       return false;
@@ -47,7 +47,7 @@ namespace progress
    ::number::number real::get_scalar(enum_scalar escalar)
    {
 
-      return (double)m_iStep / (double)m_iStepCount;
+      return (::f64)m_iStep / (::f64)m_iStepCount;
 
    }
 

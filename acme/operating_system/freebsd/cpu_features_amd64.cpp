@@ -5,7 +5,7 @@
 // Changed by camilo on 2026-02-02 09:44 <3ThomasBorregaardSørensen!!
 //
 
-#include "framework.h"
+#include "platform.h"
 #include "acme/operating_system/cpu_features.h"
 #include <sys/utsname.h>
 #include <sys/types.h>
@@ -27,7 +27,7 @@ static inline uint64_t xgetbv(uint32_t index)
 
 cpu_features::cpu_features()
 {
-   unsigned int eax, ebx, ecx, edx;
+   ::u32 eax, ebx, ecx, edx;
 
    // CPUID leaf 1: SSE / AVX / XSAVE
    __asm__ volatile (

@@ -9,16 +9,47 @@ struct image32_t;
 namespace draw2d
 {
 
+   enum enum_acquire
+   {
+
+      e_acquire_load,
+      e_acquire_dont_load,
+
+   };
+
 
    class draw2d;
 
    class printer;
 
+   class window_attachment;
+
+   class domain;
+
+   class domain_container;
 
 } // namespace draw2d
 
 
-inline unsigned char clampAndConvert(double v)
+namespace acme
+{
+
+
+   namespace draw2d
+   {
+   
+   
+      class domain;
+   
+   
+   } // namespace draw2d
+
+
+} // namespace acme
+
+
+
+inline ::u8 clampAndConvert(::f64 v)
 {
 
 
@@ -26,7 +57,7 @@ inline unsigned char clampAndConvert(double v)
       return 0;
    if (v > 255)
       return 255;
-   return (unsigned char)(v);
+   return (::u8)(v);
 
 
 }
@@ -56,8 +87,9 @@ inline unsigned char clampAndConvert(double v)
 
 
 
+CLASS_DECL_ACME string android_font_name(enum_font efont);
 //CLASS_DECL_ACME string os_font_name(enum_font efont);
-//CLASS_DECL_ACME string os_font_name(enum_operating_system eoperatingsystem, int iVariant, enum_font efont);
+//CLASS_DECL_ACME string os_font_name(enum_operating_system eoperatingsystem, ::i32 iVariant, enum_font efont);
 //CLASS_DECL_ACME string linux_font_name(enum_linux_distribution elinuxdistribution, enum_font efont);
 
 

@@ -5,7 +5,7 @@
 //  Created by Camilo Sasuke Thomas Borregaard Soerensen on 06/01/18.
 //
 
-#include "framework.h"
+#include "platform.h"
 #include "context.h"
 //#include "apex/networking/sockets/_sockets.h"
 
@@ -62,7 +62,7 @@ namespace sockets
 //
 //                //pthread_t thread;
 //                  sigset_t set;
-//                  int s;
+//                  ::i32 s;
 //         */
 //         /* Block SIGQUIT and SIGUSR1; other threads created by main()
 //            will inherit a copy of the signal mask. */

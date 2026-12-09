@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "button.h"
 #include "control_box.h"
 #include "frame_window.h"
@@ -100,10 +100,10 @@ namespace experience
    }
 
 
-   void button::_001OnClip(::draw2d::graphics_pointer & pgraphics)
+   void button::_001OnClip(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
       
-      //return ::user::button::_001OnClip(pgraphics);
+      //return ::user::button::_001OnClip(pdraw2dgraphics);
 //
 //
 //#ifdef MACOS
@@ -125,11 +125,11 @@ namespace experience
 //
 //         }
 //
-//         ::int_rectangle rectangleClip;
+//         ::i32_rectangle rectangleClip;
 //
-//         ::aura::draw_context * pdrawcontext = pgraphics->::aura::simple_chain < ::aura::draw_context >::get_last();
+//         ::aura::draw_context * pdrawcontext = pdraw2dgraphics->::aura::simple_chain < ::aura::draw_context >::get_last();
 //
-//         ::int_rectangle rectangleX;
+//         ::i32_rectangle rectangleX;
 //
 //         bool bFirst = true;
 //
@@ -156,7 +156,7 @@ namespace experience
 //
 //            ::user::interaction * pinteraction = this;
 //
-//            ::int_rectangle rectangleFocus;
+//            ::i32_rectangle rectangleFocus;
 //
 //            ::collection::index i = 0;
 //
@@ -181,9 +181,9 @@ namespace experience
 //
 //         }
 //
-//         pgraphics->reset_clip();
+//         pdraw2dgraphics->reset_clip();
 //
-//         pgraphics->add_shapes(*m_pshapeaClip);
+//         pdraw2dgraphics->add_shapes(*m_pshapeaClip);
 //
 //      }
 //      catch (...)
@@ -196,7 +196,7 @@ namespace experience
    }
 
 
-   ::item_pointer button::on_hit_test(const ::int_point &point, ::user::e_zorder ezorder)
+   ::item_pointer button::on_hit_test(const ::i32_point &point, ::user::e_zorder ezorder)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);

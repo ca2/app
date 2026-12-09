@@ -2,6 +2,9 @@ cmake_minimum_required(VERSION 3.16)
 project(aura CXX)
 
 
+message("PROJECT_NAME = ${PROJECT_NAME}")
+
+
 list(APPEND library_source
         asset/cube_new.inl
         asset/new.inl
@@ -41,6 +44,8 @@ list(APPEND library_source
         graphics/draw2d/brush.h
         graphics/draw2d/buffered_graphics.cpp
         graphics/draw2d/buffered_graphics.h
+        graphics/draw2d/clip.cpp
+        graphics/draw2d/clip.h
         #graphics/draw2d/color.h
         graphics/draw2d/color_filter.cpp
         graphics/draw2d/color_filter.h
@@ -52,17 +57,29 @@ list(APPEND library_source
         graphics/draw2d/device_lock.h
         graphics/draw2d/draw2d.cpp
         graphics/draw2d/draw2d.h
-        graphics/draw2d/fwd.h
+        graphics/draw2d/drawing.cpp
+        graphics/draw2d/drawing.h
+        graphics/draw2d/domain.cpp
+        graphics/draw2d/domain_consumer.cpp
+        graphics/draw2d/frame.cpp
         graphics/draw2d/graphics.cpp
         graphics/draw2d/graphics.h
+   graphics/draw2d/graphics_context.cpp
+   graphics/draw2d/graphics_context.h
         graphics/draw2d/graphics_extension.cpp
         graphics/draw2d/graphics_extension.h
+   graphics/draw2d/graphics_layer_scope.cpp
+   graphics/draw2d/graphics_layer_scope.h
+   graphics/draw2d/graphics_lease.cpp
+   graphics/draw2d/graphics_lease.h
+   graphics/draw2d/graphics_pointer.cpp
+   graphics/draw2d/graphics_pointer.h
         graphics/draw2d/holdee.cpp
         graphics/draw2d/holdee.h
         graphics/draw2d/holder.cpp
         graphics/draw2d/holder.h
-        graphics/draw2d/host.cpp
-        graphics/draw2d/host.h
+        #graphics/draw2d/host.cpp
+        #graphics/draw2d/host.h
         graphics/draw2d/item.cpp
         graphics/draw2d/item.h
         #graphics/draw2d/keep.cpp
@@ -94,11 +111,15 @@ list(APPEND library_source
         graphics/draw2d/region.h
         #graphics/draw2d/region_item.cpp
         #graphics/draw2d/region_shape.h
-        graphics/draw2d/task_tool.cpp
-        graphics/draw2d/task_tool.h
+        graphics/draw2d/stock_icon.cpp
+        graphics/draw2d/stock_icon.h
+        #graphics/draw2d/task_tool.cpp
+        #graphics/draw2d/task_tool.h
         #graphics/draw2d/ttf_util.cpp
         #graphics/draw2d/ttf_util.h
         #graphics/draw2d/water_routine.h
+   graphics/draw2d/window_attachment.cpp
+   graphics/draw2d/window_attachment.h
         graphics/draw3d/_.h
         graphics/draw3d/ortho.cpp
         graphics/draw3d/ortho.h
@@ -129,14 +150,14 @@ list(APPEND library_source
         graphics/graphics/bitmap_source_buffer.h
         graphics/graphics/buffer.cpp
         graphics/graphics/buffer.h
+   graphics/graphics/buffer_item.cpp
+   graphics/graphics/buffer_item.h
         graphics/graphics/console.cpp
         graphics/graphics/console.h
         graphics/graphics/device_context.cpp
         graphics/graphics/device_context.h
         graphics/graphics/double_buffer.cpp
         graphics/graphics/double_buffer.h
-        graphics/graphics/double_pass_scale.h
-        graphics/graphics/filters.h
         graphics/graphics/graphics.cpp
         graphics/graphics/graphics.h
         graphics/graphics/image_console.h
@@ -152,19 +173,16 @@ list(APPEND library_source
         graphics/graphics/window_dc.h
         #graphics/image/_image.h
         graphics/image/_.cpp
+        graphics/image/_constant.h
         graphics/image/_image_impl.h
+        graphics/image/array.cpp
+        graphics/image/array.h
+        #graphics/image/buffer.cpp
+        #graphics/image/buffer.h
         graphics/image/context.cpp
         graphics/image/context.h
         graphics/image/cursor.cpp
         graphics/image/cursor.h
-        graphics/image/icon.cpp
-        graphics/image/icon.h
-        graphics/image/image.cpp
-        graphics/image/image.h
-        graphics/image/array.cpp
-        graphics/image/array.h
-        graphics/image/buffer.cpp
-        graphics/image/buffer.h
         graphics/image/drawer.cpp
         graphics/image/drawer.h
         graphics/image/drawing.cpp
@@ -173,22 +191,29 @@ list(APPEND library_source
         graphics/image/dynamic.h
         graphics/image/encoding_options.cpp
         graphics/image/encoding_options.h
-        graphics/image/load_gif_frame.cpp
-        graphics/image/load_image.cpp
-        graphics/image/load_image.h
-        graphics/image/load_options.h
-        graphics/image/_constant.h
         graphics/image/extension.cpp
         graphics/image/extension.h
         graphics/image/fastblur.cpp
         graphics/image/fastblur.h
-        graphics/image/frame.cpp
-        graphics/image/frame.h
-        graphics/image/frame_array.cpp
-        graphics/image/frame_array.h
+        #graphics/image/frame.cpp
+        #graphics/image/frame.h
+        #graphics/image/frame_array.cpp
+        #graphics/image/frame_array.h
         graphics/image/gif_antialias_8bit.cpp
         #graphics/image/gif_detect_8bit_borders.cpp
         #graphics/image/header.h
+        graphics/image/icon.cpp
+        graphics/image/icon.h
+        graphics/image/image.cpp
+        graphics/image/image.h
+        graphics/image/image_pixmap_lease.cpp
+        graphics/image/image_pixmap_lease.h
+        graphics/image/imaging.cpp
+        graphics/image/imaging.h
+        graphics/image/load_gif_frame.cpp
+        graphics/image/load_image.cpp
+        graphics/image/load_image.h
+        graphics/image/load_options.h
         graphics/image/list.cpp
         graphics/image/list.h
         graphics/image/load_gif_frame.cpp
@@ -202,10 +227,8 @@ list(APPEND library_source
         graphics/image/palette.h
         graphics/image/source.cpp
         graphics/image/source.h
-        graphics/image/target.cpp
-        graphics/image/target.h
-        graphics/image/imaging.cpp
-        graphics/image/imaging.h
+        #graphics/image/target.cpp
+        #graphics/image/target.h
         #graphics/image/pixmap.h
         graphics/user/control_box_button.cpp
         graphics/user/control_box_button.h
@@ -221,6 +244,7 @@ list(APPEND library_source
         graphics/write_text/draw_text.h
         graphics/write_text/font.cpp
         graphics/write_text/font.h
+        graphics/write_text/font_face.h
         graphics/write_text/font_family.cpp
         graphics/write_text/font_family.h
         graphics/write_text/fonts.cpp
@@ -242,6 +266,7 @@ list(APPEND library_source
         graphics/write_text/text.h
         graphics/write_text/text_box.cpp
         graphics/write_text/text_box.h
+        graphics/write_text/text_metric.cpp
         graphics/write_text/text_metric.h
         graphics/write_text/text_out.cpp
         graphics/write_text/text_out.h
@@ -323,7 +348,7 @@ list(APPEND library_source
         #        operating_system/http.cpp
         #        #operating_system/operating_system.h
         #        #operating_system/os_windowing2.h
-        #        #operating_system/process.h
+        #        #operating_system/process_process.h
         #        #operating_system/text.h
         #        operating_system/thread.cpp
         #        operating_system/time.h
@@ -342,7 +367,7 @@ list(APPEND library_source
         platform/context.cpp
         platform/context.h
         platform/draw_context.cpp
-        platform/draw_context2.h
+        #platform/draw_context2.h
         platform/message_queue.h
         platform/node.cpp
         platform/node.h
@@ -430,6 +455,7 @@ list(APPEND library_source
         user/user/interaction_listener.h
         user/user/interaction_graphics_thread.cpp
         user/user/interaction_graphics_thread.h
+        user/user/interaction_metrics.cpp
         user/user/interaction_thread.cpp
         user/user/interaction_thread.h
         user/user/interaction_scaler.cpp
@@ -449,6 +475,8 @@ list(APPEND library_source
         #user/user/message_window_listener.h
         #user/user/mouse.cpp
         #user/user/mouse.h
+   user/user/notification_listener.cpp
+   user/user/notification_listener.h
         user/user/notify_icon.cpp
         user/user/notify_icon.h
         user/user/notify_icon_listener.cpp
@@ -548,6 +576,8 @@ list(APPEND library_source
         windowing/window.h
         windowing/windowing.cpp
         windowing/windowing.h
+   windowing/window_buffer.cpp
+   windowing/window_buffer.h
         windowing/sandbox/host_interaction.cpp
         windowing/sandbox/host_interaction.h
         windowing/sandbox/window.cpp
@@ -566,8 +596,8 @@ list(APPEND library_source
         #console.h
         #console_slim.h
         #context_glx.cpp
-        framework.cpp
-        framework.h
+        platform.cpp
+        platform.h
         #framework_c.h
         #id.h
         #library.h
@@ -575,7 +605,7 @@ list(APPEND library_source
         #procedure.h
         #update.h
 )
-if (${ANDROID})
+if (${__ANDROID__})
     list(APPEND library_source
             windowing/sandbox/host_interaction.cpp
             windowing/sandbox/host_interaction.h
@@ -758,7 +788,7 @@ endif ()
 #            operating_system/universal_windows/multithreading.h
 #            operating_system/universal_windows/multithreading_winrt.h
 #            operating_system/universal_windows/oswindow.h
-#            #operating_system/universal_windows/process.h
+#            #operating_system/universal_windows/process_process.h
 #            operating_system/universal_windows/simple_hold_handle.h
 #            operating_system/universal_windows/simple_ui.h
 #            operating_system/universal_windows/sockets.h
@@ -840,16 +870,16 @@ add_library(${PROJECT_NAME} SHARED ${library_source})
 add_library(static_${PROJECT_NAME} STATIC ${library_source})
 
 
-if (NOT ${NO_PRECOMPILED_HEADER})
+if (${USE_PRECOMPILED_HEADER})
 
-    target_precompile_headers(${PROJECT_NAME} PRIVATE framework.h)
-    target_precompile_headers(static_${PROJECT_NAME} PRIVATE framework.h)
+    target_precompile_headers(${PROJECT_NAME} PRIVATE platform.h)
+    target_precompile_headers(static_${PROJECT_NAME} PRIVATE platform.h)
 
 endif ()
-if (NOT ${NO_PRECOMPILED_HEADER})
+if (${USE_PRECOMPILED_HEADER})
 
-    target_precompile_headers(${PROJECT_NAME} PRIVATE framework.h)
-    target_precompile_headers(static_${PROJECT_NAME} PRIVATE framework.h)
+    target_precompile_headers(${PROJECT_NAME} PRIVATE platform.h)
+    target_precompile_headers(static_${PROJECT_NAME} PRIVATE platform.h)
 
 endif ()
 
@@ -858,12 +888,35 @@ set_target_properties(aura PROPERTIES LINKER_LANGUAGE CXX)
 
 
 if(${WIN32})
-    target_compile_options(aura PRIVATE "/MD$<$<CONFIG:Debug>:d>")
-    target_link_options(aura PRIVATE "/DEFAULTLIB:msvcrt$<$<CONFIG:Debug>:d>")
-    target_link_options(aura PRIVATE "/IMPLIB:${LIBRARY_OUTPUT_PATH}/aura.lib")
-    target_link_options(aura PRIVATE "/DEF:${CMAKE_CURRENT_SOURCE_DIR}/aura.def")
-    target_link_libraries(aura PRIVATE acme apex aqua zlib libcrypto libssl dwrite d2d1 d3d11 dxgi Dxva2 dbghelp imagehlp dwmapi Setupapi Windowscodecs Winmm ws2_32 Crypt32 Normaliz version Secur32 gdiplus Shlwapi Imm32)
-elseif (${LINUX} OR ${__BSD__} OR ${ANDROID})
+
+
+   if(MSVC)
+
+
+      target_compile_options(${PROJECT_NAME} PRIVATE    "/MD$<$<CONFIG:Debug>:d>")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/DEFAULTLIB:msvcrt$<$<CONFIG:Debug>:d>")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/SUBSYSTEM:WINDOWS")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/bigobj")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/IMPLIB:${LIBRARY_OUTPUT_PATH}/${PROJECT_NAME}.lib")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/DEF:${CMAKE_CURRENT_SOURCE_DIR}/${PROJECT_NAME}.def")
+
+
+   else()
+
+
+      target_link_options(${PROJECT_NAME} PRIVATE "-mwindows")
+      target_sources(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/${PROJECT_NAME}.def")
+
+
+   endif()
+
+
+   ##target_link_options(${PROJECT_NAME}   PRIVATE "/IMPLIB:${LIBRARY_OUTPUT_PATH}/${PROJECT_NAME}.lib")
+   ##target_link_options(${PROJECT_NAME}   PRIVATE "/DEF:${CMAKE_CURRENT_SOURCE_DIR}/${PROJECT_NAME}.def")
+
+
+    target_link_libraries(${PROJECT_NAME} PRIVATE acme apex aqua zlib libcrypto libssl dwrite d2d1 d3d11 dxgi Dxva2 dbghelp imagehlp dwmapi Setupapi Windowscodecs Winmm ws2_32 Crypt32 Normaliz version Secur32 gdiplus Shlwapi Imm32)
+elseif (${LINUX} OR ${__BSD__} OR ${__ANDROID__} OR ${__SUNOS__} OR ${__HAIKU__})
 
     target_compile_features(${PROJECT_NAME} PRIVATE cxx_std_20)
     #set_target_properties(${PROJECT_NAME} PROPERTIES CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
@@ -879,10 +932,10 @@ elseif (${LINUX} OR ${__BSD__} OR ${ANDROID})
     target_compile_options(static_${PROJECT_NAME} PRIVATE ${${PROJECT_NAME}_PKGCONFIG_CFLAGS})
     target_link_options(${PROJECT_NAME} PRIVATE ${${PROJECT_NAME}_PKGCONFIG_LDFLAGS})
 
-    if(${ANDROID})
-        target_link_libraries(aura PRIVATE ${system_dl_references})
+    if(${__ANDROID__})
+        target_link_libraries(${PROJECT_NAME} PRIVATE ${system_dl_references})
     else()
-        target_link_libraries(aura PRIVATE ${system_dl_references} pthread)
+        target_link_libraries(${PROJECT_NAME} PRIVATE ${system_dl_references} pthread)
     endif()
     target_link_libraries(${PROJECT_NAME} PRIVATE ${library_references} ${global_library_references} ${${PROJECT_NAME}_PKGCONFIG_LIBRARIES})
     target_link_libraries(static_${PROJECT_NAME} PRIVATE ${static_library_references} ${${PROJECT_NAME}_PKGCONFIG_LIBRARIES} ${global_library_references})
@@ -900,6 +953,9 @@ list(APPEND library_include_directories ${CMAKE_CURRENT_SOURCE_DIR})
 list(APPEND library_include_directories ${CMAKE_CURRENT_SOURCE_DIR}/..)
 list(APPEND library_include_directories ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 
+# NanoSVG is header-only; both Aura variants compile its implementation.
+list(PREPEND library_include_directories "${WORKSPACE_FOLDER}/port/common/nanosvg/include")
+
 target_include_directories(${PROJECT_NAME} PRIVATE ${library_include_directories})
 target_include_directories(static_${PROJECT_NAME} PRIVATE ${library_include_directories})
 
@@ -909,3 +965,36 @@ target_compile_definitions(static_${PROJECT_NAME} PRIVATE _${PROJECT_NAME}_proje
 
 
 
+
+if(BUILD_TESTING)
+    add_executable(dialog_tab_navigation_test test/dialog_tab_navigation.cpp)
+    target_compile_features(dialog_tab_navigation_test PRIVATE cxx_std_20)
+    target_include_directories(dialog_tab_navigation_test PRIVATE ${library_include_directories})
+    target_link_libraries(dialog_tab_navigation_test PRIVATE aura aqua apex acme)
+    if(MSVC)
+        target_compile_options(dialog_tab_navigation_test PRIVATE /bigobj)
+    endif()
+    add_test(NAME dialog_tab_navigation_test COMMAND dialog_tab_navigation_test)
+endif()
+
+if(BUILD_TESTING)
+    add_executable(range_clear_item_test test/range_clear_item.cpp)
+    target_compile_features(range_clear_item_test PRIVATE cxx_std_20)
+    target_include_directories(range_clear_item_test PRIVATE ${library_include_directories})
+    target_link_libraries(range_clear_item_test PRIVATE aura aqua apex acme)
+    if(MSVC)
+        target_compile_options(range_clear_item_test PRIVATE /bigobj)
+    endif()
+    add_test(NAME range_clear_item_test COMMAND range_clear_item_test)
+endif()
+
+if(BUILD_TESTING)
+    add_executable(exclusive_instance_test test/exclusive_instance.cpp)
+    target_compile_features(exclusive_instance_test PRIVATE cxx_std_20)
+    target_include_directories(exclusive_instance_test PRIVATE ${library_include_directories})
+    target_link_libraries(exclusive_instance_test PRIVATE aura aqua apex acme)
+    if(MSVC)
+        target_compile_options(exclusive_instance_test PRIVATE /bigobj)
+    endif()
+    add_test(NAME exclusive_instance_test COMMAND exclusive_instance_test)
+endif()

@@ -15,6 +15,7 @@
 #include "acme/prototype/collection/map.h"
 #include "acme/prototype/collection/string_map.h"
 #include "acme/parallelization/mutex.h"
+#include "acme/parallelization/critical_section.h"
 
 
 
@@ -30,15 +31,32 @@ public:
 
    ::file::path                  m_pathLocalAppMatterFolder;
    ::file::path                  m_pathLocalAppMatterCacheFolder;
+   critical_section              m_criticalsectionLazyPaths;
+   bool                          m_bLocalAppMatterFolderCalculated = false;
+   bool                          m_bLocalAppMatterCacheFolderCalculated = false;
+   bool                          m_bInstallPathCalculated = false;
 
    //::pointer<::file::watcher>   m_pfilewatcher;
 
    ::file::path                  m_pathAppData;
    ::file::path                  m_pathDefaultAppData;
+   ::file::path                  m_pathAppDataOverride;
+   ::file::path                  m_pathApplicationAppData;
+   ::string                      m_strApplicationAppDataAppId;
+   ::file::path                  m_pathApplicationAppDataOverride;
+
+   bool                          m_bAppDataPathCalculated = false;
+   bool                          m_bDefaultAppDataPathCalculated = false;
+   bool                          m_bRoamingAppDataPathCalculated = false;
+   bool                          m_bHomePathCalculated = false;
+   bool                          m_bCa2ConfigPathCalculated = false;
 
    string                        m_strApiCc;
 
    ::file::path                  m_pathCa2Config;
+   ::file::path                  m_pathCloudProtocol;
+   critical_section              m_criticalsectionCloudProtocol;
+   bool                          m_bCloudProtocolCalculated = false;
    //::file::path                  m_pathModule;
    ::file::path                  m_pathHome;
    ::file::path                  m_pathInstall;
@@ -101,7 +119,7 @@ public:
 
    ::media_library::item_map                       m_medialibraryitemmap;
    
-   ::pointer < ::mutex >                           m_pmutexMediaLibrary;
+   ::pointer < ::parallelization::mutex >                           m_pmutexMediaLibrary;
     ::file::path                                                      m_pathFolder;
 
 
@@ -125,11 +143,20 @@ public:
 
    virtual ::file::path install();
    virtual ::file::path default_install();
+   virtual ::file::path installed_path();
    virtual ::file::path beforeca2();
    virtual ::file::path module();
    virtual ::file::path relative(::file::path path);
    virtual ::string appid();
    virtual ::file::path appdata(); // appdata
+   virtual ::file::path local_app_matter_folder();
+   virtual ::file::path local_app_matter_cache_folder();
+   virtual ::file::path app_data_path();
+   virtual ::file::path application_app_data_path();
+   virtual ::file::path application_app_data_path(const ::scoped_string & scopedstrAppId);
+   virtual ::file::path default_app_data_path();
+   virtual ::file::path home_path();
+   virtual ::file::path ca2_config_path();
    virtual ::file::path archive();
    virtual ::file::path tool();
    //virtual ::file::path public_system();
@@ -142,6 +169,7 @@ public:
    virtual ::file::path ca2roaming(); // writable root (non-bin, non-exe)
    virtual ::file::path ca2appdata(); // writable root (non-bin, non-exe)
    virtual ::file::path roaming();
+   virtual ::file::path cloud_protocol(); // selected cloud root, overridable by roaming/user/cloud.txt
    virtual ::file::path program_data();
    virtual ::file::path application_data_base();
    virtual ::file::path application_data();
@@ -189,8 +217,8 @@ public:
    virtual ::file::path user_appdata_local();
    //virtual ::file::path tool();
 
-   inline bool is(const ::file::path& path) { return file_type(path) & ::file::e_type_folder2; }
-   inline bool __is(const ::file::path& path) { return __file_type(path) & ::file::e_type_folder2; }
+   inline ::i32_boolean is(const ::file::path& path) { return file_type(path) & ::file::e_type_folder2; }
+   inline ::i32_boolean __is(const ::file::path& path) { return __file_type(path) & ::file::e_type_folder2; }
 
    virtual ::file::e_type file_type(const ::file::path& path);
    virtual ::file::e_type _file_type(const ::file::path& path);
@@ -253,7 +281,7 @@ public:
          //virtual void enumerate_directory(::file::path_array_base & stra, const ::scoped_string & scopedstr, enum_depth edepth = e_depth_none);
          //virtual void enumerate_file(::file::path_array_base & stra, const ::scoped_string & scopedstr, enum_depth edepth = e_depth_none);
 
-         virtual int make_path(const ::scoped_string & scopedstr);
+         virtual ::i32 make_path(const ::scoped_string & scopedstr);
 
 
          /*namespace dir
@@ -262,11 +290,11 @@ public:
 
             //virtual string name(const ::file::path & path);
             //virtual bool mk(const ::scoped_string & scopedstrPath);
-            //virtual bool _mk(const  char * path); // makes a directory path (all intermediates too)
+            //virtual bool _mk(const_char_pointer path); // makes a directory path (all intermediates too)
             //virtual bool is(const ::file::path & path);
             //virtual bool _is(const ::file::path & path);
-            //virtual bool mk(const  char * path); // makes a directory path (all intermediates too)
-            //virtual bool mkdir(const  char * path); // only creates if parent dir already exists
+            //virtual bool mk(const_char_pointer path); // makes a directory path (all intermediates too)
+            //virtual bool mkdir(const_char_pointer path); // only creates if parent dir already exists
             //virtual void ls(::file::path_array_base & patha, const ::file::path & path);
             //virtual void ls_dir(::file::path_array_base & patha, const ::file::path & path);
             //virtual void ls_file(::file::path_array_base & patha, const ::file::path & path);
@@ -288,6 +316,7 @@ public:
 
    virtual ::file::path current();
    virtual void change_current(const ::file::path & path);
+   virtual void change_current_compatibility(const ::file::path& path);
    virtual void set_current(const ::file::path& path);
    virtual void change_to_home();
 
@@ -304,14 +333,14 @@ public:
 
    virtual bool is_accessible(const ::file::path & path);
 
-   virtual bool contains_files(const ::file::path& path, const ::string_array_base& straName, int iMinimumSize);
+   virtual bool contains_files(const ::file::path& path, const ::string_array_base& straName, ::i32 iMinimumSize);
 
 
    //virtual void initialize(::particle * pparticle) override;
 
    virtual void init_system();
 
-   virtual void term_system();
+   virtual void on_system_termination();
 
    void destroy() override;
 

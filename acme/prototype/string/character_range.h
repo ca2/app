@@ -5,6 +5,7 @@
 
 #include "acme/prototype/collection/range.h"
 #include "acme/prototype/string/string_heap_data.h"
+#include "acme/prototype/string/_u32hash.h"
 
 
 template < typename TYPE >
@@ -35,7 +36,7 @@ inline const TYPE & for_copy(TYPE && t)
 //
 //
 // //template < character_count n >
-// //scoped_string_base(const char (&cha)[n]) :m_str(e_zero_initialize), BASE_RANGE(e_zero_initialize) { _construct1(cha); }
+// //scoped_string_base(const ::i8 (&cha)[n]) :m_str(e_zero_initialize), BASE_RANGE(e_zero_initialize) { _construct1(cha); }
 // //template < typed_character_pointer < typename scoped_string_base < ITERATOR_TYPE >::CHARACTER > CHARACTER_POINTER >
 // template < typename RANGE, typename ITERATOR_TYPE >
 // RANGE & create_string(RANGE & range, ITERATOR_TYPE start, ITERATOR_TYPE end, enum_range erange = e_range_none)
@@ -109,8 +110,6 @@ public:
       _BASE_RAW_RANGE(begin, end, erange)
    {
 
-      this->m_begin = begin;
-   
       this->m_pbasedata = pbasedata;
 
 //      if (::is_set(this->m_pbasedata) && !(erange & e_range_scoped_ownership))
@@ -129,17 +128,9 @@ public:
 
 
    template < character_count length >
-   character_range(const CHARACTER (&s)[length]) :
-      _BASE_RAW_RANGE(no_initialize_t{})
+   character_range(const CHARACTER (&s)[length]) : 
+      _BASE_RAW_RANGE(s, s + string_safe_length2(s, length), e_range_none)
    {
-
-      auto lengthNew = string_safe_length2(s, length);
-
-      this->m_begin = s;
-
-      this->m_end = s + lengthNew;
-
-      this->m_erange = e_range_none;
 
       this->m_pbasedata = nullptr;
 
@@ -217,7 +208,7 @@ public:
 
       this->m_pbasedata = pbasedata;
 
-      this->m_erange = (enum_range) (erange & ~(e_range_string_literal));
+      this->m_erange = erange & ~e_range_string_literal;
 
       return pbasedata;
 
@@ -259,6 +250,15 @@ public:
 
    inline character_count length() const { return this->m_end - this->m_begin; }
    inline character_count size() const { return this->length(); }
+
+   operator ::hash32() const
+   {
+      // Views need not be null terminated. Avoid subtracting null pointers for
+      // a default-constructed range, and hash only the supplied code units.
+      return ::character_array_as_hash32(this->m_begin,
+         this->m_begin == this->m_end ? 0 : this->length());
+   }
+
    inline memsize character_count_in_bytes() const { return this->length() * sizeof(CHARACTER); };
    inline memsize null_terminated_character_count_in_bytes() const { return (this->length() + 1) * sizeof(CHARACTER); }
 
@@ -332,7 +332,7 @@ public:
 
    template < typename SAME_ITERATOR_TYPE >
    void construct_string(SAME_ITERATOR_TYPE start, SAME_ITERATOR_TYPE end, enum_range erange = e_range_none, typename ::character_range<SAME_ITERATOR_TYPE>::BASE_DATA * pbasedata = nullptr)
-   requires (sizeof(get_iterator_item < SAME_ITERATOR_TYPE >) == sizeof(CHARACTER))
+   requires (std::same_as<std::remove_cvref_t<get_iterator_item<SAME_ITERATOR_TYPE>>, std::remove_cvref_t<CHARACTER>>)
    {
 
       auto length = end - start;
@@ -378,7 +378,7 @@ public:
 
    template < typename OTHER_ITERATOR_TYPE >
    void construct_string(OTHER_ITERATOR_TYPE start, OTHER_ITERATOR_TYPE end, enum_range erange = e_range_none)
-   requires (sizeof(get_iterator_item < OTHER_ITERATOR_TYPE >) != sizeof(CHARACTER))
+   requires (!std::same_as<std::remove_cvref_t<get_iterator_item<OTHER_ITERATOR_TYPE>>, std::remove_cvref_t<CHARACTER>>)
    {
 
       auto srclen = end - start;
@@ -450,7 +450,7 @@ struct character_decay_struct
 template< >
 struct character_decay_struct < ansi_character >
 {
-   typedef char type;
+   typedef ::i8 type;
 };
 
 #if defined(WINDOWS)
@@ -521,12 +521,12 @@ using character_decay = typename character_decay_struct<T>::type;
 //#include <type_traits>
 //
 //template <typename ITERATOR_TYPE>
-//struct std::formatter<::character_range<ITERATOR_TYPE>, char>
+//struct std::formatter<::character_range<ITERATOR_TYPE>, ::i8>
 //{
 //
 //   using character_type_check = ::character_decay < ::non_pointer < ::non_const < ITERATOR_TYPE > > >;
 //
-//   std::formatter<::std::string_view, char> base;
+//   std::formatter<::std::string_view, ::i8> base;
 //
 //   // Must be exactly std::format_parse_context&
 //   constexpr auto parse(std::format_parse_context& ctx) {
@@ -535,8 +535,8 @@ using character_decay = typename character_decay_struct<T>::type;
 //
 //   template <typename FormatContext>
 //   auto format(const ::character_range<ITERATOR_TYPE>& range, FormatContext& ctx) const {
-//      static_assert(std::is_same_v<character_type_check, char>,
-//         "FormatContext char_type must match formatter char");
+//      static_assert(std::is_same_v<character_type_check, ::i8>,
+//         "FormatContext char_type must match formatter ::i8");
 //      ::std::string_view sv(range.begin(), range.end());
 //      return base.format(sv, ctx);
 //   }
@@ -556,7 +556,7 @@ using character_decay = typename character_decay_struct<T>::type;
 //   template <typename FormatContext>
 //   auto format(const ::character_range<ITERATOR_TYPE>& range, FormatContext& ctx) const {
 //      static_assert(std::is_same_v<character_type_check, wchar_t>,
-//         "FormatContext char_type must match formatter char");
+//         "FormatContext char_type must match formatter ::i8");
 //      ::std::wstring_view sv(range.begin(), range.end());
 //      return base.format(sv, ctx);
 //   }
@@ -636,7 +636,7 @@ inline void test_u03485203845()
    a.m_end = a.m_begin + strlen(a.m_begin);
    a.m_erange = e_range_string_literal;
 
-   //::std::basic_format_string<char, character_range<const ansi_character*>&>::basic_format_string<char[11]>(const _Ty(&));
+   //::std::basic_format_string<::i8, character_range<const ansi_character*>&>::basic_format_string<::i8[11]>(const _Ty(&));
 
    auto str = ::std::format("test is {}", a);
 

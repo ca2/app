@@ -1,11 +1,11 @@
 //
 // Created by camilo on 2024-06-03 01:17 <3ThomasBorregaardSorensen!!
 //
-#include "framework.h"
+#include "platform.h"
 #include "acme/operating_system/dynamic_library.h"
 
 
-#if defined(LINUX) || defined(__BSD__)
+#if defined(LINUX) || defined(__BSD__) || defined(__SUNOS__) || defined(__HAIKU__)
 
 
 namespace operating_system

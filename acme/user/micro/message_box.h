@@ -5,8 +5,10 @@
 #pragma once
 
 
-#include "acme/user/user/message_box.h"
+#include "acme/user/interface/message_box.h"
 #include "acme/user/micro/dialog.h"
+#include "acme/user/user/message_box_reifier.h"
+#include "acme/user/implementation/message_box_implementation.h"
 
 
 namespace micro
@@ -16,9 +18,9 @@ namespace micro
       class icon;
 
 
-      class message_box :
+      class CLASS_DECL_ACME message_box :
          virtual public ::micro::dialog,
-         virtual public ::acme::user::message_box
+         virtual public ::user_interface::message_box_implementation
       {
       public:
 
@@ -29,43 +31,61 @@ namespace micro
          //::pointer<::micro::still>               m_pstillIcon;
          ::pointer<::nano::graphics::icon>         m_picon;
          //::pointer < ::message_box_payload >               m_pmessagebox;
+         ::manual_reset_happening                  m_manualresethappeningDialogResult;
+
+
+
+         // class CLASS_DECL_ACME data :
+         //    virtual public ::acme::user::dialog::data {
+         // public:
+         // };
 
 
          message_box();
          ~message_box() override;
 
 
-         void create_window() override;
+         void create_window(::enum_parallelization eparallelization) override;
 
          void destroy() override;
-         
-         
+
+
+         ::i32_rectangle initial_frame_rectangle() override;
          //void on_sequence() override;
          //virtual void set(::message_box_payload * pmessageboxpayload);
 
-         void display(::dialog * pdialog) override;
-         
-         
+         //using ::acme::user::interaction::display;
+         void display(::e_display edisplay = e_display_default, const ::user::activation & useractivation = {}) override;
+
+
+         ///void display_dialog_and_wait_dialog_response() override;
+
+
          void on_context_menu(::user::mouse * pmouse) override;
 
-
          //virtual void create_message_box(conversation * pconversation);
-         void add_button(const ::scoped_string & scopedstrText, enum_dialog_result edialogresult, char chLetter) override;
-         
-         ::string get_title() override;
+         void add_button(const ::scoped_string & scopedstrText, enum_dialog_result edialogresult, ::i8 chLetter) override;
 
+         //::string get_title() override;
+         void on_initialize_dialog() override;
+
+
+         void on_elemental_layout() override;
 
          //::user::e_message_box get_conversation_flags() override;
          virtual void set_icon(::nano::graphics::icon * picon);
 
          virtual void calculate_size();
 
-         void set_dialog_result(const ::payload & payloadResult) override;
+         void set_dialog_response(const ::payload & payloadResult) override;
 
-         ::payload get_dialog_result() override;
+         ::payload get_dialog_response() override;
 
+         void on_dialog_response(const ::payload & payloadResult) override;
 
-         void on_timer(::timer * ptimer) override;
+         //void operator()(::timer * ptimer) override;
+
+         void operator()(::timer * ptimer) override;
 
          //void initialize_conversation(const ::scoped_string & scopedstrMessage, const ::scoped_string & scopedstrTitle, const ::user::e_message_box & emessagebox, const ::scoped_string & scopedstrDetails = nullptr, ::nano::graphics::icon * picon = nullptr) override;
 
@@ -73,7 +93,9 @@ namespace micro
 
          //void do_message_box(const ::scoped_string & scopedstrMessage, const ::scoped_string & scopedstrTitle, const ::user::e_message_box & emessagebox, const ::scoped_string & scopedstrDetails) override;
 
-         void on_draw(::nano::graphics::device * pnanodevice) override;
+         void _on_draw(::nano::graphics::context * pnanodevice) override;
+
+         void on_draw(::nano::graphics::context * pnanodevice) override;
 
          void on_click(const ::payload & payload, ::user::mouse * pmouse) override;
 
@@ -83,9 +105,12 @@ namespace micro
 
          void on_before_create_window(::acme::windowing::window * pacmewindowingwindow) override;
 
-         void on_create_window() override;
+         //void on_create_window() override;
 
          bool is_popup_window() const override;
+
+
+         void run() override;
 
       };
 

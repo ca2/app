@@ -1,16 +1,17 @@
-#include "framework.h"
+#include "platform.h"
 #include "skybox_render_system.h"
 #include "bred/gltf/vertex.h"
 #include "bred/gpu/binding.h"
 #include "bred/gpu/block.h"
 #include "bred/gpu/command_buffer.h"
 #include "bred/gpu/device.h"
-#include "bred/gpu/frame.h"
+#include "bred/gpu/layer.h"
 #include "bred/gpu/renderer.h"
 #include "bred/gpu/render_target.h"
 #include "bred/gpu/shader.h"
 #include "bred/gpu/texture.h"
-#include "bred/graphics3d/engine.h"
+#include "bred/gpu/texture_site.h"
+#include "bred/graphics3d/engine_instance.h"
 #include "bred/graphics3d/scene_base.h"
 #include "bred/graphics3d/shape_factory.h"
 #include "bred/graphics3d/skybox.h"
@@ -50,7 +51,7 @@ namespace graphics3d
 
       ::memory memory;
 
-      m_pengine->gpu_context()->m_pgpudevice->defer_shader_memory(memory, "matter://shaders/skybox_ibl.vert");
+      m_pgraphics3dengineinstance->gpu_context()->m_pgpudevice->defer_shader_memory(memory, "matter://shaders/skybox_ibl.vert");
 
       return memory;
 
@@ -63,7 +64,7 @@ namespace graphics3d
 
       ::memory memory;
 
-      m_pengine->gpu_context()->m_pgpudevice->defer_shader_memory(memory, "matter://shaders/skybox_ibl.frag");
+      m_pgraphics3dengineinstance->gpu_context()->m_pgpudevice->defer_shader_memory(memory, "matter://shaders/skybox_ibl.frag");
 
       return memory;
 
@@ -75,7 +76,7 @@ namespace graphics3d
 
       ::memory memory;
 
-      m_pengine->gpu_context()->m_pgpudevice->defer_shader_memory(memory, "matter://shaders/hdr_skybox_ibl.frag");
+      m_pgraphics3dengineinstance->gpu_context()->m_pgpudevice->defer_shader_memory(memory, "matter://shaders/hdr_skybox_ibl.frag");
 
       return memory;
 
@@ -85,20 +86,20 @@ namespace graphics3d
    void skybox_render_system::on_prepare(gpu::context *pgpucontext)
    {
 
-      //auto modeldataCube = m_pengine->shape_factory()->create_cube(pgpucontext, 32.0f);
+      //auto modeldataCube = m_pgraphics3dengineinstance->shape_factory()->create_cube(pgpucontext, 32.0f);
 
       ::pointer<::graphics3d::renderable> pmodelCube;
 
       //if (pgpucontext->m_eapi == ::gpu::e_api_opengl)
       {
 
-        pmodelCube = m_pengine->shape_factory()->create_cube_002(pgpucontext, 32.0f);
+        pmodelCube = m_pgraphics3dengineinstance->shape_factory()->create_cube_002(pgpucontext, 32.0f);
 
       }
       //else
       {
 
-        // pmodelCube = m_pengine->shape_factory()->create_cube_001(pgpucontext, 32.0f);
+        // pmodelCube = m_pgraphics3dengineinstance->shape_factory()->create_cube_001(pgpucontext, 32.0f);
 
       }
 
@@ -213,7 +214,7 @@ namespace graphics3d
 
 		//if (!m_bHasCubemap) return;
 
-	   auto pengine = m_pengine;
+	   auto pengine = m_pgraphics3dengineinstance;
 
 	   //auto pscene = pengine->current_scene();
 
@@ -239,7 +240,7 @@ namespace graphics3d
 
 		}
 
-		auto ptextureSkybox = pskybox->m_ptexture;
+		auto ptextureSkybox = pskybox->m_ptexturesite->gpu_texture();
 
       if (!ptextureSkybox)
       {
@@ -256,7 +257,7 @@ namespace graphics3d
 
       //auto prendertarget = pgpurenderer->render_target();
 
-	   //auto ptextureDst = prendertarget->current_texture(::gpu::current_frame());
+	   //auto ptextureDst = prendertarget->current_texture(::gpu::current_layer());
 
       pgpucontext->start_debug_happening(::gpu::current_command_buffer(), "skybox_render_system on_render");
 
@@ -266,7 +267,7 @@ namespace graphics3d
 
       ::gpu::shader *pgpushader = nullptr;
 
-      if (pskybox->m_ptexture->m_bHdr)
+      if (pskybox->m_ptexturesite->gpu_texture()->m_bHdr)
       {
          
          pgpushader = m_pshaderHdr;
@@ -304,7 +305,7 @@ namespace graphics3d
 
       //pgpushader->bind_source(pgpucommandbuffer, ptextureSkybox);
 
-      auto pframe = ::gpu::current_frame();
+      auto pgpulayer = ::gpu::current_layer();
 
       auto prenderable = prenderableSkyboxModel;
 
@@ -313,13 +314,13 @@ namespace graphics3d
 
          m_erendersystem = ::graphics3d::e_render_system_skybox_ibl;
 
-         pframe->m_pgpucommandbuffer->m_prendersystem = this;
+         pgpulayer->getCurrentCommandBuffer4()->m_prendersystem = this;
 
-			//prenderable->bind(pframe->m_pgpucommandbuffer);
+			//prenderable->bind(pgpulayer->getCurrentCommandBuffer4());
 
-         float x_multiplier = 1.f;
-         float y_multiplier = 1.f;
-         float z_multiplier = 1.f;
+         ::f32 x_multiplier = 1.f;
+         ::f32 y_multiplier = 1.f;
+         ::f32 z_multiplier = 1.f;
 
          if (prenderable->m_ecoordinatesystem == ::gpu::e_coordinate_system_vulkan)
          {
@@ -380,8 +381,8 @@ namespace graphics3d
                //z_multiplier = -1.f;
             }
          }
-         //m_pshader->set_float("y_multiplier", y_multiplier);
-         //m_pshader->set_float("z_multiplier", z_multiplier);
+         //m_pshader->set_f32("y_multiplier", y_multiplier);
+         //m_pshader->set_f32("z_multiplier", z_multiplier);
 
          floating_sequence3 sequence3Multiplier;
 
@@ -391,21 +392,21 @@ namespace graphics3d
 
          pgpushader->set_sequence3("multiplier", sequence3Multiplier);
 
-         pgpushader->push_properties(pframe->m_pgpucommandbuffer);
+         pgpushader->push_properties(pgpulayer->getCurrentCommandBuffer4());
 
-         //int_rectangle r(pgpucontext->m_rectangle.size());
+         //i32_rectangle r(pgpucontext->size());
 
-         //pframe->m_pgpucommandbuffer->set_viewport(r);
+         //pgpulayer->getCurrentCommandBuffer4()->set_viewport(r);
 
-         //pframe->m_pgpucommandbuffer->set_scissor(r);
+         //pgpulayer->getCurrentCommandBuffer4()->set_scissor(r);
 
-         //pframe->m_pgpucommandbuffer->set_model(prenderable);
-         //pgpushader->on_before_draw(pframe->m_pgpucommandbuffer);
-         //pframe->m_pgpucommandbuffer->draw_model(prenderable);
+         //pgpulayer->getCurrentCommandBuffer4()->set_model(prenderable);
+         //pgpushader->on_before_draw(pgpulayer->getCurrentCommandBuffer4());
+         //pgpulayer->getCurrentCommandBuffer4()->draw_model(prenderable);
 
-         pframe->m_pgpucommandbuffer->draw(prenderable);
+         pgpulayer->getCurrentCommandBuffer4()->draw(prenderable);
 
-         //prenderable->unbind(pframe->m_pgpucommandbuffer);
+         //prenderable->unbind(pgpulayer->getCurrentCommandBuffer4());
 
 		}
 

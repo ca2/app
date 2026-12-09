@@ -1,12 +1,13 @@
 // Created by camilo on 2025-06-30 22:42 <3ThomasBorregaardSørensen!!
-#include "framework.h"
+#include "platform.h"
 #include "_gpu_opengl.h"
 #include "command_buffer.h"
 #include "device.h"
 #include "render_target.h"
 #include "renderer.h"
 #include "texture.h"
-#include "bred/gpu/frame.h"
+#include "bred/gpu/layer.h"
+#include "bred/gpu/texture_site.h"
 
 
 namespace gpu_opengl
@@ -27,30 +28,72 @@ namespace gpu_opengl
    }
 
 
-   void command_buffer::set_viewport(const ::int_rectangle& rectangle)
+   void command_buffer::begin_command_buffer(bool bOneTime)
+   {
+      // OpenGL issues draws immediately. Retained CPU owners from the previous
+      // recording are no longer needed when this reusable buffer starts again;
+      // GL itself preserves objects referenced by already-issued GPU commands.
+      m_particleaHold.clear();
+      ::gpu::command_buffer::begin_command_buffer(bOneTime);
+   }
+
+
+   void command_buffer::reset()
+   {
+      m_particleaHold.clear();
+      ::gpu::command_buffer::reset();
+   }
+
+
+   void command_buffer::set_viewport(const ::i32_rectangle& rectangle, const ::i32_size & sizeRaw)
    {
 
-      glViewport(
-         rectangle.left,
-         rectangle.top,
-         rectangle.width(),
-         rectangle.height());
+      GLint x = rectangle.left;
+
+      int iRawHeight = sizeRaw.cy;
+
+      if (iRawHeight == 0)
+      {
+
+         iRawHeight = m_pgpurendertarget->m_pgpurenderer->m_pgpucontext->raw_height();
+
+      }
+
+      GLint y = iRawHeight - rectangle.bottom;
+
+      GLsizei width = rectangle.width();
+
+      GLsizei height = rectangle.height();
+
+      glViewport(x, y, width, height);
       ::opengl::check_error("");
 
    }
 
 
-   void command_buffer::set_scissor(const ::int_rectangle& rectangle)
+   void command_buffer::set_scissor(const ::i32_rectangle& rectangle, const ::i32_size & sizeRaw)
    {
+
+      GLint x = rectangle.left;
+
+      int iRawHeight = sizeRaw.cy;
+
+      if (iRawHeight == 0)
+      {
+
+         iRawHeight = m_pgpurendertarget->m_pgpurenderer->m_pgpucontext->raw_height();
+
+      }
+
+      GLint y = iRawHeight - rectangle.bottom;
+
+      GLsizei width = rectangle.width();
+
+      GLsizei height = rectangle.height();
 
       glEnable(GL_SCISSOR_TEST);
       ::opengl::check_error("");
-      glScissor(
-         rectangle.left,
-         rectangle.top,
-         rectangle.width(),
-         rectangle.height()
-      );
+      glScissor(x, y, width, height);
       ::opengl::check_error("");
       //glDisable(GL_SCISSOR_TEST);
 
@@ -58,7 +101,7 @@ namespace gpu_opengl
 
 
 
-   void command_buffer::draw_int_a_count(int a)
+   void command_buffer::draw_int_a_count(::i32 a)
    {
 
       glDrawArrays(GL_TRIANGLES, 0, a);
@@ -73,7 +116,9 @@ namespace gpu_opengl
 
       ::cast < render_target > prendertarget = m_pgpurendertarget;
 
-      ::cast < texture > ptexture = prendertarget->current_texture(::gpu::current_frame());
+       auto ptexturesite = prendertarget->current_texture(::gpu::current_layer(), true);
+
+       ::cast < texture > ptexture = ptexturesite->gpu_texture();
       
       //auto gluFbo = ptexture->frame_buffer_object();
 
@@ -100,7 +145,7 @@ namespace gpu_opengl
    }
 
    
-   void command_buffer::draw_vertexes(int iVertexCount)
+   void command_buffer::draw_vertexes(::i32 iVertexCount)
    {
 
       GLenum mode = GL_TRIANGLES;
@@ -122,7 +167,7 @@ namespace gpu_opengl
    }
 
 
-   void command_buffer::draw_indexes(int iIndexCount)
+   void command_buffer::draw_indexes(::i32 iIndexCount)
    {
 
       GLenum mode = GL_TRIANGLES;
@@ -148,10 +193,10 @@ namespace gpu_opengl
    }
 
 
-   void command_buffer::begin_render(::gpu::shader * pgpushader, ::gpu::texture * pgputextureTarget)
+   void command_buffer::begin_render(::gpu::shader * pgpushader, ::gpu::texture_site * pgputexturesiteTarget)
    {
 
-      ::gpu::command_buffer::begin_render(pgpushader, pgputextureTarget);
+      ::gpu::command_buffer::begin_render(pgpushader, pgputexturesiteTarget);
 
    }
 
@@ -159,6 +204,7 @@ namespace gpu_opengl
    void command_buffer::end_render()
    {
 
+      ::gpu::command_buffer::end_render();
 
    }
 
@@ -166,7 +212,7 @@ namespace gpu_opengl
 //   GLuint createFullscreenQuad(GLuint& quadVBO) {
 //      // Vertex data: (x, y, u, v)
 //#if 1
-//      float quadVertices[] = {
+//      ::f32 quadVertices[] = {
 //         //  Position   TexCoords
 //         -1.0f,  1.0f,  0.0f, 1.0f, // Top-left
 //         -1.0f, -1.0f,  0.0f, 0.0f, // Bottom-left
@@ -177,7 +223,7 @@ namespace gpu_opengl
 //          1.0f,  1.0f,  1.0f, 1.0f  // Top-right
 //      };
 //#else
-//      float quadVertices[] = {
+//      ::f32 quadVertices[] = {
 //         //  Position   TexCoords
 //         0.0f,  1.0f,  0.0f, 1.0f, // Top-left
 //         0.0f, 0.0f,  0.0f, 0.0f, // Bottom-left
@@ -198,11 +244,11 @@ namespace gpu_opengl
 //      glBufferData(GL_ARRAY_BUFFER, sizeof(quadVertices), quadVertices, GL_STATIC_DRAW);
 //
 //      // Position attribute (location = 0)
-//      glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)0);
+//      glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(::f32), (void*)0);
 //      glEnableVertexAttribArray(0);
 //
 //      // Texture Coord attribute (location = 1)
-//      glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)(2 * sizeof(float)));
+//      glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(::f32), (void*)(2 * sizeof(::f32)));
 //      glEnableVertexAttribArray(1);
 //
 //      // Unbind for safety

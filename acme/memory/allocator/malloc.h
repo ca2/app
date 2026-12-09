@@ -35,12 +35,15 @@ namespace heap
       bool has_size() const override;
 
 
-      void check_bounds(unsigned char * p);
+      void check_bounds(::u8 * p);
 
 
    };
 
 
 } // namespace heap
+
+
+
 
 

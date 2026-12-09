@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "request.h"
 //#include "apex/id.h"
 #include "acme/filesystem/file/memory_file.h"
@@ -57,9 +57,9 @@ namespace http
 
 
    // --------------------------------------------------------------------------------------
-   void request::write( const_char_pointer buf, memsize sz )
+   void request::write( const_char_pointer pszBuffer, memsize sz )
    {
-      m_pmemfileBody->write({ buf, sz });
+      m_pmemfileBody->write({ pszBuffer, sz });
    }
 
 

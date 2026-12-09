@@ -1,8 +1,8 @@
-#include "framework.h"
+#include "platform.h"
 #include "stringtow.h"
 
 
-stringtow::stringtow(wstring & str, int iAllocCount)
+stringtow::stringtow(wstring & str, ::i32 iAllocCount)
 {
    
    m_pwstring = &str;

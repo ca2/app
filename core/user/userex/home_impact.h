@@ -39,7 +39,7 @@ namespace userex
 
       ///void handle(::topic * ptopic, ::handler_context * phandlercontext) override;
 
-      virtual void _001OnDraw(::draw2d::graphics_pointer & pgraphics) override;
+      virtual void _001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
 
       DECLARE_MESSAGE_HANDLER(on_message_create);
@@ -48,9 +48,9 @@ namespace userex
       DECLARE_MESSAGE_HANDLER(on_message_left_button_down);
       DECLARE_MESSAGE_HANDLER(on_message_left_button_up);
 
-      virtual void on_layout(::draw2d::graphics_pointer & pgraphics) override;
+      virtual void on_layout(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
-      virtual void on_mouse(const ::int_point & point);
+      virtual void on_mouse(const ::i32_point & point);
       virtual void rebuild_luminance();
 
 //      virtual ::color::color get_color();

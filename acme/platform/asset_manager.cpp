@@ -1,5 +1,5 @@
 // Created by camilo on 2022-05-06 03:45 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "asset_manager.h"
 #include "asset.h"
 
@@ -21,7 +21,7 @@ namespace acme
    }
 
 
-   ::pointer<asset> asset_manager::get_asset(const_char_pointer path)
+   ::pointer<asset> asset_manager::get_asset(const_char_pointer pszPath)
    {
 
       return {};

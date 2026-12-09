@@ -37,10 +37,11 @@ namespace user
 
       e_style              m_estyle;
       class ::time                 m_timeAnimationStart;
-      double               m_dPosition;
+      ::f64               m_dPosition;
       class ::time                 m_timeAnimationPeriod;
 
 
+      bool keyboard_focus_is_focusable() override;
       check_box(e_style estyle = style_normal);
       ~check_box() override;
 
@@ -51,11 +52,11 @@ namespace user
       enum_element get_default_element() override;
 
 
-      void _001OnNcDraw(::draw2d::graphics_pointer& pgraphics) override;
-      void _001OnDraw(::draw2d::graphics_pointer & pgraphics) override;
-      virtual void _001OnDrawNormal(::draw2d::graphics_pointer & pgraphics);
-      virtual void _001OnDrawRedGreenCircle(::draw2d::graphics_pointer & pgraphics);
-      virtual void _001OnDrawToggleSwitch(::draw2d::graphics_pointer & pgraphics);
+      void _001OnNcDraw(::draw2d::graphics_pointer& pdraw2dgraphics) override;
+      void _001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics) override;
+      virtual void _001OnDrawNormal(::draw2d::graphics_pointer & pdraw2dgraphics);
+      virtual void _001OnDrawRedGreenCircle(::draw2d::graphics_pointer & pdraw2dgraphics);
+      virtual void _001OnDrawToggleSwitch(::draw2d::graphics_pointer & pdraw2dgraphics);
 //      virtual ::enum_check get_check() override;
       //using ::user::interaction::set_check;
       //using check::set_check;
@@ -78,7 +79,7 @@ namespace user
       DECLARE_MESSAGE_HANDLER(on_message_key_down);
       DECLARE_MESSAGE_HANDLER(on_message_key_up);
       DECLARE_MESSAGE_HANDLER(on_message_left_button_double_click);
-      virtual void on_timer(::timer * ptimer) override;
+      void operator()(::timer * ptimer) override;
 
    };
 

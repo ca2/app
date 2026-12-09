@@ -5,6 +5,7 @@
 namespace nano
 {
 
+
    namespace http
    {
    
@@ -61,6 +62,15 @@ namespace platform
    class application_sink;
 
 
+   class string_table;
+
+
+   class subsystem;
+
+
+   class profile_logger;
+
+
 } // namespace platform
 
 
@@ -74,7 +84,7 @@ namespace message
 } // namespace message
 
 
-class message_box_payload;
+//class message_box;
 
 
 class component;
@@ -94,3 +104,13 @@ namespace acme
 
 
 class message_sink;
+
+
+template < typename APPLICATION = ::platform::application >
+inline APPLICATION* main_application();
+
+
+
+
+
+

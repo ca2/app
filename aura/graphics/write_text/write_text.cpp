@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "write_text.h"
 #include "font_enumeration_item.h"
 #include "fonts.h"
@@ -50,7 +50,7 @@ namespace write_text
       if (pfonts)
       {
 
-         pfonts->enumerate_fonts("system");
+         pfonts->enumerate_fonts(false, "system");
 
       }
 
@@ -148,14 +148,14 @@ namespace write_text
    }
 
 
-   font_pointer write_text::font(const font_family_pointer & pfontfamily, const font_size & fontsize, int iFontWeight)
+   font_pointer write_text::font(const font_family_pointer & pfontfamily, const font_size & fontsize, ::i32 iFontWeight)
    {
 
-      auto pfont = createø < class font >();
+      auto pwritetextfont = createø < class font >();
 
-      pfont->create_font(pfontfamily, fontsize, iFontWeight);
+      pwritetextfont->create_font(pfontfamily, fontsize, iFontWeight);
 
-      return ::transfer(pfont);
+      return ::transfer(pwritetextfont);
 
    }
 
@@ -189,14 +189,29 @@ namespace write_text
    }
 
 
-   font_descriptor write_text::calculate_font_descriptor(const_char_pointer face, float size)
+   bool write_text::resolve_font_face(
+      ::write_text::font_face_source & source,
+      const ::write_text::font_face_request & request)
+   {
+
+      source = {};
+      source.m_strResolvedFamily = request.m_strFamily;
+      source.m_path = node()->get_font_path_from_name(request.m_strFamily);
+      source.m_iFaceIndex = 0;
+
+      return source.m_path.has_character() && file()->exists(source.m_path);
+
+   }
+
+
+   font_descriptor write_text::calculate_font_descriptor(const_char_pointer face, ::f32 size)
    {
       
       font_descriptor fontdescriptor;
       
       fontdescriptor.m_strFace = face;
 
-      fontdescriptor.m_iSize = (int) ceilf(size * 1000.0f);
+      fontdescriptor.m_iSize = (::i32) ceilf(size * 1000.0f);
       
       return fontdescriptor;
       
@@ -218,7 +233,7 @@ namespace write_text
 
    //   ::pointer<::write_text::font_enumeration_item>pitem;
 
-   //   double dAndroid = 4.4;
+   //   ::f64 dAndroid = 4.4;
 
    //   string strSystemFonts = file()->as_string("/system/etc/system_fonts.xml");
 

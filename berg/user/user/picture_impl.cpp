@@ -1,5 +1,5 @@
 // From picture.cpp by camilo on 2022-09-04 01:19 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "picture_impl.h"
 //#include <math.h>
 //#include "acme/prototype/geometry2d/matrix.h"
@@ -8,7 +8,7 @@
 //#include "picture.h"
 
 
-//property & operator << (property & property, const ::double_rectangle & rectangle)
+//property & operator << (property & property, const ::f64_rectangle & rectangle)
 //{
 //
 //   property["left"] = rectangle.left;
@@ -20,13 +20,13 @@
 //
 //}
 //
-//property & operator >> (property & property, ::double_rectangle & rectangle)
+//property & operator >> (property & property, ::f64_rectangle & rectangle)
 //{
 //
 //   property["left"].as(rectangle.left);
-//   rectangle.top = property["top"].as_double();
-//   rectangle.right = property["right"].as_double();
-//   rectangle.bottom = property["bottom"].as_double();
+//   rectangle.top = property["top"].as_f64();
+//   rectangle.right = property["right"].as_f64();
+//   rectangle.bottom = property["bottom"].as_f64();
 //
 //   return property;
 //

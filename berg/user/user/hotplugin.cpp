@@ -1,5 +1,6 @@
-#include "framework.h"
+#include "platform.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/graphics/draw2d/brush.h"
 #include "aura/graphics/draw2d/pen.h"
 #include "aura/graphics/write_text/font.h"
@@ -9,16 +10,16 @@ namespace hotplugin
 {
 
 
-   CLASS_DECL_BERG void entry_hall_windows_on_paint(::draw2d::graphics_pointer & pgraphics, const ::int_rectangle & rectangle, const ::scoped_string & scopedstrEntryHallText)
+   CLASS_DECL_BERG void entry_hall_windows_on_paint(::draw2d::graphics_pointer & pdraw2dgraphics, const ::i32_rectangle & rectangle, const ::scoped_string & scopedstrEntryHallText)
    {
 
-      int h = 33;
-      int m = 49 * 2;
+      ::i32 h = 33;
+      ::i32 m = 49 * 2;
 
-      int top;
-      int bottom;
-      int left;
-      int right;
+      ::i32 top;
+      ::i32 bottom;
+      ::i32 left;
+      ::i32 right;
 
       if (height(rectangle) < h)
       {
@@ -44,19 +45,19 @@ namespace hotplugin
 
       }
 
-      ::int_rectangle rectangleBar(left, top, right, bottom);
+      ::i32_rectangle rectangleBar(left, top, right, bottom);
 
-      int w =300;
+      ::i32 w =300;
 
-      int v = (int) (::long_long_millisecond() / 2);
+      ::i32 v = (::i32) (::i64_millisecond() / 2);
 
-      int x = v % rectangleBar.width();
+      ::i32 x = v % rectangleBar.width();
 
-      ::int_rectangle rectangleBrick(left + x, rectangleBar.top, left + x + w, rectangleBar.bottom);
+      ::i32_rectangle rectangleBrick(left + x, rectangleBar.top, left + x + w, rectangleBar.bottom);
 
-      ::int_rectangle rectangleDraw;
+      ::i32_rectangle rectangleDraw;
 
-      pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
       string str(scopedstrEntryHallText);
 
@@ -78,23 +79,23 @@ namespace hotplugin
 
       }
 
-      auto pbrush = pgraphics->createø < ::draw2d::brush >();
+      auto pdraw2dbrush = pdraw2dgraphics->createø < ::draw2d::brush >();
 
-      pbrush->create_solid(argb(190, 49, 50, 49));
+      pdraw2dbrush->create_solid(argb(190, 49, 50, 49));
 
-      pgraphics->fill_rectangle(rectangleBar, pbrush);
+      pdraw2dgraphics->fill_rectangle(rectangleBar, pdraw2dbrush);
 
       if (!bStatic)
       {
 
-         auto pbrushGreen = pgraphics->createø < ::draw2d::brush > ();
+         auto pbrushGreen = pdraw2dgraphics->createø < ::draw2d::brush > ();
 
          pbrushGreen->create_solid(argb(190, 80, 190, 123));
 
          if (rectangleDraw.intersect(rectangleBar, rectangleBrick))
          {
 
-            pgraphics->fill_rectangle(rectangleDraw, pbrushGreen);
+            pdraw2dgraphics->fill_rectangle(rectangleDraw, pbrushGreen);
 
          }
 
@@ -103,7 +104,7 @@ namespace hotplugin
          if (rectangleDraw.intersect(rectangleBar, rectangleBrick))
          {
 
-            pgraphics->fill_rectangle(rectangleDraw, pbrushGreen);
+            pdraw2dgraphics->fill_rectangle(rectangleDraw, pbrushGreen);
 
          }
 
@@ -112,19 +113,19 @@ namespace hotplugin
          if (rectangleDraw.intersect(rectangleBar, rectangleBrick))
          {
 
-            pgraphics->fill_rectangle(rectangleDraw, pbrushGreen);
+            pdraw2dgraphics->fill_rectangle(rectangleDraw, pbrushGreen);
 
          }
 
       }
 
-      auto ppen = pgraphics->createø < ::draw2d::pen > ();
+      auto pdraw2dpen = pdraw2dgraphics->createø < ::draw2d::pen > ();
 
-      ppen->create_solid(1.0f, argb(149, 150, 149, 142));
+      pdraw2dpen->create_solid(1.0f, argb(149, 150, 149, 142));
 
-      pgraphics->draw_rectangle(rectangleBar, ppen);
+      pdraw2dgraphics->draw_rectangle(rectangleBar, pdraw2dpen);
 
-      ::write_text::font_pointer f(e_create, pgraphics.m_p);
+      ::write_text::font_pointer f(e_create, pdraw2dgraphics.m_p);
 
       f->create_font("Calibri", 18_px);
 
@@ -132,9 +133,9 @@ namespace hotplugin
 
       rectangleBar.top += 5;
 
-      pgraphics->set_text_color(argb(190, 255, 255, 255));
+      pdraw2dgraphics->set_solid_color(argb(190, 255, 255, 255));
 
-      pgraphics->text_out(rectangleBar.left, rectangleBar.top, str);
+      pdraw2dgraphics->text_out(rectangleBar.left, rectangleBar.top, str);
 
    }
 

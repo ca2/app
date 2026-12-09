@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "document.h"
 #include "impact.h"
 #include "acme/constant/happening.h"
@@ -85,12 +85,12 @@ namespace user
 
       }
 
-      if(m_pcallback != nullptr)
+      if(m_pformcallback != nullptr)
       {
 
          ptopic->payload(id_form) = this;
 
-         m_pcallback->handle(ptopic, phandlercontext);
+         m_pformcallback->handle(ptopic, phandlercontext);
 
       }
 
@@ -152,7 +152,7 @@ namespace user
          if(pformNew)
          {
 
-            static int s_iFormSerial = 1;
+            static ::i32 s_iFormSerial = 1;
 
             pformNew->payload("form_serial") = s_iFormSerial;
 
@@ -160,10 +160,10 @@ namespace user
 
             pformNew->set_parent_form(this);
 
-            if (m_pcallback)
+            if (m_pformcallback)
             {
 
-               pformNew->set_form_callback(m_pcallback);
+               pformNew->set_form_callback(m_pformcallback);
 
             }
 
@@ -296,10 +296,10 @@ namespace user
    }
 
 
-   void form_impact::on_layout(::draw2d::graphics_pointer & pgraphics)
+   void form_impact::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      BASE_VIEW::on_layout(pgraphics);
+      BASE_VIEW::on_layout(pdraw2dgraphics);
 
       if (m_pform && m_pform != this)
       {

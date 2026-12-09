@@ -1,9 +1,11 @@
 // Created by camilo on 2023-06-30 18:50 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "redraw.h"
 #include "aura/graphics/draw2d/clip.h"
 #include "aura/graphics/draw2d/draw2d.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
+#include "acme/prototype/geometry2d/_string.h"
 #include "aura/platform/system.h"
 
 
@@ -28,7 +30,7 @@ namespace user
 #ifdef _DEBUG
 
 
-   long long redraw_item::increment_reference_count()
+   ::i64 redraw_item::increment_reference_count()
    {
 
       return ::particle::increment_reference_count();
@@ -36,7 +38,7 @@ namespace user
    }
 
 
-   long long redraw_item::decrement_reference_count()
+   ::i64 redraw_item::decrement_reference_count()
    {
 
       return ::particle::decrement_reference_count();
@@ -122,7 +124,7 @@ namespace user
    }
 
 
-   void redraw::set_need_redraw(const ::int_rectangle & rectangle)
+   void redraw::set_need_redraw(const ::i32_rectangle & rectangle)
    {
 
       if (m_rectangleaNeedRedraw.has_element())
@@ -135,7 +137,7 @@ namespace user
    }
 
 
-   void redraw::set_need_redraw(const ::int_rectangle_array_base & rectanglea)
+   void redraw::set_need_redraw(const ::i32_rectangle_array_base & rectanglea)
    {
 
       if (m_rectangleaNeedRedraw.has_element())
@@ -148,7 +150,7 @@ namespace user
    }
 
 
-   bool redraw::needs_to_draw(const ::int_rectangle & rectangle)
+   bool redraw::needs_to_draw(const ::i32_rectangle & rectangle)
    {
 
       bool bNeedsToDraw = false;
@@ -188,33 +190,40 @@ namespace user
    }
 
 
-   void redraw::apply_clip(shift_int ΔHostToClient)
+   void redraw::apply_clip(shift_int ΔHostToClient, string * pstrDebug)
    {
 
       m_pgraphics->reset_clip();
-
+      
       if (m_rectangleaNeedRedraw.has_element())
       {
-
-         ::draw2d::clip_group clipgroup;
-
+         
+         auto pclipgroup = create_newø < ::draw2d::clip_group >();
+         
          for (auto rectangleHostNeedRedraw : m_rectangleaNeedRedraw)
          {
-
+            
             auto rectangleNeedRedraw = rectangleHostNeedRedraw;
-
+            
             ΔHostToClient(rectangleNeedRedraw);
+            
+            auto pcliprectangle = create_newø < ::draw2d::clip_rectangle >();
+            
+            pcliprectangle->m_item = rectangleNeedRedraw;
 
-            auto prectangle = allocateø ::draw2d::clip_rectangle();
+            if(::is_set(pstrDebug)) {
 
-            prectangle->m_item = rectangleNeedRedraw;
+               pstrDebug->append_format("add_clip_rect: {}",
+                                        ::as_string(rectangleNeedRedraw).c_str());
 
-            clipgroup.add(prectangle);
-
+            }
+            
+            pclipgroup->add(pcliprectangle);
+            
          }
-
-         m_pgraphics->intersect_clip(clipgroup);
-
+         
+         m_pgraphics->intersect_clip(pclipgroup);
+         
       }
 
    }

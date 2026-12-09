@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "aura/os/_c.h"
 //#include "aura/os/_.h"
 
@@ -103,7 +103,7 @@ namespace aura
 
       wstring wstrCmdLine = L"\"" + wstrApp + L"\"" + wstrParams;
 
-      if(::CreateProcessW((unichar *)wstrApp.c_str(),(unichar *)wstrCmdLine.c_str(),
+      if(::CreateProcessW((wide_character * )wstrApp.c_str(),(wide_character * )wstrCmdLine.c_str(),
                           nullptr,nullptr,false,0,nullptr,wstrDir,
                           &si,&pi))
          return true;

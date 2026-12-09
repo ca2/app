@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "frame.h"
 #include "frame_window.h"
 #include "control_box.h"
@@ -12,20 +12,22 @@
 #include "acme/platform/system.h"
 #include "acme/prototype/geometry2d/_text_stream.h"
 #include "acme/user/user/_text_stream.h"
+#include "aura/graphics/draw2d/domain.h"
 #include "aura/message/user.h"
 #include "aura/windowing/display.h"
 #include "aura/windowing/window.h"
 #include "aura/windowing/windowing.h"
 #include "aura/user/user/style.h"
 #include "berg/platform/session.h"
+#include "berg/user/user/impact.h"
 
 
-CLASS_DECL_BERG ::int_rectangle_array_base get_borders(const ::int_rectangle & rectangleOuter, const ::int_rectangle & rectangleInner)
+CLASS_DECL_BERG ::i32_rectangle_array_base get_borders(const ::i32_rectangle & rectangleOuter, const ::i32_rectangle & rectangleInner)
 {
 
-   int_rectangle_array_base rectanglea;
+   i32_rectangle_array_base rectanglea;
 
-   ::int_rectangle rectangle;
+   ::i32_rectangle rectangle;
    
    // Top
    rectangle = rectangleOuter;
@@ -115,7 +117,7 @@ namespace experience
 
 #ifdef _DEBUG
 
-   long long frame::increment_reference_count()
+   ::i64 frame::increment_reference_count()
    {
 
       return ::object::increment_reference_count();
@@ -123,7 +125,7 @@ namespace experience
    }
 
 
-   long long frame::decrement_reference_count()
+   ::i64 frame::decrement_reference_count()
    {
 
       return ::object::decrement_reference_count();
@@ -177,7 +179,7 @@ namespace experience
    // }
 
 
-   int frame::adjust_client_height(int iHeight)
+   ::i32 frame::adjust_client_height(::i32 iHeight)
    {
 
       return iHeight + get_caption_height();
@@ -185,7 +187,7 @@ namespace experience
    }
 
 
-   int frame::adjust_client_width(int iWidth)
+   ::i32 frame::adjust_client_width(::i32 iWidth)
    {
 
       return iWidth + 20;
@@ -201,10 +203,10 @@ namespace experience
    }
 
 
-   void frame::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void frame::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      __UNREFERENCED_PARAMETER(pgraphics);
+      __UNREFERENCED_PARAMETER(pdraw2dgraphics);
 
    }
 
@@ -241,7 +243,7 @@ namespace experience
    }
 
 
-   int_size frame::GetMinSize()
+   i32_size frame::GetMinSize()
    {
 
       return m_pframewindow->get_window_minimum_size();
@@ -249,13 +251,13 @@ namespace experience
    }
 
 
-   void frame::OnNcCalcSize(::int_rectangle * prectangle)
+   void frame::OnNcCalcSize(::i32_rectangle * prectangle)
    {
 
       if (m_pframewindow->m_bUseNc)
       {
 
-         //calc_window_client_rect(prectangle,int_rectangle(prectangle));
+         //calc_window_client_rect(prectangle,i32_rectangle(prectangle));
 
 
       }
@@ -269,7 +271,7 @@ namespace experience
    }
 
 
-   void frame::on_perform_top_down_layout(::draw2d::graphics_pointer & pgraphics)
+   void frame::on_perform_top_down_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       auto pframewindow = m_pframewindow;
@@ -279,13 +281,13 @@ namespace experience
 //      if (m_pcontrolbox.is_set())
 //      {
 //
-//         m_pcontrolbox->reset_layout(pgraphics);
+//         m_pcontrolbox->reset_layout(pdraw2dgraphics);
 //
 //      }
 
-      calculate_caption_height(pgraphics);
+      calculate_caption_height(pdraw2dgraphics);
 
-      title_bar_layout(pgraphics);
+      title_bar_layout(pdraw2dgraphics);
 
       update_window_client_rect();
 
@@ -297,19 +299,19 @@ namespace experience
          if (pframewindow->m_bSnapToBars)
          {
 
-            ::int_rectangle rectangle(0, 0, 32767, 32767);
+            ::i32_rectangle rectangle(0, 0, 32767, 32767);
 
-            pframewindow->RepositionBars(0, 0xffff, FIRST_PANE, pframewindow->reposQuery,
+            pframewindow->RepositionBars(pdraw2dgraphics, 0, 0xffff, pframewindow->m_pimpactMain, pframewindow->reposQuery,
                                  &rectangle, rectangle, false);
             rectangle.offset(rectangleHosting.top_left());
-            ::int_rectangle rectangleBorder;
+            ::i32_rectangle rectangleBorder;
             pframewindow->GetBorderRectangle(&rectangleBorder);
-            pframewindow->RepositionBars(0, 0xffff, FIRST_PANE, pframewindow->reposExtra,
+            pframewindow->RepositionBars(pdraw2dgraphics, 0, 0xffff, pframewindow->m_pimpactMain, pframewindow->reposExtra,
                                  &rectangleBorder, rectangle, true);
             pframewindow->SetBorderRect(rectangleBorder);
             //pframewindow->CalcWindowRect(&rectangle);
             OnNcCalcSize(&rectangle);
-            //::int_rectangle rectangleSnap(0, 0, 0, 0);
+            //::i32_rectangle rectangleSnap(0, 0, 0, 0);
             //CalcWndClient(rectangleSnap, rectangleSnap);
             //rectangle.deflate(rectangleSnap);
             pframewindow->set_size(rectangle.size());
@@ -321,11 +323,11 @@ namespace experience
          else
          {
 
-            ::int_rectangle rectangleBorder;
+            ::i32_rectangle rectangleBorder;
 
             pframewindow->GetBorderRectangle(&rectangleBorder);
 
-            pframewindow->RepositionBars(0, 0xffff, FIRST_PANE, pframewindow->reposExtra, &rectangleBorder, rectangleHosting);
+            pframewindow->RepositionBars(pdraw2dgraphics, 0, 0xffff, pframewindow->m_pimpactMain, pframewindow->reposExtra, &rectangleBorder, rectangleHosting);
 
             pframewindow->SetBorderRect(rectangleBorder);
 
@@ -879,7 +881,7 @@ namespace experience
    }
 
 
-   bool frame::_001OnNcHitTest(const ::int_point & point, enum_hit_test & ehittest)
+   bool frame::_001OnNcHitTest(const ::i32_point & point, enum_hit_test & ehittest)
    {
 
       __UNREFERENCED_PARAMETER(point);
@@ -891,7 +893,7 @@ namespace experience
    }
 
 
-   bool frame::on_timer(unsigned int uEvent)
+   bool frame::on_timer(::u32 uEvent)
    {
 
       __UNREFERENCED_PARAMETER(uEvent);
@@ -901,7 +903,7 @@ namespace experience
    }
 
 
-   //bool frame::on_message_size(unsigned int nType,int cx,int cy)
+   //bool frame::on_message_size(::u32 nType,::i32 cx,::i32 cy)
    //{
 
    //   __UNREFERENCED_PARAMETER(cx);
@@ -912,7 +914,7 @@ namespace experience
    //}
 
 
-/*       bool frame::on_message_move(int x, int y)
+/*       bool frame::on_message_move(::i32 x, ::i32 y)
    {
 
       __UNREFERENCED_PARAMETER(x);
@@ -923,7 +925,7 @@ namespace experience
    }*/
 
 
-   int frame::get_caption_height()
+   ::i32 frame::get_caption_height()
    {
 
       return m_iCaptionHeight;
@@ -931,12 +933,12 @@ namespace experience
    }
 
 
-   void frame::calculate_caption_height(::draw2d::graphics_pointer & pgraphics)
+   void frame::calculate_caption_height(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      auto rectangleMargin = get_control_box()->get_button_margin(e_button_close);
+      auto rectangleMargin = get_control_box()->get_button_margin(e_button_close, pdraw2dgraphics);
 
-      auto iButtonSize = get_control_box()->calculate_button_size(pgraphics);
+      auto iButtonSize = get_control_box()->calculate_button_size(pdraw2dgraphics);
 
       auto iCaptionHeight = rectangleMargin.top + iButtonSize + rectangleMargin.bottom;
       
@@ -951,7 +953,6 @@ namespace experience
          
       }
 
-
       m_iCaptionHeight = iCaptionHeight;
       
       
@@ -959,7 +960,7 @@ namespace experience
    }
 
 
-   void frame::title_bar_layout(::draw2d::graphics_pointer & pgraphics)
+   void frame::title_bar_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       bool bVisibleControlBox = false;
@@ -979,7 +980,9 @@ namespace experience
          if (m_pframewindow->layout().is_full_screen(::user::e_layout_lading))
          {
 
-            bVisibleControlBox = false;
+            auto pcontroller = m_pframewindow->full_screen_auto_hide();
+            pcontroller->auto_hide_calculate_control_visibility();
+            bVisibleControlBox = pcontroller->m_bEffectiveVisibleControl;
 
          }
          else if (m_pframewindow->layout().is_this_screen_visible(::user::e_layout_lading))
@@ -1001,7 +1004,11 @@ namespace experience
 
       }
 
-      ::int_rectangle rectangleRaw;
+      ::i32_rectangle rectangleRaw;
+
+      auto & sizeSketch = pframewindow->const_layout().state(::user::e_layout_sketch).m_size;
+
+      auto & sizeRaw = pframewindow->const_layout().state(::user::e_layout_lading).m_size;
 
       rectangleRaw = pframewindow->raw_rectangle(::user::e_layout_lading);
 
@@ -1014,19 +1021,19 @@ namespace experience
 
       }
 
-      int_rectangle rectangleMargin = get_margin_rectangle();
+      i32_rectangle rectangleMargin = get_margin_rectangle();
 
       //information() << "experience::frame_window::title_bar_layout rectangleMargin: " << rectangleMargin;
 
-      int_rectangle rectangleCaptionTextPadding = get_caption_text_padding();
+      i32_rectangle rectangleCaptionTextPadding = get_caption_text_padding();
 
-      int iControlBoxWidth = m_pcontrolbox->calculate_control_box_width(pgraphics);
+      ::i32 iControlBoxWidth = m_pcontrolbox->calculate_control_box_width(pdraw2dgraphics);
 
       //information() << "experience::frame_window::title_bar_layout iControlBoxWidth: " << iControlBoxWidth;
 
-      //calculate_caption_height(pgraphics);
+      //calculate_caption_height(pdraw2dgraphics);
 
-      //int iCaptionHeight = m_iCap;
+      //::i32 iCaptionHeight = m_iCap;
       
       auto & rectangleCaption = m_rectangleCaption;
 
@@ -1039,9 +1046,9 @@ namespace experience
 
       rectangleRaw.deflate(rectangleMargin);
 
-      auto eappearance = m_pframewindow->const_layout().design().appearance();
+      auto eappearance = m_pframewindow->const_layout().lading().appearance();
 
-      if (!m_pframewindow->layout().is_full_screen() &&
+      if (!m_pframewindow->layout().is_full_screen(::user::e_layout_lading) &&
          !(eappearance & ::e_appearance_transparent_frame))
       {
 
@@ -1068,7 +1075,7 @@ namespace experience
 
       //information() << "experience::frame_window::title_bar_layout m_iControlBoxPosition: " << m_iControlBoxPosition;
 
-      ::int_rectangle rectangleControlBox;
+      ::i32_rectangle rectangleControlBox;
 
       rectangleControlBox.left = m_iControlBoxPosition;
       rectangleControlBox.right = rectangleControlBox.left + iControlBoxWidth;
@@ -1078,7 +1085,9 @@ namespace experience
       if (m_pframewindow->const_layout().is_this_screen_visible(::user::e_layout_lading) && !is_iconic(m_pframewindow->const_layout().lading().display()))
       {
 
-         get_control_box()->place(rectangleControlBox, ::user::e_layout_sketch, pgraphics);
+         get_control_box()->place(rectangleControlBox, ::user::e_layout_sketch, pdraw2dgraphics);
+
+         get_control_box()->place(rectangleControlBox, ::user::e_layout_layout, pdraw2dgraphics);
 
          //information() << "experience::frame_window::title_bar_layout rectangleControlBox: " << rectangleControlBox;
 
@@ -1086,7 +1095,7 @@ namespace experience
 
       m_rectangleWindow = rectangleRaw;
 
-      ::int_rectangle rectangleIcon;
+      ::i32_rectangle rectangleIcon;
 
       bool bIcon = get_element_rectangle(rectangleIcon, ::e_element_top_left_icon);
 
@@ -1120,7 +1129,7 @@ namespace experience
       else
       {
 
-         get_control_box()->hide();
+         get_control_box()->display(e_display_hide, {});
 
          //information() << "experience::frame_window::title_bar_layout bVisibleControlBox: false";
 
@@ -1216,33 +1225,41 @@ namespace experience
       color = colorParam;
       color.hls_rate(0.0, 0.5, 0.0);
       m_colorMoveableBorderHilight = color;
-      m_colorMoveableBorderHilight.m_uchOpacity = 255;
+      m_colorMoveableBorderHilight.m_u8Opacity = 255;
 
       color = colorParam;
       color.hls_rate(0.0, -0.3, 0.0);
       m_colorMoveableBorderShadow = color;
-      m_colorMoveableBorderHilight.m_uchOpacity = 255;
+      m_colorMoveableBorderHilight.m_u8Opacity = 255;
 
       color = colorParam;
       color.hls_rate(8.0, -0.8, 0.0);
       m_colorMoveableBorderDkShadow = color;
-      m_colorMoveableBorderDkShadow.m_uchOpacity = 255;
+      m_colorMoveableBorderDkShadow.m_u8Opacity = 255;
 
       m_colorCaptionTextBk = m_colorMoveableBorderShadow;
 
    }
 
 
-   bool frame::calculate_hosting_rectangle(::int_rectangle * prectangle, ::draw2d::graphics_pointer & pgraphics)
+   bool frame::calculate_hosting_rectangle(::i32_rectangle * prectangle, ::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::int_rectangle rectangleHosting(*prectangle);
+      // Hosting is computed before the requested display reaches design state.
+      // A full-screen client occupies the raw frame, without caption or borders.
+      if (m_pframewindow->layout().is_full_screen(::user::e_layout_lading))
+      {
+         *prectangle = m_pframewindow->raw_rectangle(::user::e_layout_lading);
+         return !prectangle->is_empty();
+      }
+
+      ::i32_rectangle rectangleHosting(*prectangle);
 
       auto eappearance = m_pframewindow->const_layout().state(::user::e_layout_lading).appearance();
 
-      calculate_caption_height(pgraphics);
+      calculate_caption_height(pdraw2dgraphics);
 
-      if (!m_pframewindow->layout().is_full_screen() &&
+      if (!m_pframewindow->layout().is_full_screen(::user::e_layout_lading) &&
          !(eappearance & ::e_appearance_transparent_frame))
       {
 
@@ -1250,7 +1267,10 @@ namespace experience
 
       }
 
-      int_rectangle rectangleMargin = get_margin_rectangle();
+      // Use the same pending display state as the caption calculation. Design
+      // can still be full screen on the first restored layout pass.
+      auto rectangleMargin = m_pframewindow->layout().is_zoomed(::user::e_layout_lading)
+         ? m_rectangleMarginZoomed : m_rectangleMarginDock;
 
       rectangleHosting.deflate(rectangleMargin);
 
@@ -1268,7 +1288,7 @@ namespace experience
    }
 
 
-   ::int_rectangle frame::hosting_rectangle()
+   ::i32_rectangle frame::hosting_rectangle()
    {
 
       return m_pframewindow->hosting_rectangle();
@@ -1276,7 +1296,7 @@ namespace experience
    }
 
 
-   //::int_rectangle frame::rectangle(::user::enum_layout elayout)
+   //::i32_rectangle frame::rectangle(::user::enum_layout elayout)
    //{
 
    //   if (::platform::type(this).name().case_insensitive_contains("file"))
@@ -1287,7 +1307,7 @@ namespace experience
 
    //   }
 
-   //   ::int_rectangle rectangleX;
+   //   ::i32_rectangle rectangleX;
 
    //   rectangleX = m_pframewindow->::user::interaction::rectangle(elayout);
 
@@ -1303,10 +1323,10 @@ namespace experience
    //}
 
 
-   //bool frame::get_draw_client_rectangle(::int_rectangle * prectangle, ::user::enum_layout elayout)
+   //bool frame::get_draw_client_rectangle(::i32_rectangle * prectangle, ::user::enum_layout elayout)
    //{
 
-   //   ::int_rectangle rectangle;
+   //   ::i32_rectangle rectangle;
 
    //   if (!get_client_rectangle(&rectangle, elayout))
    //   {
@@ -1329,11 +1349,11 @@ namespace experience
 
       auto rectangle = m_pframewindow->::user::interaction::rectangle(elayout);
 
-      ::int_rectangle rectangleHosting(rectangle);
+      ::i32_rectangle rectangleHosting(rectangle);
 
-      ::draw2d::graphics_pointer pgraphics;
+      ::draw2d::graphics_pointer pdraw2dgraphics;
 
-      calculate_hosting_rectangle(&rectangleHosting, pgraphics);
+      calculate_hosting_rectangle(&rectangleHosting, pdraw2dgraphics);
 
       auto rectangleaBorders = get_borders(rectangle, rectangleHosting);
 
@@ -1356,7 +1376,7 @@ namespace experience
 
       }
 
-      ::int_rectangle rectangleX;
+      ::i32_rectangle rectangleX;
 
       rectangleX = pframewindow->::user::interaction::rectangle();
 
@@ -1388,7 +1408,7 @@ namespace experience
    }
 
 
-   void frame::_on_style_change(::draw2d::graphics_pointer & pgraphics)
+   void frame::_on_style_change(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       auto estyle = m_pframewindow->m_estyle;
@@ -1400,7 +1420,7 @@ namespace experience
    }
 
 
-   int_rectangle frame::get_caption_text_padding()
+   i32_rectangle frame::get_caption_text_padding()
    {
 
       return m_rectangleCaptionTextPadding;
@@ -1408,16 +1428,18 @@ namespace experience
    }
 
 
-   int_rectangle frame::get_margin_rectangle()
+   i32_rectangle frame::get_margin_rectangle()
    {
 
-      if (m_pframewindow->layout().is_full_screen())
+      // Title-bar layout runs before design state catches up with restore.
+      // Select the same pending margins used by the hosting calculation.
+      if (m_pframewindow->layout().is_full_screen(::user::e_layout_lading))
       {
 
          return m_rectangleMarginFullScreen;
 
       }
-      else if (m_pframewindow->layout().is_zoomed())
+      else if (m_pframewindow->layout().is_zoomed(::user::e_layout_lading))
       {
 
          return m_rectangleMarginZoomed;
@@ -1484,9 +1506,9 @@ namespace experience
 
       auto edisplay = m_pframewindow->const_layout().lading().display();
 
-      ::int_rectangle rectangle;
+      ::i32_rectangle rectangle;
 
-      ::int_rectangle rectangleRequest;
+      ::i32_rectangle rectangleRequest;
 
       bool bPreserveSize;
 
@@ -1655,7 +1677,7 @@ namespace experience
          || is_zoomed(edisplay) || is_full_screen(edisplay))
       {
 
-         rectangleMargin.Null();
+         rectangleMargin.clear();
 
       }
       else if (is_docking_appearance(edisplay))
@@ -1796,7 +1818,7 @@ namespace experience
    }
 
 
-   bool frame::get_element_rectangle(::int_rectangle & prectangle, ::enum_element eelement)
+   bool frame::get_element_rectangle(::i32_rectangle & prectangle, const ::e_element & eelement)
    {
 
       return false;
@@ -1804,7 +1826,7 @@ namespace experience
    }
 
 
-   void frame::get_parent_rectangle(::int_rectangle & rectangle)
+   void frame::get_parent_rectangle(::i32_rectangle & rectangle)
    {
 
       if (m_pframewindow->layout().is_full_screen())
@@ -1829,7 +1851,7 @@ namespace experience
    }
 
 
-   //   int_rectangle * frame::get_control_box_rect()
+   //   i32_rectangle * frame::get_control_box_rect()
    //   {
    //
    //      if(m_pframewindow->layout().is_full_screen())
@@ -1854,8 +1876,8 @@ namespace experience
    //   }
 
 
-   ::experience::enum_frame frame::experience_frame_hit_test(const ::int_point & point, ::user::e_zorder ezorder)
-   //::item_pointer frame::experience_frame_hit_test(const ::int_point & point, ::user::e_zorder ezorder)
+   ::experience::enum_frame frame::experience_frame_hit_test(const ::i32_point & point, ::user::e_zorder ezorder)
+   //::item_pointer frame::experience_frame_hit_test(const ::i32_point & point, ::user::e_zorder ezorder)
    {
 
       __UNREFERENCED_PARAMETER(point);
@@ -1867,7 +1889,7 @@ namespace experience
    }
 
 
-   void frame::GetFrameRect(int_rectangle & rectangle)
+   void frame::GetFrameRect(i32_rectangle & rectangle)
    {
 
       rectangle = m_pframewindow->::user::interaction::rectangle();
@@ -1883,15 +1905,15 @@ namespace experience
    //}
 
 
-   void frame::place_set_need_redraw(const ::int_rectangle & rectangleAfter, const ::int_rectangle & rectangleBefore, ::draw2d::graphics * pgraphics)
+   void frame::place_set_need_redraw(const ::i32_rectangle & rectangleAfter, const ::i32_rectangle & rectangleBefore, ::draw2d::graphics * pdraw2dgraphics)
    {
 
-      m_pframewindow->::user::frame_window::place_set_need_redraw(rectangleAfter, rectangleBefore, pgraphics);
+      m_pframewindow->::user::frame_window::place_set_need_redraw(rectangleAfter, rectangleBefore, pdraw2dgraphics);
 
    }
 
 
-   ::int_rectangle frame::outer_frame()
+   ::i32_rectangle frame::outer_frame()
    {
 
       return m_pframewindow->raw_rectangle();

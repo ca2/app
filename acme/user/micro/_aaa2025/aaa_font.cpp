@@ -1,7 +1,7 @@
 //
 // Created by camilo on 31/01/2022 15:23 <3ThomasBorregaardSorensen!!
 //
-#include "framework.h"
+#include "platform.h"
 #include "font.h"
 #include "acme/platform/node.h"
 #include "acme/platform/system.h"
@@ -29,7 +29,7 @@ font::~font()
 
 
 
-   ::pointer<::nano::graphics::font>create_point_font(::particle * pparticle, int iPoint, enum_font efont, bool bBold)
+   ::pointer<::nano::graphics::font>create_point_font(::particle * pparticle, ::i32 iPoint, enum_font efont, bool bBold)
    {
 
       ::pointer<::nano::graphics::font>pfont(e_create, pparticle, nullptr);

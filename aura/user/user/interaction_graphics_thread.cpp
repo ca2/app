@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #if defined(WINDOWS_DESKTOP)
 CLASS_DECL_ACME void attach_thread_input_to_main_thread(bool bAttach);
 #undef USUAL_OPERATING_SYSTEM_SUPPRESSIONS
@@ -14,10 +14,15 @@ CLASS_DECL_ACME void attach_thread_input_to_main_thread(bool bAttach);
 #include "acme/parallelization/synchronous_lock.h"
 #include "acme/parallelization/message_queue.h"
 #include "acme/platform/node.h"
+#include "acme/platform/scoped_restore.h"
 #include "acme/prototype/time/_text_stream.h"
 #include "acme/prototype/datetime/_text_stream.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/windowing/window.h"
+#include "fps_debug.h"
+
+#include <cmath>
 //#include "acme/_finish.h"
 
 
@@ -67,6 +72,14 @@ namespace user
 
    graphics_thread::graphics_thread()
    {
+      
+#ifdef APPLE_IOS
+      m_bGraphicsThreadDoesDraw = false;
+#else
+      m_bGraphicsThreadDoesDraw = true;
+#endif
+      
+      
 
       //m_bUpdateBufferUpdateWindowPending = false;
 
@@ -78,6 +91,8 @@ namespace user
       m_bAuraMessageQueue = true;
 
       m_bUpdatingScreen = false;
+
+      m_bExplicitHidePosted = false;
 
       m_bGraphicsThreadEnabled = false;
 
@@ -105,7 +120,7 @@ namespace user
 #ifdef _DEBUG
 
 
-   long long graphics_thread::increment_reference_count()
+   ::i64 graphics_thread::increment_reference_count()
    {
 
       return ::thread::increment_reference_count();
@@ -113,7 +128,7 @@ namespace user
    }
 
 
-   long long graphics_thread::decrement_reference_count()
+   ::i64 graphics_thread::decrement_reference_count()
    {
 
       return ::thread::decrement_reference_count();
@@ -121,7 +136,7 @@ namespace user
    }
 
 
-   long long graphics_thread::release()
+   ::i64 graphics_thread::release()
    {
 
       return ::thread::release();
@@ -160,11 +175,19 @@ namespace user
          if (!(m_puserinteraction->m_ewindowflag & e_window_flag_embedded_graphics_thread_if_child))
          {
 
+
             
             m_puserinteraction->user_thread()->post([this]()
-                                                     {
-               
-               branch();
+            {
+
+               _synchronous_lock synchronouslock(this->synchronization());
+
+               if (!is_task_set2())
+               {
+
+                  branch_asynchronously();
+
+               }
                
             });
             
@@ -285,7 +308,7 @@ namespace user
    //}
 
 
-//   int graphics_thread::thread_index()
+//   ::i32 graphics_thread::thread_index()
 //   {
 //
 //      _synchronous_lock sl(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -340,6 +363,14 @@ namespace user
 //         informationf("list_box");
 //
 //      }
+
+      auto type = ::platform::type(m_puserinteraction);
+
+             if (type.name() == "user::menu")
+      {
+
+         information() << "user::menu graphics_thread_iteration user::menu";
+      }
 
       //m_puserinteraction->add_task(this);
 
@@ -438,6 +469,15 @@ namespace user
    void graphics_thread::on_message_redraw(::message::message * pmessage)
    {
 
+      auto type = ::platform::type(m_puserinteraction);
+
+      if (type.name() == "user::menu")
+      {
+
+         information("graphics_thread::on_message_redraw user::menu");
+
+      }
+
       m_iRedrawMessageCount++;
 
    }
@@ -473,7 +513,7 @@ namespace user
 
          }
          
-         int iRedrawMessageCount = 0;
+         ::i32 iRedrawMessageCount = 0;
          
          if (m_message.m_eusermessage == ::user::e_message_redraw)
          {
@@ -568,7 +608,7 @@ namespace user
 
          ASSERT(!(m_puserinteraction->m_ewindowflag & e_window_flag_embedded_graphics_thread_if_child));
 
-         m_bFps = m_puserinteraction->has_fps_output_purpose();
+         //m_bFps = m_puserinteraction->has_fps_output_purpose();
 
          if (!m_puserinteraction
             || !m_puserinteraction->windowing_window())
@@ -676,6 +716,20 @@ namespace user
          }
 
       }
+      
+      if(!m_puserinteraction->has_fps_output_purpose())
+      {
+         
+         if(m_iRedrawMessageCount <= 0)
+         {
+            
+            wait_to_present();
+            
+            return true;
+            
+         }
+         
+      }
 
       try
       {
@@ -712,6 +766,8 @@ namespace user
    {
 
       m_puserinteraction = pinteraction;
+
+      m_bExplicitHidePosted = false;
 
       //m_timeNow.Now();
 
@@ -810,6 +866,86 @@ namespace user
    #undef EXTRA_PRODEVIAN_ITERATION_LOG
 
 
+   bool graphics_thread::wait_for_fps_presentation()
+   {
+
+      // Native/UI-thread draws must not wait on another thread's schedule.
+      if (!is_current_task() || !m_bFpsFrameActive)
+      {
+
+         return true;
+
+      }
+
+      m_bFpsPresentationWait = true;
+#if FPS_DEBUG
+      m_timeFpsRenderEnd = frame_pacer::clock::now();
+
+      at_end_of_scope
+      {
+
+         m_timeFpsWaitEnd = frame_pacer::clock::now();
+
+      };
+#endif
+
+      auto deadline = m_framepacer.m_deadline;
+
+      while (should_run() && m_puserinteraction
+         && !m_puserinteraction->has_finishing_flag()
+         && !m_puserinteraction->has_destroying_flag())
+      {
+
+         if (!m_puserinteraction->has_fps_output_purpose())
+         {
+
+            m_framepacer.reset();
+            return true;
+
+         }
+
+         auto now = frame_pacer::clock::now();
+
+         if (!m_framepacer.should_wait(now))
+         {
+
+            return true;
+
+         }
+
+         // task_wait uses millisecond OS waits. Round up so the final
+         // fraction of a millisecond does not become a busy polling loop.
+         auto wait = std::chrono::ceil<std::chrono::milliseconds>(deadline - now);
+         if (wait > std::chrono::milliseconds(50))
+         {
+
+            wait = std::chrono::milliseconds(50);
+
+         }
+
+         class ::time waitTime(0, wait.count() * 1'000'000LL);
+         if (task_wait(waitTime))
+         {
+
+            if (!task_iteration())
+            {
+
+               return false;
+
+            }
+
+            update_new_main_loop_happening();
+
+         }
+
+         // A message or early timer wakeup does not consume the tick.
+      }
+
+      return false;
+
+   }
+
+
    bool graphics_thread::wait_to_present()
    {
 
@@ -817,7 +953,7 @@ namespace user
       //m_puserinteraction->m_bUpdateBufferPending = false;
 
 
-      if (!this->task_get_run())
+      if (!this->should_run())
       {
 
          return false;
@@ -887,29 +1023,52 @@ namespace user
          // - It has graphics_thread mode (FPS drawing);
          // - Or it is going to wait because a frame was already drawn an instant ago due on-request-drawing (cool down).
 
-         auto timeFrame = m_puserinteraction->has_fps_output_purpose()
-            ? m_timePostRedrawProdevian : m_timePostRedrawNominal ;
-
-
-         if (
-            m_puserinteraction->m_pacmewindowingwindow
-            && m_puserinteraction->has_fps_output_purpose())
+         auto bFpsOutput = m_puserinteraction->has_fps_output_purpose();
+         class ::time timeFrame;
          {
 
-            auto elapsed = m_puserinteraction->window()->m_timeLastDrawGuard1.elapsed();
-
-            if (elapsed > timeFrame
-               && (
-                  m_puserinteraction->const_layout().sketch().is_screen_visible()
-                  || m_puserinteraction->const_layout().window().is_screen_visible()))
-            {
-
-               return true;
-
-            }
+            _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+            timeFrame = bFpsOutput
+               ? m_timePostRedrawProdevian : m_timePostRedrawNominal;
 
          }
-         //long long i2 = get_nanos();
+
+         if (
+            m_puserinteraction->m_pacmewindowingwindow)
+         {
+            if(m_puserinteraction->has_fps_output_purpose())
+            {
+               
+               auto elapsed = m_puserinteraction->window()->m_timeLastDrawGuard1.elapsed();
+               
+               if (elapsed > timeFrame
+                   && (
+                       m_puserinteraction->const_layout().sketch().is_screen_visible()
+                       || m_puserinteraction->const_layout().window().is_screen_visible()))
+               {
+                  
+                  return true;
+                  
+               }
+               
+            }
+            else
+            {
+               
+//               auto elapsedSinceLastPresentation = m_puserinteraction->m_pacmewindowingwindow->m_timeLastPresentRequest.elapsed();
+//               
+//               if(elapsedSinceLastPresentation > timeFrame)
+//               {
+//                  
+//                  return true;
+//                  
+//               }
+               
+               
+            }
+            
+         }
+         //::i64 i2 = get_nanos();
 
          // calculates the next/aaa_memory_new frame atom
          //m_iFrameId = (m_timeNow + timeFrame - 1) / (timeFrame);
@@ -922,7 +1081,7 @@ namespace user
 
          auto timeNow = m_timeStart.elapsed();
 
-         long long iFrame = (long long) floor(timeNow / timeFrame);
+         ::i64 iFrame = (::i64) floor(timeNow / timeFrame);
 
          m_timeThisFrame = timeFrame * iFrame;
 
@@ -964,14 +1123,14 @@ namespace user
 
             //information() << "timeToWaitForNextFrame:" <<timeToWaitForNextFrame.floating_millisecond()<<"ms";
 
-            if (timeToWaitForNextFrame > 1_s)
-            {
+            //if (timeToWaitForNextFrame > 1_s)
+            //{
 
-               //informationf("what?!?!\n");
+            //   //informationf("what?!?!\n");
 
-               timeToWaitForNextFrame = 500_ms;
+            //   timeToWaitForNextFrame = 500_ms;
 
-            }
+            //}
 
             if (timeToWaitForNextFrame >= 1_ms)
             {
@@ -986,11 +1145,11 @@ namespace user
 //                  if (timeToWaitForNextFrame >= 50_ms)
 //                  {
 //
-//                     //printf("msToWaitForNextFrame >= 50ms (%dms)\n", (int) (msToWaitForNextFrame - 1));
+//                     //printf("msToWaitForNextFrame >= 50ms (%dms)\n", (::i32) (msToWaitForNextFrame - 1));
 //
 //                     m_synchronizationa.wait(timeToWaitForNextFrame - 1_ms);
 //
-//                     //printf("Actually waited %dms\n", (int) ::time.elapsed().m_i);
+//                     //printf("Actually waited %dms\n", (::i32) ::time.elapsed().m_i32);
 //
 //                  }
 //                  else
@@ -1067,7 +1226,7 @@ namespace user
 
                //auto elapsed = time.elapsed();
 
-               //printf("msToWaitForNextFrame Waited %d\n", elapsed.m_i);
+               //printf("msToWaitForNextFrame Waited %d\n", elapsed.m_i32);
 
             }
 
@@ -1082,9 +1241,9 @@ namespace user
 
             //{
 
-            //   long long nanosDeltaPostRedraw = (long long)m_timeNextScreenUpdate - (timeFrame - m_timePostRedraw)  - (long long)get_nanos();
+            //   ::i64 nanosDeltaPostRedraw = (::i64)m_timeNextScreenUpdate - (timeFrame - m_timePostRedraw)  - (::i64)get_nanos();
 
-            //   int msDeltaPostRedraw = (int)(nanosDeltaPostRedraw / 1'000'000);
+            //   ::i32 msDeltaPostRedraw = (::i32)(nanosDeltaPostRedraw / 1'000'000);
 
             //   if (msDeltaPostRedraw >= 1)
             //   {
@@ -1102,7 +1261,7 @@ namespace user
 
 //      }
 
-      if (!this->task_get_run())
+      if (!this->should_run())
       {
 
          return false;
@@ -1116,6 +1275,15 @@ namespace user
 
    bool graphics_thread::graphics_thread_iteration()
    {
+
+      // Messages processed during the presentation wait may request another
+      // redraw. The current frame owns the deadline until it has completed.
+      if (is_current_task() && m_bFpsFrameActive)
+      {
+
+         return true;
+
+      }
 
       //information() << "graphics_thread_iteration (A0)";
 
@@ -1144,6 +1312,11 @@ namespace user
          information() << "user::list_box graphics_thread_iteration user::list_box";
 
       }
+      else if (::platform::type(m_puserinteraction) == "user::menu")
+      {
+
+         information() << "user::menu graphics_thread_iteration user::menu";
+      }
 #ifdef MORE_LOG
       else
       {
@@ -1153,7 +1326,7 @@ namespace user
       }
 #endif
 
-      long long i1 = ::long_long_nanosecond();
+      ::i64 i1 = ::i64_nanosecond();
 
       //m_timeLastFrame = m_timeThisFrame;
 
@@ -1210,6 +1383,26 @@ namespace user
 
       //information() << "graphics_thread_iteration (A1)";
 
+      // Apply an explicit hide before waiting for another presentation. Once
+      // layout becomes hidden there may be no drawable frame to wake that
+      // wait, leaving the native window visible and close teardown pending.
+      const auto requestedDisplay = puserinteraction->const_layout().sketch().display();
+      if (requestedDisplay == e_display_hide || requestedDisplay == e_display_none)
+      {
+         if (!m_bExplicitHidePosted && pwindow->is_window_visible())
+         {
+            m_bExplicitHidePosted = true;
+            m_iRedrawMessageCount = 0;
+            ::pointer<::windowing::window> hold(pwindow);
+            hold->main_post([hold] { hold->show_window(::user_interface::e_show_window_hide); });
+            return true;
+         }
+      }
+      else
+      {
+         m_bExplicitHidePosted = false;
+      }
+
       if (m_puserinteraction->has_graphical_output_purpose())
       {
 
@@ -1234,15 +1427,28 @@ namespace user
 
 #endif
 
-         if (!m_puserinteraction->has_fps_output_purpose())
+         auto bPacedFrame = is_current_task()
+            && m_puserinteraction->has_fps_output_purpose()
+            && (m_puserinteraction->const_layout().sketch().is_screen_visible()
+               || m_puserinteraction->const_layout().window().is_screen_visible()
+               || pwindow->has_offscreen_output_purpose());
+
+         if (!bPacedFrame && is_current_task())
          {
 
-            if(!wait_to_present())
-            {
+            m_framepacer.reset();
 
-               return false;
+         }
 
-            }
+         if (!bPacedFrame && !wait_to_present())
+         {
+
+            return false;
+
+         }
+
+         if (!m_puserinteraction->has_fps_output_purpose())
+         {
 
             if (is_equivalent(m_puserinteraction->window()->is_window_visible(),
                               m_puserinteraction->const_layout().sketch().is_screen_visible()))
@@ -1283,8 +1489,113 @@ namespace user
             || m_puserinteraction->const_layout().window().is_screen_visible())
             || pwindow->has_offscreen_output_purpose())
          {
+            class ::time timeDrawFrame;
+            timeDrawFrame.Now();
+            //if(m_bGraphicsThreadDoesDraw)
+            //{
+            {
 
-            pwindow->do_graphics();
+               if (bPacedFrame)
+               {
+
+                  class ::time interval;
+                  {
+
+                     _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+                     interval = m_timePostRedrawProdevian;
+
+                  }
+
+                  m_timeFpsFrameStart = frame_pacer::clock::now();
+                  m_framepacer.begin_frame(m_timeFpsFrameStart,
+                     std::chrono::duration_cast<frame_pacer::duration>(
+                        std::chrono::nanoseconds(interval.total_nanoseconds())));
+                  m_bFpsPresentationWait = false;
+                  m_bFpsFrameActive = true;
+
+               }
+
+               at_end_of_scope
+               {
+
+                  if (bPacedFrame)
+                  {
+
+                     auto end = frame_pacer::clock::now();
+                     [[maybe_unused]] auto deadline = m_framepacer.m_deadline;
+                     [[maybe_unused]] auto skipped = m_bFpsPresentationWait
+                        ? m_framepacer.complete_frame(end) : 0ULL;
+                     if (!m_bFpsPresentationWait)
+                     {
+
+                        m_framepacer.reset();
+
+                     }
+                     m_bFpsFrameActive = false;
+
+#if FPS_DEBUG
+                     if (m_bFpsPresentationWait)
+                     {
+
+                        static thread_local auto reportStart = end;
+                        static thread_local unsigned int frames = 0;
+                        static thread_local unsigned long long skippedTicks = 0;
+                        static thread_local double renderMs = 0.0;
+                        static thread_local double waitMs = 0.0;
+                        static thread_local double presentMs = 0.0;
+                        static thread_local double lateMs = 0.0;
+
+                        ++frames;
+                        skippedTicks += skipped;
+                        renderMs += std::chrono::duration<double, std::milli>(m_timeFpsRenderEnd - m_timeFpsFrameStart).count();
+                        waitMs += std::chrono::duration<double, std::milli>(m_timeFpsWaitEnd - m_timeFpsRenderEnd).count();
+                        presentMs += std::chrono::duration<double, std::milli>(end - m_timeFpsWaitEnd).count();
+                        auto expectedWake = m_timeFpsRenderEnd > deadline ? m_timeFpsRenderEnd : deadline;
+                        if (m_timeFpsWaitEnd > expectedWake)
+                        {
+
+                           lateMs += std::chrono::duration<double, std::milli>(m_timeFpsWaitEnd - expectedWake).count();
+
+                        }
+
+                        if (end - reportStart >= std::chrono::seconds(1))
+                        {
+
+                           string strFpsReport;
+                           strFpsReport.formatf("FPS pacing: target=%.1f frames=%u render=%.2fms wait=%.2fms present=%.2fms wake_late=%.2fms skipped_ticks=%.0f",
+                              1.0 / std::chrono::duration<double>(m_framepacer.m_interval).count(),
+                              frames, renderMs / frames, waitMs / frames, presentMs / frames, lateMs / frames,
+                              static_cast<double>(skippedTicks));
+                           ::output_debug_string(strFpsReport + "\n");
+                           reportStart = end;
+                           frames = 0;
+                           skippedTicks = 0;
+                           renderMs = waitMs = presentMs = lateMs = 0.0;
+
+                        }
+
+                     }
+#endif
+
+                  }
+
+               };
+
+               pwindow->draw_frame();
+
+               // A skipped/invalid frame still consumes its scheduled slot;
+               // otherwise repeated redraws could spin without presenting.
+               if (bPacedFrame && !m_bFpsPresentationWait)
+               {
+
+                  wait_for_fps_presentation();
+
+               }
+
+            }
+            //}
+            auto fMillis = timeDrawFrame.elapsed().floating_millisecond();
+            //informationf("draw_frame took %0.2f ms", fMillis);
 
             //m_puserinteraction->windowing_window()->do_graphics(e_graphics_draw);
 
@@ -1319,53 +1630,6 @@ namespace user
 
       }
 
-      if (m_puserinteraction->has_fps_output_purpose())
-      {
-
-         if(!wait_to_present())
-         {
-
-            return false;
-
-         }
-
-         if (has_finishing_flag())
-         {
-
-            return false;
-
-         }
-
-      }
-
-      if(::is_set(puserinteraction))
-      {
-
-         if (puserinteraction->has_screen_output_purpose())
-         {
-
-            auto pwindow = puserinteraction->windowing_window();
-
-            if (::is_set(pwindow))
-            {
-
-
-#ifdef MORE_LOG
-                  
-                  debug() << "graphics_thread_iteration has_screen_output_purpose before window_update_screen";
-
-#endif
-
-                  //information() << "pwindow->window_update_screen();";
-
-                  pwindow->window_update_screen();
-
-            }
-
-         }
-
-      }
-
       //m_puserinteraction->m_bLockSketchToDesign = false;
 
       return true;
@@ -1376,36 +1640,19 @@ namespace user
    void graphics_thread::on_graphics_thread_iteration_end()
    {
 
+      if (m_puserinteraction)
       {
 
-         _synchronous_lock sl(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+         auto pwindow = m_puserinteraction->windowing_window();
 
-         auto timeNow = ::time::now();
-
-         for (::collection::index i = 0; i < m_timeaFrame.get_size();)
+         if (pwindow)
          {
 
-            auto timeFrame = m_timeaFrame[i];
-
-            auto timeDiff = timeNow - timeFrame;
-
-            if (timeDiff > 1_s)
-            {
-
-               m_timeaFrame.erase_at(i);
-
-            } else
-            {
-
-               break;
-
-            }
+            pwindow->get_output_per_second();
 
          }
 
       }
-
-      m_puserinteraction->windowing_window()->m_frequencyOutputFramesPerSecond = (double)(m_timeaFrame.get_size());
 
    }
 
@@ -1458,7 +1705,7 @@ namespace user
    bool graphics_thread::graphics_thread_update_screen()
    {
 
-      information() << "graphics_thread_update_screen";
+//      information() << "graphics_thread_update_screen";
 
 //      if (m_bExclusiveMode)
 //      {
@@ -1475,11 +1722,15 @@ namespace user
 
       m_bUpdatingScreen = true;
 
+#if FPS_DEBUG
       profiling_on_before_update_screen();
+#endif
 
       m_puserinteraction->windowing_window()->__update_graphics_buffer();
 
+#if FPS_DEBUG
       profiling_on_after_update_screen();
+#endif
 
       //if (!m_bUpdatingScreen || m_timeLastScreenUpdate.elapsed() > 200_ms)
 //         {
@@ -1548,7 +1799,7 @@ namespace user
 //         //
 //         //         //bUpdateWindow = false;
 //         //
-//         //         long long i1 = ::long_long_nanosecond();
+//         //         ::i64 i1 = ::i64_nanosecond();
 //         //
 //         //      //   bool bTransparentDraw;
 //         //
@@ -1601,13 +1852,13 @@ namespace user
 //
 //         m_timeOutOfDrawing = m_timeBeforeDrawing - m_timeAfterDrawing;
 //
-//         long long i2 = ::long_long_nanosecond();
+//         ::i64 i2 = ::i64_nanosecond();
 //
 //#if TIME_REPORTING
 //
 //         static ::time timeLast;
 //
-//         informationf("time outside updatebuffer " + as_string(timeLast.elapsed().floating_millisecond().m_d) + "ms\n");
+//         informationf("time outside updatebuffer " + as_string(timeLast.elapsed().floating_millisecond().m_f64) + "ms\n");
 //
 //#endif
 //
@@ -1662,7 +1913,7 @@ namespace user
 ////
 ////         //bUpdateWindow = false;
 ////
-////         long long i1 = ::long_long_nanosecond();
+////         ::i64 i1 = ::i64_nanosecond();
 ////
 ////      //   bool bTransparentDraw;
 ////
@@ -1715,13 +1966,13 @@ namespace user
 //
 //         m_timeOutOfDrawing = m_timeBeforeDrawing - m_timeAfterDrawing;
 //
-//         long long i2 = ::long_long_nanosecond();
+//         ::i64 i2 = ::i64_nanosecond();
 //
 //#if TIME_REPORTING
 //
 //         static ::time timeLast;
 //
-//         informationf("time outside updatebuffer " +as_string(timeLast.elapsed().floating_millisecond().m_d) + "ms\n");
+//         informationf("time outside updatebuffer " +as_string(timeLast.elapsed().floating_millisecond().m_f64) + "ms\n");
 //
 //#endif
 //
@@ -1760,7 +2011,7 @@ namespace user
    void graphics_thread::post_redraw()
    {
 
-      if (m_bFps)
+      if (m_puserinteraction->has_fps_output_purpose())
       {
 
          //warning() << "graphics thread is going to ignore post redraw as it should be doing Fps drawing";
@@ -1897,8 +2148,6 @@ namespace user
 
       //m_timeLastFrame = m_timeNow;
 
-      m_timeaFrame.add(m_timeLastFrame);
-
       m_timeAfterUpdateScreen.Now();
 
       m_timeDuringUpdateScreen = m_timeAfterUpdateScreen - m_timeBeforeUpdateScreen;
@@ -1942,6 +2191,15 @@ namespace user
    void graphics_thread::set_fps_interest_frames_per_second(::frequency frequencyProdevianFramesPerSecond)
    {
 
+      _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+      if (!std::isfinite(frequencyProdevianFramesPerSecond.hertz()) || frequencyProdevianFramesPerSecond.hertz() <= 0.0)
+      {
+
+         frequencyProdevianFramesPerSecond = 60.0;
+
+      }
+
       m_timePostRedrawProdevian = 1.0 / frequencyProdevianFramesPerSecond;
 
    }
@@ -1949,6 +2207,15 @@ namespace user
 
    void graphics_thread::set_nominal_frames_per_second(::frequency frequencyNominalFramesPerSecond)
    {
+
+      _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+      if (!std::isfinite(frequencyNominalFramesPerSecond.hertz()) || frequencyNominalFramesPerSecond.hertz() <= 0.0)
+      {
+
+         frequencyNominalFramesPerSecond = 60.0;
+
+      }
 
       m_timePostRedrawNominal = 1.0 / frequencyNominalFramesPerSecond;
 

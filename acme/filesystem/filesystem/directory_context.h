@@ -18,6 +18,7 @@
 
 
       ::file::path                  m_pathLocalFolder;
+      ::file::path                  m_pathAppMusic;
 
 
       directory_context();
@@ -30,7 +31,7 @@
       virtual void init_system();
       virtual void init_context();
 
-      virtual void term_system();
+      virtual void on_system_termination();
       virtual void term_context();
 
       void destroy() override;
@@ -70,7 +71,7 @@
       //inline bool list_recursively_directory(::file::listing_base& listing, const ::file::path& path) { listing(path); return list_recursively_dir(listing); }
 
 
-      inline bool is(const ::payload & payload) { return file_type(payload) & ::file::e_type_folder2; }
+      inline ::i32_boolean is(const ::payload & payload) { return file_type(payload) & ::file::e_type_folder2; }
 
       //virtual bool  _is(const ::file::path& pcsz);
 
@@ -116,6 +117,9 @@
 
       virtual ::file::path install();
       virtual ::file::path config();
+        ::file::path appconfig();
+        ::file::path rootconfig();
+        ::file::path sharedconfig();
 
       virtual ::file::path home();
 
@@ -179,8 +183,13 @@
       virtual ::file::path video();
       virtual ::file::path image();
 
+      virtual ::file::path cloud_app(const ::scoped_string & scopedstrAppId);
+
       //virtual ::file::path dropbox();
       virtual ::file::path onedrive();
+
+
+      virtual ::file::path app_music();
 
       //virtual ::file::path dropbox_app();
 

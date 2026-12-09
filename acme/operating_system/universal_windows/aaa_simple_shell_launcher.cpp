@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 //#include "universal_windows.h"
 
 #ifndef UNIVERSAL_WINDOWS
@@ -23,7 +23,7 @@ void ::acme::shell_launcher::execute()
 bool ::acme::shell_launcher::succeeded()
 {
  
-   return ((int) m_h) >= 32;
+   return ((::i32) m_h) >= 32;
 
 }
 

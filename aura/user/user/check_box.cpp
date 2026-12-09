@@ -1,31 +1,34 @@
-#include "framework.h"
+#include "platform.h"
 #include "acme/constant/id.h"
 #include "acme/constant/user_message.h"
 #include "acme/constant/user_key.h"
 #include "acme/constant/timer.h"
-#include "acme/graphics/image/image32.h"
+#include "acme/graphics/image/image32_t.h"
 #include "acme/handler/topic.h"
 #include "acme/platform/application.h"
-#include "acme/platform/timer.h"
+////#include "acme/platform/timer.h"
 #include "acme/platform/keep.h"
-#include "aura/platform/draw_context2.h"
+#include "aura/platform/draw_context.h"
 #include "acme/prototype/mathematics/mathematics.h"
 //#include "acme/prototype/time/integral/generic.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/graphics/draw2d/pen.h"
 #include "aura/graphics/draw2d/brush.h"
 #include "aura/graphics/draw2d/path.h"
 #include "check_box.h"
 #include "style.h"
 #include "aura/message/user.h"
+#include "graphics/draw2d/domain.h"
+#include "graphics/graphics/target.h"
 
 
-void scroll_x(::int_rectangle & rectangleTarget, double dRateX, const ::int_rectangle & rectangle)
+void scroll_x(::i32_rectangle & rectangleTarget, ::f64 dRateX, const ::i32_rectangle & rectangle)
 {
 
-   int w = ::width(rectangle);
+   ::i32 w = ::width(rectangle);
 
-   rectangleTarget.left = (int) (rectangle.left + (rectangle.width() - w) * dRateX);
+   rectangleTarget.left = (::i32) (rectangle.left + (rectangle.width() - w) * dRateX);
 
    rectangleTarget.right = rectangleTarget.left + w;
 
@@ -111,32 +114,32 @@ namespace user
    }
 
 
-   void check_box::_001OnNcDraw(::draw2d::graphics_pointer& pgraphics)
+   void check_box::_001OnNcDraw(::draw2d::graphics_pointer& pdraw2dgraphics)
    {
 
 
    }
 
 
-   void check_box::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void check_box::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       if (m_estyle == style_toggle_switch)
       {
 
-         _001OnDrawToggleSwitch(pgraphics);
+         _001OnDrawToggleSwitch(pdraw2dgraphics);
 
       }
       else if (m_estyle == style_red_green_circle)
       {
 
-         _001OnDrawRedGreenCircle(pgraphics);
+         _001OnDrawRedGreenCircle(pdraw2dgraphics);
 
       }
       else
       {
 
-         _001OnDrawNormal(pgraphics);
+         _001OnDrawNormal(pdraw2dgraphics);
 
       }
 
@@ -151,15 +154,15 @@ namespace user
    }
 
 
-   void check_box::_001OnDrawNormal(::draw2d::graphics_pointer & pgraphics)
+   void check_box::_001OnDrawNormal(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::pointer<::user::style>pstyle = get_style(pgraphics);
+      ::pointer<::user::style>pstyle = get_style(pdraw2dgraphics);
 
       if(pstyle)
       {
 
-         if (pstyle->_001DrawCheckBox(pgraphics, this))
+         if (pstyle->_001DrawCheckBox(pdraw2dgraphics, this))
          {
 
             return;
@@ -174,15 +177,15 @@ namespace user
 
       drawcontext.m_bListItemHover = hover_item().is_set();
 
-      KEEP(pgraphics->m_pdrawcontext, &drawcontext);
+      KEEP(pdraw2dgraphics->m_pdrawcontext, &drawcontext);
 
-      //::int_rectangle rectangleX;
+      //::i32_rectangle rectangleX;
 
       auto rectangleX = this->rectangle();
 
-      int w = rectangleX.width();
+      ::i32 w = rectangleX.width();
 
-      int h = rectangleX.height();
+      ::i32 h = rectangleX.height();
 
       if (w <= 0 || h <= 0)
       {
@@ -193,19 +196,21 @@ namespace user
 
       auto echeck = this->echeck();
 
-      ::draw2d::save_context savecontext(pgraphics);
+      ::draw2d::save_context savecontext(pdraw2dgraphics);
 
-      pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-      pgraphics->shift_impact_area(rectangleX);
+      auto targetscope = pdraw2dgraphics->target_scope();
 
-      ::int_rectangle rectangleCheckBox;
+      targetscope += rectangleX.origin();
 
-      ::int_rectangle rectangleText;
+      ::i32_rectangle rectangleCheckBox;
+
+      ::i32_rectangle rectangleText;
 
       {
 
-         int iSize = minimum(15 * w / 15, 15 * h / 15);
+         ::i32 iSize = minimum(w,  h);
 
          rectangleCheckBox.left = 0;
          rectangleCheckBox.top = 0;
@@ -220,12 +225,12 @@ namespace user
 
          auto colorBackground = get_color(pstyle, e_element_background, estate);
 
-         pgraphics->fill_rectangle(rectangleCheckBox, colorBackground);
+         pdraw2dgraphics->fill_rectangle(rectangleCheckBox, colorBackground);
 
          if (echeck == ::e_check_tristate)
          {
 
-            pgraphics->fill_rectangle(rectangleCheckBox, argb(120, 120, 120, 120));
+            pdraw2dgraphics->fill_rectangle(rectangleCheckBox, argb(120, 120, 120, 120));
 
          }
 
@@ -235,20 +240,20 @@ namespace user
 
          auto colorText = get_color(pstyle, e_element_text, estate);
 
-         pgraphics->set_text_color(colorText);
+         pdraw2dgraphics->set_solid_color(colorText);
 
-         pgraphics->draw_inset_rectangle(rectangleBorder, colorText, 1.0);
+         pdraw2dgraphics->draw_inset_rectangle(rectangleBorder, colorText, 1.0 * pdraw2dgraphics->draw2d_domain()->get_density());
 
          //if (drawcontext.m_bListItemHover)
          //{
 
-         //   pgraphics->draw_inset_rectangle(rectangleBorder, argb(255, 60, 120, 200), 1.0);
+         //   pdraw2dgraphics->draw_inset_rectangle(rectangleBorder, argb(255, 60, 120, 200), 1.0);
 
          //}
          //else
          //{
 
-         //   pgraphics->draw_inset_rectangle(rectangleBorder, argb(255, 128, 128, 128), 1.0);
+         //   pdraw2dgraphics->draw_inset_rectangle(rectangleBorder, argb(255, 128, 128, 128), 1.0);
 
          //}
 
@@ -258,7 +263,7 @@ namespace user
             if (pstyle)
             {
 
-               pstyle->draw_check(this, echeck, rectangleCheckBox, pgraphics);
+               pstyle->draw_check(this, echeck, rectangleCheckBox, pdraw2dgraphics);
 
             }
 
@@ -279,7 +284,7 @@ namespace user
 
             ::e_draw_text edrawtext = e_draw_text_single_line;
 
-            pgraphics->set_font(this, ::e_element_none);
+            pdraw2dgraphics->set_font(this, ::e_element_none);
 
    /*         ::color::color crText;
 
@@ -303,9 +308,9 @@ namespace user
 
             color = get_color(pstyle, e_element_text, estate);
 
-            pgraphics->set_text_color(color);
+            pdraw2dgraphics->set_solid_color(color);
 
-            pgraphics->draw_text(strWindowText, rectangleText, ealign, edrawtext);
+            pdraw2dgraphics->draw_text(strWindowText, rectangleText, ealign, edrawtext);
 
          }
 
@@ -314,15 +319,15 @@ namespace user
    }
 
 
-   void check_box::_001OnDrawToggleSwitch(::draw2d::graphics_pointer & pgraphics)
+   void check_box::_001OnDrawToggleSwitch(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::pointer<::user::style>pstyle = get_style(pgraphics);
+      ::pointer<::user::style>pstyle = get_style(pdraw2dgraphics);
 
       if(pstyle)
       {
 
-         if (pstyle->_001DrawCheckBox(pgraphics, this))
+         if (pstyle->_001DrawCheckBox(pdraw2dgraphics, this))
          {
 
             return;
@@ -335,13 +340,13 @@ namespace user
 
       drawcontext.m_bListItemHover = hover_item().is_set();
 
-      KEEP(pgraphics->m_pdrawcontext, &drawcontext);
+      KEEP(pdraw2dgraphics->m_pdrawcontext, &drawcontext);
 
       auto rectangleX = this->rectangle();
 
-      int w = rectangleX.width();
+      ::i32 w = rectangleX.width();
 
-      int h = rectangleX.height();
+      ::i32 h = rectangleX.height();
 
       w--;
 
@@ -370,7 +375,7 @@ namespace user
 
       //::enum_check echeck = get_check();
 
-      ::draw2d::save_context savecontext(pgraphics);
+      ::draw2d::save_context savecontext(pdraw2dgraphics);
 
       if (w > h * 2)
       {
@@ -385,47 +390,47 @@ namespace user
 
       }
 
-      ::int_rectangle rectangle(1, 1, w-2, h-2);
+      ::i32_rectangle rectangle(1, 1, w-2, h-2);
 
-      ::int_rectangle rectangleEllipse(1, 1, h-2, h-2);
+      ::i32_rectangle rectangleEllipse(1, 1, h-2, h-2);
 
-      //double dNow = ::get_millis();
+      //::f64 dNow = ::get_millis();
 
-      ::draw2d::path_pointer ppath(e_create, this);
+      ::draw2d::path_pointer pdraw2dpath(e_create, this);
 
-      ::int_rectangle rectangleL(1, 1, h-2, h-2);
+      ::i32_rectangle rectangleL(1, 1, h-2, h-2);
 
-      auto rectangleR = int_rectangle_dimension(h-2, 1, h-2, h-2);
+      auto rectangleR = i32_rectangle_dimension(h-2, 1, h-2, h-2);
 
-      ppath->add_arc(rectangleL, -90_degree, -180_degree);
+      pdraw2dpath->add_arc(rectangleL, -90_degree, -180_degree);
 
-      ppath->add_line((rectangleL.left + rectangleL.right) / 2, rectangleL.bottom);
+      pdraw2dpath->add_line((rectangleL.left + rectangleL.right) / 2, rectangleL.bottom);
 
-      ppath->add_line((rectangleR.left + rectangleR.right) / 2, rectangleR.bottom);
+      pdraw2dpath->add_line((rectangleR.left + rectangleR.right) / 2, rectangleR.bottom);
 
-      ppath->add_arc(rectangleR, 90_degree, -180_degree);
+      pdraw2dpath->add_arc(rectangleR, 90_degree, -180_degree);
 
-      ppath->add_line((rectangleR.left + rectangleR.right) / 2, rectangleR.top);
+      pdraw2dpath->add_line((rectangleR.left + rectangleR.right) / 2, rectangleR.top);
 
-      ppath->add_line((rectangleL.left + rectangleL.right) / 2, rectangleL.top);
+      pdraw2dpath->add_line((rectangleL.left + rectangleL.right) / 2, rectangleL.top);
 
-      ppath->close_figure();
+      pdraw2dpath->close_figure();
 
-      auto ppen = createø < ::draw2d::pen > ();
+      auto pdraw2dpen = createø < ::draw2d::pen > ();
 
       ::draw2d::pen_pointer p0(e_create, this);
 
       ::draw2d::brush_pointer pbrush1(e_create, this);
 
-      ppen->create_solid(2.0, argb(255, 0, 0, 0));
+      pdraw2dpen->create_solid(2.0, argb(255, 0, 0, 0));
 
       p0->create_solid(2.0, argb(255, 90, 150, 255));
 
-      ppen->m_epenalign = ::draw2d::e_pen_align_center;
+      pdraw2dpen->m_epenalign = ::draw2d::e_pen_align_center;
 
       pbrush1->create_solid(argb(255, 90, 150, 255));
 
-      pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
       auto dRate = m_timeAnimationStart.period_rate(m_timeAnimationPeriod);
 
@@ -449,13 +454,13 @@ namespace user
 
          auto color = argb(255, 255, 255, 255);
 
-         auto pbrush = createø < ::draw2d::brush > ();
+         auto pdraw2dbrush = createø < ::draw2d::brush > ();
 
          auto pmathematics = mathematics();
 
          m_dPosition = ::sin((π / 2.0) * dRate);
 
-         double dRate = m_dPosition;
+         ::f64 dRate = m_dPosition;
 
          if (bComplement)
          {
@@ -472,34 +477,34 @@ namespace user
 
          p0->set_modified();
 
-         pgraphics->set(pbrush1);
-         pgraphics->set(p0);
+         pdraw2dgraphics->set(pbrush1);
+         pdraw2dgraphics->set(p0);
 
-         pgraphics->path(ppath);
+         pdraw2dgraphics->path(pdraw2dpath);
 
-         pbrush->create_solid(color.rate_rgb_set_opacity(255, dRate));
+         pdraw2dbrush->create_solid(color.rate_rgb_set_opacity(255, dRate));
 
          ::scroll_x(rectangleEllipse, dRate, rectangle);
 
          rectangleEllipse.rate(0.6);
 
-         pgraphics->set(pbrush);
+         pdraw2dgraphics->set(pdraw2dbrush);
 
-         pgraphics->fill_ellipse(rectangleEllipse);
+         pdraw2dgraphics->fill_ellipse(rectangleEllipse);
 
-         unsigned char bAlphaP1 = (unsigned char) (255.0 * (1.0 - dRate));
+         ::u8 bAlphaP1 = (::u8) (255.0 * (1.0 - dRate));
 
          ::color::color crP1 = argb(bAlphaP1, 0, 0, 0);
 
-         ppen->create_solid(2.0, crP1);
+         pdraw2dpen->create_solid(2.0, crP1);
 
-         ppen->set_modified();
+         pdraw2dpen->set_modified();
 
-         pgraphics->set(ppen);
+         pdraw2dgraphics->set(pdraw2dpen);
 
-         pgraphics->set_smooth_mode(::draw2d::e_smooth_mode_high);
+         pdraw2dgraphics->set_smooth_mode(::draw2d::e_smooth_mode_high);
 
-         pgraphics->draw(ppath);
+         pdraw2dgraphics->draw(pdraw2dpath);
 
       }
       else
@@ -512,43 +517,43 @@ namespace user
 
             rectangleEllipse.rate(0.6);
 
-            auto pbrush = createø < ::draw2d::brush > ();
+            auto pdraw2dbrush = createø < ::draw2d::brush > ();
 
-            pbrush->create_solid(argb(255, 0, 0, 0));
+            pdraw2dbrush->create_solid(argb(255, 0, 0, 0));
 
-            pgraphics->set(pbrush);
+            pdraw2dgraphics->set(pdraw2dbrush);
 
-            pgraphics->fill_ellipse(rectangleEllipse);
+            pdraw2dgraphics->fill_ellipse(rectangleEllipse);
 
-            ppen->create_solid(2.0, argb(255, 0, 0, 0));
+            pdraw2dpen->create_solid(2.0, argb(255, 0, 0, 0));
 
-            pgraphics->set(ppen);
+            pdraw2dgraphics->set(pdraw2dpen);
 
-            pgraphics->set_smooth_mode(::draw2d::e_smooth_mode_high);
+            pdraw2dgraphics->set_smooth_mode(::draw2d::e_smooth_mode_high);
 
-            pgraphics->draw(ppath);
+            pdraw2dgraphics->draw(pdraw2dpath);
 
          }
          else
          {
 
-            pgraphics->set(pbrush1);
+            pdraw2dgraphics->set(pbrush1);
 
-            pgraphics->set(p0);
+            pdraw2dgraphics->set(p0);
 
-            pgraphics->path(ppath);
+            pdraw2dgraphics->path(pdraw2dpath);
 
             rectangleEllipse.Align(e_align_right | e_align_vertical_center, rectangle);
 
             rectangleEllipse.rate(0.6);
 
-            auto pbrush = createø < ::draw2d::brush > ();
+            auto pdraw2dbrush = createø < ::draw2d::brush > ();
 
-            pbrush->create_solid(argb(255, 255, 255, 255));
+            pdraw2dbrush->create_solid(argb(255, 255, 255, 255));
 
-            pgraphics->set(pbrush);
+            pdraw2dgraphics->set(pdraw2dbrush);
 
-            pgraphics->fill_ellipse(rectangleEllipse);
+            pdraw2dgraphics->fill_ellipse(rectangleEllipse);
 
          }
 
@@ -557,14 +562,14 @@ namespace user
    }
 
 
-   void check_box::_001OnDrawRedGreenCircle(::draw2d::graphics_pointer & pgraphics)
+   void check_box::_001OnDrawRedGreenCircle(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       auto rectangleX = this->rectangle();
 
-      int iMinimumDimension = maximum(rectangleX.minimum_dimension() -1, 1);
+      ::i32 iMinimumDimension = maximum(rectangleX.minimum_dimension() -1, 1);
 
-      ::int_rectangle rectangleCheckBox;
+      ::i32_rectangle rectangleCheckBox;
       rectangleCheckBox.left = 1;
       rectangleCheckBox.top = 1;
       rectangleCheckBox.right = iMinimumDimension + 1;
@@ -592,43 +597,43 @@ namespace user
 
       }
 
-      auto ppen = createø < ::draw2d::pen > ();
+      auto pdraw2dpen = createø < ::draw2d::pen > ();
 
-      ppen->create_solid(1.0, crPen);
+      pdraw2dpen->create_solid(1.0, crPen);
 
-      pgraphics->set(ppen);
+      pdraw2dgraphics->set(pdraw2dpen);
 
-      auto pbrush = createø < ::draw2d::brush >();
+      auto pdraw2dbrush = createø < ::draw2d::brush >();
 
-      pbrush->create_solid(crBrush);
+      pdraw2dbrush->create_solid(crBrush);
 
-      pgraphics->set(pbrush);
+      pdraw2dgraphics->set(pdraw2dbrush);
 
-      pgraphics->ellipse(rectangleCheckBox);
-      //   pgraphics->draw_inset_3d_rectangle(rectangleCheckBox, argb(255, 128, 128, 128), argb(255, 128, 128, 128));
+      pdraw2dgraphics->ellipse(rectangleCheckBox);
+      //   pdraw2dgraphics->draw_inset_3d_rectangle(rectangleCheckBox, argb(255, 128, 128, 128), argb(255, 128, 128, 128));
       //   if (m_echeck == e_check_tristate
       //      || m_echeck == e_check_checked)
       //   {
-      //      auto ppen = createø < ::draw2d::pen > ();
-      //      ppen->create_solid(1, m_echeck == e_check_checked ? argb(255, 0, 0, 0) : argb(255, 96, 96, 96));
-      //      pgraphics->set(ppen);
-      //      pgraphics->set_current_point(2, 8);
-      //      pgraphics->line_to(6, 12);
-      //      pgraphics->line_to(13, 5);
-      //      pgraphics->set_current_point(2, 9);
-      //      pgraphics->line_to(6, 13);
-      //      pgraphics->line_to(13, 6);
+      //      auto pdraw2dpen = createø < ::draw2d::pen > ();
+      //      pdraw2dpen->create_solid(1, m_echeck == e_check_checked ? argb(255, 0, 0, 0) : argb(255, 96, 96, 96));
+      //      pdraw2dgraphics->set(pdraw2dpen);
+      //      pdraw2dgraphics->set_current_point(2, 8);
+      //      pdraw2dgraphics->line_to(6, 12);
+      //      pdraw2dgraphics->line_to(13, 5);
+      //      pdraw2dgraphics->set_current_point(2, 9);
+      //      pdraw2dgraphics->line_to(6, 13);
+      //      pdraw2dgraphics->line_to(13, 6);
       //   }
       //}
-      //pgraphics->offset_origin(-rectangleX.left, -rectangleX.top);
+      //pdraw2dgraphics->offset_origin(-rectangleX.left, -rectangleX.top);
 
    }
 
 
-   void check_box::on_timer(::timer * ptimer)
+   void check_box::operator()(::timer * ptimer)
    {
 
-      if (ptimer->m_uTimer == e_timer_check_toggle_animation)
+      if (ptimer->m_etimer == e_timer_check_toggle_animation)
       {
 
          set_need_redraw();
@@ -638,12 +643,14 @@ namespace user
          if (m_timeAnimationStart.elapsed() > m_timeAnimationPeriod)
          {
 
-            kill_timer(ptimer->m_uTimer);
+            ptimer->cancel();
+
+            return;
 
          }
 
       }
-//      else if (ptimer->m_uTimer == e_timer_command_probe)
+//      else if (ptimer->m_etimer == e_timer_command_probe)
 //      {
 //
 //         ::user::menu_command command(this);
@@ -664,10 +671,15 @@ namespace user
 //
 //      }
 
-      ::user::interaction::on_timer(ptimer);
+      return ::user::interaction::operator()(ptimer);
 
    }
 
+
+   bool check_box::keyboard_focus_is_focusable()
+   {
+      return is_window_enabled() && is_window_visible(::user::e_layout_sketch);
+   }
 
    void check_box::on_message_key_down(::message::message * pmessage)
    {
@@ -745,7 +757,7 @@ namespace user
       if (size(e_layout_sketch).is_empty())
       {
 
-         set_size({ 24, 24 });
+         set_size({ 24 * draw2d_domain()->get_density(), 24 * draw2d_domain()->get_density()});
 
       }
 

@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "acme/constant/id.h"
 
 
@@ -75,7 +75,7 @@ CLASS_DECL_ACME void __node_acme_pos_term()
 
 
 
-// int get_processor_count()
+// ::i32 get_processor_count()
 // {
 
 //    return sysconf(_SC_NPROCESSORS_ONLN);
@@ -94,7 +94,7 @@ class ::time os_get_system_update_poll_time(const ::atom & atom)
       //return 300_ms;
 
       //return 300_ms;
-      return zero_t{};
+      return {};
 
    }
    else if(atom == id_operating_system_user_color_change)
@@ -104,11 +104,11 @@ class ::time os_get_system_update_poll_time(const ::atom & atom)
       // ... hook to the gtk-theme-name property change happening of GTK Settings default object
       //return 300_ms;
 
-      return zero_t{};
+      return {};
 
    }
 
-   return zero_t{};
+   return {};
 
 }
 

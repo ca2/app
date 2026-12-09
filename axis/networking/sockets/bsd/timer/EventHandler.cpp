@@ -27,7 +27,7 @@ You should have received a copy of the GNU General Public License
 along with this program; if not, write to the Free Software
 Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
-#include "framework.h"
+#include "platform.h"
 #include "event_handler.h"
 #include "event_time.h"
 #include "event.h"
@@ -106,7 +106,7 @@ namespace sockets
 
          tv -> tv_sec = static_cast<long>(diff / 1000000);
 
-         tv -> tv_usec = static_cast<int>(diff % 1000000);
+         tv -> tv_usec = static_cast<::i32>(diff % 1000000);
 
          return true;
 

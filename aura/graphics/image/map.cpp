@@ -1,14 +1,15 @@
-#include "framework.h"
+#include "platform.h"
 #include "map.h"
 #include "image.h"
 #include "acme/platform/system.h"
+#include "aura/graphics/draw2d/draw2d.h"
 
 
 namespace image
 {
 
 
-   ::image::image_pointer & image_descriptor_map_base::operator[](const image_header & key)
+   ::image::image_pointer & image_descriptor_map::operator[](const image_header & key)
    {
 
       while (get_count() > m_iLimitCount)
@@ -25,7 +26,7 @@ namespace image
 
          system()->constructø(pimage);
 
-         pimage->create(key.m_size);
+         pimage->create_as_descriptor(key.m_size, m_pdraw2ddomain);
 
       }
 
@@ -35,12 +36,12 @@ namespace image
 
 
 
-   void image_descriptor_map_base::erase_bigger()
+   void image_descriptor_map::erase_bigger()
    {
 
       image_header itemFind;
 
-      unsigned long long uAreaMax = 0;
+      ::u64 uAreaMax = 0;
 
       auto iterator = this->begin();
 
@@ -76,7 +77,7 @@ namespace image
    }
 
 
-   ::image::image_pointer & size_image_base::operator[](const ::int_size & size)
+   ::image::image_pointer & size_image::operator[](const ::i32_size & size)
    {
 
       bool bExists;
@@ -86,17 +87,17 @@ namespace image
    }
 
 
-   ::image::image_pointer & size_image_base::get(const ::int_size & size, bool & bExists)
+   ::image::image_pointer & size_image::get(const ::i32_size & size, bool & bExists)
    {
 
-      auto & pimage = ::map_base < ::int_size, ::image::image_pointer >::operator [](size);
+      auto & pimage = ::map_base < ::i32_size, ::image::image_pointer >::operator [](size);
 
       if (pimage->is_null())
       {
 
          system()->constructø(pimage);
 
-         pimage->create(size);
+         pimage->create_as_descriptor(size, m_pdraw2ddomain);
 
          bExists = false;
 

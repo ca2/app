@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "main_frame.h"
 #include "acme/constant/user_message.h"
 
@@ -59,7 +59,7 @@ namespace app_integration
    }
 
 
-   //bool main_frame::get_translucency(::user::enum_translucency & etranslucency, ::enum_element eelement, ::user::style_context * pcontext)
+   //bool main_frame::get_translucency(::user::enum_translucency & etranslucency, const ::e_element & eelement, ::user::style_context * pcontext)
    //{
 
    //   if (m_bExplicitTranslucency)

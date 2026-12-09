@@ -1,0 +1,604 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 54;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0A02B2A3158431CFC328AB13 /* _.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 072346E20532137983D7B080 /* _.cpp */; };
+		E6BC7B2AB57E937F8014EC45 /* platform.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CD63F22F412CAC3E0E260EA2 /* platform.cpp */; };
+		C7D4FB47FDE9A9B8EEEA9526 /* application.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6AF201F43A0E97718CA32F47 /* application.cpp */; };
+		5E569AA22CBC585712C12AF2 /* application.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6AF201F43A0E97718CA32F47 /* application.cpp */; };
+		870177298B8E40A9C71FADD2 /* platform.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CD63F22F412CAC3E0E260EA2 /* platform.cpp */; };
+		3FF4DF11608F1EA8A825AE9B /* _.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 072346E20532137983D7B080 /* _.cpp */; };
+		25869B806DDDADB0BF1D2A06 /* libacme.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = 1D23BDE2E3AB77CFB59D906F /* libacme.dylib */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		BADFD45725EA5B92411FE100 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 78F270CCCEBA2D6E345C2E2A /* acme.xcodeproj */;
+			proxyType = 2;
+			remoteGlobalIDString = 98E5040C641670CA0DBE23D8;
+			remoteInfo = acme;
+		};
+		3E62F5C53831E7E2F06E0F15 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 78F270CCCEBA2D6E345C2E2A /* acme.xcodeproj */;
+			proxyType = 2;
+			remoteGlobalIDString = E6BBED8E3221C97C1866F72B;
+			remoteInfo = ios_acme;
+		};
+		6504CB0B25904777CAC6B3F1 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 78F270CCCEBA2D6E345C2E2A /* acme.xcodeproj */;
+			proxyType = 2;
+			remoteGlobalIDString = 2007043885339AE3C3ABEECC;
+			remoteInfo = static_acme;
+		};
+		7BAF62D4B9E55ABADE7BBD51 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 78F270CCCEBA2D6E345C2E2A /* acme.xcodeproj */;
+			proxyType = 1;
+			remoteGlobalIDString = B208ED2145D4DB98EE3AC60C;
+			remoteInfo = acme;
+		};
+		283FA17F8E1FAC937D8F2B69 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 78F270CCCEBA2D6E345C2E2A /* acme.xcodeproj */;
+			proxyType = 1;
+			remoteGlobalIDString = A9FFE1218E49E6F5786BEFF8;
+			remoteInfo = ios_acme;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		53628EE9EDF30D0647F40FF2 /* libios_just_message_box.a */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = libios_just_message_box.a; sourceTree = BUILT_PRODUCTS_DIR; };
+		1F3E47632C62F14A873B09FE /* libjust_message_box.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = libjust_message_box.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
+		07D507660EB544D598DA3EA2 /* _.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = _.h; sourceTree = "<group>"; };
+		072346E20532137983D7B080 /* _.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = _.cpp; sourceTree = "<group>"; };
+		83433224B0FBC8926DBB5B0B /* _____debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "_____debug.xcconfig"; sourceTree = "<group>"; };
+		17EAEF20BA4B8D503172A891 /* _____release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "_____release.xcconfig"; sourceTree = "<group>"; };
+		CA79FB503B74FE258E85EF09 /* _factory.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = _factory.cpp; sourceTree = "<group>"; };
+		F27D5F6CB695D42CC660BDB1 /* application.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = application.h; sourceTree = "<group>"; };
+		6AF201F43A0E97718CA32F47 /* application.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = application.cpp; sourceTree = "<group>"; };
+		F3A0451D4E832294D1E48D2A /* platform.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = platform.h; sourceTree = "<group>"; };
+		CD63F22F412CAC3E0E260EA2 /* platform.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = platform.cpp; sourceTree = "<group>"; };
+		78F270CCCEBA2D6E345C2E2A /* acme.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; name = acme.xcodeproj; path = ../acme/acme.xcodeproj; sourceTree = SOURCE_ROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		1B76A6163B83D91983137D10 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				25869B806DDDADB0BF1D2A06 /* libacme.dylib in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		5E644ADDBB2B0C9BC48F5B11 = {
+			isa = PBXGroup;
+			children = (
+				78F270CCCEBA2D6E345C2E2A /* acme.xcodeproj */,
+				F27D5F6CB695D42CC660BDB1 /* application.h */,
+				6AF201F43A0E97718CA32F47 /* application.cpp */,
+				F3A0451D4E832294D1E48D2A /* platform.h */,
+				CD63F22F412CAC3E0E260EA2 /* platform.cpp */,
+				07D507660EB544D598DA3EA2 /* _.h */,
+				072346E20532137983D7B080 /* _.cpp */,
+				83433224B0FBC8926DBB5B0B /* _____debug.xcconfig */,
+				17EAEF20BA4B8D503172A891 /* _____release.xcconfig */,
+				CA79FB503B74FE258E85EF09 /* _factory.cpp */,
+				D40D06C88999B81C85C9D76F /* Frameworks */,
+				801B9FAAD5B95C47AD74F4B7 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		801B9FAAD5B95C47AD74F4B7 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				1F3E47632C62F14A873B09FE /* libjust_message_box.dylib */,
+				53628EE9EDF30D0647F40FF2 /* libios_just_message_box.a */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		D40D06C88999B81C85C9D76F /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		E9BB7F8335461A7015F762C7 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				1D23BDE2E3AB77CFB59D906F /* libacme.dylib */,
+				608ABF1DCE51C3A2767663F9 /* libios_acme.a */,
+				39137B2374B49F5D98A65530 /* libstatic_acme.a */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXHeadersBuildPhase section */
+		05C2C1EB7B307DE1A38F7908 /* Headers */ = {
+			isa = PBXHeadersBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4BB74A9EC3EEA0C9F2CB4EA3 /* Headers */ = {
+			isa = PBXHeadersBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXHeadersBuildPhase section */
+
+/* Begin PBXNativeTarget section */
+		4006363563782E055903B3BB /* ios_just_message_box */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 56F45AB197672ED280596CA9 /* Build configuration list for PBXNativeTarget "ios_just_message_box" */;
+			buildPhases = (
+				05C2C1EB7B307DE1A38F7908 /* Headers */,
+				8307A817CA53F1AE8F8DFE1C /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B47EBB8E45CDA1AE13F0248C /* PBXTargetDependency */,
+			);
+			name = ios_just_message_box;
+			packageProductDependencies = (
+			);
+			productName = app_just_message_box;
+			productReference = 53628EE9EDF30D0647F40FF2 /* libios_just_message_box.a */;
+			productType = "com.apple.product-type.library.dynamic";
+		};
+		27B9AAB5010A3776D669E1AC /* just_message_box */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A84E6AF2C5EB5C2C8FD08E06 /* Build configuration list for PBXNativeTarget "just_message_box" */;
+			buildPhases = (
+				4BB74A9EC3EEA0C9F2CB4EA3 /* Headers */,
+				86625F557AA9A934CEA01A1C /* Sources */,
+				1B76A6163B83D91983137D10 /* Frameworks */,
+				6C80A746B28A32BCD19CB6BE /* ShellScript */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				436C691427C15ACBCB3F65A6 /* PBXTargetDependency */,
+			);
+			name = just_message_box;
+			packageProductDependencies = (
+			);
+			productName = app_just_message_box;
+			productReference = 1F3E47632C62F14A873B09FE /* libjust_message_box.dylib */;
+			productType = "com.apple.product-type.library.dynamic";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		3389E2E03AFC82ABAF1F5EFD /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 1610;
+				ORGANIZATIONNAME = "ca2 Software Development";
+				TargetAttributes = {
+					27B9AAB5010A3776D669E1AC = {
+						CreatedOnToolsVersion = 16.1;
+					};
+				};
+			};
+			buildConfigurationList = 271137C67BDD9B2617CEAAC5 /* Build configuration list for PBXProject "just_message_box" */;
+			compatibilityVersion = "Xcode 12.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 5E644ADDBB2B0C9BC48F5B11;
+			productRefGroup = 801B9FAAD5B95C47AD74F4B7 /* Products */;
+			projectDirPath = "";
+			projectReferences = (
+				{
+					ProductGroup = E9BB7F8335461A7015F762C7 /* Products */;
+					ProjectRef = 78F270CCCEBA2D6E345C2E2A /* acme.xcodeproj */;
+				},
+			);
+			projectRoot = "";
+			targets = (
+				27B9AAB5010A3776D669E1AC /* just_message_box */,
+				4006363563782E055903B3BB /* ios_just_message_box */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXReferenceProxy section */
+		1D23BDE2E3AB77CFB59D906F /* libacme.dylib */ = {
+			isa = PBXReferenceProxy;
+			fileType = "compiled.mach-o.dylib";
+			path = libacme.dylib;
+			remoteRef = BADFD45725EA5B92411FE100 /* PBXContainerItemProxy */;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		608ABF1DCE51C3A2767663F9 /* libios_acme.a */ = {
+			isa = PBXReferenceProxy;
+			fileType = "compiled.mach-o.dylib";
+			path = libios_acme.a;
+			remoteRef = 3E62F5C53831E7E2F06E0F15 /* PBXContainerItemProxy */;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		39137B2374B49F5D98A65530 /* libstatic_acme.a */ = {
+			isa = PBXReferenceProxy;
+			fileType = "compiled.mach-o.dylib";
+			path = libstatic_acme.a;
+			remoteRef = 6504CB0B25904777CAC6B3F1 /* PBXContainerItemProxy */;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+/* End PBXReferenceProxy section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		6C80A746B28A32BCD19CB6BE /* ShellScript */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(BUILT_PRODUCTS_DIR)/$(EXECUTABLE_NAME)",
+				"$(WorkspaceDir)/output_copy.txt",
+			);
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(WorkspaceDir)/time-$(PLATFORM_MODIFIER)/output-$(CONFIIGURATION)/$(EXECUTABLE_NAME)",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = ". $HOME/code/operating_system/tool/bin/_on_after_build_dylib\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		8307A817CA53F1AE8F8DFE1C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0A02B2A3158431CFC328AB13 /* _.cpp in Sources */,
+				E6BC7B2AB57E937F8014EC45 /* platform.cpp in Sources */,
+				C7D4FB47FDE9A9B8EEEA9526 /* application.cpp in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		86625F557AA9A934CEA01A1C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3FF4DF11608F1EA8A825AE9B /* _.cpp in Sources */,
+				870177298B8E40A9C71FADD2 /* platform.cpp in Sources */,
+				5E569AA22CBC585712C12AF2 /* application.cpp in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		436C691427C15ACBCB3F65A6 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = acme;
+			targetProxy = 7BAF62D4B9E55ABADE7BBD51 /* PBXContainerItemProxy */;
+		};
+		B47EBB8E45CDA1AE13F0248C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = ios_acme;
+			targetProxy = 283FA17F8E1FAC937D8F2B69 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		A49F77C0A5B1BBA3469E7F4A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				EXECUTABLE_EXTENSION = a;
+				MACH_O_TYPE = staticlib;
+				PLATFORM_MODIFIER = ios;
+				PRODUCT_NAME = ios_just_message_box;
+				SDKROOT = iphoneos;
+			};
+			name = Debug;
+		};
+		B63A078FBA223B24986C6651 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				EXECUTABLE_EXTENSION = a;
+				MACH_O_TYPE = staticlib;
+				PLATFORM_MODIFIER = ios;
+				PRODUCT_NAME = ios_just_message_box;
+				SDKROOT = iphoneos;
+			};
+			name = Release;
+		};
+		51AFD5A8838C46C1874F4CAB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 83433224B0FBC8926DBB5B0B /* _____debug.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_DEADCODE_DEADSTORES = NO;
+				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "c++20";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_STATIC_ANALYZER_MODE_ON_ANALYZE_ACTION = shallow;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_PRAGMA_PACK = NO;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = YES;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				EXECUTABLE_EXTENSION = dylib;
+				EXECUTABLE_PREFIX = lib;
+				GCC_C_LANGUAGE_STANDARD = c99;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_ENABLE_OBJC_EXCEPTIONS = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PRECOMPILE_PREFIX_HEADER = YES;
+				GCC_PREFIX_HEADER = platform.h;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_SYMBOLS_PRIVATE_EXTERN = NO;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				HEADER_SEARCH_PATHS = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"@executable_path",
+					"@loader_path",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(WorkspaceDir)/../operating_system/storage-$(PLATFORM_MODIFIER)/$(CONFIGURATION)/library",
+				);
+				MACH_O_TYPE = mh_dylib;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SYSTEM_HEADER_SEARCH_PATHS = (
+					"$(WorkspaceDir)/operating_system/operating_system-$(PLATFORM_MODIFIER)/include",
+					"$(WorkspaceDir)/operating_system/operating_system-$(PLATFORM_MODIFIER)/configuration",
+					"$(WorkspaceDir)/port/include",
+					"$(WorkspaceDir)/source/app/include",
+				);
+				USER_HEADER_SEARCH_PATHS = (
+					.,
+					"$(WorkspaceDir)/source",
+					"$(WorkspaceDir)/source/app",
+					"$(WorkspaceDir)/source/app/_include",
+					"$(WorkspaceDir)/operating_system",
+					"$(WorkspaceDir)/operating_system/operating_system-$(PLATFORM_MODIFIER)",
+					"$(WorkspaceDir)/operating_system/operating_system-$(PLATFORM_MODIFIER)/configuration_selection/$(CONFIGURATION)",
+					"$(WorkspaceDir)/port/_",
+					"$(PROJECT_DIR)",
+					"$(PROJECT_DIR)/..",
+					"$(PROJECT_DIR)/../..",
+					"$(HOME)/sensitive/sensitive/include",
+				);
+				USE_HEADERMAP = NO;
+				VALIDATE_PRODUCT = YES;
+				WorkspaceDir = "$(SRCROOT)/../../..";
+			};
+			name = Debug;
+		};
+		7F74F1767DDE7093636771A0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 17EAEF20BA4B8D503172A891 /* _____release.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_DEADCODE_DEADSTORES = NO;
+				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "c++20";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_STATIC_ANALYZER_MODE_ON_ANALYZE_ACTION = shallow;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_PRAGMA_PACK = NO;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = YES;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				EXECUTABLE_EXTENSION = dylib;
+				EXECUTABLE_PREFIX = lib;
+				GCC_C_LANGUAGE_STANDARD = c99;
+				GCC_ENABLE_OBJC_EXCEPTIONS = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_PRECOMPILE_PREFIX_HEADER = YES;
+				GCC_PREFIX_HEADER = platform.h;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				HEADER_SEARCH_PATHS = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"@executable_path",
+					"@loader_path",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(WorkspaceDir)/../operating_system/storage-$(PLATFORM_MODIFIER)/$(CONFIGURATION)/library",
+					"$(WorkspaceDir)/operating_system",
+				);
+				MACH_O_TYPE = mh_dylib;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SYSTEM_HEADER_SEARCH_PATHS = (
+					"$(WorkspaceDir)/operating_system/operating_system-$(PLATFORM_MODIFIER)/include",
+					"$(WorkspaceDir)/operating_system/operating_system-$(PLATFORM_MODIFIER)/configuration",
+					"$(WorkspaceDir)/port/include",
+					"$(WorkspaceDir)/source/app/include",
+				);
+				USER_HEADER_SEARCH_PATHS = (
+					.,
+					"$(WorkspaceDir)/source",
+					"$(WorkspaceDir)/source/app",
+					"$(WorkspaceDir)/source/app/_include",
+					"$(WorkspaceDir)/operating_system",
+					"$(WorkspaceDir)/operating_system/operating_system-$(PLATFORM_MODIFIER)",
+					"$(WorkspaceDir)/operating_system/operating_system-$(PLATFORM_MODIFIER)/configuration_selection/$(CONFIGURATION)",
+					"$(WorkspaceDir)/port/_",
+					"$(PROJECT_DIR)",
+					"$(PROJECT_DIR)/..",
+					"$(PROJECT_DIR)/../..",
+					"$(HOME)/sensitive/sensitive/include",
+				);
+				USE_HEADERMAP = NO;
+				VALIDATE_PRODUCT = YES;
+				WorkspaceDir = "$(SRCROOT)/../../..";
+			};
+			name = Release;
+		};
+		EE277ED17A26A523B8FD83AB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "Mac Developer";
+				CODE_SIGN_STYLE = Automatic;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				EXECUTABLE_EXTENSION = dylib;
+				EXECUTABLE_PREFIX = lib;
+				GCC_ENABLE_CPP_EXCEPTIONS = YES;
+				GCC_ENABLE_CPP_RTTI = YES;
+				GCC_SYMBOLS_PRIVATE_EXTERN = YES;
+				MACH_O_TYPE = mh_dylib;
+				PLATFORM_MODIFIER = macos;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		934BB315AA0523122746FAA3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "Mac Developer";
+				CODE_SIGN_STYLE = Automatic;
+				DYLIB_COMPATIBILITY_VERSION = 1;
+				DYLIB_CURRENT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				EXECUTABLE_EXTENSION = dylib;
+				EXECUTABLE_PREFIX = lib;
+				GCC_ENABLE_CPP_EXCEPTIONS = YES;
+				GCC_ENABLE_CPP_RTTI = YES;
+				GCC_SYMBOLS_PRIVATE_EXTERN = YES;
+				MACH_O_TYPE = mh_dylib;
+				PLATFORM_MODIFIER = macos;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		56F45AB197672ED280596CA9 /* Build configuration list for PBXNativeTarget "ios_just_message_box" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A49F77C0A5B1BBA3469E7F4A /* Debug */,
+				B63A078FBA223B24986C6651 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		271137C67BDD9B2617CEAAC5 /* Build configuration list for PBXProject "just_message_box" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				51AFD5A8838C46C1874F4CAB /* Debug */,
+				7F74F1767DDE7093636771A0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A84E6AF2C5EB5C2C8FD08E06 /* Build configuration list for PBXNativeTarget "just_message_box" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				EE277ED17A26A523B8FD83AB /* Debug */,
+				934BB315AA0523122746FAA3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 3389E2E03AFC82ABAF1F5EFD /* Project object */;
+}

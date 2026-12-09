@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "_uwp.h"
 #include "acme/operating_system/universal_windows/_uwp.h"
 #include "acme/message.h"
@@ -55,7 +55,7 @@ namespace universal_windows
    }
 
 
-   bool buffer::create_os_buffer(const ::size& size, int iStrideParam)
+   bool buffer::create_os_buffer(const ::size& size, ::i32 iStrideParam)
    {
 
       return true;
@@ -133,7 +133,7 @@ namespace universal_windows
    }
 
 
-   bool buffer::create_buffer(const ::size& size, int iStrideParam)
+   bool buffer::create_buffer(const ::size& size, ::i32 iStrideParam)
    {
 
       return true;

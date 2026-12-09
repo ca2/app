@@ -1,8 +1,8 @@
-#include "framework.h"
-#include "frame.h"
+#include "platform.h"
 #include "image.h"
 #include "imaging.h"
-#include "acme/graphics/image/image32.h"
+#include "acme/graphics/image/frame.h"
+#include "acme/graphics/image/image32_t.h"
 #include "acme/graphics/draw2d/color_array.h"
 
 
@@ -22,14 +22,14 @@
 namespace image
 {
 
-   bool draw2d_gif_detect_8bit_borders(::image::image * pimageCanvas, image_frame_array * pframea, ::image::image_frame * pframe, int uFrameIndex, unsigned char * ba, int iScan, color_array & cra, int transparentIndex);
+   bool draw2d_gif_detect_8bit_borders(::image::image * pimageCanvas, image_frame_array * pframea, ::image::image_frame * pframe, ::i32 uFrameIndex, ::u8 * ba, ::i32 iScan, color_array & cra, ::i32 transparentIndex);
 
-   bool draw2d_gif_antialias_8bit(::image::image * pimageCanvas, image_frame_array * pframea, ::image::image_frame * pframe, int uFrameIndex, unsigned char * ba, int iScan, color_array & cra, int transparentIndex);
+   bool draw2d_gif_antialias_8bit(::image::image * pimageCanvas, image_frame_array * pframea, ::image::image_frame * pframe, ::i32 uFrameIndex, ::u8 * ba, ::i32 iScan, color_array & cra, ::i32 transparentIndex);
 
-   bool draw2d_gif_draw_frame(::image::image * pimageCanvas, image_frame_array * pframea, ::image::image_frame * pframe, int uFrameIndex, unsigned char * ba, int iScan, color_array & cra, int transparentIndex);
+   bool draw2d_gif_draw_frame(::image::image * pimageCanvas, image_frame_array * pframea, ::image::image_frame * pframe, ::i32 uFrameIndex, ::u8 * ba, ::i32 iScan, color_array & cra, ::i32 transparentIndex);
 
 
-   //CLASS_DECL_AURA bool draw2d_gif_load_frame(::image::image *pimageCanvas, image_frame_array * pframea, ::image::image_frame * pframe, int uFrameIndex, unsigned char * ba, int iScan, colorref_array & cra, int transparentIndex)
+   //CLASS_DECL_AURA bool draw2d_gif_load_frame(::image::image *pimageCanvas, image_frame_array * pframea, ::image::image_frame * pframe, ::i32 uFrameIndex, ::u8 * ba, ::i32 iScan, colorref_array & cra, ::i32 transparentIndex)
    //{
    //
    //   if (::is_null(pimageCanvas))
@@ -75,7 +75,7 @@ namespace image
    //
    //   //      ::color::color crBack = pframea->m_colorBack;
    //
-   //   //      unsigned char bAlpha = color32_byte_opacity(crBack);
+   //   //      ::u8 bAlpha = color32_u8_opacity(crBack);
    //
    //   //      if (bAlpha == 0)
    //   //      {
@@ -90,7 +90,7 @@ namespace image
    //
    //   //      }
    //
-   //   //      ::int_rectangle rectangle = pframea->element_at(uFrameIndex - 1)->m_rectangle;
+   //   //      ::i32_rectangle rectangle = pframea->element_at(uFrameIndex - 1)->m_rectangle;
    //
    //   //      rectangle.offset(5, 5);
    //
@@ -100,11 +100,11 @@ namespace image
    //
    //   //   pimageCanvas.get_graphics()->set_alpha_mode(::draw2d::e_alpha_mode_blend);
    //
-   //   //   ::const ::int_point & point = pframe->m_rectangle.top_left();
+   //   //   ::const ::i32_point & point = pframe->m_rectangle.top_left();
    //
-   //   //   ::int_size sz = pframe->m_rectangle.size();
+   //   //   ::i32_size sz = pframe->m_rectangle.size();
    //
-   //   //   pimageCanvas.get_graphics()->BitBlt(int_point + int_point(5, 5), sz, pframe->m_pimage->get_graphics());
+   //   //   pimageCanvas.get_graphics()->BitBlt(i32_point + i32_point(5, 5), sz, pframe->m_pimage->get_graphics());
    //
    //   //   pframe->m_pimage->from(pimageCanvas);
    //
@@ -123,11 +123,11 @@ namespace image
    //
    //   //      crBack = pframe->m_colorTransparent;
    //
-   //   //      int_size s = pframe->m_pimage->get_size();
+   //   //      i32_size s = pframe->m_pimage->get_size();
    //
-   //   //      int cx = s.cx;
+   //   //      ::i32 cx = s.cx;
    //
-   //   //      int cy = s.cy;
+   //   //      ::i32 cy = s.cy;
    //
    //   //      if (pframe->m_rectangle.size() == pframea.m_size)
    //   //      {
@@ -174,7 +174,7 @@ namespace image
    //
    //   //   pframe->m_pimage->get_graphics()->set_alpha_mode(::draw2d::e_alpha_mode_set);
    //
-   //   //   pframe->m_pimage->get_graphics()->BitBlt(nullptr, pframea->m_size, pimageCanvas.get_graphics(), int_point(5, 5));
+   //   //   pframe->m_pimage->get_graphics()->BitBlt(nullptr, pframea->m_size, pimageCanvas.get_graphics(), i32_point(5, 5));
    //
    //
    //
@@ -217,7 +217,7 @@ namespace image
    //
    //   //   //   d->get_graphics()->set_alpha_mode(::draw2d::e_alpha_mode_set);
    //
-   //   //   //   d->get_graphics()->BitBlt(nullptr, pframea->m_size, f.get_graphics(), int_point(5, 5));
+   //   //   //   d->get_graphics()->BitBlt(nullptr, pframea->m_size, f.get_graphics(), i32_point(5, 5));
    //
    //   //   //   pframe->m_pimage->div_alpha();
    //
@@ -237,11 +237,11 @@ namespace image
    //      if (uFrameIndex > 0 && pframea->element_at(uFrameIndex - 1)->m_edisposal == ::draw2d::e_disposal_background)
    //      {
    //
-   //         pimageCanvas->g()->set_alpha_mode(::draw2d::e_alpha_mode_set);
+   //         pdraw2dgraphicsImageCanvas->set_alpha_mode(::draw2d::e_alpha_mode_set);
    //
    //         ::color::color crBack = pframea->m_colorBack;
    //
-   //         unsigned char bAlpha = color32_byte_opacity(crBack);
+   //         ::u8 bAlpha = color32_u8_opacity(crBack);
    //
    //         if (bAlpha == 0)
    //         {
@@ -256,17 +256,17 @@ namespace image
    //
    //         }
    //
-   //         ::int_rectangle rectangle = pframea->element_at(uFrameIndex - 1)->m_rectangle;
+   //         ::i32_rectangle rectangle = pframea->element_at(uFrameIndex - 1)->m_rectangle;
    //
-   //         pimageCanvas->g()->fill_rectangle(rectangle, crBack);
+   //         pdraw2dgraphicsImageCanvas->fill_rectangle(rectangle, crBack);
    //
    //      }
    //
    //      //pimageCanvas.get_graphics()->set_alpha_mode(::draw2d::e_alpha_mode_blend);
    //
-   //      ::int_point point = pframe->m_rectangle.top_left();
+   //      ::i32_point point = pframe->m_rectangle.top_left();
    //
-   //      ::int_size size = pframe->m_rectangle.size();
+   //      ::i32_size size = pframe->m_rectangle.size();
    //
    //
    //
@@ -290,12 +290,14 @@ namespace image
    //}
    //
 
-   bool imaging::draw2d_gif_draw_frame(::image::image * pimageCanvas, image_frame_array * pframea, ::image::image_frame * pframe, int uFrameIndex, unsigned char * ba, int iScan, color_array & colora, int transparentIndex)
+   bool imaging::draw2d_gif_draw_frame(::pixmap * ppixmapCanvas, image_frame_array * pframea, ::image::image_frame * pframe, ::i32 uFrameIndex, ::u8 * ba, ::i32 iScan, color_array & colora, ::i32 transparentIndex)
    {
 
-      auto pimage32 = pframe->m_pimage->image32();
+      auto ppixmapFrame = pframe->m_ppixmap->map();
 
-      int w = pframe->m_pimage->scan_size() / sizeof(::color32_t);
+      ::i32 w = ppixmapFrame->scan_size() / sizeof(::color32_t);
+
+      auto pimage32 = ppixmapFrame->image32();
 
       for (::collection::index y = 0; y < pframe->m_rectangle.height(); y++)
       {
@@ -325,31 +327,31 @@ namespace image
 
             auto color = colora[iIndex];
 
-            unsigned char bA = color.byte_opacity();
+            ::u8 bA = color.u8_opacity();
 
             //#if defined(__APPLE__) || (defined(__ANDROID__) && defined(__arm__))
             //#if defined(__APPLE__) || defined(__ANDROID__)
             // __ANDROID__ -> // LITTLE_LIT_LIGHT_LITE_LITLE_ENDIANS!!!!!!!!!!
             //#if defined(__APPLE__) || defined(__ANDROID__)
             //
-            //         //unsigned char bR = color32_byte_red(color32);
-            //         //unsigned char bG = color32_byte_green(color32);
-            //         //unsigned char bB = color32_byte_blue(color32);
+            //         //::u8 bR = color32_u8_red(color32);
+            //         //::u8 bG = color32_u8_green(color32);
+            //         //::u8 bB = color32_u8_blue(color32);
             //
             //         //pframe->m_pimage->m_pcolorref[y*w + x] = argb(bA, bB, bG, bR);
             //
             //         pframe->m_pimage->m_pcolorref[y*w + x] = ((color32 << 16) & 0xff0000) | ((color32 >> 16) & 0xff) | (color32 & 0xff00ff00);
             //
             //#else
-            unsigned char bR = color.byte_red();
-            unsigned char bG = color.byte_green();
-            unsigned char bB = color.byte_blue();
+            ::u8 bR = color.u8_red();
+            ::u8 bG = color.u8_green();
+            ::u8 bB = color.u8_blue();
             if (bA != 255)
             {
 
                informationf("test255");
             }
-            pimage32[y * w + x].assign(argb(bA, bA * bR / 255, bA * bG / 255, bA * bB / 255), pimageCanvas->color_indexes());
+            pimage32[y * w + x].assign(argb(bA, bA * bR / 255, bA * bG / 255, bA * bB / 255), ppixmapCanvas->color_indexes());
 
             //#endif
 

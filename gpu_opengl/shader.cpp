@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "_gpu_opengl.h"
 #include "block.h"
 #include "input_layout.h"
@@ -13,11 +13,12 @@
 #include "bred/gpu/context.h"
 #include "bred/gpu/context_lock.h"
 #include "bred/gpu/device.h"
-#include "bred/gpu/frame.h"
+#include "bred/gpu/layer.h"
 #include "bred/gpu/renderer.h"
+#include "bred/gpu/texture_site.h"
 #include "bred/gpu/types.h"
 
-void ::opengl::insert_debug_message(const char* msg);
+void ::opengl::insert_debug_message(const_char_pointer msg);
 
 
 namespace gpu_opengl
@@ -48,18 +49,17 @@ namespace gpu_opengl
 
    shader::~shader()
    {
-      
-      
-      
+      defer_delete_context_handle(m_pNativeAllocationContext, e_handle_program, m_ProgramID);
+      m_ProgramID = 0;
    }
 
 
-   unsigned int shader::create_shader(const ::block &blockSource, GLenum type)
+   ::u32 shader::create_shader(const ::block &blockSource, GLenum type)
    {
 
       //::gpu::context_lock contextlock(m_pgpurenderer->m_pgpucontext);
 
-      unsigned int uShader;
+      ::u32 uShader;
 
       uShader = glCreateShader(type);
 
@@ -77,11 +77,11 @@ namespace gpu_opengl
 
       const_char_pointer sza[1];
 
-      sza[0] = (const_char_pointer)blockSource.begin();
+      sza[0] = (const_char_pointer )blockSource.begin();
 
       GLint ia[1];
 
-      ia[0] = (int)blockSource.size();
+      ia[0] = (::i32)blockSource.size();
 
       glShaderSource(uShader, 1, sza, ia);
 
@@ -110,7 +110,20 @@ namespace gpu_opengl
    void shader::on_initialize_shader()
    {
 
-      //::gpu::context_lock contextlock(m_pgpurenderer->m_pgpucontext);
+      if (!m_pgpurenderer || !m_pgpurenderer->m_pgpucontext)
+      {
+
+         throw ::exception(error_wrong_state, "OpenGL shader creation requires a GPU context");
+
+      }
+
+      ::gpu::context_lock contextlock(m_pgpurenderer->m_pgpucontext);
+
+#if defined(LINUX) || defined(__BSD__)
+
+      load_glad_gl(m_pgpurenderer->m_pgpucontext);
+
+#endif
 
       if (m_memoryVertex.is_empty())
       {
@@ -126,13 +139,13 @@ namespace gpu_opengl
          m_memoryFragment = file()->as_memory(pathFragment);
       }
 
-      unsigned int uVertex = create_shader(m_memoryVertex, GL_VERTEX_SHADER);
+      ::u32 uVertex = create_shader(m_memoryVertex, GL_VERTEX_SHADER);
 
-      unsigned int uFragment = create_shader(m_memoryFragment, GL_FRAGMENT_SHADER);
+      ::u32 uFragment = create_shader(m_memoryFragment, GL_FRAGMENT_SHADER);
 
       // #if !defined(__APPLE__) && !defined(__ANDROID__)
       //
-      //       unsigned int uGeometry = 0;
+      //       ::u32 uGeometry = 0;
       //
       //       bool bGeometry = pszGeometry.trimmed().has_character();
       //
@@ -145,6 +158,8 @@ namespace gpu_opengl
       //
       // #endif
 
+      defer_delete_context_handle(m_pNativeAllocationContext, e_handle_program, m_ProgramID);
+      m_pNativeAllocationContext = m_pgpurenderer->m_pgpucontext->m_pgpudevice->current_operating_system_gpu_context();
       m_ProgramID = glCreateProgram();
       ::opengl::check_error("Couldn't create opengl program");
 
@@ -165,6 +180,7 @@ namespace gpu_opengl
       //
       // #endif
 
+      m_uniformLocations.clear();
       glLinkProgram(m_ProgramID);
 
       // Validate program
@@ -223,26 +239,26 @@ namespace gpu_opengl
 
    //   ::cast < render_target> prendertarget = m_pgpurenderer->m_pgpurendertarget;
 
-   //   ::cast < texture > ptexture = prendertarget->current_texture(::gpu::current_frame());
+   //   ::cast < texture > ptexture = prendertarget->current_texture(::gpu::current_layer());
 
    //   bind(pgpucommandbuffer, ptexture);
 
    //}
 
 
-   void shader::bind(::gpu::command_buffer *pgpucommandbuffer, ::gpu::texture *pgputextureTarget)
+   void shader::bind(::gpu::command_buffer *pgpucommandbuffer, ::gpu::texture_site *pgputexturesiteTarget)
    {
 
       //_bind(pgpucommandbuffer, ::gpu::e_scene_none);
 
-      ::cast<texture> ptextureTarget = pgputextureTarget;
+      ::cast<texture> ptextureTarget = pgputexturesiteTarget->gpu_texture();
       
       if(::is_set(ptextureTarget)
          && ptextureTarget->m_gluTextureID != 0 
          && ptextureTarget->m_gluTextureID != -1023)
       {
          
-         auto gluFbo = ptextureTarget->frame_buffer_object();
+         auto gluFbo = ptextureTarget->target_frame_buffer_object();
          
 //         if ((!objectFbo.m_handle
 //              || && ptextureTarget->m_gluTextureID != -1023)
@@ -301,7 +317,7 @@ namespace gpu_opengl
          
       }
 
-      defer_bind_frame_buffer_layer(pgpucommandbuffer, pgputextureTarget);
+      defer_bind_frame_buffer_layer(pgpucommandbuffer, pgputexturesiteTarget);
 
       // glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
       // ::opengl::check_error("");
@@ -343,6 +359,20 @@ namespace gpu_opengl
 
          glDisable(GL_BLEND);
          ::opengl::check_error("");
+
+      }
+
+      if (m_bMultisample)
+      {
+
+         glEnable(GL_MULTISAMPLE);
+         glEnable(GL_SAMPLE_ALPHA_TO_COVERAGE);
+
+      }
+      else
+      {
+
+         glDisable(GL_SAMPLE_ALPHA_TO_COVERAGE);
 
       }
 
@@ -402,10 +432,10 @@ namespace gpu_opengl
 
 
    void shader::defer_bind_frame_buffer_layer(::gpu::command_buffer *pgpucommandbuffer,
-                                              ::gpu::texture *pgputextureTarget)
+                                              ::gpu::texture_site *pgputexturesiteTarget)
    {
 
-      ::cast<texture> ptextureTarget = pgputextureTarget;
+      ::cast<texture> ptextureTarget = pgputexturesiteTarget->gpu_texture();
       
       if(::is_set(ptextureTarget))
       {
@@ -416,9 +446,9 @@ namespace gpu_opengl
             if (ptextureTarget->m_iCurrentLayer >= 0)
             {
                
-               int iLayer = ptextureTarget->m_iCurrentLayer;
+               ::i32 iLayer = ptextureTarget->m_iCurrentLayer;
                
-               int iMip = ptextureTarget->m_iCurrentMip;
+               ::i32 iMip = ptextureTarget->m_iCurrentMip;
                
                glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_CUBE_MAP_POSITIVE_X + iLayer,
                                       ptextureTarget->m_gluTextureID, iMip);
@@ -438,10 +468,10 @@ namespace gpu_opengl
 
 
 
-      void shader::on_bind_already_bound(::gpu::command_buffer *pgpucommandbuffer, ::gpu::texture *pgputextureTarget) 
+      void shader::on_bind_already_bound(::gpu::command_buffer *pgpucommandbuffer, ::gpu::texture_site *pgputexturesiteTarget) 
       {
       
-      defer_bind_frame_buffer_layer(pgpucommandbuffer, pgputextureTarget);
+      defer_bind_frame_buffer_layer(pgpucommandbuffer, pgputexturesiteTarget);
       }
 
 
@@ -521,13 +551,20 @@ namespace gpu_opengl
    void shader::unbind(::gpu::command_buffer *pgpucommandbuffer)
    {
 
-      ::pointer < ::gpu::texture > pgputextureBound;
+      ::pointer < ::gpu::texture_site > pgputextureBound;
 
       if (m_pbindingslotseta)
       {
 
          for (auto &pbindingslotset: *m_pbindingslotseta)
          {
+
+            if (!pbindingslotset)
+            {
+
+               continue;
+
+            }
 
             if (!pbindingslotset->m_pbindingset)
             {
@@ -554,7 +591,7 @@ namespace gpu_opengl
 
                //_set_int(strUniform, iSlot);
 
-               pgputextureBound = ::transfer(bindingslot.m_ptexture);
+               pgputextureBound = ::transfer(bindingslot.m_ptexturesite);
 
                goto finished;
             }
@@ -582,7 +619,7 @@ namespace gpu_opengl
    }
 
 
-   void shader::bind_source(::gpu::command_buffer *pgpucommandbuffer, ::gpu::texture *pgputexture, int iSlot)
+   void shader::bind_source(::gpu::command_buffer *pgpucommandbuffer, ::gpu::texture_site *pgputexturesite, ::i32 iSlot)
    {
 
       if (!m_pbindingslotseta)
@@ -642,7 +679,18 @@ namespace gpu_opengl
 
             ::opengl::check_error("");
 
-            ::cast<texture> ptexture = pgputexture;
+            ::cast<texture> ptextureSource = pgputexturesite->gpu_texture();
+
+            ::cast<texture> ptexture = ptextureSource->resolved_texture(pgputexturesite->output_placement());
+
+            if (ptexture->m_gluType == GL_TEXTURE_2D_MULTISAMPLE)
+            {
+
+               throw ::exception(
+                  error_wrong_state,
+                  "A multisample texture cannot be bound to an ordinary sampler.");
+
+            }
 
             auto gluType = ptexture->m_gluType;
 
@@ -655,7 +703,7 @@ namespace gpu_opengl
 
             _set_int(strUniform, iTextureUnit);
 
-            bindingslot.m_ptexture = ptexture;
+            bindingslot.m_ptexturesite = pgputexturesite;
 
             goto found_and_bound;
          }
@@ -686,16 +734,25 @@ namespace gpu_opengl
    }
 
 
-   void shader::bind_source2(gpu::command_buffer* pgpucommandbuffer, int iIndex, const char* pszPayloadName, gpu::texture* pgputextureSource)
+   void shader::bind_source2(gpu::command_buffer* pgpucommandbuffer, ::i32 iIndex, const_char_pointer pszPayloadName, gpu::texture_site* pgputexturesiteSource)
    {
     //  pshader->bind_source2(TEXTURE_UNIT_DIFFUSE_IRRADIANCE_MAP, "diffuseIrradianceMap",
       //                      pscene->m_pibldiffuseirradiancemap->m_pframebufferDiffuseIrradiance->m_ptexture);
 
       glActiveTexture(GL_TEXTURE0 + iIndex);
       ::opengl::check_error("");
-      this->set_int(pszPayloadName, iIndex);
-      ::cast<::gpu_opengl::texture > ptexture = pgputextureSource;
-      int gluTextureID = ptexture->m_gluTextureID;
+      this->set_i32(pszPayloadName, iIndex);
+      ::cast<::gpu_opengl::texture > ptexture = pgputexturesiteSource->gpu_texture();
+      ptexture = ptexture->resolved_texture(pgputexturesiteSource->output_placement());
+      if (ptexture->m_gluType == GL_TEXTURE_2D_MULTISAMPLE)
+      {
+
+         throw ::exception(
+            error_wrong_state,
+            "A multisample texture cannot be bound to an ordinary sampler.");
+
+      }
+      ::i32 gluTextureID = ptexture->m_gluTextureID;
       glBindTexture(ptexture->m_gluType, gluTextureID);
       ::opengl::check_error("");
 
@@ -716,12 +773,12 @@ namespace gpu_opengl
    //
    //      }
    //
-   //      glUniform1i(p->m_iUniform, (int)value);
+   //      glUniform1i(p->m_iUniform, (::i32)value);
    //
    //   }
    //
    //
-   //   void shader::setInt(const ::scoped_string & scopedstrName, int value)
+   //   void shader::setInt(const ::scoped_string & scopedstrName, ::i32 value)
    //   {
    //
    //      auto p = get_payload(scopedstrName);
@@ -738,7 +795,7 @@ namespace gpu_opengl
    //   }
    //
    //
-   //   void shader::setFloat(const ::scoped_string & scopedstrName, float value)
+   //   void shader::setFloat(const ::scoped_string & scopedstrName, ::f32 value)
    //   {
    //
    //      auto p = get_payload(scopedstrName);
@@ -765,7 +822,7 @@ namespace gpu_opengl
    ////   }
    //
    //
-   //   void shader::setVec2(const ::scoped_string & scopedstrName, float x, float y)
+   //   void shader::setVec2(const ::scoped_string & scopedstrName, ::f32 x, ::f32 y)
    //   {
    //
    //      auto p = get_payload(scopedstrName);
@@ -792,7 +849,7 @@ namespace gpu_opengl
    ////   }
    //
    //
-   //   void shader::setVec3(const ::scoped_string & scopedstrName, float x, float y, float z)
+   //   void shader::setVec3(const ::scoped_string & scopedstrName, ::f32 x, ::f32 y, ::f32 z)
    //   {
    //
    //      auto p = get_payload(scopedstrName);
@@ -819,7 +876,7 @@ namespace gpu_opengl
    ////   }
    //
    //
-   //   void shader::setVec4(const ::scoped_string & scopedstrName, float x, float y, float z, float w)
+   //   void shader::setVec4(const ::scoped_string & scopedstrName, ::f32 x, ::f32 y, ::f32 z, ::f32 w)
    //   {
    //
    //      auto p = get_payload(scopedstrName);
@@ -836,7 +893,7 @@ namespace gpu_opengl
    //   }
    //
    //
-   //   void shader::setMat2(const ::scoped_string & scopedstrName, const float a[2*2])
+   //   void shader::setMat2(const ::scoped_string & scopedstrName, const ::f32 a[2*2])
    //   {
    //
    //      auto p = get_payload(scopedstrName);
@@ -853,7 +910,7 @@ namespace gpu_opengl
    //   }
    //
    //
-   //   void shader::setMat3(const ::scoped_string & scopedstrName, const float a[3*3])
+   //   void shader::setMat3(const ::scoped_string & scopedstrName, const ::f32 a[3*3])
    //   {
    //
    //      auto p = get_payload(scopedstrName);
@@ -870,7 +927,7 @@ namespace gpu_opengl
    //   }
    //
    //
-   //   void shader::setMat4(const ::scoped_string & scopedstrName, const float a[4*4])
+   //   void shader::setMat4(const ::scoped_string & scopedstrName, const ::f32 a[4*4])
    //   {
    //
    //      auto p = get_payload(scopedstrName);
@@ -927,7 +984,7 @@ namespace gpu_opengl
 
    }
 
-   void shader::bind_slot_set(::gpu::command_buffer * pgpucommandbuffer, int iSet,
+   void shader::bind_slot_set(::gpu::command_buffer * pgpucommandbuffer, ::i32 iSet,
                               ::gpu::binding_slot_set * pgpubindingslotset)
    {
 
@@ -979,7 +1036,7 @@ namespace gpu_opengl
             //glBindBuffer(GL_UNIFORM_BUFFER, iUbo);
             //::opengl::check_error("");
 
-            ////int iSize = this->size(false);
+            ////::i32 iSize = this->size(false);
 
             ////// Map the entire buffer for writing
             ////void *p = glMapBufferRange(GL_UNIFORM_BUFFER, 0, iSize, GL_MAP_WRITE_BIT | GL_MAP_INVALIDATE_BUFFER_BIT);
@@ -1003,10 +1060,21 @@ namespace gpu_opengl
             //::opengl::check_error("");
 
          }
-         else if (bindingslot.m_ptexture)
+         else if (bindingslot.m_ptexturesite && bindingslot.m_ptexturesite->gpu_texture())
          {
 
-            ::cast<::gpu_opengl::texture> ptexture = bindingslot.m_ptexture;
+            ::cast<::gpu_opengl::texture> ptexture = bindingslot.m_ptexturesite->m_pgputextureSite;
+
+            ptexture = ptexture->resolved_texture(bindingslot.m_ptexturesite->output_placement());
+
+            if (ptexture->m_gluType == GL_TEXTURE_2D_MULTISAMPLE)
+            {
+
+               throw ::exception(
+                  error_wrong_state,
+                  "A multisample texture cannot be bound to an ordinary sampler.");
+
+            }
 
             auto glTextureId = ptexture->m_gluTextureID;
 
@@ -1070,7 +1138,7 @@ namespace gpu_opengl
    }
 
 
-   //void shader::setup_sampler_and_texture(const ::scoped_string& scopedstrName, int i)
+   //void shader::setup_sampler_and_texture(const ::scoped_string& scopedstrName, ::i32 i)
    //{
 
    //   if (i == 0)
@@ -1086,10 +1154,45 @@ namespace gpu_opengl
    //}
 
 
-   GLint shader::_get_uniform_location(const_char_pointer name, const_char_pointer debug) const
+   void shader::set_impact_quad(const ::i32_rectangle & rectangleImpact, const ::i32_size & sizeRaw)
    {
 
-      ::string strName(name);
+      auto left = (::f32) rectangleImpact.left / (::f32)sizeRaw.cx;
+      auto bottom = (::f32)(sizeRaw.cy - rectangleImpact.bottom) / (::f32)sizeRaw.cy;
+      auto right = (::f32)rectangleImpact.right / (::f32)sizeRaw.cx;
+      auto top = (::f32)(sizeRaw.cy - rectangleImpact.top) / (::f32)sizeRaw.cy;
+      //m_pshaderBlend3->set_impact_quad(sequence4("quad", quad);
+      //::floating_sequence4 quad{ left, bottom, right, top };
+
+      //auto left = rectangleImpact.left / sizeRaw.cx;
+      //auto v0 = rectangleImpact.top / sizeRaw.cy;
+      //auto u1 = rectangleImpact.right / sizeRaw.cx;
+      //auto v1 = rectangleImpact.bottom / sizeRaw.cy;
+
+      ::floating_sequence4 quad{ left, bottom, right, top };
+
+      set_sequence4("quad", quad);
+
+   }
+
+
+
+   GLint shader::_cached_uniform_location(const_char_pointer name) const
+   {
+      const auto found = m_uniformLocations.find(name);
+      if (found != m_uniformLocations.end()) return found->second;
+      const auto location = glGetUniformLocation(m_ProgramID, name);
+      ::opengl::check_error("");
+      // Locations, including optimized-out uniforms, remain valid until the
+      // program is linked again. Avoid driver queries for every glyph/property.
+      m_uniformLocations.emplace(name, location);
+      return location;
+   }
+
+   GLint shader::_get_uniform_location(const_char_pointer pszName, const_char_pointer debug) const
+   {
+
+      ::string strName(pszName);
 
       if (strName.case_insensitive_begins("padding"))
       {
@@ -1098,15 +1201,23 @@ namespace gpu_opengl
 
       }
       
-      GLint location = glGetUniformLocation(m_ProgramID, name);
-      ::opengl::check_error("");
+      GLint location = _cached_uniform_location(pszName);
 
       if (location == -1)
       {
 
+         // Viewer shaders may omit or optimize away the supplied uniforms.
+         // OpenGL treats writes to location -1 as a no-op.
+         if ((m_eflag & e_flag_optional_uniforms) != 0)
+         {
+
+            return -1;
+
+         }
+
          ::string strMessage;
 
-         strMessage << "Uniform " << name << " not found (to get an " << debug << ")!";
+         strMessage << "Uniform " << pszName << " not found (to get an " << debug << ")!";
 
          warning() << strMessage;
 
@@ -1121,18 +1232,28 @@ namespace gpu_opengl
    }
 
 
-   void shader::_set_bool(const_char_pointer name, bool b) const
+   void shader::_set_bool(const_char_pointer pszName, bool b) const
    {
 
-      _set_int(name, b ? 0 : 1);
+      _set_int(pszName, b ? 0 : 1);
 
    }
 
 
-   void shader::_set_int(const_char_pointer name, int i) const
+   void shader::_set_int(const_char_pointer pszName, ::i32 i) const
    {
 
-      auto location = _get_uniform_location(name, "int");
+      auto location = _get_uniform_location(pszName, "int");
+
+      GLint currentProgram = 0;
+      glGetIntegerv(GL_CURRENT_PROGRAM, &currentProgram);
+
+      if (currentProgram != static_cast<GLint>(m_ProgramID))
+      {
+
+         throw ::exception(error_wrong_state);
+
+      }
 
       glUniform1i(location, i);
       ::opengl::check_error("");
@@ -1140,10 +1261,10 @@ namespace gpu_opengl
    }
 
 
-   void shader::_set_float(const_char_pointer name, float value) const
+   void shader::_set_f32(const_char_pointer pszName, ::f32 value) const
    {
 
-      auto location = _get_uniform_location(name, "float");
+      auto location = _get_uniform_location(pszName, "float");
       
       glUniform1f(location, value);
       ::opengl::check_error("");
@@ -1151,10 +1272,10 @@ namespace gpu_opengl
    }
 
 
-   void shader::_set_sequence2(const_char_pointer name, const floating_sequence2& value) const 
+   void shader::_set_sequence2(const_char_pointer pszName, const floating_sequence2& value) const 
    {
 
-      auto location = _get_uniform_location(name, "seq2");
+      auto location = _get_uniform_location(pszName, "seq2");
       
       glUniform2f(location, value.x, value.y);
       ::opengl::check_error("");
@@ -1162,10 +1283,10 @@ namespace gpu_opengl
    }
 
 
-   void shader::_set_sequence3(const_char_pointer name, const floating_sequence3& value) const
+   void shader::_set_sequence3(const_char_pointer pszName, const floating_sequence3& value) const
    {
 
-      auto location = _get_uniform_location(name, "seq3");
+      auto location = _get_uniform_location(pszName, "seq3");
 
       glUniform3f(location, value.x, value.y, value.z);
       ::opengl::check_error("");
@@ -1173,20 +1294,20 @@ namespace gpu_opengl
    }
 
 
-   void shader::_set_sequence4(const_char_pointer name, const floating_sequence4& value) const 
+   void shader::_set_sequence4(const_char_pointer pszName, const floating_sequence4& value) const 
    {
       
-      auto location = _get_uniform_location(name, "seq4");
+      auto location = _get_uniform_location(pszName, "seq4");
       glUniform4f(location, value.x, value.y, value.z, value.w);
       ::opengl::check_error("");
 
    }
 
 
-   void shader::_set_matrix2(const_char_pointer name, const floating_matrix2& matrix) const
+   void shader::_set_matrix2(const_char_pointer pszName, const floating_matrix2& matrix) const
    {
 
-      auto location = _get_uniform_location(name, "mat2"); 
+      auto location = _get_uniform_location(pszName, "mat2"); 
 
       glUniformMatrix2fv(location, 1, GL_FALSE, matrix.fa);
       ::opengl::check_error("");
@@ -1194,10 +1315,10 @@ namespace gpu_opengl
    }
 
 
-   void shader::_set_matrix3(const_char_pointer name, const floating_matrix3& matrix) const
+   void shader::_set_matrix3(const_char_pointer pszName, const floating_matrix3& matrix) const
    {
 
-      auto location = _get_uniform_location(name, "mat3");
+      auto location = _get_uniform_location(pszName, "mat3");
 
       glUniformMatrix3fv(location, 1, GL_FALSE, matrix.fa);
       ::opengl::check_error("");
@@ -1205,10 +1326,10 @@ namespace gpu_opengl
    }
 
 
-   void shader::_set_matrix4(const_char_pointer name, const floating_matrix4& matrix) const
+   void shader::_set_matrix4(const_char_pointer pszName, const floating_matrix4& matrix) const
    {
 
-      auto location = _get_uniform_location(name, "mat4");
+      auto location = _get_uniform_location(pszName, "mat4");
 
       glUniformMatrix4fv(location, 1, GL_FALSE, matrix.fa);
       ::opengl::check_error("");
@@ -1221,7 +1342,7 @@ namespace gpu_opengl
 
       auto p = m_propertiesPushShared.m_pproperties;
 
-      int iLen = 0;
+      ::i32 iLen = 0;
 
       while (true)
       {
@@ -1237,16 +1358,22 @@ namespace gpu_opengl
 
          strName.begins_eat("sampler:");
 
-         if (!strName.case_insensitive_begins("padding"))
+         // A shared properties layout can contain uniforms unused by this
+         // shader variant. OpenGL removes them when linking; skip the upload
+         // while still advancing the data offset below.
+         auto location = strName.case_insensitive_begins("padding") ? -1
+            : _cached_uniform_location(strName);
+
+         if (location >= 0)
          {
 
             switch (p->m_etype)
             {
-               case ::gpu::e_type_int:
-                  _set_int(strName, *(int *)(m_propertiesPushShared.data(true) + iLen));
+               case ::gpu::e_type_i32:
+                  _set_int(strName, *(::i32 *)(m_propertiesPushShared.data(true) + iLen));
                   break;
-               case ::gpu::e_type_float:
-                  _set_float(strName, *(float *)(m_propertiesPushShared.data(true) + iLen));
+               case ::gpu::e_type_f32:
+                  _set_f32(strName, *(::f32 *)(m_propertiesPushShared.data(true) + iLen));
                   break;
                case ::gpu::e_type_seq2:
                   _set_sequence2(strName, *(floating_sequence2 *)(m_propertiesPushShared.data(true) + iLen));
@@ -1338,13 +1465,13 @@ namespace gpu_opengl
    }
 
 
-   void shader::set_int(const ::scoped_string& scopedstrName, int value)
+   void shader::set_i32(const ::scoped_string& scopedstrName, ::i32 value)
    {
 
       if (m_propertiesPushShared.m_pproperties)
       {
 
-         ::gpu::shader::set_int(scopedstrName, value);
+         ::gpu::shader::set_i32(scopedstrName, value);
 
       }
       else
@@ -1357,26 +1484,26 @@ namespace gpu_opengl
    }
    
    
-   void shader::set_float(const ::scoped_string& scopedstrName, float value)
+   void shader::set_f32(const ::scoped_string& scopedstrName, ::f32 value)
    {
 
       if (m_propertiesPushShared.m_pproperties)
       {
 
-         ::gpu::shader::set_float(scopedstrName, value);
+         ::gpu::shader::set_f32(scopedstrName, value);
 
       }
       else
       {
 
-         _set_float(::string(scopedstrName), value);
+         _set_f32(::string(scopedstrName), value);
 
       }
 
    }
    
    
-   void shader::set_sequence2(const ::scoped_string& scopedstrName, float x, float y)
+   void shader::set_sequence2(const ::scoped_string& scopedstrName, ::f32 x, ::f32 y)
    {
 
       if (m_propertiesPushShared.m_pproperties)
@@ -1414,7 +1541,7 @@ namespace gpu_opengl
    }
    
    
-   void shader::set_sequence3(const ::scoped_string& scopedstrName, float x, float y, float z)
+   void shader::set_sequence3(const ::scoped_string& scopedstrName, ::f32 x, ::f32 y, ::f32 z)
    {
 
       if (m_propertiesPushShared.m_pproperties)
@@ -1452,7 +1579,7 @@ namespace gpu_opengl
    }
 
 
-   void shader::set_sequence4(const ::scoped_string& scopedstrName, float x, float y, float z, float w)
+   void shader::set_sequence4(const ::scoped_string& scopedstrName, ::f32 x, ::f32 y, ::f32 z, ::f32 w)
    {
 
       if (m_propertiesPushShared.m_pproperties)

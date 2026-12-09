@@ -1,9 +1,12 @@
 // Created by camilo on 2025-06-12 21:07 <3ThomasBorregaardSørensen!!
-#include "framework.h"
+#include "platform.h"
 #include "layer.h"
 #include "renderer.h"
 #include "pixmap.h"
+#include "frame.h"
 #include "texture.h"
+#include "texture_site.h"
+#include "window_attachment.h"
 #include "acme/exception/interface_only.h"
 
 
@@ -14,7 +17,7 @@ namespace gpu
    pixmap::pixmap()
    {
 
-      m_pgputexture = nullptr;
+      //m_pgputexture = nullptr;
       //m_bClearColor = false;
       //m_bRenderTarget = false;
       //m_bDepthStencil = false;
@@ -30,10 +33,12 @@ namespace gpu
    }
 
 
-   void pixmap::initialize_gpu_pixmap(::gpu::texture* pgputexture, const ::int_rectangle& rectangle)
+   void pixmap::initialize_gpu_pixmap(::gpu::texture* pgputexture, const ::i32_rectangle& rectangle)
    {
 
-      m_pgputexture = pgputexture;
+      defer_construct_newø(m_pgputexturesite);
+
+      m_pgputexturesite->m_pgputextureSite = pgputexture;
 
       m_rectangle = rectangle;
 
@@ -50,7 +55,7 @@ namespace gpu
    }
 
 
-   ::int_size pixmap::size()
+   ::i32_size pixmap::size()
    {
 
       return m_rectangle.size();
@@ -58,7 +63,7 @@ namespace gpu
    }
 
 
-   void pixmap::set_pixels(const void* pdata)
+   void pixmap::set_pixels(const void* pdata, bool bTopDown)
    {
       
       if(::is_null(pdata))
@@ -68,7 +73,66 @@ namespace gpu
          
       }
 
-      m_pgputexture->set_pixels(m_rectangle, pdata);
+      auto pgputexture = m_pgputexturesite->gpu_texture();
+
+      auto bDeferredWrite = pgputexture->m_bWritesPixelsDeferred;
+
+      m_bPixelsReadyForSampling = false;
+
+      try
+      {
+
+         pgputexture->set_pixels(false, m_rectangle, pdata, bTopDown);
+
+      }
+      catch (...)
+      {
+
+         throw;
+
+      }
+
+      if (bDeferredWrite)
+      {
+
+         auto pgpuwindowattachment =
+            ::gpu::window_attachment::get(pgputexture->m_pgpucontext);
+
+         auto pframe = pgpuwindowattachment
+            ? pgpuwindowattachment->current_frame()
+            : nullptr;
+
+         if (pframe)
+         {
+
+            ::pointer<::gpu::pixmap> ppixmap = this;
+
+            // texture::write_pixels registered its upload callback before
+            // returning.  Appending this callback therefore marks this exact
+            // atlas region ready only after the upload submission has waited.
+            pframe->post_on_after_end_frame(
+               [ppixmap]()
+               {
+
+                  ppixmap->m_bPixelsReadyForSampling = true;
+
+               });
+
+         }
+         else
+         {
+
+            m_bPixelsReadyForSampling = true;
+
+         }
+
+      }
+      else
+      {
+
+         m_bPixelsReadyForSampling = true;
+
+      }
 
    }
 
@@ -106,7 +170,7 @@ namespace gpu
    //}
 
 
-   //void pixmap::blend(::gpu::layer* player)
+   //void pixmap::blend(::gpu::layer * pgpulayer)
    //{
 
    //   blend(player->pixmap());

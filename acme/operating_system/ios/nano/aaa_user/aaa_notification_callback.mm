@@ -5,12 +5,12 @@
 //  Created by Camilo Sasuke Thomas Borregaard Sorensen on 05/01/23.
 //  Copyright © 2023 Camilo Sasuke Tsumanuma. All rights reserved.
 //
-#include "framework.h"
+#include "platform.h"
 #include "app.h"
 #include "acme/constant/id.h"
 #include "acme/operating_system/argcargv.h"
 
-void system_id_update(platform::system * psystem, long long iUpdate, long long iPayload);
+void system_id_update(platform::system * psystem, ::i64 iUpdate, ::i64 iPayload);
 
 ::platform::system * application_system(::platform::application * papplication);
 

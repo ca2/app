@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "application.h"
 #include "acme/operating_system/message_box.h"
 #include "acme/platform/application.h"
@@ -21,7 +21,7 @@
 //FACTORY_DEPENDENCY(acme_windows)
 //END_FACTORY()
 #include "acme/console.h"
-int * g_pi = nullptr;
+::i32 * g_pi = nullptr;
 
 enum enum_test_increment
 {
@@ -59,9 +59,11 @@ enum enum_test_increment
 //   while (true)
 //   {
 //
-//      auto result = auto pmessageboxpayload = __initialize_new ::message_box_payload(pcontext, "Hello!!\nNo: for exception test!!", "Hello App!", ::user::e_message_box_yes_no_cancel | ::user::e_message_box_default_button_3, "Hello Multiverse!!");
+//      auto result = auto pmessagebox = __initialize_new ::message_box_payload(pcontext, "Hello!!\nNo: for exception test!!", "Hello App!", ::user::e_message_box_yes_no_cancel | ::user::e_message_box_default_button_3, "Hello Multiverse!!");
 
-send(pmessageboxpayload);
+//pmessagebox->display(e_display_normal, {});
+
+//pmessagebox->wait_for_dialog_response();
 //
 //      if (result == e_dialog_result_yes)
 //      {
@@ -70,9 +72,11 @@ send(pmessageboxpayload);
 //
 //         output_debug_string("Yes!!\n");
 //
-//         auto pmessageboxpayload = __initialize_new ::message_box_payload(pcontext, "Yes!!", "Yes!!", ::user::e_message_box_ok);
+//         auto pmessagebox = __initialize_new ::message_box_payload(pcontext, "Yes!!", "Yes!!", ::user::e_message_box_ok);
 
-send(pmessageboxpayload);
+//pmessagebox->display(e_display_normal, {});
+
+//pmessagebox->wait_for_dialog_response();
 //
 //         break;
 //
@@ -98,13 +102,13 @@ send(pmessageboxpayload);
 ////
 ////                  auto psequencer = psystem->nano()->exception_message_console(exception, "Dummy inline Catchall Exception at Hello Console App!!\n", "Dummy inline Hello Console App!", ::user::e_message_box_ok, "Dummy inline Hello Console App!!");
 ////
-////                  post(pmessageboxpayload);
+////                  post(pmessagebox);
 //                  
-//                  //int * pi = nullptr;
+//                  //::i32 * pi = nullptr;
 //                  
 //                  g_pi[1024] = 1;
 //                  
-//                  //int i = 23 / (iptr)g_pi;
+//                  //::i32 i = 23 / (iptr)g_pi;
 //
 //                  //output_debug_string("this is the result %d", i);
 //                  
@@ -114,7 +118,7 @@ send(pmessageboxpayload);
 //                  
 //                  auto psequencer = pcontext->nano()->exception_message_console(exception, "Exception at Hello Console App!!\n" + exception.get_message(), "Hello Console App!", ::user::e_message_box_ok, "Hello Console App!!\n");
 //
-//                  post(pmessageboxpayload);
+//                  post(pmessagebox);
 //                  
 //               }
 //               catch(...)
@@ -124,7 +128,7 @@ send(pmessageboxpayload);
 //
 //                  auto psequencer = pcontext->nano()->exception_message_console(exception, "Catchall Exception at Hello Console App!!\n", "Hello Console App!", ::user::e_message_box_ok, "Hello Console App!!");
 //
-//                  post(pmessageboxpayload);
+//                  post(pmessagebox);
 //
 //               }
 //
@@ -136,9 +140,11 @@ send(pmessageboxpayload);
 //
 //         output_debug_string("No!\n");
 //
-//         auto pmessageboxpayload = __initialize_new ::message_box_payload(pcontext, "No!", "No!", ::user::e_message_box_ok);
+//         auto pmessagebox = __initialize_new ::message_box_payload(pcontext, "No!", "No!", ::user::e_message_box_ok);
 
-send(pmessageboxpayload);
+//pmessagebox->display(e_display_normal, {});
+
+//pmessagebox->wait_for_dialog_response();
 //
 //      }
 //      else if (result == e_dialog_result_cancel)
@@ -148,9 +154,11 @@ send(pmessageboxpayload);
 //
 //         output_debug_string("Cancel!!\n");
 //
-//         auto pmessageboxpayload = __initialize_new ::message_box_payload(pcontext, "Cancel", "Cancel", ::user::e_message_box_ok);
+//         auto pmessagebox = __initialize_new ::message_box_payload(pcontext, "Cancel", "Cancel", ::user::e_message_box_ok);
 
-send(pmessageboxpayload);
+//pmessagebox->display(e_display_normal, {});
+
+//pmessagebox->wait_for_dialog_response();
 //
 //      }
 //
@@ -169,8 +177,8 @@ send(pmessageboxpayload);
 //{
 //public:
 //
-//   int x;
-//   int y;
+//   ::i32 x;
+//   ::i32 y;
 //
 //
 //   auto operator <=> (const MyPoint&p) const
@@ -200,7 +208,7 @@ string checking_string_move_002()
 
    string str;
 
-   auto p = ___new char[123];
+   auto p = ___new ::i8[123];
 
    ansi_cpy(p, "checking_string_move_002");
 
@@ -247,7 +255,7 @@ void trim_right_001()
 void test_001()
 {
 
-   int_array_base a{ 1,1,2,3,5,8,13,21,34 };
+   i32_array_base a{ 1,1,2,3,5,8,13,21,34 };
 
    auto print_elem = [](auto const e) {::platform::get()->informationf(::as_string(e) + "\n"); };
 
@@ -304,17 +312,17 @@ namespace console_hello
    }
 
 
-   ::string generatecontatenation(::particle * pparticle, char ch)
+   ::string generatecontatenation(::particle * pparticle, ::i8 ch)
    {
 
       ::string str;
 
-      int iCount = pparticle->mathematics()->random(20, 200);
+      ::i32 iCount = pparticle->mathematics()->random(20, 200);
 
-      for (int i = 0; i < iCount; i++)
+      for (::i32 i = 0; i < iCount; i++)
       {
 
-         char ch1 = (ch + (char)pparticle->mathematics()->random(0, 4));
+         ::i8 ch1 = (ch + (::i8)pparticle->mathematics()->random(0, 4));
 
          str.append(&ch1, 1);
 
@@ -324,7 +332,7 @@ namespace console_hello
 
    }
 
-   void application::test_contatenation(char ch)
+   void application::test_contatenation(::i8 ch)
    {
 
       
@@ -336,7 +344,7 @@ namespace console_hello
       ::file::path pathLast;
       ::file::path pathLast2;
 
-   for (int i = 0; i < 100'000; i++)
+   for (::i32 i = 0; i < 100'000; i++)
    {
       string strA = generatecontatenation(this, ch);
 
@@ -356,7 +364,7 @@ namespace console_hello
 
       auto path1 = path.sibling(pathLast.name());
 
-      strMillis = ::as_string(::long_long_millisecond() % 1000);
+      strMillis = ::as_string(::i64_millisecond() % 1000);
 
       str1.formatf("this is a contatenation%s and format test%s ", str.c_str(), strD.c_str());
 
@@ -392,7 +400,7 @@ namespace console_hello
 
    }
 
-   void application::test_datetime_format(char ch)
+   void application::test_datetime_format(::i8 ch)
    {
 
 
@@ -403,7 +411,7 @@ namespace console_hello
             ::earth::time timeNow;
 
 
-      for (int i = 0; i < 1'000'000; i++)
+      for (::i32 i = 0; i < 1'000'000; i++)
       {
 
          timeNow.Now();
@@ -964,7 +972,7 @@ namespace console_hello
 
       auto etestincrement = e_test_increment_none;
 
-      for (; etestincrement <= e_test_increment_last; etestincrement = (enum_test_increment)((int)etestincrement+ 1))
+      for (; etestincrement <= e_test_increment_last; etestincrement = (enum_test_increment)((::i32)etestincrement+ 1))
       {
 
          switch (etestincrement)
@@ -1086,9 +1094,13 @@ namespace console_hello
       while (true)
       {
 
-         auto pmessageboxpayload = message_box((const_char_pointer )unsigned char"Hello!!\nNo: for exception test(\u2717)!!", "Hello App!", ::user::e_message_box_yes_no_cancel | ::user::e_message_box_default_button_3, "Hello Multiverse!!");
+         auto pmessagebox = message_box((const_char_pointer )::u8"Hello!!\nNo: for exception test(\u2717)!!", "Hello App!", ::user::e_message_box_yes_no_cancel | ::user::e_message_box_default_button_3, "Hello Multiverse!!");
 
-         auto result = send(pmessageboxpayload);
+         pmessagebox->display(e_display_normal, {});
+
+         pmessagebox->wait_for_dialog_response();
+
+         auto result = pmessagebox->get_dialog_response();
 
          if (result == e_dialog_result_yes)
          {
@@ -1097,9 +1109,11 @@ namespace console_hello
 
             output_debug_string("Yes!!\n");
 
-            psequencer = message_box("Yes!!", "Yes!!", ::user::e_message_box_ok);
+            pmessagebox = message_box("Yes!!", "Yes!!", ::user::e_message_box_ok);
 
-            send(pmessageboxpayload);
+            pmessagebox->display(e_display_normal, {});
+
+            pmessagebox->wait_for_dialog_response();
 
             break;
 
@@ -1125,13 +1139,13 @@ namespace console_hello
                //
                //                  auto psequencer = psystem->nano()->exception_message_console(exception, "Dummy inline Catchall Exception at Hello Console App!!\n", "Dummy inline Hello Console App!", ::user::e_message_box_ok, "Dummy inline Hello Console App!!");
                //
-               //                  post(pmessageboxpayload);
+               //                  post(pmessagebox);
 
-                                 //int * pi = nullptr;
+                                 //::i32 * pi = nullptr;
 
                g_pi[1024] = 1;
 
-               //int i = 23 / (iptr)g_pi;
+               //::i32 i = 23 / (iptr)g_pi;
 
                //output_debug_string("this is the result %d", i);
 
@@ -1144,13 +1158,13 @@ namespace console_hello
                psequencer->then([this](auto)
                   {
 
-                     auto pmessageboxpayload = message_box("Got ::exception", "Got ::exception", ::user::e_message_box_ok | ::user::e_message_box_icon_information);
+                     auto pmessagebox = message_box("Got ::exception", "Got ::exception", ::user::e_message_box_ok | ::user::e_message_box_icon_information);
 
-                     post(pmessageboxpayload);
+                     pmessagebox->display(e_display_normal, {});
 
                   });
 
-                  post(pmessageboxpayload);
+                  //pmessagebox->display(e_display_normal, {});
 
 
             }
@@ -1164,13 +1178,13 @@ namespace console_hello
                psequencer->then([this](auto)
                {
 
-                     auto pmessageboxpayload = message_box("Caught (...)", "Caught (...)", ::user::e_message_box_ok | ::user::e_message_box_icon_information);
+                     auto pmessagebox = message_box("Caught (...)", "Caught (...)", ::user::e_message_box_ok | ::user::e_message_box_icon_information);
 
-                     post(pmessageboxpayload);
+                     pmessagebox->display(e_display_normal, {});
 
                });
 
-               post(pmessageboxpayload);
+               //pmessagebox->display(e_display_normal, {});
 
             }
 
@@ -1182,9 +1196,11 @@ namespace console_hello
 
             output_debug_string("No!\n");
 
-            psequencer = message_box("No!", "No!", ::user::e_message_box_ok);
+            pmessagebox = message_box("No!", "No!", ::user::e_message_box_ok);
 
-            send(pmessageboxpayload);
+            pmessagebox->display(e_display_normal, {});
+
+            pmessagebox->wait_for_dialog_response();
 
          }
          else if (result == e_dialog_result_cancel)
@@ -1194,9 +1210,11 @@ namespace console_hello
 
             output_debug_string("Cancel!!\n");
 
-            psequencer = message_box("Cancel", "Cancel", ::user::e_message_box_ok);
+            pmessagebox = message_box("Cancel", "Cancel", ::user::e_message_box_ok);
 
-            send(pmessageboxpayload);
+            pmessagebox->display(e_display_normal, {});
+
+            pmessagebox->wait_for_dialog_response();
 
          }
 
@@ -1218,9 +1236,9 @@ namespace console_hello
 
 
 ////#ifdef WINDOWS
-////int wmain(int argc, wchar_t* argv[], wchar_t* envp[])
+////::i32 wmain(::i32 argc, wchar_t* argv[], wchar_t* envp[])
 ////#else
-////int main(int argc, platform_char** argv, platform_char** envp)
+////::i32 main(::i32 argc, platform_char ** argv, platform_char ** envp)
 ////#endif
 ////{
 ////
@@ -1338,7 +1356,7 @@ namespace console_hello
 ////   //      try
 ////   //      {
 ////   //
-////   //         int iExitCode = papp->main_loop();
+////   //         ::i32 iExitCode = papp->main_loop();
 ////   //
 ////   //         return iExitCode;
 ////   //
@@ -1397,7 +1415,7 @@ namespace console_hello
 ////   ////
 ////   ////      //auto envp = psystem->node()->_get_envp(wcsdupa);
 ////   ////
-////   ////      platform_char** envp = nullptr;
+////   ////      platform_char ** envp = nullptr;
 ////   ////
 ////   ////#endif
 ////   //
@@ -1445,7 +1463,7 @@ namespace console_hello
 //
 //      auto psequencer = application.message_box("Hello!!\nNo: for exception test!!", "Hello App!", ::user::e_message_box_yes_no_cancel | ::user::e_message_box_default_button_3, "Hello Multiverse!!");
 //
-//      auto result = send(pmessageboxpayload);
+//      auto result = send(pmessagebox);
 //
 //      if (result == e_dialog_result_yes)
 //      {
@@ -1456,7 +1474,7 @@ namespace console_hello
 //
 //         psequencer = application.message_box("Yes!!", "Yes!!", ::user::e_message_box_ok);
 //
-//         send(pmessageboxpayload);
+//         send(pmessagebox);
 //
 //         break;
 //
@@ -1484,13 +1502,13 @@ namespace console_hello
 ////
 ////                  auto psequencer = psystem->nano()->exception_message_console(exception, "Dummy inline Catchall Exception at Hello Console App!!\n", "Dummy inline Hello Console App!", ::user::e_message_box_ok, "Dummy inline Hello Console App!!");
 ////
-////                  post(pmessageboxpayload);
+////                  post(pmessagebox);
 //                  
-//                  //int * pi = nullptr;
+//                  //::i32 * pi = nullptr;
 //                  
 //                  g_pi[1024] = 1;
 //                  
-//                  //int i = 23 / (iptr)g_pi;
+//                  //::i32 i = 23 / (iptr)g_pi;
 //
 //                  //output_debug_string("this is the result %d", i);
 //                  
@@ -1500,7 +1518,7 @@ namespace console_hello
 //                  
 //                  auto psequencer = pcontext->exception_message_box(exception, "Exception at Hello Console App!!\n" + exception.get_message(), "Hello Console App!", ::user::e_message_box_ok, "Hello Console App!!\n");
 //
-//                  post(pmessageboxpayload);
+//                  post(pmessagebox);
 //                  
 //               }
 //               catch(...)
@@ -1510,7 +1528,7 @@ namespace console_hello
 //
 //                  auto psequencer = pcontext->exception_message_box(exception, "Catchall Exception at Hello Console App!!\n", "Hello Console App!", ::user::e_message_box_ok, "Hello Console App!!");
 //
-//                  post(pmessageboxpayload);
+//                  post(pmessagebox);
 //
 //               }
 //
@@ -1524,7 +1542,7 @@ namespace console_hello
 //
 //         psequencer = application.message_box("No!", "No!", ::user::e_message_box_ok);
 //
-//         send(pmessageboxpayload);
+//         send(pmessagebox);
 //
 //      }
 //      else if (result == e_dialog_result_cancel)
@@ -1536,7 +1554,7 @@ namespace console_hello
 //
 //         psequencer = application.message_box("Cancel", "Cancel", ::user::e_message_box_ok);
 //
-//         send(pmessageboxpayload);
+//         send(pmessagebox);
 //
 //      }
 //
@@ -1564,6 +1582,4 @@ void application_main(::platform::system * psystem)
    return iExitCode;
 
 }
-
-
 

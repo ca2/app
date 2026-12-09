@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 //#include "_opengl.h"
 #include "brush.h"
 
@@ -15,24 +15,24 @@ namespace draw2d_gpu
 
    brush::~brush()
    { 
-      //::acme::del(m_pbrush);
+      //::acme::del(m_pdraw2dbrush);
    }
 
    //bool brush::create_solid(color32_t crColor)
    //{
 
-   //   if(m_pbrush != nullptr)
+   //   if(m_pdraw2dbrush != nullptr)
    //   {
-   //      delete m_pbrush;
+   //      delete m_pdraw2dbrush;
    //   }
 
-   //   m_pbrush = allocateø< plusplus::SolidBrush(plusplus::Color(color32_byte_opacity(crColor), color32_byte_red(crColor), color32_byte_green(crColor), color32_byte_blue >(crColor)));
+   //   m_pdraw2dbrush = allocateø< plusplus::SolidBrush(plusplus::Color(color32_u8_opacity(crColor), color32_u8_red(crColor), color32_u8_green(crColor), color32_u8_blue >(crColor)));
 
-   //   return m_pbrush != nullptr;
+   //   return m_pdraw2dbrush != nullptr;
    //      
    //}
 
-   // bool brush::CreateHatchBrush(int nIndex, color32_t crColor)
+   // bool brush::CreateHatchBrush(::i32 nIndex, color32_t crColor)
    // { 
    //    //return attach(::CreateHatchBrush(nIndex, crColor));
    //    return false;
@@ -47,18 +47,18 @@ namespace draw2d_gpu
     //   //return attach(::CreatePatternBrush((HBITMAP)pBitmap->get_os_data()));
     //   return false;
     //}
-    //bool brush::CreateDIBPatternBrush(const void * lpPackedDIB, unsigned int nUsage)
+    //bool brush::CreateDIBPatternBrush(const void * lpPackedDIB, ::u32 nUsage)
     //{ 
     //   //return attach(::CreateDIBPatternBrushPt(lpPackedDIB, nUsage));
     //   return false;
     //}
-    //bool brush::CreateSysColorBrush(int nIndex)
+    //bool brush::CreateSysColorBrush(::i32 nIndex)
     //{ 
     //   //return attach(::GetSysColorBrush(nIndex));
     //   return false;
 
     //}
-/*    int brush::GetLogBrush(LOGBRUSH* pLogBrush)
+/*    ::i32 brush::GetLogBrush(LOGBRUSH* pLogBrush)
     { 
        //ASSERT(get_os_data() != nullptr);
        //return ::GetObject(get_os_data(), sizeof(LOGBRUSH), pLogBrush); 
@@ -72,7 +72,7 @@ namespace draw2d_gpu
 //  //       throw ::exception(error_resource);
 //   }
 //
-//   void brush::construct(int nIndex, color32_t crColor)
+//   void brush::construct(::i32 nIndex, color32_t crColor)
 //   {
 //    //  if (!attach(::CreateHatchBrush(nIndex, crColor)))
 //      //   throw ::exception(error_resource);
@@ -86,7 +86,7 @@ namespace draw2d_gpu
 //        // throw ::exception(error_resource);
 //   }
 //
-//   bool brush::CreateDIBPatternBrush(HGLOBAL hPackedDIB, unsigned int nUsage)
+//   bool brush::CreateDIBPatternBrush(HGLOBAL hPackedDIB, ::u32 nUsage)
 //   {
 //      //ASSERT(hPackedDIB != nullptr);
 //      //const void * lpPackedDIB = ::GlobalLock(hPackedDIB);
@@ -102,7 +102,7 @@ namespace draw2d_gpu
 //   {
 //      ::draw2d::object::dump(dumpcontext);
 //
-//      //if (get_os_data() == nullptr)
+//      //if (nok())
 //        // return;
 //
 ///*      LOGBRUSH lb;
@@ -120,14 +120,14 @@ namespace draw2d_gpu
    //void * brush::get_os_data() const
    //{
    //   
-   //   //if(m_pbrush == nullptr || !m_bUpdated)
+   //   //if(m_pdraw2dbrush == nullptr || !m_bUpdated)
    //   //{
-   //   //   ::acme::del(((brush *) this)->m_pbrush);
+   //   //   ::acme::del(((brush *) this)->m_pdraw2dbrush);
    //   //   if(m_etype == type_solid)
    //   //   {
    //   //      try
    //   //      {
-   //   //         ((brush *) this)->m_pbrush = allocateø< plusplus::SolidBrush(plusplus::Color(color32_byte_opacity(m_color), color32_byte_red(m_color), color32_byte_green(m_color), color32_byte_blue >(m_color)));
+   //   //         ((brush *) this)->m_pdraw2dbrush = allocateø< plusplus::SolidBrush(plusplus::Color(color32_u8_opacity(m_color), color32_u8_red(m_color), color32_u8_green(m_color), color32_u8_blue >(m_color)));
    //   //      }
    //   //      catch(...)
    //   //      {
@@ -137,11 +137,11 @@ namespace draw2d_gpu
    //   //   {
    //   //      try
    //   //      {
-   //   //         ((brush *) this)->m_pbrush = allocateø< plusplus::LinearGradientBrush >(
+   //   //         ((brush *) this)->m_pdraw2dbrush = allocateø< plusplus::LinearGradientBrush >(
    //   //            plusplus::PointF((plusplus::REAL) m_point1.x,(plusplus::REAL) m_point1.y),
    //   //            plusplus::PointF((plusplus::REAL) m_point2.x,(plusplus::REAL) m_point2.y),
-   //   //            plusplus::Color(color32_byte_opacity(m_color1), color32_byte_red(m_color1), color32_byte_green(m_color1), color32_byte_blue(m_color1)),
-   //   //            plusplus::Color(color32_byte_opacity(m_color2), color32_byte_red(m_color2), color32_byte_green(m_color2), color32_byte_blue(m_color2)));
+   //   //            plusplus::Color(color32_u8_opacity(m_color1), color32_u8_red(m_color1), color32_u8_green(m_color1), color32_u8_blue(m_color1)),
+   //   //            plusplus::Color(color32_u8_opacity(m_color2), color32_u8_red(m_color2), color32_u8_green(m_color2), color32_u8_blue(m_color2)));
    //   //      }
    //   //      catch(...)
    //   //      {
@@ -157,16 +157,16 @@ namespace draw2d_gpu
 
    //   //         plusplus::PathGradientBrush * pgb = ___new plusplus::PathGradientBrush (gp);
 
-   //   //         plusplus::Color c1(color32_byte_opacity(m_color1),color32_byte_red(m_color1),color32_byte_green(m_color1),color32_byte_blue(m_color1));
-   //   //         plusplus::Color c2(color32_byte_opacity(m_color2),color32_byte_red(m_color2),color32_byte_green(m_color2),color32_byte_blue(m_color2));
+   //   //         plusplus::Color c1(color32_u8_opacity(m_color1),color32_u8_red(m_color1),color32_u8_green(m_color1),color32_u8_blue(m_color1));
+   //   //         plusplus::Color c2(color32_u8_opacity(m_color2),color32_u8_red(m_color2),color32_u8_green(m_color2),color32_u8_blue(m_color2));
 
-   //   //            int c = 1;
+   //   //            ::i32 c = 1;
 
    //   //            pgb->SetCenterPoint(plusplus::PointF((plusplus::REAL) m_point.x,(plusplus::REAL) m_point.y));
    //   //         pgb->SetCenterColor(c1);
    //   //         pgb->SetSurroundColors(&c2,&c);
 
-   //   //         ((brush *) this)->m_pbrush = pgb;
+   //   //         ((brush *) this)->m_pdraw2dbrush = pgb;
    //   //      }
    //   //      catch(...)
    //   //      {
@@ -176,7 +176,7 @@ namespace draw2d_gpu
    //   //   {
    //   //      try
    //   //      {
-   //   //         ((brush *) this)->m_pbrush = allocateø< plusplus::SolidBrush(plusplus::Color(color32_byte_opacity(m_color), color32_byte_red(m_color), color32_byte_green(m_color), color32_byte_blue >(m_color)));
+   //   //         ((brush *) this)->m_pdraw2dbrush = allocateø< plusplus::SolidBrush(plusplus::Color(color32_u8_opacity(m_color), color32_u8_red(m_color), color32_u8_green(m_color), color32_u8_blue >(m_color)));
    //   //      }
    //   //      catch(...)
    //   //      {
@@ -184,12 +184,12 @@ namespace draw2d_gpu
    //   //   }
    //   //}
 
-   //   //if(m_pbrush != nullptr)
+   //   //if(m_pdraw2dbrush != nullptr)
    //   //{
    //   //   ((brush *) this)->m_bUpdated = true;
    //   //}
 
-   //   //return (void *) (plusplus::Brush *) m_pbrush;
+   //   //return (void *) (plusplus::Brush *) m_pdraw2dbrush;
 
    //   return nullptr;
 

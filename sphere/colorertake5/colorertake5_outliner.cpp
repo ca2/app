@@ -1,4 +1,4 @@
-#include "framework.h" // previously aura/user/user.h
+#include "platform.h" // previously aura/user/user.h
 
 
 namespace colorertake5
@@ -21,7 +21,7 @@ namespace colorertake5
 
       baseEditor->eraseEditorListener(this);
 
-      for(int idx = 0; idx < outline.get_size(); idx++)
+      for(::i32 idx = 0; idx < outline.get_size(); idx++)
          delete outline.element_at(idx);
    }
 

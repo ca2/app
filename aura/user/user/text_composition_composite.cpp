@@ -1,5 +1,5 @@
 // From text_composition.cpp by camilo on 2022-08-27 19:31 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "text_composition_composite.h"
 #include "text_composition_client.h"
 #include "interaction.h"
@@ -26,7 +26,7 @@ namespace user
    void text_composition_composite::destroy()
    {
       
-      m_ptextcompositionclient.defer_destroy();
+      m_ptextcompositionclient.defer_destroy_and_release();
       
       text_composition_client_base::destroy();
 

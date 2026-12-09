@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 
 namespace calculator
 {
@@ -16,7 +16,7 @@ namespace calculator
    }
 
 
-    double pi();
+    ::f64 pi();
 
    value matter::get_value()
    {

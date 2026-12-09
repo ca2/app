@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "email_address.h"
 
 
@@ -55,7 +55,7 @@ namespace networking
          m_strDomain = m_strDomain.substr(1);
       m_strTop = m_strDomain;
       {
-         for (int i = 0; i < m_strDomain.length(); i++)
+         for (::i32 i = 0; i < m_strDomain.length(); i++)
          {
             if (m_strDomain[i] == '.')
             {

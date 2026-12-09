@@ -3,7 +3,7 @@
 // Adapted by Camilo for android 2022-01-05 04:36 <3TBS (Thomas likes number 5), Mummi and bilbo!!
 // as acme::sandbox_windowing on 2024-11-25 23:23 by
 // camilo <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "windowing.h"
 #include "host_interaction.h"
 #include "acme/parallelization/synchronous_lock.h"
@@ -173,7 +173,7 @@ void windowing::initialize(::particle * pparticle)
 }
 
 
-::particle * windowing::defer_initialize_host_window(const ::int_rectangle* lpcrect)
+::particle * windowing::defer_initialize_host_window(const ::i32_rectangle* lpcrect)
 {
    
    //      if (::is_set(m_phostinteraction))
@@ -213,7 +213,7 @@ void windowing::initialize(::particle * pparticle)
    
    auto puserinteraction = m_phostinteraction;
    
-   puserinteraction->create_window();
+   puserinteraction->create_window(e_parallelization_asynchronous);
    
    //puserinteraction->add_graphical_output_purpose(this, ::graphics::e_output_purpose_screen);
    
@@ -243,7 +243,8 @@ void windowing::_will_finish_launching()
 //
 //   ::acme::windowing::windowing::_will_finish_launching();
    
-   system()->post_application_start();
+   //throw "post_application_start";
+   //system()->post_application_start();
    
 }
 
@@ -427,7 +428,7 @@ bool windowing::targeted_keyboard_messages()
 //   
 //   //}
 //   
-//   //int iCursor = 0;
+//   //::i32 iCursor = 0;
 //   
 //   //if (ecursor == e_cursor_size_top_left)
 //   //{

@@ -1,5 +1,5 @@
 //Created by camilo on 2021-07-23 23:12 BRT <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 
 
 #define HEAP_NAMESPACE_PREFIX array
@@ -24,7 +24,7 @@ namespace HEAP_NAMESPACE
 
 
 
-   void on_plex_new_block(unsigned int nAllocSize)
+   void on_plex_new_block(::u32 nAllocSize)
    {
 
 
@@ -34,7 +34,7 @@ namespace HEAP_NAMESPACE
    void on_plex_heap_alloc(plex_heap_alloc* palloc)
    {
 
-      int iAllocSize = palloc->m_iAllocSize;
+      ::i32 iAllocSize = palloc->m_iAllocSize;
 
       if (iAllocSize < 256)
       {

@@ -1,5 +1,8 @@
-#include "framework.h"
+#include "platform.h"
 #include "frame_window.h"
+#include "render_lines.h"
+#include "fps_statistics.h"
+#include "fps_debug.h"
 #include "document.h"
 #include "impact.h"
 #include "impact_host.h"
@@ -23,8 +26,10 @@
 #include "acme/user/micro/user.h"
 #include "acme/user/user/_text_stream.h"
 #include "acme/user/user/activation_token.h"
+#include "acme/user/user/keyboard_state.h"
 #include "apex/message/simple_command.h"
 #include "apex/platform/savings.h"
+#include "aura/graphics/draw2d/graphics_lease.h"
 #include "aura/graphics/graphics/graphics.h"
 #include "aura/graphics/image/context.h"
 #include "aura/graphics/image/drawing.h"
@@ -50,8 +55,8 @@ namespace user
 
       m_puserframewindow = this;
 
-      m_flagNonClient.erase(e_non_client_background);
-      m_flagNonClient.erase(e_non_client_focus_rect);
+      m_enonclient.erase(::user::e_non_client_background);
+      m_enonclient.erase(::user::e_non_client_focus_rect);
 
       m_einteraction -= ::user::e_interaction_system_context_menu;
 
@@ -78,7 +83,7 @@ namespace user
 #endif
 
       m_nIdleFlags = 0;               // no idle work at start
-      m_rectangleBorder.Null();
+      m_rectangleBorder.clear();
 
       m_bHelpMode = 0;    // not in Shift+F1 help mode
       m_dwPromptContext = 0;
@@ -113,7 +118,7 @@ namespace user
    }
 
 
-   void frame_window::GetBorderRectangle(::int_rectangle * prectangle)
+   void frame_window::GetBorderRectangle(::i32_rectangle * prectangle)
    {
 
       __UNREFERENCED_PARAMETER(prectangle);
@@ -121,7 +126,7 @@ namespace user
    }
 
 
-   void frame_window::SetBorderRect(const ::int_rectangle & rectangle)
+   void frame_window::SetBorderRect(const ::i32_rectangle & rectangle)
    {
 
       __UNREFERENCED_PARAMETER(rectangle);
@@ -129,7 +134,7 @@ namespace user
    }
 
 
-   //void frame_window::NotifyFloatingWindows(unsigned int dwFlags)
+   //void frame_window::NotifyFloatingWindows(::u32 dwFlags)
    //{
 
    //   __UNREFERENCED_PARAMETER(dwFlags);
@@ -537,92 +542,98 @@ namespace user
             if (pkey->m_ekey == ::user::e_key_p)
             {
 
-               ::pointer<::windowing::window>pimpl = window();
+               ::pointer<::windowing::window>pwindow = window();
 
-               if (pimpl.is_set())
+               if (pwindow.is_set())
                {
 
                   //synchronous_lock synchronouslock(pimpl->m_spgraphics->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
                   ::image::image_pointer pimage1;
 
-                  ::int_rectangle rectangle;
+                  ::i32_rectangle rectangle;
 
                   window_rectangle(rectangle);
 
-                  pimage1 = image()->create_image(rectangle.size());
+                  pimage1 = image()->create_image(rectangle.size(), draw2d_domain());
 
                   //auto pparticleSynchronization = pimpl->m_pgraphics->get_draw_lock();
 
-                  auto pbufferitem = pimpl->m_pgraphicsgraphics->on_begin_draw(e_graphics_draw);
+                  throw todo;
 
-                  synchronous_lock synchronouslock(pbufferitem->m_pmutex, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+                  //auto pbufferitem = pwindow->m_pgraphicsgraphics->on_begin_draw();
 
-                  auto rectangleTarget = ::double_rectangle(rectangle.size());
+                  //synchronous_lock synchronouslock(pbufferitem->m_pmutex, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-                  auto pgraphics = pbufferitem->g();
+                  //auto rectangleTarget = ::f64_rectangle(rectangle.size());
 
-                  ::image::image_source imagesource(pgraphics);
+                  //auto pdraw2dgraphics = pbufferitem->acquire_graphics();
 
-                  ::image::image_drawing_options imagedrawingoptions(rectangleTarget);
+                  //::image::image_source imagesource(pdraw2dgraphics);
 
-                  ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
+                  //::image::image_drawing_options imagedrawingoptions(rectangleTarget);
 
-                  pimage1->get_graphics()->draw(imagedrawing);
+                  //::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-                  auto pcopydesk = copydesk();
+                  //auto pdraw2dgraphicsImage1 = pimage1->acquire_graphics();
 
-                  pcopydesk->image_to_desk(pimage1);
+                  //pdraw2dgraphicsImage1->draw(imagedrawing);
 
-                  image()->save_image(directory_system()->userconfig() / "control_alt_p.png", pimage1);
+                  //auto pcopydesk = copydesk();
 
-                  ::image::image_pointer pimage2;
+                  //pcopydesk->image_to_desk(pimage1);
 
-                  //auto estatus = 
-                  
-                  constructø(pimage2);
+                  //image()->save_image(directory_system()->userconfig() / "control_alt_p.png", pimage1);
 
-                  //if (!estatus)
+                  //::image::image_pointer pimage2;
+
+                  ////auto estatus = 
+                  //
+                  //constructø(pimage2);
+
+                  ////if (!estatus)
+                  ////{
+
+                  ////   return;
+
+                  ////}
+
+                  ////estatus = 
+                  //
+                  //pimage2->create_as_descriptor({300, rectangle.size().cy * 300 / rectangle.size().cx});
+
+                  ////if (!estatus)
+                  ////{
+
+                  ////   return;
+
+                  ////}
+
+                  //auto pdraw2dgraphicsImage2 = pimage2->acquire_graphics();
+
+                  //pdraw2dgraphicsImage2->set_interpolation_mode(::draw2d::e_interpolation_mode_high_quality_bicubic);
+
+                  //::f64_rectangle rectangleSource(rectangle.size());
+
                   //{
 
-                  //   return;
+                  //   ::image::image_source imagesource(pimage1, rectangleSource);
+
+                  //   ::f64_rectangle rectangleTarget(pimage2->size());
+
+                  //   ::image::image_drawing_options imagedrawingoptions(rectangleTarget);
+
+                  //   ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
+
+                  //   pdraw2dgraphicsImage2->draw(imagedrawing);
 
                   //}
 
-                  //estatus = 
-                  
-                  pimage2->create({ 300, rectangle.size().cy * 300 / rectangle.size().cx });
+                  //image()->save_image(directory_system()->userconfig() / "control_alt_p_w300.png", pimage2);
 
-                  //if (!estatus)
-                  //{
+                  //pkey->m_bRet = true;
 
-                  //   return;
-
-                  //}
-
-                  pimage2->get_graphics()->set_interpolation_mode(::draw2d::e_interpolation_mode_high_quality_bicubic);
-
-                  double_rectangle rectangleSource(rectangle.size());
-
-                  {
-
-                     ::image::image_source imagesource(pimage1, rectangleSource);
-
-                     double_rectangle rectangleTarget(pimage2->size());
-
-                     ::image::image_drawing_options imagedrawingoptions(rectangleTarget);
-
-                     ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
-
-                     pimage2->get_graphics()->draw(imagedrawing);
-
-                  }
-
-                  image()->save_image(directory_system()->userconfig() / "control_alt_p_w300.png", pimage2);
-
-                  pkey->m_bRet = true;
-
-                  pkey->m_lresult = 1;
+                  //pkey->m_lresult = 1;
 
                }
 
@@ -653,6 +664,12 @@ namespace user
 
    void frame_window::destroy()
    {
+
+      m_pfpsstatistics.defer_destroy_and_release();
+      m_prenderlinesStatistics.defer_destroy_and_release();
+
+      m_pimpactMain.defer_destroy_and_release();
+
       ::user::interaction::destroy();
       // default for frame windows is to allocate them on the heap
       //  the default post-cleanup is to 'delete this'.
@@ -709,7 +726,7 @@ namespace user
       */
    }
 
-   bool frame_window::OnSetCursor(::pointer<::user::interaction>pwindow, unsigned int nHitTest, const ::atom & atom)
+   bool frame_window::OnSetCursor(::pointer<::user::interaction>pwindow, ::u32 nHitTest, const ::atom & atom)
    {
       
       __UNREFERENCED_PARAMETER(pwindow);
@@ -762,7 +779,7 @@ namespace user
    //   // return true if command invocation was attempted
    //{
    //   //   ::oswindow oswindow_Ctrl = (::oswindow) lParam;
-   //   //   unsigned int nID = LOWORD(wParam);
+   //   //   ::u32 nID = LOWORD(wParam);
 
    //   ::pointer<::user::frame_window>pFrameWnd = top_level_frame();
    //   ENSURE_VALID(pFrameWnd);
@@ -854,7 +871,7 @@ namespace user
       ::windowing::window * pwindow = interaction_impl::FromHandlePermanent(oswindow);
       if (pwindow != nullptr && get_handle() != oswindow && __is_descendant(this, pwindow))
       {
-      unsigned int uStyle = ::GetWindowLong(oswindow, GWL_STYLE);
+      ::u32 uStyle = ::GetWindowLong(oswindow, GWL_STYLE);
       if (!bShow && (uStyle & (WS_VISIBLE|WS_DISABLED)) == WS_VISIBLE)
       {
       ::display(oswindow, e_display_none);
@@ -951,7 +968,7 @@ namespace user
    }
 
 
-   //bool frame_window::create_interaction(const ::scoped_string & scopedstrClassName, const ::scoped_string & scopedstrWindowName, unsigned int uStyle, const ::int_rectangle & rectangle, ::user::interaction * puiParent, const ::scoped_string & scopedstrMenuName, unsigned int dwExStyle, ::request * prequest)
+   //bool frame_window::create_interaction(const ::scoped_string & scopedstrClassName, const ::scoped_string & scopedstrWindowName, ::u32 uStyle, const ::i32_rectangle & rectangle, ::user::interaction * puiParent, const ::scoped_string & scopedstrMenuName, ::u32 dwExStyle, ::request * prequest)
    //{
 
    //   __UNREFERENCED_PARAMETER(scopedstrMenuName);
@@ -977,18 +994,23 @@ namespace user
    bool frame_window::on_create_client(::user::system * pusersystem)
    {
 
-      if (pusersystem != nullptr)
+      if (m_pimpactMain.is_null())
       {
 
-         if (pusersystem->m_typeNewImpact || pusersystem->m_puserprimitiveNew != nullptr)
+         if (pusersystem != nullptr)
          {
 
-            auto pinteraction = pusersystem->create_impact(this, FIRST_PANE);
-
-            if(!pinteraction)
+            if (pusersystem->m_typeNewImpact || pusersystem->m_puserprimitiveNew != nullptr)
             {
 
-               warning() << "the impact wasn't created: " << pusersystem->m_typeNewImpact;
+               m_pimpactMain = pusersystem->create_impact(this);
+
+               if (!m_pimpactMain)
+               {
+
+                  warning() << "the impact wasn't created: " << pusersystem->m_typeNewImpact;
+
+               }
 
             }
 
@@ -1004,12 +1026,24 @@ namespace user
    void frame_window::on_message_create(::message::message * pmessage)
    {
 
-      if (!m_papplication->m_pacmeuserinteractionMain)
+#if FPS_STATISTICS
+      if (get_parent() == nullptr && !m_prenderlinesStatistics)
       {
-
-         m_papplication->m_pacmeuserinteractionMain = this;
-
+         construct_newø(m_prenderlinesStatistics);
+         construct_newø(m_pfpsstatistics);
+         m_pfpsstatistics->m_prenderlines = m_prenderlinesStatistics;
+         m_pfpsstatistics->m_pinteractionSource = this;
+         m_pfpsstatistics->m_strLabel = "Window FPS";
+         m_pfpsstatistics->m_iLine = 0;
       }
+#endif
+
+      //if (!m_pacmeuserinteractionMain)
+      //{
+
+      //   m_pacmeuserinteractionMain = this;
+
+      //}
 
       if (pmessage->previous())
       {
@@ -1040,7 +1074,8 @@ namespace user
 
       ::pointer<::message::create>pcreatemessage(pmessage);
 
-      if (!(m_ewindowflag & e_window_flag_window_created))
+      //if (!(m_ewindowflag & e_window_flag_window_created))
+      if (m_pimpactMain.is_null())
       {
 
          pcreatemessage->m_lresult = OnCreateHelper(m_pusersystem);
@@ -1062,7 +1097,7 @@ namespace user
    }
 
 
-   int frame_window::OnCreateHelper(::user::system * pusersystem)
+   ::i32 frame_window::OnCreateHelper(::user::system * pusersystem)
    {
 
       if (!on_create_client(pusersystem))
@@ -1116,7 +1151,7 @@ namespace user
    }
 
 
-   bool frame_window::LoadFrame(const ::scoped_string & scopedstrMatter, unsigned int dwDefaultStyle, ::user::interaction * puiParent, ::user::system * pusersystem)
+   bool frame_window::LoadFrame(const ::scoped_string & scopedstrMatter, ::u32 dwDefaultStyle, ::user::interaction * puiParent, ::user::system * pusersystem)
    {
 
       __UNREFERENCED_PARAMETER(puiParent);
@@ -1133,14 +1168,16 @@ namespace user
 
       //dwDefaultStyle &= ~WS_VISIBLE;
 
-      ::int_rectangle rectangleFrame;
+      ::i32_rectangle rectangleFrame;
 
-      ::pointer<::user::place_holder>pholder;
+      ::pointer<::user::place_holder> pplaceholder;
 
-      if (puiParent != nullptr && (pholder = puiParent).is_set())
+      pplaceholder = puiParent;
+
+      if (pplaceholder.is_set())
       {
 
-         rectangleFrame = pholder->rectangle();
+         rectangleFrame = pplaceholder->rectangle();
 
       }
       else
@@ -1203,7 +1240,7 @@ namespace user
 
    }
 
-   //::int_rectangle rectangleFrame;
+   //::i32_rectangle rectangleFrame;
 
    //::pointer<::user::place_holder>pholder;
 
@@ -1216,13 +1253,28 @@ namespace user
 
    //m_bLockSketchToDesign = true;
 
-   if (puiParent == nullptr || wfi_has_up_down())
+   auto bWfiHasUpDown = wfi_has_up_down();
+
+   bool bParentIsWfiUpDownTarget = false;
+
+   if (puiParent == nullptr || bWfiHasUpDown)
    {
 
-      if (wfi_has_up_down() && ::is_set(puiParent) && puiParent->m_bWfiUpDownTarget)
+      if (bWfiHasUpDown && ::is_set(puiParent) && ::is_set(puiParent->get_parent()))
       {
 
-         m_pupdowntarget = puiParent;
+         bParentIsWfiUpDownTarget = puiParent->get_parent()->wfi_is_up_down_target();
+
+         if (bParentIsWfiUpDownTarget)
+         {
+
+            m_pupdowntarget = puiParent;
+
+            ::atom atomImpactId = pusersystem->m_prequest->id();
+
+            puiParent = m_pupdowntarget->wfi_up_down_target_get_hosting_parent(atomImpactId);
+
+         }
 
       }
       
@@ -1314,7 +1366,7 @@ namespace user
 
    m_bEnableSaveWindowRect2 = false;
 
-   bool bLoadImplRect = m_ewindowflag & e_window_flag_load_window_rect_on_impl;
+   ::i32_boolean bLoadImplRect = m_ewindowflag & e_window_flag_load_window_rect_on_impl;
 
    m_ewindowflag -= e_window_flag_load_window_rect_on_impl;
 
@@ -1399,7 +1451,7 @@ namespace user
 
       //create_host(e_parallelization_asynchronous);
 
-      create_window();
+      create_window(e_parallelization_asynchronous);
 
       //if (!create_host())
       //{
@@ -1445,7 +1497,7 @@ namespace user
       VERIFY(__defer_register_class(__WNDFRAMEORVIEW_REG));
 
       // attempt to create the interaction_impl
-      const_char_pointer lpszClass = GetIconWndClass(dwDefaultStyle, nIDResource);
+      const_char_pointer pszClass = GetIconWndClass(dwDefaultStyle, nIDResource);
 
       string strTitle = m_strTitle;
       if (!create_window_ex(0, lpszClass, strTitle, dwDefaultStyle, rectangleDefault,
@@ -1516,7 +1568,7 @@ namespace user
       }
 
       //   ::acme::windowing::window * pacmewindowingwindow = get_handle();
-      //   unsigned int uStyle = ::GetWindowLong(oswindow, GWL_STYLE);
+      //   ::u32 uStyle = ::GetWindowLong(oswindow, GWL_STYLE);
       //   bool bChild =  uStyle & WS_CHILD;
 
       OnInitialFrameUpdate(bMakeVisible);
@@ -1577,7 +1629,7 @@ namespace user
       //      && !is_true("should_not_be_automatically_holded_on_initial_update_frame"))
       //{
       //   get_parent()->place_hold(this);
-      //   //get_parent()->on_layout(pgraphics);
+      //   //get_parent()->on_layout(pdraw2dgraphics);
       //}
 
    }
@@ -1727,7 +1779,7 @@ namespace user
 
    /*
    // Delegate scroll messages to active ::user::impact as well
-   void frame_window::OnHScroll(unsigned int, unsigned int, CScrollBar*)
+   void frame_window::OnHScroll(::u32, ::u32, CScrollBar*)
    {
       ::pointer<::user::interaction>pActiveImpact = get_active_impact();
       if (pActiveImpact != nullptr)
@@ -1737,7 +1789,7 @@ namespace user
       }
    }
 
-   void frame_window::OnVScroll(unsigned int, unsigned int, CScrollBar*)
+   void frame_window::OnVScroll(::u32, ::u32, CScrollBar*)
    {
       ::pointer<::user::interaction>pActiveImpact = get_active_impact();
       if (pActiveImpact != nullptr)
@@ -1805,7 +1857,7 @@ namespace user
 
          auto ptopic = create_topic(id_on_activate);
 
-         ptopic->payload("eactivate") = (int)pactivate->m_eactivate;
+         ptopic->payload("eactivate") = (::i32)pactivate->m_eactivate;
 
          route(ptopic);
 
@@ -1884,7 +1936,7 @@ namespace user
    }
 
 
-   //void frame_window::OnSysCommand(unsigned int nID, LPARAM lParam)
+   //void frame_window::OnSysCommand(::u32 nID, LPARAM lParam)
    //{
    //   
    //   __UNREFERENCED_PARAMETER(lParam);
@@ -1894,7 +1946,7 @@ namespace user
    //   ENSURE_VALID(pFrameWnd);
 
    //   // set status bar as appropriate
-   //   //   unsigned int nItemID = (nID & 0xFFF0);
+   //   //   ::u32 nItemID = (nID & 0xFFF0);
 
    //   // don't interfere with system commands if not in help mode
    //   if (pFrameWnd->m_bHelpMode)
@@ -1955,6 +2007,13 @@ namespace user
    void frame_window::show_control_bar(::user::control_bar * pcontrolbar)
    {
 
+      if (!pcontrolbar)
+      {
+
+         return;
+
+      }
+
       if(!is_child(pcontrolbar))
       {
 
@@ -1988,6 +2047,13 @@ namespace user
    void frame_window::hide_control_bar(::user::control_bar * pcontrolbar)
    {
 
+      if (!pcontrolbar)
+      {
+
+         return;
+
+      }
+
       if(!is_child(pcontrolbar))
       {
 
@@ -1995,7 +2061,7 @@ namespace user
 
       }
 
-      pcontrolbar->hide();
+      pcontrolbar->display(e_display_hide, {});
 
       set_need_layout();
 
@@ -2007,7 +2073,7 @@ namespace user
    }
 
 
-   ::pointer<toolbar>frame_window::get_toolbar(const ::atom & idToolbar, bool bCreate, const ::scoped_string & scopedstrToolbarParam, unsigned int dwCtrlStyle, unsigned int uStyle, const ::platform::type & type)
+   ::pointer<toolbar>frame_window::get_toolbar(const ::atom & idToolbar, bool bCreate, const ::scoped_string & scopedstrToolbarParam, ::u32 dwCtrlStyle, ::u32 uStyle, const ::platform::type & type)
    {
 
       try
@@ -2030,11 +2096,14 @@ namespace user
       catch (const ::exception & exception)
       {
 
+         warning() << "Failed to create toolbar " << idToolbar.as_string() << ": " << exception.get_message();
+
 #ifdef _DEBUG
 
-         auto pmessageboxpayload = __initialize_new ::message_box_payload(exception, "Failed to create toolbar \"" + idToolbar.as_string() + "\"");
+         auto pmessagebox = createø < ::user_interface::message_box >();
+         pmessagebox->initialize_message_box(exception, "Failed to create toolbar \"" + idToolbar.as_string() + "\"");
 
-         post(pmessageboxpayload);
+         pmessagebox->display(e_display_normal, {});
 
 #endif
 
@@ -2046,9 +2115,10 @@ namespace user
 
          ::exception exception(error_catch_all_exception);
 
-         auto pmessageboxpayload = __initialize_new ::message_box_payload(exception, "Failed to create toolbar \"" + idToolbar.as_string() + "\"");
+         auto pmessagebox = createø < ::user_interface::message_box >();
+         pmessagebox->initialize_message_box(exception, "Failed to create toolbar \"" + idToolbar.as_string() + "\"");
 
-         post(pmessageboxpayload);
+         pmessagebox->display(e_display_normal, {});
 
 #endif
 
@@ -2084,7 +2154,7 @@ namespace user
    }
 
 
-   ::pointer<toolbar>frame_window::create_toolbar(const ::atom & idToolbar, const ::scoped_string & scopedstrToolbarParam, unsigned int dwCtrlStyle, unsigned int uStyle, const ::platform::type & type)
+   ::pointer<toolbar>frame_window::create_toolbar(const ::atom & idToolbar, const ::scoped_string & scopedstrToolbarParam, ::u32 dwCtrlStyle, ::u32 uStyle, const ::platform::type & type)
    {
 
       ::pointer < toolbar> ptoolbar = øcreate_by_type (type);
@@ -2111,7 +2181,17 @@ namespace user
       if(strToolbar.is_empty())
       {
 
-         strToolbar = idToolbar + ".toolbar";
+         strToolbar = idToolbar.as_string();
+
+         // File Manager supplies the XML resource as its toolbar id.
+         // Only symbolic ids need the conventional .toolbar suffix.
+         if (!strToolbar.case_insensitive_ends(".xml")
+            && !strToolbar.case_insensitive_ends(".toolbar"))
+         {
+
+            strToolbar += ".toolbar";
+
+         }
 
       }
 
@@ -2239,13 +2319,13 @@ namespace user
    // Command prompts
 
 
-   void frame_window::GetMessageString(unsigned int nID, string & rMessage) const
+   void frame_window::GetMessageString(::u32 nID, string & rMessage) const
    {
       __UNREFERENCED_PARAMETER(nID);
       __UNREFERENCED_PARAMETER(rMessage);
       // load appropriate string
       throw ::interface_only();
-      /*   char * psz = rMessage.GetBuffer(255);
+      /*   char_pointer psz = rMessage.GetBuffer(255);
 
       if (::aura::LoadString(nID, psz) != 0)
 
@@ -2281,7 +2361,7 @@ namespace user
    //LRESULT frame_window::OnSetMessageString(WPARAM wParam, LPARAM lParam)
    //{
 
-   //   unsigned int nIDLast = m_nIDLastMessage;
+   //   ::u32 nIDLast = m_nIDLastMessage;
 
    //   //      m_nFlags &= ~WF_NOPOPMSG;
 
@@ -2316,7 +2396,7 @@ namespace user
    //         // get message associated with the ID indicated by wParam
    //         //NT64: Assume IDs are still 32-bit
 
-   //         GetMessageString((unsigned int)wParam, strMessage);
+   //         GetMessageString((::u32)wParam, strMessage);
 
    //         psz = strMessage;
 
@@ -2332,17 +2412,17 @@ namespace user
    //      if (pFrameWnd != nullptr)
    //      {
 
-   //         pFrameWnd->m_nIDLastMessage = (unsigned int)wParam;
+   //         pFrameWnd->m_nIDLastMessage = (::u32)wParam;
 
-   //         pFrameWnd->m_nIDTracking = (unsigned int)wParam;
+   //         pFrameWnd->m_nIDTracking = (::u32)wParam;
 
    //      }
 
    //   }
 
-   //   m_nIDLastMessage = (unsigned int)wParam;    // ___new ID(or 0)
+   //   m_nIDLastMessage = (::u32)wParam;    // ___new ID(or 0)
 
-   //   m_nIDTracking = (unsigned int)wParam;       // so F1 on toolbar buttons work
+   //   m_nIDTracking = (::u32)wParam;       // so F1 on toolbar buttons work
 
    //   return nIDLast;
 
@@ -2359,7 +2439,7 @@ namespace user
       return get_child_by_id("status_bar");
    }
 
-//   void frame_window::OnEnterIdle(unsigned int nWhy, ::pointer<::user::interaction>pWho)
+//   void frame_window::OnEnterIdle(::u32 nWhy, ::pointer<::user::interaction>pWho)
 //   {
 //      __UNREFERENCED_PARAMETER(pWho);
 //      // trans user::frame_window::OnEnterIdle(nWhy, pWho);
@@ -2382,7 +2462,7 @@ namespace user
 
    //}
 
-   //void frame_window::SetMessageText(unsigned int nID)
+   //void frame_window::SetMessageText(::u32 nID)
    //{
    //   send_message(WM_SETMESSAGESTRING, (WPARAM)nID);
    //}
@@ -2487,14 +2567,14 @@ namespace user
 
 
          // set visibility of standard ControlBars (only the first 32)
-         //   unsigned int dwOldStates = 0;
+         //   ::u32 dwOldStates = 0;
 
          if (bThumbnail)
          {
             // Entering Print Thumbnail
 
 
-            // show any modeless dialogs, popup windows, float tools, etc
+            // show any modeless dialogs, popup windows, ::f32 tools, etc
             ShowOwnedWindows(false);
 
             // Hide the main pane
@@ -2514,10 +2594,10 @@ namespace user
             __set_dialog_control_id_(oswindow, FIRST_PANE);
             }
 
-            on_layout(pgraphics);
+            on_layout(pdraw2dgraphics);
 
 
-            // show any modeless dialogs, popup windows, float tools, etc
+            // show any modeless dialogs, popup windows, ::f32 tools, etc
             ShowOwnedWindows(true);
          }
       }
@@ -2547,10 +2627,10 @@ namespace user
    }
 
 
-   void frame_window::on_perform_top_down_layout(::draw2d::graphics_pointer & pgraphics)
+   void frame_window::on_perform_top_down_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::user::main_window::on_perform_top_down_layout(pgraphics);
+      ::user::main_window::on_perform_top_down_layout(pdraw2dgraphics);
 
       m_rectangleHosting = this->raw_rectangle(e_layout_layout);
 
@@ -2562,7 +2642,7 @@ namespace user
       m_nIdleFlags &= ~(idleLayout | idleNotify);
       {
 
-         //         unsigned int dwTime2= ::time::now();
+         //         ::u32 dwTime2= ::time::now();
 
          //informationf("message_handler call time0= %d ms",dwTime2 - t_time1.operator DWORD_PTR());
          //informationf("userframewindow call time1= %d ms",dwTime2 - t_time1.operator DWORD_PTR());
@@ -2575,11 +2655,11 @@ namespace user
       if(m_bSnapToBars)
       {
 
-         ::int_rectangle rectangle(0, 0, 32767, 32767);
+         ::i32_rectangle rectangle(0, 0, 32767, 32767);
 
-         RepositionBars(0, 0xffff, FIRST_PANE, reposQuery, &rectangle, rectangle, false);
+         RepositionBars(pdraw2dgraphics, 0, 0xffff, m_pimpactMain, reposQuery, &rectangle, rectangle, false);
 
-         RepositionBars(0, 0xffff, FIRST_PANE, reposExtra, &m_rectangleBorder, rectangle, true);
+         RepositionBars(pdraw2dgraphics, 0, 0xffff, m_pimpactMain, reposExtra, &m_rectangleBorder, rectangle, true);
 
          //CalcWindowRect(&rectangle);
 
@@ -2591,7 +2671,7 @@ namespace user
       else
       {
 
-         RepositionBars(0, 0xffff, FIRST_PANE, reposExtra, &m_rectangleBorder);
+         RepositionBars(pdraw2dgraphics, 0, 0xffff, m_pimpactMain, reposExtra, &m_rectangleBorder);
 
       }
 
@@ -2599,17 +2679,17 @@ namespace user
 
 
    // frame_window implementation of OLE border space negotiation
-   bool frame_window::NegotiateBorderSpace(unsigned int nBorderCmd, ::int_rectangle * pRectBorder)
+   bool frame_window::NegotiateBorderSpace(::draw2d::graphics_pointer & pdraw2dgraphics, ::u32 nBorderCmd, ::i32_rectangle * pRectBorder)
    {
 
-      ::int_rectangle border, request;
+      ::i32_rectangle border, request;
 
       switch (nBorderCmd)
       {
       case borderGet:
          ASSERT(pRectBorder != nullptr);
 
-         RepositionBars(0, 0xffff, FIRST_PANE, reposQuery,
+         RepositionBars(pdraw2dgraphics, 0, 0xffff, m_pimpactMain, reposQuery,
                         pRectBorder);
 
          break;
@@ -2624,10 +2704,10 @@ namespace user
             if (!m_rectangleBorder.is_null())
             {
                // releasing all border space -- recalc needed
-               m_rectangleBorder.Null();
+               m_rectangleBorder.clear();
                return true;
             }
-            // original int_rectangle is is_empty & pRectBorder is nullptr, no recalc needed
+            // original i32_rectangle is is_empty & pRectBorder is nullptr, no recalc needed
 
             return false;
 
@@ -2654,7 +2734,7 @@ namespace user
    }
 
 
-   void frame_window::OnSize(unsigned int nType, int cx, int cy)
+   void frame_window::OnSize(::u32 nType, ::i32 cx, ::i32 cy)
    {
 
    }
@@ -2674,7 +2754,7 @@ namespace user
 
       // for ::user::impact-less frame just use the default background fill
       return true;
-      //   return user::frame_window::OnEraseBkgnd(pgraphics);
+      //   return user::frame_window::OnEraseBkgnd(pdraw2dgraphics);
 
    }
 
@@ -2687,7 +2767,7 @@ namespace user
 //
 //#ifdef WINDOWS_DESKTOP
 //
-//      unsigned short keyState = 0;
+//      ::u16 keyState = 0;
 //
 //      
 //
@@ -2818,7 +2898,7 @@ namespace user
    }
 
 
-//   void frame_window::load_toolbar(const ::atom & idToolbar, const ::scoped_string & scopedstrToolbar, unsigned int dwCtrlStyle, unsigned int uStyle)
+//   void frame_window::load_toolbar(const ::atom & idToolbar, const ::scoped_string & scopedstrToolbar, ::u32 dwCtrlStyle, ::u32 uStyle)
 //   {
 //
 //      throw ::interface_only();
@@ -2881,7 +2961,7 @@ namespace user
 
       m_cModalStack = 0;              // initialize modality support
       m_nIdleFlags = 0;               // no idle work at start
-      m_rectangleBorder.Null();
+      m_rectangleBorder.clear();
       m_dwPromptContext = 0;
 
       m_pNextFrameWnd = nullptr;         // not in list_base yet
@@ -2917,7 +2997,7 @@ namespace user
    }
 
 
-   bool frame_window::OnBarCheck(unsigned int nID)
+   bool frame_window::OnBarCheck(::u32 nID)
    {
 
       __UNREFERENCED_PARAMETER(nID);
@@ -2927,7 +3007,7 @@ namespace user
    }
 
 
-   void frame_window::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void frame_window::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       if (m_bWindowFrame && !session()->savings()->is_trying_to_save(::e_resource_display_bandwidth))
@@ -2935,6 +3015,19 @@ namespace user
 
       }
 
+   }
+
+
+   void frame_window::_001OnNcPostDraw(::draw2d::graphics_pointer & pgraphics)
+   {
+      ::user::main_window::_001OnNcPostDraw(pgraphics);
+      if (!m_prenderlinesStatistics) return;
+
+      if (m_pfpsstatistics) m_pfpsstatistics->update();
+      ::draw2d::save_context context(pgraphics);
+      set_context_org(pgraphics);
+      pgraphics->reset_clip();
+      m_prenderlinesStatistics->draw(this, pgraphics);
    }
 
 
@@ -2962,7 +3055,7 @@ namespace user
    }
 
 
-   void frame_window::_000OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void frame_window::_000OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       auto pimpactsystem = m_pimpactsystem;
@@ -2976,14 +3069,14 @@ namespace user
 
       }
 
-      if (atomImpactSystem.m_eimpact == (enum_impact)FONTSEL_IMPACT)
+      if (is_font_selection(atomImpactSystem))
       {
 
          information() << "FontSelImpact Frame";
 
       }
 
-      ::user::main_window::_000OnDraw(pgraphics);
+      ::user::main_window::_000OnDraw(pdraw2dgraphics);
 
 //      bool bUpdateBuffer;
 //
@@ -3018,11 +3111,11 @@ namespace user
 //
 //         m_bSketchToDesignLayout = false;
 //
-//         design_layout(pgraphics);
+//         design_layout(pdraw2dgraphics);
 //
 //      }
 
-//      auto pstyle = get_style(pgraphics);
+//      auto pstyle = get_style(pdraw2dgraphics);
 //
 //      bool bBlurBackground = get_draw_flags(pstyle).has(::user::e_flag_blur_background);
 //
@@ -3031,11 +3124,11 @@ namespace user
 //      if (bBlurBackground)
 //      {
 //
-//         _001DrawThis(pgraphics);
+//         _001DrawThis(pdraw2dgraphics);
 //
-//         _001DrawChildren(pgraphics);
+//         _001DrawChildren(pdraw2dgraphics);
 //
-//         _008CallOnDraw(pgraphics);
+//         _008CallOnDraw(pdraw2dgraphics);
 //
 //      }
 //      else if (!session()->savings()->is_trying_to_save(::e_resource_processing)
@@ -3045,28 +3138,28 @@ namespace user
 //
 //#if TEST
 //
-//         pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+//         pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 //
-//         pgraphics->fill_solid_rect_dim(0, 0, 100, 100, argb(128, 255, 0, 0));
+//         pdraw2dgraphics->fill_solid_rect_dim(0, 0, 100, 100, argb(128, 255, 0, 0));
 //
 //#endif
 //
 //         //return;
 //
-//         _001DrawThis(pgraphics);
+//         _001DrawThis(pdraw2dgraphics);
 //
-//         _001DrawChildren(pgraphics);
+//         _001DrawChildren(pdraw2dgraphics);
 //
 //         if(m_bOverdraw)
 //         {
 //
-//            _008CallOnDraw(pgraphics);
+//            _008CallOnDraw(pdraw2dgraphics);
 //
 //         }
 //
 //#if TEST
 //
-//         pgraphics->fill_solid_rect_dim(0, 100, 100, 100, argb(128, 0, 0, 255));
+//         pdraw2dgraphics->fill_solid_rect_dim(0, 100, 100, 100, argb(128, 0, 0, 255));
 //
 //#endif
 //
@@ -3076,24 +3169,24 @@ namespace user
 //
 //#if TEST
 //
-//         pgraphics->fill_rectangle(60, 10, 50, 50, argb(128, 190, 180, 90));
+//         pdraw2dgraphics->fill_rectangle(60, 10, 50, 50, argb(128, 190, 180, 90));
 //
 //#endif
 
-//         _001DrawThis(pgraphics);
+//         _001DrawThis(pdraw2dgraphics);
 //
-//         _001DrawChildren(pgraphics);
+//         _001DrawChildren(pdraw2dgraphics);
 //
 //         if(m_bOverdraw)
 //         {
 //
-//            _008CallOnDraw(pgraphics);
+//            _008CallOnDraw(pdraw2dgraphics);
 //
 //         }
 
 //#if TEST
 //
-//         pgraphics->fill_rectangle(10, 60, 50, 50, argb(128, 190, 180, 90));
+//         pdraw2dgraphics->fill_rectangle(10, 60, 50, 50, argb(128, 190, 180, 90));
 //
 //#endif
 //
@@ -3103,18 +3196,18 @@ namespace user
    }
 
 
-   void frame_window::_001OnNcDraw(::draw2d::graphics_pointer &pgraphics)
+   void frame_window::_001OnNcDraw(::draw2d::graphics_pointer &pdraw2dgraphics)
    {
 
       //return;
 
-      //information() << "user::frame_window::_001OnNcDraw graphics offset : " << pgraphics->get_origin();
+      //information() << "user::frame_window::_001OnNcDraw graphics offset : " << pdraw2dgraphics->get_origin();
 
-      auto pstyle = get_style(pgraphics);
+      auto pstyle = get_style(pdraw2dgraphics);
 
-      //information() << "user::frame_window::_001OnNcDraw graphics offset (2) : " << pgraphics->get_origin();
+      //information() << "user::frame_window::_001OnNcDraw graphics offset (2) : " << pdraw2dgraphics->get_origin();
 
-//      ::int_rectangle rectangleX;
+//      ::i32_rectangle rectangleX;
 //
 //      this->rectangle(rectangleX);
 
@@ -3123,14 +3216,14 @@ namespace user
 
          //::get_task()->payload("debug") = 123;
 
-         if (pstyle->_001OnDrawMainFrameBackground(pgraphics, this))
+         if (pstyle->_001OnDrawMainFrameBackground(pdraw2dgraphics, this))
          {
 
-            //_001DrawThis(pgraphics);
+            //_001DrawThis(pdraw2dgraphics);
 
-            //_001DrawChildren(pgraphics);
+            //_001DrawChildren(pdraw2dgraphics);
 
-            //_008CallOnDraw(pgraphics);
+            //_008CallOnDraw(pdraw2dgraphics);
 
             return;
 
@@ -3138,7 +3231,7 @@ namespace user
 
       }
 
-      ::user::main_window::_001OnNcDraw(pgraphics);
+      ::user::main_window::_001OnNcDraw(pdraw2dgraphics);
 
    }
 
@@ -3202,10 +3295,29 @@ namespace user
    }
 
 
-   ::int_rectangle frame_window::hosting_rectangle(::user::enum_layout elayout)
+   void frame_window::RepositionBars(::draw2d::graphics_pointer & pgraphics,
+      ::u32 nIDFirst, ::u32 nIDLast, ::user::interaction * pleftover,
+      ::u32 nFlags, ::i32_rectangle * prectParam, const ::i32_rectangle & rectangle, bool bStretch)
+   {
+      ::user::main_window::RepositionBars(pgraphics, nIDFirst, nIDLast,
+         pleftover, nFlags, prectParam, rectangle, bStretch);
+
+      if (_is_window() && pleftover && pleftover == m_pimpactMain
+         && pleftover->get_parent() == this
+         && (nFlags & ~reposNoPosLeftOver) != reposQuery
+         && !(nFlags & reposNoPosLeftOver))
+      {
+         // Impacts extend to hosting_rectangle during their own layout pass.
+         // Publish the space left by the bars so that pass preserves the inset.
+         m_rectangleHosting = pleftover->parent_client_rectangle(e_layout_sketch);
+      }
+   }
+
+
+   ::i32_rectangle frame_window::hosting_rectangle(::user::enum_layout elayout)
    {
       
-      if(m_bWindowFrame)
+      if(m_bWindowFrame || m_controlbara.has_element())
       {
          
          return m_rectangleHosting;
@@ -3218,6 +3330,5 @@ namespace user
 
 
 } // namespace user
-
 
 

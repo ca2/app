@@ -1,10 +1,11 @@
-#include "framework.h"
+#include "platform.h"
 #include "split_bar.h"
 #include "split_pane.h"
 #include "split_layout.h"
 #include "acme/constant/user_message.h"
 #include "acme/parallelization/synchronous_lock.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/user/user/frame_interaction.h"
 #include "aura/message/user.h"
 
@@ -21,7 +22,7 @@ namespace user
       m_dMaximumRate                            = 0.9;
       m_dRate                                   = -1.0;
       m_dwPosition                              = 1;
-      m_dwMaxPosition                           = (unsigned int) -1;
+      m_dwMaxPosition                           = (::u32) -1;
 
    }
 
@@ -36,14 +37,14 @@ namespace user
 //   {
 //
 //      m_pparent = pparent;
-////      int nClassStyle = 0;
+////      ::i32 nClassStyle = 0;
 ////      const_char_pointer pClassName = psystem->RegisterWndClass(
 //
 //      //nClassStyle,
 //      //0,
 //      //0,
 //      //0);
-//      //   ::int_rectangle rectangle(0, 0, 0, 0);
+//      //   ::i32_rectangle rectangle(0, 0, 0, 0);
 //
 //      if(!::user::interaction::create_child(pparent))
 //      {
@@ -59,13 +60,13 @@ namespace user
 //   }
 
 
-   void split_bar::on_layout(::draw2d::graphics_pointer & pgraphics)
+   void split_bar::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
    }
 
 
-   void split_bar::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void split_bar::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       auto pframeTopLevel = top_level_frame();
@@ -84,7 +85,7 @@ namespace user
 
       auto rectangleX = this->rectangle();
 
-      pgraphics->fill_rectangle(rectangleX, argb(255, 180, 180, 180));
+      pdraw2dgraphics->fill_rectangle(rectangleX, argb(255, 180, 180, 180));
 
    }
 
@@ -211,7 +212,7 @@ namespace user
 
       if((m_pparent->m_iState == split_layout::stateDragging) && (m_iIndex == m_pparent->m_iIndex))
       {
-         int nPos;
+         ::i32 nPos;
          bool bMove;
          nPos = m_pparent->GetPos(point.x, point.y);
          if(m_iIndex <= 0)
@@ -220,7 +221,7 @@ namespace user
          }
          else
          {
-            bMove = nPos > (int) m_pparent->m_splitbara[m_iIndex - 1]->m_dwPosition;
+            bMove = nPos > (::i32) m_pparent->m_splitbara[m_iIndex - 1]->m_dwPosition;
          }
          if(m_pparent->get_pane_count() >= m_iIndex )
          {
@@ -228,27 +229,27 @@ namespace user
          }
          else
          {
-            bMove = bMove && nPos < (int) m_pparent->m_splitbara[m_iIndex]->m_dwPosition;
+            bMove = bMove && nPos < (::i32) m_pparent->m_splitbara[m_iIndex]->m_dwPosition;
          }
          if(bMove)
          {
             bMove = m_pparent->get_normal_dimension() > 0;
          }
-         double dRate = -1.0;
+         ::f64 dRate = -1.0;
          if(bMove)
          {
-            dRate = (double) nPos / (double) m_pparent->get_normal_dimension();
+            dRate = (::f64) nPos / (::f64) m_pparent->get_normal_dimension();
             if(dRate < m_dMinimumRate)
             {
                dRate = m_dMinimumRate;
-               nPos = (int) (m_pparent->get_normal_dimension() * dRate);
+               nPos = (::i32) (m_pparent->get_normal_dimension() * dRate);
             }
             else if(dRate > m_dMaximumRate)
             {
 
                dRate = m_dMaximumRate;
 
-               nPos = (int) (m_pparent->get_normal_dimension() * dRate);
+               nPos = (::i32) (m_pparent->get_normal_dimension() * dRate);
 
             }
 
@@ -257,7 +258,7 @@ namespace user
          if(bMove)
          {
 
-            bMove = nPos != (int) m_pparent->m_splitbara[m_iIndex]->m_dwPosition;
+            bMove = nPos != (::i32) m_pparent->m_splitbara[m_iIndex]->m_dwPosition;
 
          }
 

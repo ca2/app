@@ -21,8 +21,8 @@ namespace gpu
       ::pointer<::gpu::context>             m_pgpucontext;
       ::image::image_pointer                       m_pimageFromGpu;
       ::pointer<::gpu::shader>              m_pshader;
-      int_rectangle                         m_rectangle;
-      int_size                              m_sizeHost;
+      i32_rectangle                         m_rectangle;
+      i32_size                              m_sizeHost;
       //string                              m_strFont1;
       //string_map_base < ::image::image_pointer >      m_pimagemap;
       //::image::image_pointer                     m_pimage1;
@@ -41,8 +41,8 @@ namespace gpu
 
 
 #ifdef _DEBUG
-      long long increment_reference_count() override;
-      long long decrement_reference_count() override;
+      ::i64 increment_reference_count() override;
+      ::i64 decrement_reference_count() override;
 #endif
 
       virtual bool render_step();
@@ -63,15 +63,15 @@ namespace gpu
       //virtual void defer_update_shader();
       //virtual ::e_status _update_shader();
 
-      //virtual void _001OnDraw(::draw2d::graphics_pointer & pgraphics);
+      //virtual void _001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics);
 
-      //virtual void _001OnDraw1Through3(::draw2d::graphics_pointer & pgraphics);
+      //virtual void _001OnDraw1Through3(::draw2d::graphics_pointer & pdraw2dgraphics);
 
-      //virtual void _001OnDrawArcs(::draw2d::graphics_pointer & pgraphics, bool bPath);
+      //virtual void _001OnDrawArcs(::draw2d::graphics_pointer & pdraw2dgraphics, bool bPath);
 
-      //virtual void draw_arc(::draw2d::graphics_pointer & pgraphics, int_rectangle & r, double dStart, double dAngle, bool bPath);
+      //virtual void draw_arc(::draw2d::graphics_pointer & pdraw2dgraphics, i32_rectangle & r, ::f64 dStart, ::f64 dAngle, bool bPath);
 
-      virtual void on_layout(::draw2d::graphics_pointer & pgraphics);
+      virtual void on_layout(::draw2d::graphics_pointer & pdraw2dgraphics);
 
   
 
@@ -82,8 +82,8 @@ namespace gpu
       //virtual void draw();
 
       virtual void draw();
-      virtual void read_to_cpu_buffer();
-      virtual void to_draw2d_graphics(::draw2d::graphics_pointer & pgraphics);
+      virtual void read_to_cpu_buffer2();
+      virtual void to_draw2d_graphics(::draw2d::graphics_pointer & pdraw2dgraphics);
 
       virtual void on_start_drawing(::gpu::context * pgpucontext);
       virtual void on_global_transform(::gpu::context * pgpucontext);

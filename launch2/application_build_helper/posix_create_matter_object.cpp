@@ -1,12 +1,12 @@
 // From application_build_helper.cpp by camilo on 2023-03-07 17:38 BRT <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 ////#include "acme/exception/exception.h"
 #include "application_build_helper.h"
 #include "acme/filesystem/filesystem/file_system.h"
 #include "acme/filesystem/filesystem/path_system.h"
 #include "acme/filesystem/filesystem/directory_system.h"
 //#include "acme/filesystem/filesystem/file_context.h"
-#include "acme/operating_system/process.h"
+#include "acme/operating_system/process_process.h"
 #include "acme/platform/ini.h"
 #include "acme/platform/node.h"
 #include "acme/prototype/string/str.h"
@@ -35,7 +35,7 @@ namespace application_build_helper
 
       string_array_base straOutput;
 
-      int iExitCode = 0;
+      ::i32 iExitCode = 0;
 
       string strCommand;
 

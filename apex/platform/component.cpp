@@ -1,5 +1,5 @@
 // Created by camilo on 2025-03-09 01:27 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "component.h"
 #include "acme/constant/id.h"
 #include "acme/filesystem/file/folder.h"
@@ -55,7 +55,7 @@ namespace apex
 
             set["raw_http"] = true;
 
-            ::url::url url = "https://windows.ca2.store/" + implementation_path(strImplementation) + ".zip";
+            ::url::url url = "https://windows.ca2.site/" + implementation_path(strImplementation) + ".zip";
 
             ::string strUrl(url.as_string());
 

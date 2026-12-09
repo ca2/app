@@ -31,6 +31,16 @@ namespace filemanager
 //      IShellFolder *                   m_pshellfolder;
 //#endif
       bool                             m_bStatic;
+      bool                             m_bFolderLoading = false;
+      bool                             m_bFolderLoadFailed = false;
+      int                              m_iLoadingDots = 0;
+      ::i32_point                      m_pointContextMenuClient;
+      bool                             m_bHasContextMenuRenamePoint = false;
+      ::collection::index              m_iContextMenuRenameItem = -1;
+      bool                             m_bCreatingNewFolderInPlace = false;
+      ::collection::index              m_iInPlaceEditItem = -1;
+      bool                             m_bInPlaceWatchSuppressed = false;
+      bool                             m_bValidationDialogOpen = false;
 
 
       file_list();
@@ -52,7 +62,7 @@ namespace filemanager
       void _017OpenContextMenu(const ::action_context & action_context) override;
       void _017OpenFile(const ::file::item_array & itema, const ::action_context & action_context) override;
       //void _017OpenFolder(::pointer<::file::item>pitem, const ::action_context & action_context) override;
-      virtual void RenameFile(int iLine, string & str, const ::action_context & action_context);
+      virtual void RenameFile(::i32 iLine, string & str, const ::action_context & action_context);
 
       //void FileSize();
 
@@ -88,6 +98,16 @@ namespace filemanager
 
       DECLARE_MESSAGE_HANDLER(_001OnFileRename);
       DECLARE_MESSAGE_HANDLER(_001OnUpdateFileRename);
+      DECLARE_MESSAGE_HANDLER(_001OnNewFolderInPlace);
+      DECLARE_MESSAGE_HANDLER(_001OnUpdateNewFolderInPlace);
+
+      bool _001Validate(::user::interaction * pinteraction, ::payload & payload) override;
+      void _001SetSubItemText(::user::mesh_subitem * psubitem) override;
+      void _001CancelEdit(::user::interaction * pinteraction) override;
+      void _001OnShowControl(::user::interaction * pinteraction) override;
+      void _001HideEditingControls() override;
+      ::collection::index calculate_insert_index_for_point(const ::i32_point & point);
+      void set_inplace_watch_suppressed(bool bSuppress);
 
       DECLARE_MESSAGE_HANDLER(_001OnTrashThatIsNotTrash);
       DECLARE_MESSAGE_HANDLER(_001OnUpdateTrashThatIsNotTrash);
@@ -98,7 +118,7 @@ namespace filemanager
       //DECLARE_MESSAGE_HANDLER(_001OnUpdateSpafy2);
 
 
-      virtual void on_timer(::timer * ptimer) override;
+      void operator()(::timer * ptimer) override;
 
 
       bool on_click(::item * pitem, ::user::mouse * pmouse) override;
@@ -128,7 +148,7 @@ namespace filemanager
       virtual void _017OpenContextMenuSelected(const ::action_context & action_context) override;
       void _017PreSynchronize(const ::action_context & action_context);
       //void TakeAnimationSnapshot();
-      virtual void _001OnDraw(::draw2d::graphics_pointer & pgraphics) override;
+      virtual void _001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics) override;
       ::file::item & GetFileManagerItem();
       //DECLARE_MESSAGE_HANDLER(_001OnMainPostMessage);
       void _017UpdateList(const ::action_context & action_context);

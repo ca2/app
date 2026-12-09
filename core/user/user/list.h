@@ -19,7 +19,7 @@ namespace user
 
 
       bool                                         m_bColumnsAdded;
-      int                                          m_iImageSpacing;
+      ::i32                                          m_iImageSpacing;
       bool                                         m_bMorePlain;
       bool                                         m_bAutoCreateListHeader;
       bool                                         m_bHeaderCtrl;
@@ -43,20 +43,20 @@ namespace user
       index_map_base < ::image::image_pointer >         m_mapIconBlur;
       ::color::color                               m_colorEmbossedText;
       ::color::color                               m_colorEmbossedTextBackground;
-      double                                       m_dIconSaturation;
-      double                                       m_dIconLightness;
-      double                                       m_dIconOpacity;
-      int                                          m_iIconBlur;
-      int                                          m_iIconBlurRadius;
-      int                                          m_iTextSpreadRadius;
-      int                                          m_iTextBlurRadius;
-      int                                          m_iTextBlur;
-      ::int_rectangle                              m_rectangleSpot;
+      ::f64                                       m_dIconSaturation;
+      ::f64                                       m_dIconLightness;
+      ::f64                                       m_dIconOpacity;
+      ::i32                                          m_iIconBlur;
+      ::i32                                          m_iIconBlurRadius;
+      ::i32                                          m_iTextSpreadRadius;
+      ::i32                                          m_iTextBlurRadius;
+      ::i32                                          m_iTextBlur;
+      ::i32_rectangle                              m_rectangleSpot;
       ::image::image_pointer                              m_pimageSpot;
       //::image::image_pointer                              m_pimageTime;
       bool                                         m_bHighHighLight;
-      //::int_size                                   m_sizeIconItem;
-      //::int_size                                   m_sizeIcon;
+      //::i32_size                                   m_sizeIconItem;
+      //::i32_size                                   m_sizeIcon;
 
 
       list();
@@ -69,9 +69,9 @@ namespace user
 
 
 
-      int _001CalcSubItemWidth(::draw2d::graphics_pointer & pgraphics, ::collection::index iItem, ::collection::index iSubItem) override;
-      virtual int _001CalcSubItemWidth(::draw2d::graphics_pointer & pgraphics, ::write_text::font * pfont, ::collection::index iItem, ::collection::index iSubItem);
-      virtual int _001CalcItemHeight(::user::style * pstyle, int iBaseHeight);
+      ::i32 _001CalcSubItemWidth(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iItem, ::collection::index iSubItem) override;
+      virtual ::i32 _001CalcSubItemWidth(::draw2d::graphics_pointer & pdraw2dgraphics, ::write_text::font * pwritetextfont, ::collection::index iItem, ::collection::index iSubItem);
+      virtual ::i32 _001CalcItemHeight(::user::style * pstyle, ::i32 iBaseHeight);
       virtual ::e_align get_draw_text_align(EImpact eview);
       virtual ::e_draw_text get_draw_text_flags(EImpact eview);
 
@@ -105,11 +105,11 @@ namespace user
       //::draw2d::pen * _001GetPenFocused();
       //::draw2d::pen * _001GetPenHighlight();
       void PreSubClassWindow() override;
-      void _OnDraw(::draw2d::graphics_pointer & pgraphics) override;
-      void _001MaximizeColumnWidth(::draw2d::graphics_pointer& pgraphics, ::collection::index iColumn) override;
-      //virtual int _001CalcItemWidth(::draw2d::graphics_pointer& pgraphics, ::collection::index iItem, ::collection::index iSubItem) override;
-      int _001CalcColumnWidth(::draw2d::graphics_pointer& pgraphics, ::collection::index iColumn) override;
-      virtual int _001CalcListWidth(::draw2d::graphics_pointer& pgraphics);
+      void _OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics) override;
+      void _001MaximizeColumnWidth(::draw2d::graphics_pointer& pdraw2dgraphics, ::collection::index iColumn) override;
+      //virtual ::i32 _001CalcItemWidth(::draw2d::graphics_pointer& pdraw2dgraphics, ::collection::index iItem, ::collection::index iSubItem) override;
+      ::i32 _001CalcColumnWidth(::draw2d::graphics_pointer& pdraw2dgraphics, ::collection::index iColumn) override;
+      virtual ::i32 _001CalcListWidth(::draw2d::graphics_pointer& pdraw2dgraphics);
       void _001OnSort() override;
 
 
@@ -131,10 +131,10 @@ namespace user
       bool is_valid_strict_item(::collection::index iStrictItem) override;
 
 
-      ::int_size get_item_size() override;
+      ::i32_size get_item_size() override;
 
-      virtual ::int_size get_list_icon_item_size();
-      virtual ::int_size get_list_icon_size();
+      virtual ::i32_size get_list_icon_item_size();
+      virtual ::i32_size get_list_icon_size();
 
 
       void _001OnSort(::collection::index iSubItem) override;
@@ -146,10 +146,10 @@ namespace user
 
       ::collection::index _001CalcDisplayTopIndex() override;
       ::collection::count _001CalcDisplayItemCount() override;
-      int _001GetGroupHeight(::collection::index iGroup) override;
+      ::i32 _001GetGroupHeight(::collection::index iGroup) override;
 
 
-      void FilterInclude(::int_array_base & array) override;
+      void FilterInclude(::i32_array_base & array) override;
       void FilterInclude(::collection::index iItem) override;
       void FilterExcludeAll() override;
       void FilterClose() override;
@@ -178,7 +178,7 @@ namespace user
       //void SetCacheInterface(mesh_cache_interface * pinterface);
       //void AddMessageHandling(::channel * pchannel);
       void _001ShowTopText(bool bShow = true) override;
-      void _001LayoutTopText(::draw2d::graphics_pointer& pgraphics) override;
+      void _001LayoutTopText(::draw2d::graphics_pointer& pdraw2dgraphics) override;
       void _001SetTopText(const ::wide_character * pcwsz) override;
 
       bool DIDDXHeaderLayout(bool bSave) override;
@@ -198,23 +198,23 @@ namespace user
 
       virtual bool CreateHeaderCtrl();
 
-      void _001OnNcClip(::draw2d::graphics_pointer & pgraphics) override;
+      void _001OnNcClip(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
-      void _001OnNcDraw(::draw2d::graphics_pointer & pgraphics) override;
+      void _001OnNcDraw(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
-      void _001OnDraw(::draw2d::graphics_pointer & pgraphics) override;
+      void _001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
-      //virtual void _001DrawGroups(::draw2d::graphics_pointer & pgraphics, ::collection::index iGroupFirst, ::collection::index iGroupLast, ::collection::index iItemFirst, ::collection::index iItemLast);
+      //virtual void _001DrawGroups(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iGroupFirst, ::collection::index iGroupLast, ::collection::index iItemFirst, ::collection::index iItemLast);
 
-      void _001DrawGroups(::draw2d::graphics_pointer & pgraphics, ::collection::index iGroupFirst, ::collection::index iGroupLast) override;
+      void _001DrawGroups(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iGroupFirst, ::collection::index iGroupLast) override;
 
-      virtual void _001DrawGroup(::draw2d::graphics_pointer & pgraphics, draw_list_group * pdrawgroup);
+      virtual void _001DrawGroup(::draw2d::graphics_pointer & pdraw2dgraphics, draw_list_group * pdrawgroup);
 
-      void _001DrawItems(::draw2d::graphics_pointer & pgraphics, ::collection::index iItemFirst, ::collection::index iItemLast) override;
+      void _001DrawItems(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iItemFirst, ::collection::index iItemLast) override;
 
-      virtual void _001DrawItem(::draw2d::graphics_pointer & pgraphics, draw_list_item * pdrawitem);
+      virtual void _001DrawItem(::draw2d::graphics_pointer & pdraw2dgraphics, draw_list_item * pdrawitem);
 
-      virtual void _001DrawSubItem(::draw2d::graphics_pointer & pgraphics, draw_list_subitem * psubitem);
+      virtual void _001DrawSubItem(::draw2d::graphics_pointer & pdraw2dgraphics, draw_list_subitem * psubitem);
 
       //virtual void _001GetItemImage(list_item * pitem);
 
@@ -240,7 +240,7 @@ namespace user
       virtual ::pointer<::user::list_header>create_list_header();
       ::pointer<::user::mesh_data>create_mesh_data() override;
 
-      void on_layout(::draw2d::graphics_pointer & pgraphics) override;
+      void on_layout(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
       void on_insert_columns() override;
       bool on_impact_update() override;
@@ -268,9 +268,9 @@ namespace user
 
       //virtual void _001OnColumnChange();
 
-      bool _001SetColumnWidth(::collection::index iColumn, int iWidth) override;
+      bool _001SetColumnWidth(::collection::index iColumn, ::i32 iWidth) override;
 
-      //virtual int _001GetColumnWidth(::collection::index iColumn);
+      //virtual ::i32 _001GetColumnWidth(::collection::index iColumn);
 
       ::collection::index sub_item_to_order(::collection::index iSubItem) override;
 
@@ -291,14 +291,14 @@ namespace user
       ::collection::count _001GetGroupCount() override;
 
 
-      bool _001HitTest_(const ::int_point & point, ::collection::index & iItem, ::collection::index & iSubItem, ::collection::index & iListItem, ::user::mesh::enum_element & eelement) override;
-      bool _001HitTest_(const ::int_point & point, ::collection::index & iItem, ::collection::index & iSubItem) override;
-      bool _001HitTest_(const ::int_point & point, ::collection::index & iItemParam) override;
+      bool _001HitTest_(const ::i32_point & point, ::collection::index & iItem, ::collection::index & iSubItem, ::collection::index & iListItem, ::user::mesh::enum_element & eelement) override;
+      bool _001HitTest_(const ::i32_point & point, ::collection::index & iItem, ::collection::index & iSubItem) override;
+      bool _001HitTest_(const ::i32_point & point, ::collection::index & iItemParam) override;
 
 
-      bool _001DisplayHitTest(const ::int_point & point, ::collection::index & iItem, ::collection::index & iSubItem, ::collection::index & iListItem, ::user::mesh::enum_element & eelement) override;
-      bool _001DisplayHitTest(const ::int_point & point, ::collection::index & iItem, ::collection::index & iSubItem) override;
-      bool _001DisplayHitTest(const ::int_point & point, ::collection::index & iItemParam) override;
+      bool _001DisplayHitTest(const ::i32_point & point, ::collection::index & iItem, ::collection::index & iSubItem, ::collection::index & iListItem, ::user::mesh::enum_element & eelement) override;
+      bool _001DisplayHitTest(const ::i32_point & point, ::collection::index & iItem, ::collection::index & iSubItem) override;
+      bool _001DisplayHitTest(const ::i32_point & point, ::collection::index & iItemParam) override;
 
 
       void _001OnAfterSort() override;
@@ -319,9 +319,10 @@ namespace user
       DECLARE_MESSAGE_HANDLER(on_message_left_button_up);
       DECLARE_MESSAGE_HANDLER(on_message_left_button_double_click);
       DECLARE_MESSAGE_HANDLER(on_message_right_button_down);
+      bool handle_edit_shortcut(::user::e_key key, bool control, ::user::activation_token * token);
       DECLARE_MESSAGE_HANDLER(on_message_key_down);
       DECLARE_MESSAGE_HANDLER(on_message_create);
-      void on_timer(::timer * ptimer) override;
+      void operator()(::timer * ptimer) override;
 
       DECLARE_MESSAGE_HANDLER(_001OnUpdateListImpactAutoArrange);
 
@@ -397,9 +398,9 @@ namespace user
       EImpact _001GetImpact() override;
 
 
-      int get_wheel_scroll_delta() override;
+      ::i32 get_wheel_scroll_delta() override;
 
-      //void on_context_offset_layout(::draw2d::graphics_pointer & pgraphics) override;
+      //void on_context_offset_layout(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
       void on_change_context_offset(::user::enum_layout elayout) override;
 
@@ -412,11 +413,11 @@ namespace user
 
       void defer_create_mesh_data() override;
 
-      //void on_context_offset(::draw2d::graphics_pointer & pgraphics) override;
+      //void on_context_offset(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
-      void _001OnClip(::draw2d::graphics_pointer & pgraphics) override;
+      void _001OnClip(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
-      //virtual bool this->rectangle(::int_rectangle * prectangle) override;
+      //virtual bool this->rectangle(::i32_rectangle * prectangle) override;
 
 
       virtual void update_icon_list_impact_sort();

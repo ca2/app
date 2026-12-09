@@ -24,9 +24,19 @@ namespace gpu
       ::memory rectangle_shader_frag() override;
 
 
+      ::memory circle_shader_vert() override;
+      ::memory circle_shader_frag() override;
+      ::memory brush_fill_shader_vert() override;
+      ::memory brush_fill_shader_frag(bool bPattern) override;
+
+
       //void white_to_color_sampler_shader_setup(gpu::shader* pshader) override;
       ::memory white_to_color_sampler_vert() override;
       ::memory white_to_color_sampler_frag() override;
+
+
+      ::memory _001ImageVertexShaderMemory() override;
+      ::memory _001ImageFragmentShaderMemory() override;
 
 
    };

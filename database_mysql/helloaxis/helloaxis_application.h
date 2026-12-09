@@ -30,8 +30,8 @@ namespace helloaxis
 
          ::user::document *                     m_pdocMenu;
 
-         ::pointer < ::mutex >                                  m_pmutexAiFont;
-         int                                m_iErrorAiFont;
+         ::pointer < ::parallelization::mutex >                                  m_pmutexAiFont;
+         ::i32                                m_iErrorAiFont;
          bool                                   m_bLoadAiFont;
          void *                                 m_faceAi; // FT_Face m_faceAi;
 
@@ -42,16 +42,16 @@ namespace helloaxis
 
 
          virtual void init_instance() override;
-         virtual int  exit_application() override;
+         virtual ::i32  exit_application() override;
 
          virtual void on_request(::request * prequest) override;
 
-         virtual long long increment_reference_count() override;
-         virtual long long decrement_reference_count() override;
+         virtual ::i64 increment_reference_count() override;
+         virtual ::i64 decrement_reference_count() override;
 
          void paint(HWND hwnd, HDC hdc);
 
-         void paint(HWND hwnd, ::draw2d::graphics_pointer & pgraphics);
+         void paint(HWND hwnd, ::draw2d::graphics_pointer & pdraw2dgraphics);
 
    };
 

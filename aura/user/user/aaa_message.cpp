@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "windowing/window.h"
 #include "message.h"
 #include "aaa_interaction_impl.h"
@@ -125,7 +125,7 @@ namespace user
 
    //   base::set(puserinteraction,atom,wparam,lparam);
 
-   //   m_uTimer = static_cast<unsigned int>(wparam);
+   //   m_uTimer = static_cast<::u32>(wparam);
 
    //}
 

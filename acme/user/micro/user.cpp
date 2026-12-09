@@ -6,7 +6,7 @@
 // Created by camilo on 2024-05-26 21:50 <3ThomasBorregaardSorensen!!
 // // Merged from user to
 //     windowing by camilo on 2024-10-05 10:36 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 //#include "display.h"
 #include "user.h"
 //#include "window.h"
@@ -176,7 +176,7 @@ namespace micro
       //
       //
       ////
-      //#include "framework.h"
+      //#include "platform.h"
       ////#include "user.h"
       //#include "acme/constant/id.h"
       //#include "acme/exception/interface_only.h"
@@ -292,14 +292,14 @@ namespace micro
       }
 
 
-      void user::display_error_trap_push(int i)
+      void user::display_error_trap_push(::i32 i)
       {
 
 
       }
 
 
-      void user::display_error_trap_pop_ignored(int i)
+      void user::display_error_trap_pop_ignored(::i32 i)
       {
 
 
@@ -529,45 +529,54 @@ namespace micro
       }
 
 
-      //::pointer < ::reified < ::message_box > > user::realize(::realizable < ::message_box > * p)
-      void user::display(::message_box_payload * pmessageboxpayload)
-      {
+//      //::pointer < ::reified < ::message_box > > user::realize(::realizable < ::message_box > * p)
+//      ::pointer < ::dialog_reifier > user::create_message_box_dialog_reifier(::message_box_payload * pmessageboxpayload)
+//      {
+////
+////         // ::pointer < ::message_box_payload > pmessageboxRealizable;
+////         //
+////         // pmessageboxRealizable = p;
+////         //
+////         // ::pointer < ::reified < ::message_box > > pmessageboxReified;
+////
+////         //system()->acme_windowing()->display(pmessagebox);
+////
+////         //if()
+////         //{
+////            
+////            //return pmessageboxReified;
+////            
+////         //}
+////
+//         ::pointer < ::dialog_reifier > pdialogreifier;
+//
+//         if (pmessageboxpayload->m_bDetails)
+//         {
+//
+//            pdialogreifier = create_newø < ::micro::details_window >();
+//
+//         }
+//         else
+//         {
+//
+//            pdialogreifier = create_newø < ::micro::message_box >();
+//
+//         }
+//
+//         return pdialogreifier;
+////         pdialogreifier->display_dialog(pmessageboxpayload);
+////
+////         //return pmessageboxReified;
+////
+//      }
 
-         // ::pointer < ::message_box_payload > pmessageboxRealizable;
-         //
-         // pmessageboxRealizable = p;
-         //
-         // ::pointer < ::reified < ::message_box > > pmessageboxReified;
 
-         //system()->acme_windowing()->display(pmessagebox);
+      //void user::post_message_box_payload(::message_box_payload * pmessageboxpayload)
+      //{
 
-         //if()
-         //{
-            
-            //return pmessageboxReified;
-            
-         //}
+      //   micro_theme()->post_message_box_payload(pmessageboxpayload);
 
-         ::pointer < ::dialog_reifier > pdialogreifier;
-
-         if (pmessageboxpayload->m_bDetails)
-         {
-
-            pdialogreifier = create_newø < ::micro::details_window >();
-
-         }
-         else
-         {
-
-            pdialogreifier = create_newø < ::micro::message_box >();
-
-         }
-
-         pdialogreifier->display(pmessageboxpayload);
-
-         //return pmessageboxReified;
-
-      }
+      //}
 
    
 } // namespace micro

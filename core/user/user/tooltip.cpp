@@ -1,6 +1,7 @@
-#include "framework.h"
+#include "platform.h"
 #include "aura/graphics/write_text/font.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/graphics/draw2d/path.h"
 #include "aura/graphics/draw2d/brush.h"
 #include "aura/graphics/draw2d/pen.h"
@@ -50,7 +51,7 @@ namespace user
    void tooltip::on_message_create(::message::message * pmessage)
    {
 
-      constructø(m_pfont);
+      constructø(m_pwritetextfont);
 
       pmessage->previous();
 
@@ -67,22 +68,22 @@ namespace user
 
       //auto strFontName = pnode->font_name(e_font_sans_ex);
 
-      m_pfont->create_font(e_font_sans_ex, 12_pt);
+      m_pwritetextfont->create_font(e_font_sans_ex, 12_pt);
 
    }
 
 
 
-   void tooltip::on_timer(::timer * ptimer)
+   void tooltip::operator()(::timer * ptimer)
    {
 
-      ::user::interaction::on_timer(ptimer);
+      ::user::interaction::operator()(ptimer);
 
 
    }
 
 
-   //bool tooltip::get_translucency(::user::enum_translucency  & etranslucency, ::enum_element eelement, style_context * pcontext)
+   //bool tooltip::get_translucency(::user::enum_translucency  & etranslucency, const ::e_element & eelement, style_context * pcontext)
    //{
 
    //   etranslucency = ::user::e_translucency_present;
@@ -92,50 +93,50 @@ namespace user
    //}
 
 
-   void tooltip::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void tooltip::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      pgraphics->reset_clip();
+      pdraw2dgraphics->reset_clip();
 
       auto rectangleX = this->rectangle();
 
-      auto ppath = createø < ::draw2d::path > ();
+      auto pdraw2dpath = createø < ::draw2d::path > ();
 
-      ppath->set_current_point(rectangleX.left, rectangleX.bottom);
+      pdraw2dpath->set_current_point(rectangleX.left, rectangleX.bottom);
 
-      ::int_rectangle rectangleBody;
+      ::i32_rectangle rectangleBody;
 
       rectangleBody = rectangleX;
 
       rectangleBody.left += 16;
       rectangleBody.bottom -= 16;
 
-      ppath->add_line(rectangleBody.left, rectangleBody.top + rectangleBody.height()/2);
-      ppath->add_line(rectangleBody.left,rectangleBody.top);
-      ppath->add_line(rectangleBody.right,rectangleBody.top);
-      ppath->add_line(rectangleBody.right,rectangleBody.bottom);
-      ppath->add_line(rectangleBody.left + rectangleBody.height() / 2,rectangleBody.bottom);
-      ppath->close_figure();
+      pdraw2dpath->add_line(rectangleBody.left, rectangleBody.top + rectangleBody.height()/2);
+      pdraw2dpath->add_line(rectangleBody.left,rectangleBody.top);
+      pdraw2dpath->add_line(rectangleBody.right,rectangleBody.top);
+      pdraw2dpath->add_line(rectangleBody.right,rectangleBody.bottom);
+      pdraw2dpath->add_line(rectangleBody.left + rectangleBody.height() / 2,rectangleBody.bottom);
+      pdraw2dpath->close_figure();
 
       ::draw2d::brush_pointer b(e_create, this);
 
       b->create_solid(argb(190, 255, 255, 123));
 
-      pgraphics->set(b);
+      pdraw2dgraphics->set(b);
 
-      pgraphics->fill(ppath);
+      pdraw2dgraphics->fill(pdraw2dpath);
 
-      auto ppen = createø < ::draw2d::pen > ();
+      auto pdraw2dpen = createø < ::draw2d::pen > ();
 
-      pgraphics->set(ppen);
+      pdraw2dgraphics->set(pdraw2dpen);
 
-      ppen->create_solid(1.0, argb(190, 120, 120, 255));
+      pdraw2dpen->create_solid(1.0, argb(190, 120, 120, 255));
 
-      pgraphics->draw(ppath);
+      pdraw2dgraphics->draw(pdraw2dpath);
 
-      pgraphics->set_text_color(argb(255, 120, 120, 255));
+      pdraw2dgraphics->set_solid_color(argb(255, 120, 120, 255));
 
-      //::int_rectangle rectangle;
+      //::i32_rectangle rectangle;
 
       //rectangleText.left = 0;
 
@@ -145,30 +146,30 @@ namespace user
 
       //rectangleText.bottom = m_size.cy;
 
-      pgraphics->set(m_pfont);
+      pdraw2dgraphics->set(m_pwritetextfont);
 
       rectangleBody.offset(4,0);
 
-      pgraphics->draw_text(m_str,rectangleBody,e_align_vertical_center);
+      pdraw2dgraphics->draw_text(m_str,rectangleBody,e_align_vertical_center);
 
    }
 
-   int_size tooltip::CalcSize()
+   i32_size tooltip::CalcSize()
    {
 
       string_array_base stra;
 
       stra.add_lines(m_str);
 
-      ::int_size size(0,0);
+      ::i32_size size(0,0);
 
-      ::int_size sizeLine;
+      ::i32_size sizeLine;
 
-      ::draw2d::graphics_pointer g(e_create, this);
+      auto g = createø<::draw2d::graphics>();
 
-      g->create_compatible_graphics(nullptr);
+      g->create_memory_graphics({ 256, 256 }, draw2d_domain());
 
-      g->set(m_pfont);
+      g->set(m_pwritetextfont);
 
       for(auto strLine : stra)
       {

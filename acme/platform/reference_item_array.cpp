@@ -1,5 +1,5 @@
 // Created by camilo More work on 2023-11-22 22:40 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "acme.h"
 #if   REFERENCING_DEBUGGING
 #include "reference_item.h"
@@ -53,14 +53,14 @@ reference_item_array::reference_item_array(::subparticle* psubparticle, ::subpar
    else
    {
 
-      if (::is_null(psubparticleParent->m_preferenceitema))
+      if (::is_null(psubparticleParent->m_referencingdebugging.m_preferenceitema))
       {
 
          throw ::exception(error_wrong_state);
 
       }
 
-      psubparticleParent->m_preferenceitema->add_item_array(this);
+      psubparticleParent->m_referencingdebugging.m_preferenceitema->add_item_array(this);
 
    }
 
@@ -70,66 +70,43 @@ reference_item_array::reference_item_array(::subparticle* psubparticle, ::subpar
 reference_item_array::~reference_item_array()
 {
 
-   int i = 1;
-   int b = 2;
-   int c = i + b;
-#if REFERENCING_DEBUGGING
+   auto pacme = ::acme::get();
+   auto preferencingdebugging = pacme ? pacme->m_preferencingdebugging : nullptr;
 
-   for (auto & preferenceitema : m_item2a)
+   if (!g_bDefaultEnableObjectReferenceCountDebug || !preferencingdebugging)
    {
 
-      //::platform::allocator::__delete(preferenceitema);
-
-      //delete preferenceitema;
+      return;
 
    }
 
-   if (g_bDefaultEnableObjectReferenceCountDebug)
+   critical_section_lock criticalsectionlock(&preferencingdebugging->m_criticalsection);
+
+   // An event or other child allocation can outlive the object that created it.
+   // Keep its tracking record alive without retaining a pointer to that parent.
+   for (auto preferenceitema : m_item2a)
    {
-      
-      auto psubparticleParent = m_psubparticleParent;
 
-      if (::is_set(psubparticleParent))
-      {
-         
-         auto preferenceitema = psubparticleParent->m_preferenceitema;
-         
-         if (::is_set(preferenceitema))
-         {
-
-            preferenceitema->erase_item_array(this);
-
-         }
-
-      }
-      else
-      {
-
-         auto pacme = ::acme::get();
-
-         if (!pacme)
-         {
-
-            warningf("Something has gone wrong... acme doesn't exist");
-
-         }
-
-         auto preferencingdebugging = ::acme::get()->m_preferencingdebugging;
-
-         if (!preferencingdebugging)
-         {
-
-            warningf("Something is wrong... referencing debugging doesn't exist (anymore)?");
-
-         }
-
-         preferencingdebugging->erase_item_array(this);
-
-      }
+      preferenceitema->m_psubparticleParent = nullptr;
+      preferenceitema->m_preferenceitemarrayParent = nullptr;
+      preferencingdebugging->add_item_array(preferenceitema);
 
    }
 
-#endif // REFERENCING_DEBUGGING
+   m_item2a.clear();
+
+   if (m_preferenceitemarrayParent)
+   {
+
+      m_preferenceitemarrayParent->erase_item_array(this);
+
+   }
+   else
+   {
+
+      preferencingdebugging->erase_item_array(this);
+
+   }
 
 }
 
@@ -140,6 +117,8 @@ void reference_item_array::add_item_array(::reference_item_array * pitema)
    critical_section_lock criticalsectionlock(&::acme::get()->m_preferencingdebugging->m_criticalsection);
 
    m_item2a.add(pitema);
+
+   pitema->m_preferenceitemarrayParent = this;
 
 }
 
@@ -159,6 +138,8 @@ bool reference_item_array::erase_item_array(::reference_item_array * pitema)
       return false;
 
    }
+
+   pitema->m_preferenceitemarrayParent = nullptr;
 
    return true;
 
@@ -477,12 +458,12 @@ string object_name(matter* p)
 //}
 
 
-void subparticle::add_reference_item(bool bConstructing, bool bIncludeCallStackTrace)
+void subparticle::referencing_debugging::add_reference_item(bool bConstructing, bool bIncludeCallStackTrace)
 {
 
    critical_section_lock synchronouslock(&::acme::get()->m_preferencingdebugging->m_criticalsection);
 
-   if (!is_referencing_debugging_enabled())
+   if (!m_bReferencingDebuggingEnabled5)
    {
 
       //::allocator::defer_erase_referer();
@@ -600,12 +581,12 @@ void subparticle::add_reference_item(bool bConstructing, bool bIncludeCallStackT
 }
 
 
-void subparticle::add_referer(::reference_referer * preferer)
+void subparticle::referencing_debugging::add_referer(::reference_referer * preferer)
 {
 
    critical_section_lock synchronouslock(&::acme::get()->m_preferencingdebugging->m_criticalsection);
 
-   if (!is_referencing_debugging_enabled())
+   if (!m_bReferencingDebuggingEnabled5)
    {
 
       ::allocator::defer_erase_referer();
@@ -630,12 +611,12 @@ void subparticle::add_referer(::reference_referer * preferer)
 }
 
 
-void subparticle::erase_reference_item()
+void subparticle::referencing_debugging::erase_reference_item()
 {
 
    critical_section_lock synchronouslock(&::acme::get()->m_preferencingdebugging->m_criticalsection);
 
-   if (!is_referencing_debugging_enabled())
+   if (!m_bReferencingDebuggingEnabled5)
    {
 
       ::allocator::defer_erase_releaser(false);
@@ -662,10 +643,10 @@ void subparticle::erase_reference_item()
 }
 
 
-void subparticle::check_pending_releases()
+void subparticle::referencing_debugging::check_pending_releases()
 {
 
-   if (!is_referencing_debugging_enabled())
+   if (!m_bReferencingDebuggingEnabled5)
    {
 
       return;
@@ -699,7 +680,7 @@ void reference_item_array::dump_pending_releases(::string & strDump)
 
    //strDump.append_formatf("Serial: %lld, m_iLastReferenceCount=%d\n", m_iSerial, m_iLastReferenceCount);
 
-   strDump.append_formatf("Serial: %lld, refcount=%lld\n", m_iSerial, (long long )m_psubparticle->m_countReference);
+   strDump.append_formatf("Serial: %lld, refcount=%lld\n", m_iSerial, (::i64 )m_psubparticle->m_countReference);
 
    strDump += "deb:"+m_strDebug + "\n";
 
@@ -751,13 +732,13 @@ void reference_item_array::dump_pending_releases(::string & strDump)
          if (pitem->m_preferer)
          {
 
-            strDump.append_formatf("%4d: %4d (%7lld) %s: %s (%lld)\n", iIndex, iStep, iSerial, str.c_str(), pitem->m_preferer->m_cstringType.m_psz, pitem->m_preferer->m_iSerial);
+            strDump.append_formatf("%4lld: %4lld (%7lld) %s: %s (%lld)\n", (long long)iIndex, (long long)iStep, (long long)iSerial, str.c_str(), pitem->m_preferer->m_cstringType.m_psz, (long long)pitem->m_preferer->m_iSerial);
 
          }
          else
          {
 
-            strDump.append_formatf("%4d: %4d (%7lld) %s \n", iIndex, iStep, iSerial, str.c_str());
+            strDump.append_formatf("%4lld: %4lld (%7lld) %s \n", (long long)iIndex, (long long)iStep, (long long)iSerial, str.c_str());
 
          }
 
@@ -812,300 +793,6 @@ void reference_item_array::dump_pending_releases(::string & strDump)
 //    return g_lparamdbg;
 //
 //}
-
-
-
-
-
-
-#if REFERENCING_DEBUGGING
-
-//::particle * particle::__call__add_referer(const ::reference_referer & referer) const
-//{
-//
-//   ::allocator::add_referer(referer);
-//
-//   return (::particle *)this;
-//
-//}
-
-void subparticle::add_top_track(::subparticle* psubparticle)
-{
-
-   if (::is_null(psubparticle))
-   {
-
-      throw ::exception(::error_wrong_state, "cannot track null particle");
-
-   }
-
-   if (contains_top_track(psubparticle))
-   {
-
-      throw ::exception(::error_wrong_state, "particle is already tracked");
-      
-   }
-
-   auto psubparticleTop = get_top_track();
-
-   psubparticleTop->m_psubparticleTopTrack = psubparticle;
-
-}
-
-
-::subparticle* subparticle::get_top_track() const
-{
-
-   return ::is_null(m_psubparticleTopTrack) ?
-      (::subparticle *) this :
-      m_psubparticleTopTrack->get_top_track();
-
-}
-
-
-void subparticle::erase_top_track(::subparticle * psubparticle)
-{
-
-   if (::is_null(psubparticle))
-   {
-
-      return;
-
-   }
-
-   if (::is_null(m_psubparticleTopTrack))
-   {
-
-      throw ::exception(error_wrong_state);
-
-   }
-
-   if (psubparticle == m_psubparticleTopTrack)
-   {
-
-      m_psubparticleTopTrack = m_psubparticleTopTrack->m_psubparticleTopTrack;
-
-   }
-   else
-   {
-
-      auto pNextTop = m_psubparticleTopTrack;
-
-      if (::is_set(pNextTop))
-      {
-
-         pNextTop->erase_top_track(psubparticle);
-
-         return;
-
-      }
-
-   }
-
-}
-
-
-bool subparticle::find_top_track(::subparticle * psubparticle, ::subparticle ** psubparticleParent) const
-{
-
-   if (::is_null(psubparticle))
-   {
-
-      return false;
-
-   }
-
-   if (psubparticle == this)
-   {
-
-      return true;
-
-   }
-
-   if (::is_null(m_psubparticleTopTrack))
-   {
-
-      return false;
-
-   }
-
-   if (m_psubparticleTopTrack == psubparticle)
-   {
-
-      if (psubparticleParent)
-      {
-
-         *psubparticleParent = (::subparticle*)this;
-
-      }
-
-      return true;
-
-   }
-
-   if (psubparticleParent)
-   {
-
-      *psubparticleParent = (::subparticle *)this;
-
-   }
-
-   return m_psubparticleTopTrack->find_top_track(psubparticle, psubparticleParent);
-
-}
-
-
-
-bool subparticle::contains_top_track(::subparticle* psubparticle) const
-{
-
-   if (::is_null(psubparticle))
-   {
-
-      return false;
-
-   }
-
-   if (psubparticle == this)
-   {
-
-      return true;
-
-   }
-
-   if (::is_null(m_psubparticleTopTrack))
-   {
-
-      return false;
-
-   }
-
-   if (m_psubparticleTopTrack == psubparticle)
-   {
-
-      return true;
-
-   }
-   
-   return m_psubparticleTopTrack->contains_top_track(psubparticle);
-
-}
-
-
-reference_item_array * subparticle::reference_itema()
-{
-
-   if (!is_referencing_debugging_enabled())
-   {
-
-      return nullptr;
-
-   }
-
-   //if (::is_null(m_preferenceitema))
-   //{
-
-   //   m_preferenceitema = allocateø reference_item_array(this);
-
-   //}
-
-   return m_preferenceitema;
-
-}
-
-
-#endif
-
-
-
-//void check_all_pending_releases()
-//{
-//
-//   auto c = ::acme::get()->m_pobjectreferencecountdebuga->size();
-//
-//   {
-//
-//      ::string strDump;
-//
-//      strDump.append_formatf("Inspected Items : %d\n", g_iInspectedItems);
-//
-//      strDump.append_formatf("Found %d items with pending releases.\n", c);
-//
-//      ::output_debug_string(strDump);
-//
-//   }
-//
-//   for (::collection::index i = 0; i < c; i++)
-//   {
-//
-//      auto p = g_pobjectreferencecountdebuga->element_at(i);
-//      
-//      {
-//
-//         ::string strDump;
-//
-//         strDump.append_formatf("\n\n%d:\n", i);
-//
-//         try
-//         {
-//
-//            p->dump_pending_releases(strDump);
-//
-//         }
-//         catch (...)
-//         {
-//
-//
-//         }
-//
-//         ::output_debug_string(strDump);
-//
-//      }
-//
-//   }
-//
-//}
-//
-//
-//namespace platform
-//{
-//
-//
-//   extern thread_local void * t_pStartConstruct;
-//   extern thread_local memsize t_sStartConstruct;
-//
-//
-//} // namespace platform
-//
-
-
-
-void destruct_particle_reference_item_array(::subparticle * psubparticle)
-{
-
-   auto preferenceitema = psubparticle->m_preferenceitema;
-
-   if (::is_set(preferenceitema))
-   {
-
-      psubparticle->m_preferenceitema = nullptr;
-
-      delete preferenceitema;
-
-   }
-
-}
-
-
-
-
-
-CLASS_DECL_ACME::critical_section * refdbg_cs()
-{
-
-   return &::acme::get()->m_preferencingdebugging->m_criticalsection;
-
-}
 
 
 #endif

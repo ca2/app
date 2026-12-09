@@ -19,12 +19,12 @@ namespace hellobase
       };
 
 
-      int                     m_yDrawStatus;
+      ::i32                     m_yDrawStatus;
       ::write_text::font_pointer       m_pfontDrawStatus;
       color32_t                m_colorDrawStatus;
 
       ::frequency                  m_frequencyFramesPerSecond;
-      unsigned int                   m_dwRoll;
+      ::u32                   m_dwRoll;
 
       string                  m_strHoverFont;
       string                  m_strNewFont;
@@ -32,7 +32,7 @@ namespace hellobase
       e_effect                m_eeffect;
 
 
-      ::pointer < ::mutex >                   m_pmutexText;
+      ::pointer < ::parallelization::mutex >                   m_pmutexText;
       string                  m_strNewHelloBase;
       string                  m_strHelloBase;
 
@@ -46,18 +46,18 @@ namespace hellobase
       render *                m_prender;
 
 
-      unsigned_int_array            m_dwaFrame;
+      u32_array            m_dwaFrame;
 
 
 
       impact_base(::particle * pparticle);
       virtual ~impact_base();
 
-      virtual long long increment_reference_count()
+      virtual ::i64 increment_reference_count()
       {
          return ::object::increment_reference_count();
       }
-      virtual long long decrement_reference_count()
+      virtual ::i64 decrement_reference_count()
       {
          return ::object::decrement_reference_count();
       }
@@ -69,11 +69,11 @@ namespace hellobase
 
       void install_message_routing(::channel * pchannel) override;
 
-      virtual void _001OnPostProcess(::draw2d::graphics_pointer & pgraphics);
-      virtual void _006OnDraw(::draw2d::graphics_pointer & pgraphics);
-      virtual void _001OnNcDraw(::draw2d::graphics_pointer & pgraphics);
-      virtual void _001OnDraw(::draw2d::graphics_pointer & pgraphics);
-      virtual void on_draw_image_layer(::draw2d::graphics_pointer & pgraphics);
+      virtual void _001OnPostProcess(::draw2d::graphics_pointer & pdraw2dgraphics);
+      virtual void _006OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics);
+      virtual void _001OnNcDraw(::draw2d::graphics_pointer & pdraw2dgraphics);
+      virtual void _001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics);
+      virtual void on_draw_image_layer(::draw2d::graphics_pointer & pdraw2dgraphics);
 
       virtual void defer_check_on_draw_layout();
 

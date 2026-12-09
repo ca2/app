@@ -1,3 +1,5 @@
+// Added draw2d::domain_consumer base to ::user::interaction by camilo
+//  on 2026-09-24 05:20 <3ThomasBorregaardSørensen!! Mummi!! bilbo!!
 #pragma once
 
 
@@ -7,7 +9,7 @@
 #include "acme/exception/status.h"
 #include "acme/user/user/drag_client.h"
 #include "acme/prototype/collection/string_map.h"
-#include "acme/platform/timer_callback.h"
+#include "acme/platform/timer.h"
 #include "acme/platform/flags.h"
 #include "acme/prototype/geometry2d/shift.h"
 #include "acme/prototype/time/frequency.h"
@@ -16,6 +18,7 @@
 //#include "apex/database/key.h"
 #include "apex/message/command.h"
 #include "apex/user/user/interaction_base.h"
+#include "aura/graphics/draw2d/domain_consumer.h"
 
 
 namespace user
@@ -31,10 +34,22 @@ namespace user
    };
 
 
+   enum enum_non_client
+   {
+
+      e_non_client_background = 1,
+      e_non_client_focus_rect = 2,
+      e_non_client_hover_rect = 4,
+
+   };
+
+
+   DECLARE_C_FLAG(e_non_client, enum_non_client)
+
    struct set_need_redraw
    {
 
-      ::int_rectangle_array_base      m_rectangleaNeedRedraw;
+      ::i32_rectangle_array_base      m_rectangleaNeedRedraw;
       function<void()>           m_function;
       bool                       m_bAscendants;
 
@@ -56,11 +71,38 @@ namespace user
    puserinteraction = (puserinteractionParent)->previous_sibling(puserinteraction) \
       )
 
+   class CLASS_DECL_AURA interaction_metrics
+   {
+   public:
+
+
+      ::f64_size           m_sizeText;
+      ::f64                m_fLineHeight2;
+
+      
+      interaction_metrics();
+      interaction_metrics(const ::f64_size & size, ::f64 fLineHeight = 0.);
+
+
+      ::f64 width() const;
+      ::f64 height() const;
+      ::f64 line_height() const;
+      ::i32 i32_width() const;
+      ::i32 i32_height() const;
+      ::i32 i32_line_height() const;
+      ::i32_size i32_size() const;
+
+
+   };
+
+
 
    class CLASS_DECL_AURA interaction :
       virtual public ::user::interaction_base,
       virtual public ::user::drawable,
-      virtual public ::timer_callback//,
+      virtual public ::draw2d::domain_consumer
+      //,
+      //virtual public ::timer_callback//,
       //virtual public ::user::drag_client
       //, virtual public ::graphics::output_purpose
    {
@@ -129,7 +171,7 @@ namespace user
 
          }
 
-         iterator operator ++(int)
+         iterator operator ++(::i32)
          {
 
             auto piterator = *this;
@@ -144,14 +186,6 @@ namespace user
       };
 
 
-      enum enum_non_client
-      {
-
-         e_non_client_background = 1,
-         e_non_client_focus_rect = 2,
-         e_non_client_hover_rect = 4,
-
-      };
 
 
       enum enum_updown
@@ -176,6 +210,7 @@ namespace user
       ::logic::boolean                          m_bExtendOnParentIfOnlyClient;
       ::logic::boolean                          m_bExtendOnParentHostingArea;
       bool                                      m_bToolWindow;
+      bool                                      m_bAppWindow;
       //bool                                      m_bMessageWindow;
       ::logic::boolean                          m_bLockGraphicalUpdate;
 
@@ -189,7 +224,7 @@ namespace user
       bool                                      m_bMouseHoverOnCapture;
 
       enum_keyboard_mode                        m_ekeyboardmode;
-      ::int_size                                m_sizeInitialResizeOffset;
+      ::i32_size                                m_sizeInitialResizeOffset;
       //bool                                      m_bMouseHover;
       bool                                      m_bDefaultClickHandling;
       bool                                      m_bDefaultMouseHoverHandling;
@@ -231,6 +266,7 @@ namespace user
       bool                                      m_bNeedRedraw;
       ::logic::boolean                          m_bNeedPerformLayout;
       bool                                      m_bNeedLayout;
+      bool                                      m_bVisibilityChange;
       //bool                                      m_bNeedCheckChildrenLayout;
       bool                                      m_bReposition;
       bool                                      m_bUpdatingVisual;
@@ -261,7 +297,6 @@ namespace user
       bool                                      m_bCursorInside;
       bool                                      m_bRectOk;
 
-      bool                                      m_bWfiUpDownTarget;
       bool                                      m_bPendingChildrenZorder;
       bool                                      m_bPadding001;
       bool                                      m_bPadding002;
@@ -274,11 +309,11 @@ namespace user
       bool                                      m_bEnableVerticalBarDragScroll;
       bool                                      m_bVerticalBarDragScrollingActive;
 
-      ::int_point                               m_pointBarDragScrollLeftButtonDown;
-      ::int_point                               m_pointBarDragScroll;
-      ::int_point                               m_pointBarDragScrollStart;
-      ::int_point                               m_pointBarDragScrollMax;
-      ::int_size                                m_sizeBarDragScroll;
+      ::i32_point                               m_pointBarDragScrollLeftButtonDown;
+      ::i32_point                               m_pointBarDragScroll;
+      ::i32_point                               m_pointBarDragScrollStart;
+      ::i32_point                               m_pointBarDragScrollMax;
+      ::i32_size                                m_sizeBarDragScroll;
 
       enum_text_wrap                            m_etextwrap;
 
@@ -291,12 +326,12 @@ namespace user
       bool                                      m_bAutomaticallyStoreWindowRectangle;
       bool                                      m_bPendingSaveWindowRectangle;
       bool                                      m_bLoadingWindowRectangle;
+      //bool                                      m_bUsesGraphicsThread;
 
+      ::i32_rectangle                           m_rectangleMargin1;
 
-      ::int_rectangle                           m_rectangleMargin1;
-
-::pointer < ::message::mouse > m_pmousePendingBackUpdateHover;
-      ::draw2d::graphics * m_pgraphicsInternalPriority = nullptr;
+//::pointer < ::message::mouse > m_pmousePendingBackUpdateHover;
+      //::draw2d::graphics * m_pgraphicsInternalPriority = nullptr;
       //bool                                      m_bVisualChanged;
 
       // <3ThomasBorreggardSoerensen_!!
@@ -322,15 +357,15 @@ namespace user
 
       enum_control_ddx                          m_eddx;
       ::string                                  m_strDataKey20;
-      int                                       m_iDataValue;
+      ::i32                                       m_iDataValue;
       flags < enum_control_function >           m_flagsfunction;
       enum_control_data_type                    m_edatatype;
-      ::int_rectangle                           m_rectangle;
+      ::i32_rectangle                           m_rectangle;
       ::property_set                            m_setValue;
-      int                                       m_iSubItemDisableCheckBox;
-      int                                       m_iSubItemDuplicateCheckBox;
-      ::int_array_base                               m_iaSubItemDuplicate;
-      ::int_array_base                               m_iaSubItemDisable;
+      ::i32                                       m_iSubItemDisableCheckBox;
+      ::i32                                       m_iSubItemDuplicateCheckBox;
+      ::i32_array_base                               m_iaSubItemDuplicate;
+      ::i32_array_base                               m_iaSubItemDisable;
 
       string                                    m_strClass;
       string_to_string_base                          m_mapClassStyle;
@@ -344,18 +379,19 @@ namespace user
       bool                                      m_bNeedAutoResizePerformLayout;
 
 
-      ::double_rectangle                           m_rectangleClip;
+      ::f64_rectangle                           m_rectangleClip;
       ::pointer<::aura::draw_context>           m_pdrawcontext;
 
       ::draw2d::path_pointer                    m_pathFocusRect1;
       ::draw2d::path_pointer                    m_pathFocusRect2;
       ::draw2d::path_pointer                    m_pathFocusRect3;
       ::draw2d::path_pointer                    m_pathFocusRect4;
-      procedure                                 m_procedureOnAfterCreate;
+      ::procedure_array                         m_procedureaOnAfterCreate;
       ::task_pointer                            m_ptaskTransparentMouseEvents;
 
 
       ::function < bool(::user::interaction *, ::item *, ::user::activation_token * puseractivationtoken) > m_callbackOnClick;
+      ::function < bool(::user::interaction *, ::item *, ::user::activation_token *) > m_callbackOnAction;
 
       
       //class draw_select
@@ -365,14 +401,14 @@ namespace user
       //   interaction* m_puserinteraction;
       //   ::draw2d::graphics* m_pgraphics;
 
-      //   draw_select(interaction* pinteraction, ::draw2d::graphics_pointer & pgraphics) :
+      //   draw_select(interaction* pinteraction, ::draw2d::graphics_pointer & pdraw2dgraphics) :
       //      m_puserinteraction(pinteraction),
-      //      m_pgraphics(pgraphics)
+      //      m_pgraphics(pdraw2dgraphics)
       //   {
 
-      //      m_puserinteraction->select(pgraphics);
+      //      m_puserinteraction->select(pdraw2dgraphics);
 
-      //      pgraphics->m_puserinteraction = pinteraction;
+      //      pdraw2dgraphics->m_puserinteraction = pinteraction;
 
       //   }
 
@@ -388,26 +424,26 @@ namespace user
       string                                    m_strInteractionTag;
 
       ::collection::index                                   m_iIndex;
-      ::int_rectangle                           m_rectangleRestoreBroad;
-      ::int_rectangle                           m_rectangleRestoreCompact;
-      enumeration < enum_non_client >           m_flagNonClient;
+      ::i32_rectangle                           m_rectangleRestoreBroad;
+      ::i32_rectangle                           m_rectangleRestoreCompact;
+      e_non_client                              m_enonclient;
       class ::time                              m_timeLastRedraw;
       ::atom                                    m_atomImpact;
       ::status < ::color::color >               m_statuscolorBackground;
       ::status < ::color::color >               m_statuscolorText;
-      //int_point                                 m_pointScroll;
-      double                                    m_dItemHeight;
-      int_point                                 m_pointMoveCursor;
+      //i32_point                                 m_pointScroll;
+      ::f64                                    m_dItemHeight;
+      i32_point                                 m_pointMoveCursor;
       class ::time                              m_timeLastFullUpdate;
       class ::time                              m_timeLastVisualChange;
       string                                    m_strName;
-      unsigned long long                                       m_uiUserInteractionFlags;
+      ::u64                                       m_uiUserInteractionFlags;
       ::pointer<::windowing::cursor>            m_pcursorDefault;
       string                                    m_strWindowText2;
       ::a_string_function                       m_astringfunctionWindowText;
 
       atom                                      m_atomModalResult; // for return values from interaction_impl::RunModalLoop
-      int                                       m_nModalResult; // for return values from ::interaction_impl::RunModalLoop
+      ::i32                                       m_nModalResult; // for return values from ::interaction_impl::RunModalLoop
 
 
 
@@ -447,7 +483,7 @@ namespace user
       pointer_array < interaction >                m_menua;
       ::pointer<::appearance::appearance>          m_pappearance;
       bool                                         m_bEmptyAreaIsClientArea;
-      ::enum_display                               m_edisplayOwnedBeforeHidden;
+      ::e_display                               m_edisplayOwnedBeforeHidden;
       //::item_pointer                               m_pitemClient;
       ::array < struct set_need_redraw >           m_setneedredrawa;
       ::logic::boolean                             m_bNeedFullRedrawOnResize;
@@ -463,7 +499,7 @@ namespace user
 
       void on_initialize_particle() override;
 
-      virtual bool is_branch_current() const override;
+      bool is_branch_current() const override;
 
 
       bool is_ready_to_quit() const override;
@@ -505,53 +541,58 @@ namespace user
       virtual void on_system_command(const ::e_system_command & esystemcommand);
       //void enable_drag_move();
 
-//      virtual void set_restored_rectangle(const ::int_rectangle & rectangleRestored);
+//      virtual void set_restored_rectangle(const ::i32_rectangle & rectangleRestored);
 
       /// <summary>
       ///  
       /// </summary>
       /// <param name="point"></param>
       /// <param name="elayout"></param>
-      /// <param name="pgraphics"></param>
+      /// <param name="pdraw2dgraphics"></param>
       /// <returns>true if position has changed</returns>
-      virtual bool set_position(const ::int_point & point, enum_layout elayout = e_layout_sketch, ::draw2d::graphics * pgraphics = nullptr);
+      virtual bool set_position(const ::i32_point & point, enum_layout elayout = e_layout_sketch, ::draw2d::graphics * pdraw2dgraphics = nullptr);
       /// <summary>
    /// 
    /// </summary>
    /// <param name="size"></param>
    /// <param name="elayout"></param>
-   /// <param name="pgraphics"></param>
+   /// <param name="pdraw2dgraphics"></param>
    /// <returns>true if size has changed</returns>
-      virtual bool set_size(const ::int_size & size, enum_layout elayout = e_layout_sketch, ::draw2d::graphics * pgraphics = nullptr);
-      virtual void _set_size(const ::int_size & size, enum_layout elayout = e_layout_sketch);
-      virtual void set_width(int width, enum_layout elayout = e_layout_sketch, ::draw2d::graphics * pgraphics = nullptr);
-      virtual void set_height(int height, enum_layout elayout = e_layout_sketch, ::draw2d::graphics * pgraphics = nullptr);
+      virtual bool set_size(const ::i32_size & size, enum_layout elayout = e_layout_sketch, ::draw2d::graphics * pdraw2dgraphics = nullptr);
+      virtual void _set_size(const ::i32_size & size, enum_layout elayout = e_layout_sketch);
+      virtual void set_width(::i32 width, enum_layout elayout = e_layout_sketch, ::draw2d::graphics * pdraw2dgraphics = nullptr);
+      virtual void set_height(::i32 height, enum_layout elayout = e_layout_sketch, ::draw2d::graphics * pdraw2dgraphics = nullptr);
       /// @brief shift left position changing size
       /// @param left left position
       /// @param elayout elayout to change
-      virtual void shift_left(int left, enum_layout elayout = e_layout_sketch, ::draw2d::graphics* pgraphics = nullptr);
+      virtual void shift_left(::i32 left, enum_layout elayout = e_layout_sketch, ::draw2d::graphics * pdraw2dgraphics = nullptr);
       /// @brief  sets right position maintaining size
       /// @param right right position
       /// @param elayout elayout to change
-      virtual void set_right(int right, enum_layout elayout = e_layout_sketch, ::draw2d::graphics* pgraphics = nullptr);
+      virtual void set_right(::i32 right, enum_layout elayout = e_layout_sketch, ::draw2d::graphics * pdraw2dgraphics = nullptr);
 
       /// @brief sets top position maintaining size
       /// @param top top position
       /// @param elayout elayout to change
-      virtual void set_top(int top, enum_layout elayout = e_layout_sketch, ::draw2d::graphics* pgraphics = nullptr);
+      virtual void set_top(::i32 top, enum_layout elayout = e_layout_sketch, ::draw2d::graphics * pdraw2dgraphics = nullptr);
       
-      virtual bool on_set_position(::int_point & point, enum_layout elayout);
-      virtual bool on_set_size(::int_size & size, enum_layout elayout);
+      virtual bool on_set_position(::i32_point & point, enum_layout elayout);
+      virtual bool on_set_size(::i32_size & size, enum_layout elayout);
 
       //virtual interaction_draw2d * get_draw2d();
-      double point_dpi(double d) override;
-      double dpiy(double d) override;
+      //::f64 point_dpi(::f64 d) override;
+      //::f64 dpiy(::f64 d) override;
 
 
-      virtual float get_dpi_for_window();
+      //virtual ::f32 get_dpi_for_window();
 
-      virtual float get_density_for_window();
+      //virtual ::f32 get_density_for_window();
 
+      //virtual ::f32 get_font_scale_for_window();
+
+      //virtual ::f32 get_text_scale_for_window();
+
+      //virtual ::f32 scaler();
 
       virtual ::string calculate_data_key();
 
@@ -563,7 +604,7 @@ namespace user
          //else
          //{
 
-         //fFontSize = pgraphics->m_puserinteraction->get_window()->dpiy((float)m_dFontSize);
+         //fFontSize = pdraw2dgraphics->m_puserinteraction->get_window()->dpiy((::f32)m_dFontSize);
 
 
       //inline oswindow get_oswindow() const { return m_pacmewindowingwindow; }
@@ -579,9 +620,13 @@ namespace user
 
       virtual ::windowing::display * get_display();
 
-      virtual ::user::interaction * get_host_user_interaction() override;
+      ::acme::user::interaction * acme_host_interaction() override;
 
-      //virtual ::windowing::window * get_host_user_interaction_impl();
+      ::user::interaction * host_interaction() override;
+
+      ::acme::windowing::window * acme_host_window() override;
+
+      ::windowing::window * host_window() override;
 
       virtual ::user::enum_state get_user_state();
 
@@ -598,18 +643,20 @@ namespace user
       const class ::user::interaction_layout& const_layout() const { return m_layout; }
       class ::user::interaction_layout& layout() { return m_layout; }
 
-      virtual bool is_past_reposition_request(const ::int_point & point);
-      virtual bool is_past_resizing_request(const ::int_size & size);
+      virtual bool is_past_reposition_request(const ::i32_point & point);
+      virtual bool is_past_resizing_request(const ::i32_size & size);
 
-      double screen_scaler();
-      double font_scaler();
+      //::f64 screen_scaler();
+      //::f64 font_scaler();
 
+      virtual void post_if_not_created(const ::procedure & procedure);
+      virtual void post_if_not_created_with_optional_graphics(::draw2d::graphics * pdraw2graphics, const ::function < void(::draw2d::graphics *) > & callback);
 
       //void clear();
       void control_descriptor_common_construct();
       //bool operator == (const control_descriptor & control_descriptor);
       //control_descriptor & operator = (const control_descriptor & control_descriptor);
-      virtual enum_control_type get_control_type() override;
+      enum_control_type get_control_type() override;
       virtual void set_control_type(enum_control_type e_control);
       virtual void add_function(enum_control_function enum_control_function);
       virtual void erase_function(enum_control_function enum_control_function);
@@ -628,9 +675,9 @@ namespace user
 
       virtual void queue_graphics_call(const ::function<void(::draw2d::graphics_pointer&) > & function);
 
-      void process_graphics_call_queue(::draw2d::graphics_pointer & pgraphics);
+      void process_graphics_call_queue(::draw2d::graphics_pointer & pdraw2dgraphics);
 
-      //void process_call(::draw2d::graphics_pointer & pgraphics, const call & call);
+      //void process_call(::draw2d::graphics_pointer & pdraw2dgraphics, const call & call);
 
 
 
@@ -710,30 +757,30 @@ namespace user
       virtual void set_window_previous_display(::e_display edisplayPrevious);
 
 
-      virtual int get_derived_height(int iWidth);
-      virtual int get_derived_width(int iHeight);
+      virtual ::i32 get_derived_height(::i32 iWidth);
+      virtual ::i32 get_derived_width(::i32 iHeight);
 
 
       virtual bool is_full_screen_enabled();
-      inline bool is_full_screen() { return m_bFullScreen; }
+      bool is_full_screen() { return m_bFullScreen; }
       virtual bool _is_full_screen();
 
       
-      virtual bool get_element_rectangle(::int_rectangle & rectangle, enum_element eelement);
+      virtual bool get_element_rectangle(::i32_rectangle & rectangle, const ::e_element & eelement);
       
       
-      virtual ::double_rectangle user_item_rectangle(::user::item * puseritem, ::user::enum_layout elayout);
-      virtual ::double_rectangle _user_item_rectangle(::user::item * puseritem, ::user::enum_layout elayout);
+      virtual ::f64_rectangle user_item_rectangle(::user::item * puseritem, ::user::enum_layout elayout);
+      virtual ::f64_rectangle _user_item_rectangle(::user::item * puseritem, ::user::enum_layout elayout);
 
 
-      virtual status < int_rectangle > item_rectangle(::item * pitem, ::user::enum_layout elayout);
+      virtual status < i32_rectangle > item_rectangle(::item * pitem, ::user::enum_layout elayout);
       virtual ::draw2d::path_pointer item_graphics_path(::item * pitem);
 
 
-      virtual status < int_rectangle > rectangle(enum_element eelement)
+      virtual status < i32_rectangle > rectangle(const ::e_element & eelement)
       {
 
-          ::int_rectangle rectangle;
+          ::i32_rectangle rectangle;
 
           if (!get_element_rectangle(rectangle, eelement))
           {
@@ -748,30 +795,30 @@ namespace user
 
 
       virtual enum_element get_default_element();
-      virtual ::write_text::font_pointer get_font(::user::style * pstyle, enum_element eelement, ::user::enum_state estate = e_state_none);
-      inline ::write_text::font_pointer get_font(::user::style* pstyle, ::user::enum_state estate = e_state_none) { return get_font(pstyle, get_default_element(), estate); }
+      virtual ::write_text::font_pointer get_font(::user::style * pstyle, const ::e_element & eelement, const ::user::e_state & estate = e_state_none);
+      inline ::write_text::font_pointer get_font(::user::style* pstyle, const ::user::e_state & estate = e_state_none) { return get_font(pstyle, get_default_element(), estate); }
       virtual enum_translucency get_translucency(::user::style* pstyle);
       using ::user::interaction_base::get_int;
-      virtual int get_int(::user::style* pstyle, enum_int eint, ::user::enum_state estate = e_state_none, int iDefault = 0);
-      virtual double get_double(::user::style* pstyle, enum_double edouble, ::user::enum_state estate = e_state_none, double dDefault = 0.);
-      virtual status < ::double_rectangle > get_border(::user::style* pstyle, enum_element eelement, ::user::enum_state estate = e_state_none);
-      inline status < ::double_rectangle > get_border(::user::style* pstyle, ::user::enum_state estate = e_state_none) { return get_border(pstyle, get_default_element(), estate); }
-      virtual status < ::double_rectangle > get_padding(::user::style* pstyle, enum_element eelement, ::user::enum_state elayout = e_state_none);
-      inline status < ::double_rectangle > get_padding(::user::style* pstyle, ::user::enum_state estate = e_state_none) { return get_padding(pstyle, get_default_element(), estate); }
-      virtual status < ::double_rectangle > get_margin(::user::style* pstyle, enum_element eelement, ::user::enum_state estate = e_state_none);
-      inline status < ::double_rectangle > get_margin(::user::style* pstyle, ::user::enum_state estate = e_state_none) { return get_margin(pstyle, get_default_element(), estate); }
-      virtual status < ::color::color > get_color(::user::style* pstyle, enum_element eelement, ::user::enum_state elayout = e_state_none);
-      inline status < ::color::color > get_color(::user::style* pstyle, ::user::enum_state estate = e_state_none) { return get_color(pstyle, get_default_element(), estate); }
+      virtual ::i32 get_int(::user::style* pstyle, enum_int eint, const ::user::e_state & estate = e_state_none, ::i32 iDefault = 0);
+      virtual ::f64 get_f64(::user::style* pstyle, enum_f64 ef64, const ::user::e_state & estate = e_state_none, ::f64 dDefault = 0.);
+      virtual status < ::f64_rectangle > get_border(::user::style* pstyle, const ::e_element & eelement, const ::user::e_state & estate = e_state_none);
+      status < ::f64_rectangle > get_border(::user::style* pstyle, const ::user::e_state & estate = e_state_none) { return get_border(pstyle, get_default_element(), estate); }
+      virtual status < ::f64_rectangle > get_padding(::user::style* pstyle, const ::e_element & eelement, const ::user::e_state & estate = e_state_none);
+      status < ::f64_rectangle > get_padding(::user::style* pstyle, const ::user::e_state & estate = e_state_none) { return get_padding(pstyle, get_default_element(), estate); }
+      virtual status < ::f64_rectangle > get_margin(::user::style* pstyle, const ::e_element & eelement, const ::user::e_state & estate = e_state_none);
+      status < ::f64_rectangle > get_margin(::user::style* pstyle, const ::user::e_state & estate = e_state_none) { return get_margin(pstyle, get_default_element(), estate); }
+      virtual status < ::color::color > get_color(::user::style* pstyle, const ::e_element & eelement, const ::user::e_state & estate = e_state_none);
+      status < ::color::color > get_color(::user::style* pstyle, const ::user::e_state & estate = e_state_none) { return get_color(pstyle, get_default_element(), estate); }
 
       virtual ::user::e_flag get_draw_flags(::user::style* pstyle);
 
-      virtual ::user::enum_state get_state();
+      virtual ::user::e_state get_state();
 
       virtual ::user::style* get_style();
 
-      virtual ::user::style * get_style(::draw2d::graphics_pointer& pgraphics);
+      virtual ::user::style * get_style(::draw2d::graphics_pointer& pdraw2dgraphics);
 
-      inline ::user::style * get_style(::user::style * pstyle)
+      ::user::style * get_style(::user::style * pstyle)
       {
 
          return pstyle ? pstyle : pstyle = get_style();
@@ -788,8 +835,8 @@ namespace user
 
 
 //      virtual bool add_control(arguments arguments);
-      virtual void create_window() override;
-       virtual void _create_window() override;
+      void create_window(::enum_parallelization eparallelization) override;
+      void _create_window() override;
       void create_window_object() override;
       void on_create_window_object() override;
 
@@ -800,13 +847,13 @@ namespace user
 
 
 
-      inline bool is_graphical() const { return !m_bMessageOnlyWindow && m_ewindowflag & e_window_flag_graphical; }
+      bool is_graphical() const { return !m_bMessageOnlyWindow && m_ewindowflag & e_window_flag_graphical; }
 
 
       virtual ::particle * mutex_draw();
 
 
-      int_rectangle get_rectangle() override;
+      i32_rectangle get_rectangle() override;
 
 
 
@@ -822,8 +869,10 @@ namespace user
       // updown
       virtual bool wfi_is_up();
       virtual bool wfi_is_down();
-      virtual bool wfi_has_up_down();
+      virtual i32_boolean wfi_has_up_down();
       // end updown
+      virtual bool wfi_is_up_down_target();
+      virtual ::user::interaction *wfi_up_down_target_get_hosting_parent(const ::atom & atomImpactId);
 
 
       virtual void child_set_unique_id(::user::interaction* pinteraction);
@@ -834,13 +883,13 @@ namespace user
 
       void set_tool_window(bool bSet = true) override;
 
-      virtual double get_rotate();
+      virtual ::f64 get_rotate();
       ::user::form * get_form() override;
       ::user::form * get_parent_form() override;
       ::user::element * get_form_user_element() override;
       ::user::element * get_parent_form_user_element() override;
 
-      ::user::interaction * get_user_interaction() override;
+      //::user::interaction * get_user_interaction() override;
 
       ::particle * get_taskpool_container() override;
 
@@ -864,7 +913,7 @@ namespace user
       virtual void display_system_minimize();
 
 
-      //void window_move(int x, int y) override;
+      //void window_move(::i32 x, ::i32 y) override;
 
 
       //auto fps_interest() { return allocateø ::fps_interest(this); }
@@ -882,7 +931,7 @@ namespace user
       virtual void layout_appearance();
       virtual void layout_children_zorder();
       virtual void layout_reposition();
-      virtual bool layout_layout(::draw2d::graphics_pointer & pgraphics);
+      virtual bool layout_layout(::draw2d::graphics_pointer & pdraw2dgraphics);
 
 
       virtual void display_visible_trying_to_restore_last_visible(const ::user::activation & useractivation);
@@ -894,18 +943,20 @@ namespace user
       virtual void display_iconic();
       virtual void display_full_screen(::collection::index iMonitor, const ::user::activation & useractivation);
       virtual void display_notify_icon();
+      virtual void display_up();
+      virtual void display_down();
 
       
       virtual void design_window_stored_state();
       virtual void design_window_iconic();
-      virtual void design_window_minimize(const ::user::activation & useractivation) override;
-      virtual void design_window_maximize() override;
-      virtual void design_window_full_screen(const ::int_rectangle& rectangleHint = {}) override;
-      virtual void design_window_normal(::e_display edisplay) override;
-      virtual void design_window_dock(::e_display edisplay) override;
+      void design_window_minimize(const ::user::activation & useractivation) override;
+      void design_window_maximize() override;
+      void design_window_full_screen(const ::i32_rectangle& rectangleHint = {}) override;
+      void design_window_normal(::e_display edisplay) override;
+      void design_window_dock(::e_display edisplay) override;
 
 
-      virtual ::int_size preferred_size(::draw2d::graphics_pointer & pgraphics);
+      virtual ::i32_size preferred_size(::draw2d::graphics_pointer & pdraw2dgraphics);
 
 
       virtual bool is_display_like_maximized();
@@ -920,13 +971,13 @@ namespace user
       //virtual void _001OnAfterAppearance();
 
 
-      //virtual void constrain_window_boundaries(::int_rectangle& rectangleRequest);
+      //virtual void constrain_window_boundaries(::i32_rectangle& rectangleRequest);
       ::property_object * parent_property_set_holder() const override;
 
 
-      float preferred_dpi_x() override;
-      float preferred_dpi_y() override;
-      float preferred_density() override;
+      //::f32 preferred_dpi_x() override;
+      //::f32 preferred_dpi_y() override;
+      //::f32 preferred_density() override;
 
       
       virtual void add_appearance(::e_appearance eappearance, enum_layout elayout = e_layout_sketch);
@@ -938,14 +989,15 @@ namespace user
       virtual void _set_reposition(bool bSetThis = true);
       virtual void set_need_perform_layout();
       virtual void set_need_layout();
+      virtual void set_visibility_change();
       virtual void set_recalculate_clip_rectangle();
       //void set_need_layout() { m_bNeedLayout = true; }
-      void set_need_redraw(const ::int_rectangle_array_base& rectangleNeedRedraw = {}, ::draw2d::graphics * pgraphics = nullptr, ::function < void() > function= nullptr, bool bAscendants = true) override;
-      virtual bool needs_to_draw(::draw2d::graphics * pgraphics, const ::int_rectangle& rectangleNeedsToDraw = {});
-      virtual void set_need_load_form_data() override;
-      virtual void set_need_save_form_data() override;
+      void set_need_redraw(const ::i32_rectangle_array_base& rectangleNeedRedraw = {}, ::draw2d::graphics * pdraw2dgraphics = nullptr, ::function < void() > function= nullptr, bool bAscendants = true) override;
+      virtual bool needs_to_draw(::draw2d::graphics * pdraw2dgraphics, const ::i32_rectangle& rectangleNeedsToDraw = {});
+      void set_need_load_form_data() override;
+      void set_need_save_form_data() override;
       //virtual bool commit_sketch();
-      virtual void post_redraw(bool bAscendants = true) override;
+      void post_redraw(bool bAscendants = true) override;
       virtual bool should_redraw_on_mouse_activate();
       virtual bool should_redraw_on_mouse_hover();
       virtual bool should_redraw_on_hover(::item * pitem);
@@ -965,7 +1017,7 @@ namespace user
 
       virtual void set_activation(const ::user::activation & useractivation, enum_layout elayout = e_layout_sketch);
 
-      virtual void display(::e_display edisplay = e_display_normal, const ::user::activation & useractivation = {}) override;
+      void display(::e_display edisplay = e_display_normal, const ::user::activation & useractivation = {}) override;
 
 
       virtual void sort_children_by_zorder(::user::interaction_array & interactiona);
@@ -977,17 +1029,17 @@ namespace user
       virtual ::zorder zorder(enum_layout elayout = e_layout_design);
       virtual void order(::zorder zorder);
 
-      inline void order_top() { order(e_zorder_top); }
-      inline void order_front() { order(e_zorder_top); }
-      inline void order_top_most() { order(e_zorder_top_most); }
-      inline void order_bottom() { order(e_zorder_bottom); }
+      void order_top() { order(e_zorder_top); }
+      void order_front() { order(e_zorder_top); }
+      void order_top_most() { order(e_zorder_top_most); }
+      void order_bottom() { order(e_zorder_bottom); }
 
 
-      //virtual void sketch_to_design(::draw2d::graphics_pointer & pgraphics, bool & bUpdateBuffer, bool & bUpdateWindow) override;
+      //virtual void sketch_to_design(::draw2d::graphics_pointer & pdraw2dgraphics, bool & bUpdateBuffer, bool & bUpdateWindow) override;
       virtual void sketch_to_lading();
       virtual void lading_to_layout(bool & bUpdateBuffer, bool & bUpdateWindow);
       virtual void layout_to_design();
-      virtual void _001UpdateWindow() override;
+      void _001UpdateWindow() override;
       //virtual void window_apply_visual(const class layout_state& windowstate) override;
 
 
@@ -1008,33 +1060,33 @@ namespace user
       virtual void display_previous_restore();
 
       // Client Rect : e_layout_design : Design/_001OnDraw time
-      virtual void input_client_rectangle(::int_rectangle & rect, enum_layout elayout = e_layout_design);
+      virtual void input_client_rectangle(::i32_rectangle & rect, enum_layout elayout = e_layout_design);
 
-      //virtual void raw_rectangle(::int_rectangle & rect, enum_layout elayout = e_layout_design);
-      virtual ::int_rectangle raw_rectangle(enum_layout elayout = e_layout_design);
+      //virtual void raw_rectangle(::i32_rectangle & rect, enum_layout elayout = e_layout_design);
+      virtual ::i32_rectangle raw_rectangle(enum_layout elayout = e_layout_design);
 
-      //virtual void this->rectangle(::int_rectangle & rect, enum_layout elayout = e_layout_design);
-      virtual ::int_rectangle rectangle(enum_layout elayout = e_layout_design);
-      virtual ::int_rectangle client2_rectangle(enum_layout elayout = e_layout_design);
-      virtual ::int_rectangle hosting_rectangle(enum_layout elayout = e_layout_design);
-      virtual ::int_rectangle host_rectangle(enum_layout elayout = e_layout_design);
-      virtual ::int_rectangle screen_rectangle(enum_layout elayout = e_layout_design);
-
-
-
-      virtual ::int_rectangle parent_client_rectangle(enum_layout elayout = e_layout_design);
-      virtual ::int_point position(enum_layout elayout = e_layout_design);
-      virtual ::int_size size(enum_layout elayout = e_layout_design);
-      virtual int top(enum_layout elayout = e_layout_design);
-      virtual int left(enum_layout elayout = e_layout_design);
-      virtual int right(enum_layout elayout = e_layout_design);
-      virtual int bottom(enum_layout elayout = e_layout_design);
+      //virtual void this->rectangle(::i32_rectangle & rect, enum_layout elayout = e_layout_design);
+      virtual ::i32_rectangle rectangle(enum_layout elayout = e_layout_design);
+      virtual ::i32_rectangle client2_rectangle(enum_layout elayout = e_layout_design);
+      virtual ::i32_rectangle hosting_rectangle(enum_layout elayout = e_layout_design);
+      virtual ::i32_rectangle host_rectangle(enum_layout elayout = e_layout_design);
+      virtual ::i32_rectangle screen_rectangle(enum_layout elayout = e_layout_design);
 
 
-      virtual void window_rectangle(::int_rectangle & rect, enum_layout elayout = e_layout_design);
-      virtual ::int_rectangle window_rectangle(enum_layout elayout = e_layout_design);
 
-      virtual ::int_rectangle outer_frame();
+      virtual ::i32_rectangle parent_client_rectangle(enum_layout elayout = e_layout_design);
+      virtual ::i32_point position(enum_layout elayout = e_layout_design);
+      virtual ::i32_size size(enum_layout elayout = e_layout_design);
+      virtual ::i32 top(enum_layout elayout = e_layout_design);
+      virtual ::i32 left(enum_layout elayout = e_layout_design);
+      virtual ::i32 right(enum_layout elayout = e_layout_design);
+      virtual ::i32 bottom(enum_layout elayout = e_layout_design);
+
+
+      virtual void window_rectangle(::i32_rectangle & rect, enum_layout elayout = e_layout_design);
+      virtual ::i32_rectangle window_rectangle(enum_layout elayout = e_layout_design);
+
+      virtual ::i32_rectangle outer_frame();
 
 
       virtual bool is_frame_window();
@@ -1065,9 +1117,9 @@ namespace user
 
       virtual bool on_child_from_point_mouse_message_routing(::message::mouse * pmouse);
 
-      virtual void create_message_queue(const ::scoped_string & scopedstrName) override;
+      void create_message_queue(const ::scoped_string & scopedstrName) override;
 
-      virtual ::pointer<::message::message>get_message(::user::enum_message eusermessage, ::wparam wparam, ::lparam lparam, ::user::enum_message_prototype eprototype = ::user::e_message_prototype_none) override;
+      ::pointer<::message::message>get_message(::user::enum_message eusermessage, ::wparam wparam, ::lparam lparam, ::user::enum_message_prototype eprototype = ::user::e_message_prototype_none) override;
 
       virtual bool has_text_input();
 
@@ -1076,26 +1128,20 @@ namespace user
       virtual bool contains_user_interaction(::user::interaction* pinteraction, bool bRecursive = true);
 
 
-      virtual void on_select() override;
+      void on_select() override;
 
-      virtual bool is_place_holder() override;
+      bool is_place_holder() override;
 
       virtual ::frequency get_output_per_second();
 
+      ::draw2d::domain * draw2d_domain() override;
 
-
-
-      inline void defer_graphics(::draw2d::graphics_pointer & pgraphics)
-      {
-
-         if (!pgraphics) pgraphics = create_memory_graphics();
-
-      }
+      virtual void defer_graphics(::draw2d::graphics_pointer &pdraw2dgraphics);
 
       virtual ::draw2d::graphics_pointer create_memory_graphics();
 
 
-      virtual double _001GetDefaultFontHeight(::draw2d::graphics_pointer & pgraphics);
+      virtual ::f64 _001GetDefaultFontHeight(::draw2d::graphics_pointer & pdraw2dgraphics);
 
       //virtual void set_cursor(enum_cursor ecursor) override;
 
@@ -1103,7 +1149,7 @@ namespace user
       void set_default_mouse_cursor(::windowing::cursor * pcursor) override;
 
 
-      //virtual ::int_point get_cursor_position() override;
+      //virtual ::i32_point get_cursor_position() override;
 
 
       virtual bool is_left_button_pressed();
@@ -1113,7 +1159,7 @@ namespace user
       virtual ::item_pointer current_item();
 
 
-      //virtual ::item_pointer stock_item(::enum_element eelement);
+      //virtual ::item_pointer stock_item(const ::e_element & eelement);
 
 
       //virtual ::item_pointer hover_item();
@@ -1126,17 +1172,18 @@ namespace user
 
       virtual void ExitHelpMode();
 
-      //virtual int get_window_long(int nIndex) override;
-      //virtual int set_window_long(int nIndex, int lValue) override;
+      //virtual ::i32 get_window_long(::i32 nIndex) override;
+      //virtual ::i32 set_window_long(::i32 nIndex, ::i32 lValue) override;
 
-      //virtual iptr get_window_long_ptr(int nIndex) override;
-      //virtual void set_window_long_ptr(int nIndex, iptr lValue) override;
+      //virtual iptr get_window_long_ptr(::i32 nIndex) override;
+      //virtual void set_window_long_ptr(::i32 nIndex, iptr lValue) override;
 
       virtual bool on_before_set_parent(::user::interaction_base * pinterface);
       virtual bool on_set_parent(::user::interaction_base * pinterface);
       bool on_add_child(::acme::user::interaction * puserinteractionChild) override;
       virtual void on_after_set_parent();
 
+      virtual ::f64 get_full_hd_factor();
 
       virtual bool on_set_owner(::user::interaction_base * pinterface);
 
@@ -1165,7 +1212,7 @@ namespace user
       virtual void mouse_hover_add(::user::interaction* pinterface);
       virtual bool mouse_hover_erase(::user::interaction* pinterface);
 
-      virtual int get_wheel_scroll_delta();
+      virtual ::i32 get_wheel_scroll_delta();
 
       template < typename TYPE >
       TYPE * typed_descendant(::user::interaction * puiExclude = nullptr)
@@ -1233,7 +1280,7 @@ namespace user
 
 
       template < typename CHILD >
-      inline bool get_typed_child(CHILD *& pchild, int iLevel = -1, ::user::interaction * puiExclude = nullptr)
+      inline bool get_typed_child(CHILD *& pchild, ::i32 iLevel = -1, ::user::interaction * puiExclude = nullptr)
       {
 
          auto puserinteractionpointeraChild = children();
@@ -1359,10 +1406,10 @@ namespace user
 
       virtual void update_dialog_controls(channel* ptarget) override;
       virtual void CenterWindow(::user::interaction* pAlternateOwner = nullptr) override;
-      virtual void _001Emphasize(int cx, int cy);
-      //virtual atom   run_modal_loop(::user::interaction* pinteraction, unsigned int dwFlags = 0) override;
-      //virtual atom   RunModalLoop(unsigned int dwFlags = 0) override;
-      //virtual atom   _001RunModalLoop(unsigned int dwFlags = 0) override;
+      virtual void _001Emphasize(::i32 cx, ::i32 cy);
+      //virtual atom   run_modal_loop(::user::interaction* pinteraction, ::u32 dwFlags = 0) override;
+      //virtual atom   RunModalLoop(::u32 dwFlags = 0) override;
+      //virtual atom   _001RunModalLoop(::u32 dwFlags = 0) override;
       //virtual bool ContinueModal() override;
       //virtual void EndModalLoop(atom nResult) override;
 
@@ -1383,56 +1430,64 @@ namespace user
       ::user::element * get_keyboard_focus() override;
 
 
+      // Creation-order traversal within this subtree, with wrapping in either direction.
+      ::user::interaction * next_tab_focus(::user::interaction * current, bool backwards = false);
+      bool handle_tab_key(::message::message * pmessage);
       element * keyboard_set_focus_next(bool bSkipChild = false, bool bSkipSiblings = false, bool bSkipParent = false) override;
       //virtual prototype * keyboard_set_focus_next(prototype * pfocus = nullptr, bool bSkipChild = false, bool bSkipSiblings = false, bool bSkipParent = false) override;
       
 
-      virtual void get_child_rect(::int_rectangle & rectangle);
+      virtual void get_child_rect(::i32_rectangle & rectangle);
 
-      inline auto get_child_rect() { ::int_rectangle rectangle(no_initialize_t{}); get_child_rect(rectangle); return rectangle; }
+      inline auto get_child_rect() { ::i32_rectangle rectangle(no_initialize_t{}); get_child_rect(rectangle); return rectangle; }
 
-      virtual bool scroll_bar_get_client_rect(::int_rectangle & rectangle);
-
-
-      virtual ::double_size get_fitting_size(::draw2d::graphics_pointer & pgraphics);
-      virtual ::double_size get_adjusted_fitting_size(::draw2d::graphics_pointer & pgraphics);
-      virtual ::double_size get_preferred_size(::draw2d::graphics_pointer & pgraphics);
-      virtual void resize_to_fit(::draw2d::graphics_pointer& pgraphics);
+      virtual bool scroll_bar_get_client_rect(::i32_rectangle & rectangle);
 
 
-      virtual void _extend_on_parent(::draw2d::graphics_pointer & pgraphics);
-      virtual void _extend_on_parent_hosting_area(::draw2d::graphics_pointer & pgraphics);
+      virtual interaction_metrics get_fitting_size(::draw2d::graphics_pointer & pdraw2dgraphics);
+      virtual ::f64_size get_adjusted_fitting_size(::draw2d::graphics_pointer & pdraw2dgraphics);
+      virtual ::f64_size get_preferred_size(::draw2d::graphics_pointer & pdraw2dgraphics);
+      virtual void resize_to_fit(::draw2d::graphics_pointer& pdraw2dgraphics);
 
 
+      virtual void _extend_on_parent(::draw2d::graphics_pointer & pdraw2dgraphics);
+      virtual void _extend_on_parent_hosting_area(::draw2d::graphics_pointer & pdraw2dgraphics);
+
+      virtual bool should_extend_on_parent() const;
+      virtual bool should_extend_on_parent_if_only_client() const;
+      virtual bool should_extend_on_parent_hosting_area() const;
+
+
+      //virtual void top_sketch_to_lading();
       virtual void top_down_prefix();
-      virtual bool should_perform_layout(::draw2d::graphics_pointer & pgraphics);
-      virtual bool need_on_perform_layout(::draw2d::graphics_pointer & pgraphics);
+      virtual bool should_perform_layout(::draw2d::graphics_pointer & pdraw2dgraphics);
+      virtual bool need_on_perform_layout(::draw2d::graphics_pointer & pdraw2dgraphics);
       /// returns true if parent may need to perform layout
       /// the parent may need to perform layout if
       ///    - during perform_layout the position and/or size of
       ///      the user::interaction has changed.
-      virtual bool perform_layout(::draw2d::graphics_pointer & pgraphics);
-      virtual void on_perform_top_down_layout(::draw2d::graphics_pointer & pgraphics);
+      virtual bool perform_layout(::draw2d::graphics_pointer & pdraw2dgraphics);
+      virtual void on_perform_top_down_layout(::draw2d::graphics_pointer & pdraw2dgraphics);
       /// returns true if parent may need to perform layout
       /// the parent may need to perform layout if
       ///    - during on_perform_layout the position and/or size of
       ///      the user::interaction has changed.
-      virtual bool on_perform_layout(::draw2d::graphics_pointer & pgraphics);
-      virtual void on_items_layout(::draw2d::graphics_pointer & pgraphics, ::collection::index iIdContainer, ::item_array * pitema);
-      virtual void on_layout(::draw2d::graphics_pointer & pgraphics);
+      virtual bool on_perform_layout(::draw2d::graphics_pointer & pdraw2dgraphics);
+      virtual void on_items_layout(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iIdContainer, ::item_array * pitema);
+      virtual void on_layout(::draw2d::graphics_pointer & pdraw2dgraphics);
       virtual void on_reposition() override;
       //virtual void on_show_window() override;
       virtual void _on_show_window();
       
-      virtual void on_drag_scroll_layout(::draw2d::graphics_pointer & pgraphics);
+      virtual void on_drag_scroll_layout(::draw2d::graphics_pointer & pdraw2dgraphics);
 
       //virtual void _window_show_change_visibility_locked();
       //virtual void _window_show_change_visibility_unlocked();
       //virtual void _window_request_presentation_locked();
       //virtual void _window_request_presentation_unlocked();
       //virtual void on_configure_notifyvisual_applied();
-      virtual void _on_configure_notify_unlocked(const ::int_rectangle & rectangle);
-      virtual void _on_reposition_notify_unlocked(const ::int_point & point);
+      virtual void _on_configure_notify_unlocked(const ::i32_rectangle & rectangle);
+      virtual void _on_reposition_notify_unlocked(const ::i32_point & point);
 
 
       virtual void defer_save_window_placement();
@@ -1481,11 +1536,11 @@ namespace user
       /// returns true if set_need_redraw was posted
       virtual bool post_pending_set_need_redraw();
 
-      // virtual bool create_interaction(const ::scoped_string & scopedstrClassName, const ::scoped_string & scopedstrWindowName, unsigned int uStyle, ::user::interaction * puiParent, ::request * prequest = nullptr) override;
+      // virtual bool create_interaction(const ::scoped_string & scopedstrClassName, const ::scoped_string & scopedstrWindowName, ::u32 uStyle, ::user::interaction * puiParent, ::request * prequest = nullptr) override;
 
       //virtual bool create_window_ex(::pointer<::user::system>pcs, ::user::interaction* puiParent = nullptr, const ::atom& atom = ::atom()) override;
       //enum AdjustType { adjustBorder = 0, adjustOutside = 1 };
-      //virtual void CalcWindowRect(::int_rectangle* pClientRect, unsigned int nAdjustType = adjustBorder) override;
+      //virtual void CalcWindowRect(::i32_rectangle* pClientRect, ::u32 nAdjustType = adjustBorder) override;
 
 
       virtual bool IsTopParentActive();
@@ -1522,15 +1577,15 @@ namespace user
 
 //#ifdef WINDOWS
 //
-//      virtual void RedrawWindow(const ::int_rectangle& rectangleUpdate = nullptr,
+//      virtual void RedrawWindow(const ::i32_rectangle& rectangleUpdate = nullptr,
 //         ::draw2d::region* prgnUpdate = nullptr,
-//         unsigned int flags = RDW_INVALIDATE | RDW_ERASE) override;
+//         ::u32 flags = RDW_INVALIDATE | RDW_ERASE) override;
 //
 //#else
 
-      virtual void RedrawWindow(const ::int_rectangle& rectangleUpdate = {},
+      virtual void RedrawWindow(const ::i32_rectangle& rectangleUpdate = {},
          ::draw2d::region* prgnUpdate = nullptr,
-         unsigned int flags = 0);
+         ::u32 flags = 0);
 
 //#endif
 
@@ -1542,14 +1597,14 @@ namespace user
 
       //virtual void UpdateWindow() override;
       //virtual void SetRedraw(bool bRedraw = true) override;
-      //virtual bool GetUpdateRect(::int_rectangle* prectangle, bool bErase = false) override;
+      //virtual bool GetUpdateRect(::i32_rectangle* prectangle, bool bErase = false) override;
 
-      //virtual int GetUpdateRgn(::draw2d::region* pRgn, bool bErase = false);
+      //virtual ::i32 GetUpdateRgn(::draw2d::region* pRgn, bool bErase = false);
       //virtual void Invalidate(bool bErase = true) override;
-      //virtual void InvalidateRect(const ::int_rectangle& rectangle, bool bErase = true);
+      //virtual void InvalidateRect(const ::i32_rectangle& rectangle, bool bErase = true);
 
       //virtual void InvalidateRgn(::draw2d::region* pRgn, bool bErase = true);
-      //virtual void ValidateRect(const ::int_rectangle& rectangle);
+      //virtual void ValidateRect(const ::i32_rectangle& rectangle);
 
       //virtual void ValidateRgn(::draw2d::region* pRgn);
       //virtual void ShowOwnedPopups(bool bShow = true);
@@ -1557,19 +1612,19 @@ namespace user
 
       virtual bool is_composite() override;
 
-      //virtual unsigned int GetStyle() override;
-      //virtual unsigned int GetExStyle() override;
-      //virtual void ModifyStyle(unsigned int dwRemove, unsigned int dwAdd, unsigned int nFlags = 0) override;
-      //virtual void ModifyStyleEx(unsigned int dwRemove, unsigned int dwAdd, unsigned int nFlags = 0) override;
+      //virtual ::u32 GetStyle() override;
+      //virtual ::u32 GetExStyle() override;
+      //virtual void ModifyStyle(::u32 dwRemove, ::u32 dwAdd, ::u32 nFlags = 0) override;
+      //virtual void ModifyStyleEx(::u32 dwRemove, ::u32 dwAdd, ::u32 nFlags = 0) override;
 
       void post_message(::message::message* pmessage) override;
       
-      lresult send_message(::user::enum_message eusermessage, ::wparam wparam = {}, ::lparam lparam = {}, const ::int_point & point = {}) override;
+      lresult send_message(::user::enum_message eusermessage, ::wparam wparam = {}, ::lparam lparam = {}, const ::i32_point & point = {}) override;
       lresult send_message(::message::message* pmessage) override;
 
       //virtual lresult send_create_message();
 
-      lresult message_call(::user::enum_message eusermessage, ::wparam wparam = {}, ::lparam lparam = {}, const ::int_point & point = {}) override;
+      lresult message_call(::user::enum_message eusermessage, ::wparam wparam = {}, ::lparam lparam = {}, const ::i32_point & point = {}) override;
       lresult message_call(::message::message * pmessage) override;
 
       
@@ -1599,7 +1654,7 @@ namespace user
 
 
       //virtual void call_and_set_timer(uptr uEvent, const class time& timeElapse, const ::procedure& procedure = {}, bool bPeriodic = true);
-      void set_timer(uptr uEvent, const class time& timeElapse, const ::procedure& procedure = {}, bool bPeriodic = true) override;
+      //void set_timer(uptr uEvent, const class time& timeElapse, const ::procedure& procedure = {}, bool bPeriodic = true) override;
       //virtual void set_timer(uptr uEvent, const class time & timeElapse, PFN_TIMER pfnTimer = nullptr, bool bPeriodic = true, void* pdata = nullptr) override;
       //virtual void kill_timer(uptr uEvent) override;
 
@@ -1608,34 +1663,34 @@ namespace user
 
       virtual ::user::drawable * get_drawable();
 
-      //virtual void process_queue(::draw2d::graphics_pointer & pgraphics);
+      //virtual void process_queue(::draw2d::graphics_pointer & pdraw2dgraphics);
 
-      virtual void do_graphics(::draw2d::graphics_pointer & pgraphics);
+      virtual void do_graphics(::draw2d::graphics_pointer & pdraw2dgraphics);
       
-      //virtual void do_graphics(::draw2d::graphics_pointer & pgraphics);
-      //virtual void on_graphics(::draw2d::graphics_pointer & pgraphics);
+      //virtual void do_graphics(::draw2d::graphics_pointer & pdraw2dgraphics);
+      //virtual void on_graphics(::draw2d::graphics_pointer & pdraw2dgraphics);
 
 
-      //virtual void defer_do_graphics(::draw2d::graphics_pointer & pgraphics);
-      //virtual void do_graphics(::draw2d::graphics_pointer & pgraphics);
+      //virtual void defer_do_graphics(::draw2d::graphics_pointer & pdraw2dgraphics);
+      //virtual void do_graphics(::draw2d::graphics_pointer & pdraw2dgraphics);
       //virtual void do_graphics();
-      virtual void defer_do_layout(::draw2d::graphics_pointer & pgraphics);
-      void _000TopCallOnLayout(::draw2d::graphics_pointer& pgraphics);
-      void _000TopCallOnDraw(::draw2d::graphics_pointer & pgraphics);
-      void _000CallOnDraw(::draw2d::graphics_pointer & pgraphics) override;
-      void _000OnDraw(::draw2d::graphics_pointer & pgraphics) override;
-      virtual void _001DrawThis(::draw2d::graphics_pointer & pgraphics) ;
-      virtual void _001DrawChildren(::draw2d::graphics_pointer & pgraphics) ;
-      virtual void _001OnNcDraw(::draw2d::graphics_pointer & pgraphics);
-      virtual void _001OnNcPostDraw(::draw2d::graphics_pointer & pgraphics);
-      virtual void _001CallOnDraw(::draw2d::graphics_pointer & pgraphics);
-      void _001OnDraw(::draw2d::graphics_pointer & pgraphics) override;
-      virtual void _008CallOnDraw(::draw2d::graphics_pointer & pgraphics);
-      virtual void _008OnDraw(::draw2d::graphics_pointer & pgraphics);
-      virtual void _001OnTopNcClip(::draw2d::graphics_pointer & pgraphics);
-      virtual void _001OnNcClip(::draw2d::graphics_pointer& pgraphics);
-      virtual void _001OnClip(::draw2d::graphics_pointer & pgraphics);
-      virtual void draw_control_background(::draw2d::graphics_pointer & pgraphics) ;
+      virtual void defer_do_layout(::draw2d::graphics_pointer & pdraw2dgraphics);
+      void _000TopCallOnLayout(::draw2d::graphics_pointer& pdraw2dgraphics);
+      void _000TopCallOnDraw(::draw2d::graphics_pointer & pdraw2dgraphics);
+      void _000CallOnDraw(::draw2d::graphics_pointer & pdraw2dgraphics) override;
+      void _000OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics) override;
+      virtual void _001DrawThis(::draw2d::graphics_pointer & pdraw2dgraphics) ;
+      virtual void _001DrawChildren(::draw2d::graphics_pointer & pdraw2dgraphics) ;
+      virtual void _001OnNcDraw(::draw2d::graphics_pointer & pdraw2dgraphics);
+      virtual void _001OnNcPostDraw(::draw2d::graphics_pointer & pdraw2dgraphics);
+      virtual void _001CallOnDraw(::draw2d::graphics_pointer & pdraw2dgraphics);
+      void _001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics) override;
+      virtual void _008CallOnDraw(::draw2d::graphics_pointer & pdraw2dgraphics);
+      virtual void _008OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics);
+      virtual void _001OnTopNcClip(::draw2d::graphics_pointer & pdraw2dgraphics);
+      virtual void _001OnNcClip(::draw2d::graphics_pointer& pdraw2dgraphics);
+      virtual void _001OnClip(::draw2d::graphics_pointer & pdraw2dgraphics);
+      virtual void draw_control_background(::draw2d::graphics_pointer & pdraw2dgraphics) ;
 
 
 
@@ -1659,10 +1714,10 @@ namespace user
       virtual ::pointer<::windowing::cursor>get_mouse_cursor(enum_cursor ecursor);
       virtual ::windowing::cursor * get_mouse_cursor() override;
 
-      virtual ::int_point absolute_mouse_cursor_position();
-      virtual ::int_point host_mouse_cursor_position();
-      virtual ::int_point mouse_cursor_position();
-      //virtual void set_cursor_position(const ::int_point & pointCursor);
+      virtual ::i32_point absolute_mouse_cursor_position();
+      virtual ::i32_point host_mouse_cursor_position();
+      virtual ::i32_point mouse_cursor_position();
+      //virtual void set_cursor_position(const ::i32_point & pointCursor);
 
       bool has_mouse_capture() override;
       void set_mouse_capture() override;
@@ -1678,8 +1733,8 @@ namespace user
       virtual void on_kill_keyboard_focus();
 
 
-      virtual void set_foreground_window(::user::activation_token * puseractivationtoken);
-      virtual void set_active_window();
+      void set_foreground_window(::user::activation_token * puseractivationtoken) override;
+      void set_active_window() override;
 
       virtual void bring_to_front();
 
@@ -1698,17 +1753,17 @@ namespace user
       virtual void edit_on_text(const ::scoped_string & scopedstr) override;
       virtual void edit_on_sel(character_count iBeg, character_count iEnd) override;
 
-      //void get_text_composition_area(::int_rectangle & r) override;
+      //void get_text_composition_area(::i32_rectangle & r) override;
       virtual void on_text_composition(const ::scoped_string & scopedstr) override;
       virtual void on_text_composition_done() override;
 
       //void is_text_composition_active() override;
 
-      virtual int on_text_composition_message(int iMessage);
+      virtual ::i32 on_text_composition_message(::i32 iMessage);
 
       void insert_text(const ::scoped_string & scopedstr, bool bForceNewStep, const ::action_context & actioncontext) override;
       //void insert_text(const ::scoped_string & scopedstr, bool bForceNewStep, const ::action_context & context) override;
-      virtual void get_text_composition_area(::int_rectangle & rectangle);
+      virtual void get_text_composition_area(::i32_rectangle & rectangle);
 
 
       virtual void set_window_text(const ::scoped_string & scopedstrString) override;
@@ -1718,13 +1773,13 @@ namespace user
       virtual void on_set_window_text();
 
 //#ifdef WINDOWS
-//      character_count _009GetWindowText(wchar_t * pwsz, int n) override;
+//      character_count _009GetWindowText(wchar_t * pwsz, ::i32 n) override;
 //#else
-//      character_count _009GetWindowText(char * psz, int n) override;
+//      character_count _009GetWindowText(char_pointer psz, ::i32 n) override;
 //#endif
 //      virtual character_count _009GetWindowTextLength() override;
 
-      //virtual character_count get_window_text(char* pszStringBuf, character_count nMaxCount) override;
+      //virtual character_count get_window_text(char_pointer pszStringBuf, character_count nMaxCount) override;
 
       //virtual ::string _get_window_text();
       virtual string get_window_text() override;
@@ -1759,19 +1814,19 @@ namespace user
 
       ::graphics::graphics* get_window_graphics() override;
 
-      virtual ::draw2d::graphics_pointer get_internal_draw2d_graphics();
+      //virtual ::draw2d::graphics_pointer get_internal_draw2d_graphics();
 
-      //virtual void _001PrintBuffer(::draw2d::graphics_pointer& pgraphics);
-      //virtual void _001Print(::draw2d::graphics_pointer& pgraphics);
-      //virtual void _001DrawThis(::draw2d::graphics_pointer& pgraphics);
-      //virtual void _001DrawChildren(::draw2d::graphics_pointer& pgraphics);
-      //virtual void _001OnDraw(::draw2d::graphics_pointer& pgraphics);
-      //virtual void _008OnDraw(::draw2d::graphics_pointer& pgraphics);
-      //virtual void draw_control_background(::draw2d::graphics_pointer& pgraphics);
-      //virtual void _000OnDraw(::draw2d::graphics_pointer& pgraphics) override;
+      //virtual void _001PrintBuffer(::draw2d::graphics_pointer& pdraw2dgraphics);
+      //virtual void _001Print(::draw2d::graphics_pointer& pdraw2dgraphics);
+      //virtual void _001DrawThis(::draw2d::graphics_pointer& pdraw2dgraphics);
+      //virtual void _001DrawChildren(::draw2d::graphics_pointer& pdraw2dgraphics);
+      //virtual void _001OnDraw(::draw2d::graphics_pointer& pdraw2dgraphics);
+      //virtual void _008OnDraw(::draw2d::graphics_pointer& pdraw2dgraphics);
+      //virtual void draw_control_background(::draw2d::graphics_pointer& pdraw2dgraphics);
+      //virtual void _000OnDraw(::draw2d::graphics_pointer& pdraw2dgraphics) override;
 
-      void _001DeferPaintLayeredWindowBackground(::draw2d::graphics_pointer& pgraphics) override;
-      void _001OnDeferPaintLayeredWindowBackground(::draw2d::graphics_pointer& pgraphics) override;
+      void _001DeferPaintLayeredWindowBackground(::draw2d::graphics_pointer& pdraw2dgraphics) override;
+      void _001OnDeferPaintLayeredWindowBackground(::draw2d::graphics_pointer& pdraw2dgraphics) override;
 
       
       //virtual ::oswindow _oswindow();
@@ -1785,13 +1840,13 @@ namespace user
       //virtual ::windowing::window * window();
 
 
-      //virtual void RedrawWindow(const ::int_rectangle& rectangleUpdate = nullptr, ::draw2d::region* prgnUpdate = nullptr, unsigned int flags = 0);
-      //virtual int GetUpdateRgn(::draw2d::region* pRgn, bool bErase = false);
+      //virtual void RedrawWindow(const ::i32_rectangle& rectangleUpdate = nullptr, ::draw2d::region* prgnUpdate = nullptr, ::u32 flags = 0);
+      //virtual ::i32 GetUpdateRgn(::draw2d::region* pRgn, bool bErase = false);
       ////      virtual void Invalidate(bool bErase = true);
-      //virtual void InvalidateRect(const ::int_rectangle& rectangle, bool bErase = true);
+      //virtual void InvalidateRect(const ::i32_rectangle& rectangle, bool bErase = true);
 
       //virtual void InvalidateRgn(::draw2d::region* pRgn, bool bErase = true);
-      //virtual void ValidateRect(const ::int_rectangle& rectangle);
+      //virtual void ValidateRect(const ::i32_rectangle& rectangle);
 
       //virtual void ValidateRgn(::draw2d::region* pRgn);
       //virtual void ShowOwnedPopups(bool bShow = true);
@@ -1849,8 +1904,8 @@ namespace user
 
       // drag_client
       void drag_set_capture() override;
-      bool on_drag_start(::int_point & pointStart, ::user::mouse * pmouse, ::item * pitem) override;
-      ::int_point drag_mouse_cursor_position(::item* pitem, const ::int_point & point) override;
+      bool on_drag_start(::i32_point & pointStart, ::user::mouse * pmouse, ::item * pitem) override;
+      ::i32_point drag_mouse_cursor_position(::item* pitem, const ::i32_point & point) override;
       bool drag_shift(::item * pitem, ::user::mouse * pmouse) override;
       //virtual bool on_drag_shift_element_client(::item * pitem, ::user::mouse * pmouse);
       bool drag_hover(::item * pitem) override;
@@ -1860,10 +1915,10 @@ namespace user
       
       virtual void set_text_and_selection(const ::scoped_string & scopedstr, character_count iSelStart, character_count iSelEnd, const ::action_context & actioncontext);
 
-      //virtual void on_size_change_request(const ::int_rectangle & rectanglePrevious);
+      //virtual void on_size_change_request(const ::i32_rectangle & rectanglePrevious);
 
-      //void on_timer(::timer* ptimer) override;
-      void on_timer(::timer* ptimer) override;
+      //void operator()(::timer * ptimer) override;
+      void operator()(::timer * ptimer) override;
       DECLARE_MESSAGE_HANDLER(on_message_character);
       DECLARE_MESSAGE_HANDLER(on_message_destroy);
       DECLARE_MESSAGE_HANDLER(on_message_non_client_destroy);
@@ -1895,26 +1950,26 @@ namespace user
       DECLARE_MESSAGE_HANDLER(_001OnTextComposition);
 
 
-      bool _001IsPointInside(const ::int_point & point) override;
+      bool _001IsPointInside(const ::i32_point & point) override;
 
-      virtual bool _001IsPointInsideInline(const ::int_point & point, enum_layout elayout = e_layout_design);
-      virtual bool _001IsClientPointInsideInline(const ::int_point & point);
-      virtual bool _001IsParentClientPointInsideInline(const ::int_point & point, enum_layout elayout = e_layout_design);
+      virtual bool _001IsPointInsideInline(const ::i32_point & point, enum_layout elayout = e_layout_design);
+      virtual bool _001IsClientPointInsideInline(const ::i32_point & point);
+      virtual bool _001IsParentClientPointInsideInline(const ::i32_point & point, enum_layout elayout = e_layout_design);
 
-      ::user::interaction* _001FromPoint(::int_point point, bool bTestedIfParentVisible = false) override;
+      ::user::interaction* _001FromPoint(::i32_point point, bool bTestedIfParentVisible = false) override;
 
       void OnLinkClick(const ::scoped_string & scopedstr, const ::scoped_string & scopedstrTarget = nullptr) override;
 
       void pre_translate_message(::message::message* pmessage) override;
 
 
-      ::user::interaction * get_child_by_name(const ::scoped_string & scopedstrName, ::collection::index iItem = -1, int iLevel = -1) override;
-      ::user::interaction * get_child_by_id(const atom & atom, ::collection::index iItem = -1, int iLevel = -1) override;
-      ::user::element * get_primitive_by_id(const atom & atom, ::collection::index iItem, int iLevel) override;
+      ::user::interaction * get_child_by_name(const ::scoped_string & scopedstrName, ::collection::index iItem = -1, ::i32 iLevel = -1) override;
+      ::user::interaction * get_child_by_id(const atom & atom, ::collection::index iItem = -1, ::i32 iLevel = -1) override;
+      ::user::element * get_primitive_by_id(const atom & atom, ::collection::index iItem, ::i32 iLevel) override;
 
       
-      ::user::interaction* child_from_point(const ::int_point& point, int iLevel = -1, const ::user::interaction_array * pinteractionaExclude = nullptr);
-      ::user::interaction * _child_from_point(const ::int_point & point, const ::user::interaction_array * pinteractionaExclude = nullptr);
+      ::user::interaction* child_from_point(const ::i32_point& point, ::i32 iLevel = -1, const ::user::interaction_array * pinteractionaExclude = nullptr);
+      ::user::interaction * _child_from_point(const ::i32_point & point, const ::user::interaction_array * pinteractionaExclude = nullptr);
 
 
       bool is_ascendant(element * puiIsAscendant, bool bIncludeSelf) override;
@@ -1928,7 +1983,7 @@ namespace user
       virtual bool recursively_contains(element* puiIsChild, bool bIncludeSelf);
 
       ::user::interaction* get_wnd() override;
-      ::user::interaction* get_wnd(unsigned int nCmd) override;
+      ::user::interaction* get_wnd(::u32 nCmd) override;
 
       ::user::interaction_base * set_parent(::user::interaction_base * pinteraction) override;
       ::user::interaction_base * set_owner(::user::interaction_base * pinteraction) override;
@@ -1942,14 +1997,15 @@ namespace user
       ::user::interaction * get_first_child_window() override;
 
 
-      inline bool is_hosted() const { return m_ewindowflag & e_window_flag_hosted; }
-      inline bool is_top_level() const  { return m_ewindowflag & e_window_flag_top_level; }
-      inline bool is_root() const  { return m_ewindowflag & e_window_flag_root; }
+      inline ::i32_boolean is_hosted() const { return m_ewindowflag & e_window_flag_hosted; }
+      inline ::i32_boolean is_top_level() const  { return m_ewindowflag & e_window_flag_top_level; }
+      inline ::i32_boolean is_root() const  { return m_ewindowflag & e_window_flag_root; }
 
       bool is_host_top_level() override;
+      bool is_host() override;
 
 
-      bool task_get_run() const override;
+      bool should_run() const override;
 
       ::user::element * get_parent_primitive() override;
 
@@ -1982,7 +2038,7 @@ namespace user
       void route_message_to_descendants(::message::message* pmessage) override;
 
 
-      int get_descendant_level(::user::element * puserelement) override;
+      ::i32 get_descendant_level(::user::element * puserelement) override;
 
 
       //virtual bool is_descendant(const ::user::interaction_base * pinteraction, bool bIncludeSelf = false) override;
@@ -1996,11 +2052,11 @@ namespace user
       virtual void show_control_bar(::user::control_bar * pcontrolbar);
       virtual void hide_control_bar(::user::control_bar * pcontrolbar);
 
-      void RepositionBars(unsigned int nIDFirst = 0, unsigned int nIDLast = 0xffff, ::atom idLeftOver = FIRST_PANE, unsigned int nFlag = reposDefault, ::int_rectangle* prectParam = nullptr, const ::int_rectangle& rectangleX = {
+      void RepositionBars(::draw2d::graphics_pointer & pdraw2dgraphics, ::u32 nIDFirst = 0, ::u32 nIDLast = 0xffff, ::user::interaction * puserinteractionLeftOver = nullptr, ::u32 nFlag = reposDefault, ::i32_rectangle* prectParam = nullptr, const ::i32_rectangle& rectangleX = {
          }, bool bStretch = true) override;
 
-      virtual ::user::interaction* ChildWindowFromPoint(const ::int_point& point) override;
-      virtual ::user::interaction* ChildWindowFromPoint(const ::int_point& point, unsigned int nFlags) override;
+      virtual ::user::interaction* ChildWindowFromPoint(const ::i32_point& point) override;
+      virtual ::user::interaction* ChildWindowFromPoint(const ::i32_point& point, ::u32 nFlags) override;
 
       virtual ::user::interaction* get_next_sibling_window() override;
 
@@ -2024,9 +2080,9 @@ namespace user
 
       //virtual void GuieProc(::message::message* pmessage) override;
 
-      //virtual void _001DeferPaintLayeredWindowBackground(::draw2d::graphics_pointer & pgraphics) override;
+      //virtual void _001DeferPaintLayeredWindowBackground(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
-      //virtual void _001OnDeferPaintLayeredWindowBackground(::draw2d::graphics_pointer & pgraphics) override;
+      //virtual void _001OnDeferPaintLayeredWindowBackground(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
 
 
@@ -2042,23 +2098,23 @@ namespace user
 
 
       virtual bool window_is_notify_icon_enabled();
-      virtual void set_context_org(::draw2d::graphics_pointer & pgraphics) override;
+      virtual void set_context_org(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
 
-      virtual void viewport_screen_to_client(::int_sequence2 & sequence) override;
-      virtual void viewport_client_to_screen(::int_sequence2 & sequence) override;
-      virtual void viewport_client_to_screen(::int_rectangle & rect) override;
-      virtual void viewport_screen_to_client(::int_rectangle & rect) override;
+      virtual void viewport_screen_to_client(::i32_sequence2 & sequence) override;
+      virtual void viewport_client_to_screen(::i32_sequence2 & sequence) override;
+      virtual void viewport_client_to_screen(::i32_rectangle & rect) override;
+      virtual void viewport_screen_to_client(::i32_rectangle & rect) override;
 
 
-      virtual void _raw_client_to_screen(::int_point & point);
-      virtual void _raw_screen_to_client(::int_point & point);
+      virtual void _raw_client_to_screen(::i32_point & point);
+      virtual void _raw_screen_to_client(::i32_point & point);
 
 
 
       virtual string get_window_default_matter() override;
       virtual string get_window_icon_matter() override;
-      virtual unsigned int get_window_default_style() override;
+      virtual ::u32 get_window_default_style() override;
       //virtual enum_type get_window_type() override;
 
 
@@ -2148,53 +2204,53 @@ namespace user
 
       void ping() override;
 
-      //virtual void move_to(const ::int_point& point);
-      //virtual void set_size(const ::int_size& size);
-      //virtual void move_to(int x, int y);
-      //virtual void set_size(int cx, int cy);
-      //virtual void set_dim(const ::int_point& point, const ::int_size& size);
-      virtual void place_set_need_redraw(const ::int_rectangle & rectangleAfter, const ::int_rectangle & rectangleBefore, ::draw2d::graphics * pgraphics);
-      virtual void place(const ::int_rectangle& rectangle, enum_layout elayout = e_layout_sketch, ::draw2d::graphics * pgraphics = nullptr);
-      virtual void place(int x, int y, int w, int h, enum_layout elayout = e_layout_sketch, ::draw2d::graphics * pgraphics = nullptr);
-      //inline void set_placement(int x, int y, int cx, int cy, enum_layout elayout = e_layout_sketch)
+      //virtual void move_to(const ::i32_point& point);
+      //virtual void set_size(const ::i32_size& size);
+      //virtual void move_to(::i32 x, ::i32 y);
+      //virtual void set_size(::i32 cx, ::i32 cy);
+      //virtual void set_dim(const ::i32_point& point, const ::i32_size& size);
+      virtual void place_set_need_redraw(const ::i32_rectangle & rectangleAfter, const ::i32_rectangle & rectangleBefore, ::draw2d::graphics * pdraw2dgraphics);
+      virtual void place(const ::i32_rectangle& rectangle, enum_layout elayout = e_layout_sketch, ::draw2d::graphics * pdraw2dgraphics = nullptr);
+      virtual void place(::i32 x, ::i32 y, ::i32 w, ::i32 h, enum_layout elayout = e_layout_sketch, ::draw2d::graphics * pdraw2dgraphics = nullptr);
+      //inline void set_placement(::i32 x, ::i32 y, ::i32 cx, ::i32 cy, enum_layout elayout = e_layout_sketch)
       //{
       //   
-      //   place(::int_rectangle_dimension(x, y, cx, cy));
+      //   place(::i32_rectangle_dimension(x, y, cx, cy));
       //   
       //}
-      virtual interaction& operator =(const ::int_rectangle& rectangle);
+      virtual interaction& operator =(const ::i32_rectangle& rectangle);
 
-      virtual void place_rate_or_size(const ::double_rectangle & rectangle);
+      virtual void place_rate_or_size(const ::f64_rectangle & rectangle);
 
 
       virtual void activation(const ::user::activation & useractivation);
 
 
-      virtual void display_child(const ::int_rectangle & rectangle, enum_layout elayout = e_layout_sketch, ::draw2d::graphics * pgraphics = nullptr);
-      inline void display_child(int x, int y, int cx, int cy, enum_layout elayout = e_layout_sketch, ::draw2d::graphics * pgraphics = nullptr)
+      virtual void display_child(const ::i32_rectangle & rectangle, enum_layout elayout = e_layout_sketch, ::draw2d::graphics * pdraw2dgraphics = nullptr);
+      inline void display_child(::i32 x, ::i32 y, ::i32 cx, ::i32 cy, enum_layout elayout = e_layout_sketch, ::draw2d::graphics * pdraw2dgraphics = nullptr)
       {
 
-         display_child(int_rectangle_dimension(x, y, cx, cy), elayout, pgraphics);
+         display_child(i32_rectangle_dimension(x, y, cx, cy), elayout, pdraw2dgraphics);
 
       }
 
 
-      virtual ::user::interaction* best_top_level_parent(::int_rectangle & rectangle);
+      virtual ::user::interaction* best_top_level_parent(::i32_rectangle & rectangle);
 
-      //virtual void window_rectangle(::int_rectangle * prectangle) override;
+      //virtual void window_rectangle(::i32_rectangle * prectangle) override;
 
-      virtual ::collection::index get_zoneing(::int_rectangle* prectangle, const ::int_rectangle& rectangle, ::e_display edisplay);
+      virtual ::collection::index get_zoneing(::i32_rectangle* prectangle, const ::i32_rectangle& rectangle, ::e_display edisplay);
 
       virtual ::e_display initial_restore_display();
 
       // returns less than zero if no preferred restore
       // otherwise returns the preferred restore 
       // rectangle and its monitor index
-      virtual ::collection::index get_preferred_restore(::int_rectangle & rectanglePreferredRestore);
+      virtual ::collection::index get_preferred_restore(::i32_rectangle & rectanglePreferredRestore);
 
-      virtual bool calculate_window_rectangle_in_main_monitor(::int_rectangle & rectangle, const ::double_rectangle & rectangleOptionalRateOrSize);
+      virtual bool calculate_window_rectangle_in_main_monitor(::i32_rectangle & rectangle, const ::f64_rectangle & rectangleOptionalRateOrSize);
 
-      virtual ::collection::index calculate_broad_and_compact_restore(::int_rectangle * prectWorkspace = nullptr, const ::int_size & sizeMin = {}, const ::int_rectangle& rectangleHint = {
+      virtual ::collection::index calculate_broad_and_compact_restore(::i32_rectangle * rectangleWorkspace = nullptr, const ::i32_size & sizeMin = {}, const ::i32_rectangle& rectangleHint = {
          });
 
        //virtual void reset_window_state();
@@ -2203,65 +2259,65 @@ namespace user
 
 
 
-      virtual ::collection::index make_zoneing(::int_rectangle* prectangle, const ::int_rectangle& rectangleHint = {}, bool bSet = false, ::e_display* pedisplay = nullptr, const ::user::activation & useractivation = {}, ::zorder zorder = e_zorder_top);
-      virtual ::collection::index best_zoneing(::int_rectangle* prectangle, const ::int_rectangle& rectangleHint = {}, bool bSet = false, ::e_display* pedisplay = nullptr, const ::user::activation & useractivation = {}, ::zorder zorder = e_zorder_top);
-      virtual ::collection::index best_monitor(::int_rectangle* prectangle, const ::int_rectangle& rectangleHint = {}, bool bSet = false, const ::user::activation & useractivation = {}, ::zorder zorder = e_zorder_top);
-      virtual ::collection::index best_workspace(::int_rectangle* prectangle, const ::int_rectangle& rectangleHint = {}, bool bSet = false, const ::user::activation & useractivation = {}, ::zorder zorder = e_zorder_top);
-      virtual ::collection::index good_restore(::int_rectangle* prectangle, const ::int_rectangle& rectangleHint = {}, bool bSet = false, const ::user::activation & useractivation = {}, ::zorder zorder = e_zorder_top, ::e_display edisplay = e_display_normal);
-      virtual ::collection::index good_iconify(::int_rectangle* prectangle, const ::int_rectangle& rectangleHint = {}, bool bSet = false, const ::user::activation & useractivation = {}, ::zorder zorder = e_zorder_top);
+      virtual ::collection::index make_zoneing(::i32_rectangle* prectangle, const ::i32_rectangle& rectangleHint = {}, bool bSet = false, ::e_display* pedisplay = nullptr, const ::user::activation & useractivation = {}, ::zorder zorder = e_zorder_top);
+      virtual ::collection::index best_zoneing(::i32_rectangle* prectangle, const ::i32_rectangle& rectangleHint = {}, bool bSet = false, ::e_display* pedisplay = nullptr, const ::user::activation & useractivation = {}, ::zorder zorder = e_zorder_top);
+      virtual ::collection::index best_monitor(::i32_rectangle* prectangle, const ::i32_rectangle& rectangleHint = {}, bool bSet = false, const ::user::activation & useractivation = {}, ::zorder zorder = e_zorder_top);
+      virtual ::collection::index best_workspace(::i32_rectangle* prectangle, const ::i32_rectangle& rectangleHint = {}, bool bSet = false, const ::user::activation & useractivation = {}, ::zorder zorder = e_zorder_top);
+      virtual ::collection::index good_restore(::i32_rectangle* prectangle, const ::i32_rectangle& rectangleHint = {}, bool bSet = false, const ::user::activation & useractivation = {}, ::zorder zorder = e_zorder_top, ::e_display edisplay = e_display_normal);
+      virtual ::collection::index good_iconify(::i32_rectangle* prectangle, const ::i32_rectangle& rectangleHint = {}, bool bSet = false, const ::user::activation & useractivation = {}, ::zorder zorder = e_zorder_top);
 
-      virtual ::collection::index good_move(::int_rectangle* prectangle, const ::int_rectangle& rectangle = {}, const ::user::activation & useractivation = {}, ::zorder zorder = e_zorder_top);
-      virtual ::collection::index get_best_zoneing(::e_display& edisplay, ::int_rectangle* prectangle, const ::int_rectangle& rectangleRequest = ::int_rectangle(), bool bPreserveSize = false);
-      virtual ::collection::index get_best_workspace(::int_rectangle* prectangle, const ::int_rectangle& rectangle, const ::user::activation & useractivation = {});
-
-
-      virtual ::collection::index get_best_monitor(::int_rectangle* prectangle, const ::int_rectangle& rectangle, const ::user::activation & useractivation = {});
+      virtual ::collection::index good_move(::i32_rectangle* prectangle, const ::i32_rectangle& rectangle = {}, const ::user::activation & useractivation = {}, ::zorder zorder = e_zorder_top);
+      virtual ::collection::index get_best_zoneing(::e_display& edisplay, ::i32_rectangle* prectangle, const ::i32_rectangle& rectangleRequest = ::i32_rectangle(), bool bPreserveSize = false);
+      virtual ::collection::index get_best_workspace(::i32_rectangle* prectangle, const ::i32_rectangle& rectangle, const ::user::activation & useractivation = {});
 
 
-      virtual void get_rect_normal(::int_rectangle* prectangle);
+      virtual ::collection::index get_best_monitor(::i32_rectangle* prectangle, const ::i32_rectangle& rectangle, const ::user::activation & useractivation = {});
+
+
+      virtual void get_rect_normal(::i32_rectangle* prectangle);
 
 
 
-      //virtual void set_context_offset_x(::draw2d::graphics_pointer & pgraphics, int x);
-      //virtual void set_context_offset_y(::draw2d::graphics_pointer & pgraphics, int y);
-      //virtual void set_context_offset(::draw2d::graphics_pointer & pgraphics, int x, int y);
-      //virtual void on_change_context_offset(::draw2d::graphics_pointer & pgraphics);
-      virtual void on_context_offset(::draw2d::offset_context & offsetcontext);
-      virtual ::double_size get_total_size(::user::enum_layout elayout = ::user::e_layout_design);
-      virtual ::double_size get_page_size(::user::enum_layout elayout = ::user::e_layout_design);
-      virtual ::double_point get_context_offset(::user::enum_layout elayout = ::user::e_layout_design);
-      virtual double get_context_offset_x(::user::enum_layout elayout = ::user::e_layout_design);
-      virtual double get_context_offset_y(::user::enum_layout elayout = ::user::e_layout_design);
+      //virtual void set_context_offset_x(::draw2d::graphics_pointer & pdraw2dgraphics, ::i32 x);
+      //virtual void set_context_offset_y(::draw2d::graphics_pointer & pdraw2dgraphics, ::i32 y);
+      //virtual void set_context_offset(::draw2d::graphics_pointer & pdraw2dgraphics, ::i32 x, ::i32 y);
+      //virtual void on_change_context_offset(::draw2d::graphics_pointer & pdraw2dgraphics);
+      virtual void on_context_offset(::draw2d::target_scope & targetscope);
+      virtual ::f64_size get_total_size(::user::enum_layout elayout = ::user::e_layout_design);
+      virtual ::f64_size get_page_size(::user::enum_layout elayout = ::user::e_layout_design);
+      virtual ::f64_point get_context_offset(::user::enum_layout elayout = ::user::e_layout_design);
+      virtual ::f64 get_context_offset_x(::user::enum_layout elayout = ::user::e_layout_design);
+      virtual ::f64 get_context_offset_y(::user::enum_layout elayout = ::user::e_layout_design);
       virtual void on_would_change_total_size(::user::enum_layout elayout = ::user::e_layout_sketch);
       virtual void on_change_scroll_state(::user::enum_layout elayout = ::user::e_layout_sketch);
-      virtual void set_total_size(const ::double_size & size, ::user::enum_layout = ::user::e_layout_sketch);
-      virtual void set_page_size(const ::double_size& size, ::user::enum_layout = ::user::e_layout_sketch);
-      virtual void set_context_offset(const ::double_point & point, ::user::enum_layout = ::user::e_layout_sketch);
-      virtual void set_scroll_tracking_x(double x, ::user::enum_layout = ::user::e_layout_sketch);
-      virtual void set_scroll_tracking_y(double y, ::user::enum_layout = ::user::e_layout_sketch);
-      virtual void set_context_offset_x(double x, ::user::enum_layout = ::user::e_layout_sketch);
-      virtual void set_context_offset_y(double y, ::user::enum_layout = ::user::e_layout_sketch);
-      virtual void offset_context_offset(const ::double_size & size, ::user::enum_layout = ::user::e_layout_sketch);
-      virtual void offset_context_offset_x(double cx, ::user::enum_layout = ::user::e_layout_sketch);
-      virtual void offset_context_offset_y(double cy, ::user::enum_layout = ::user::e_layout_sketch);
-      virtual void constrain_context_offset(double_point & point, ::user::enum_layout elayout = ::user::e_layout_sketch);
+      virtual void set_total_size(const ::f64_size & size, ::user::enum_layout = ::user::e_layout_sketch);
+      virtual void set_page_size(const ::f64_size& size, ::user::enum_layout = ::user::e_layout_sketch);
+      virtual void set_context_offset(const ::f64_point & point, ::user::enum_layout = ::user::e_layout_sketch);
+      virtual void set_scroll_tracking_x(::f64 x, ::user::enum_layout = ::user::e_layout_sketch);
+      virtual void set_scroll_tracking_y(::f64 y, ::user::enum_layout = ::user::e_layout_sketch);
+      virtual void set_context_offset_x(::f64 x, ::user::enum_layout = ::user::e_layout_sketch);
+      virtual void set_context_offset_y(::f64 y, ::user::enum_layout = ::user::e_layout_sketch);
+      virtual void offset_context_offset(const ::f64_size & size, ::user::enum_layout = ::user::e_layout_sketch);
+      virtual void offset_context_offset_x(::f64 cx, ::user::enum_layout = ::user::e_layout_sketch);
+      virtual void offset_context_offset_y(::f64 cy, ::user::enum_layout = ::user::e_layout_sketch);
+      virtual void constrain_context_offset(::f64_point & point, ::user::enum_layout elayout = ::user::e_layout_sketch);
       virtual void on_change_context_offset(::user::enum_layout elayout = ::user::e_layout_sketch);
-      virtual void on_context_offset_layout(::draw2d::graphics_pointer & pgraphics);
-      //virtual void on_context_offset(::draw2d::graphics_pointer & pgraphics);
-      virtual ::double_point get_parent_accumulated_scroll(enum_layout elayout = e_layout_design);
-      virtual ::double_point get_accumulated_scroll(enum_layout elayout = e_layout_design);
-      virtual ::double_point get_scroll(enum_layout elayout = e_layout_design);
-      virtual ::double_point get_parent_context_offset();
-      virtual ::double_point get_ascendant_context_offset();
-      virtual void get_margin_rect(::int_rectangle* prectMargin);
+      virtual void on_context_offset_layout(::draw2d::graphics_pointer & pdraw2dgraphics);
+      //virtual void on_context_offset(::draw2d::graphics_pointer & pdraw2dgraphics);
+      virtual ::f64_point get_parent_accumulated_scroll(enum_layout elayout = e_layout_design);
+      virtual ::f64_point get_accumulated_scroll(enum_layout elayout = e_layout_design);
+      virtual ::f64_point get_scroll(enum_layout elayout = e_layout_design);
+      virtual ::f64_point get_parent_context_offset();
+      virtual ::f64_point get_ascendant_context_offset();
+      virtual void get_margin_rect(::i32_rectangle* prectMargin);
 
-      virtual int get_final_scroll_bar_x_thickness(::user::enum_layout elayout = ::user::e_layout_sketch);
-      virtual int get_final_scroll_bar_y_thickness(::user::enum_layout elayout = ::user::e_layout_sketch);
+      virtual ::i32 get_final_scroll_bar_x_thickness(::user::enum_layout elayout = ::user::e_layout_sketch);
+      virtual ::i32 get_final_scroll_bar_y_thickness(::user::enum_layout elayout = ::user::e_layout_sketch);
 
 
       virtual void synthesize_scroll_state_x(scroll_state & scrollstate, ::user::enum_layout elayout = ::user::e_layout_sketch);
       virtual void synthesize_scroll_state_y(scroll_state & scrollstate, ::user::enum_layout elayout = ::user::e_layout_sketch);
-      //virtual void layout_scroll_bar(::draw2d::graphics_pointer & pgraphics);
+      //virtual void layout_scroll_bar(::draw2d::graphics_pointer & pdraw2dgraphics);
       virtual void layout_scroll_bar(::user::enum_layout elayout = ::user::e_layout_sketch);
 
       virtual ::user::scroll_bar * get_scroll_bar_x();
@@ -2273,25 +2329,25 @@ namespace user
       virtual void set_scroll_state_x(const scroll_state & scrollstate, ::user::enum_layout elayout = ::user::e_layout_sketch);
       virtual void set_scroll_state_y(const scroll_state & scrollstate, ::user::enum_layout elayout = ::user::e_layout_sketch);
 
-      virtual void set_scroll_dimension(const ::int_size & size, ::user::enum_layout elayout = ::user::e_layout_sketch);
+      virtual void set_scroll_dimension(const ::i32_size & size, ::user::enum_layout elayout = ::user::e_layout_sketch);
 
       inline bool _001HasBarXDragScrolling() const { return m_pointBarDragScrollMax.x > 0; }
       inline bool _001HasBarYDragScrolling() const { return m_pointBarDragScrollMax.y > 0; }
 
 
-      //virtual double get_x_scroll();
-      //virtual double get_y_scroll();
+      //virtual ::f64 get_x_scroll();
+      //virtual ::f64 get_y_scroll();
 
       virtual bool is_system_message_window();
 
 
-      ::int_size get_window_minimum_size() override;
+      ::i32_size get_window_minimum_size() override;
 
-      virtual ::int_rectangle get_window_normal_stored_rectangle();
-      virtual ::int_rectangle get_window_broad_stored_rectangle();
-      virtual ::int_rectangle get_window_compact_stored_rectangle();
+      virtual ::i32_rectangle get_window_normal_stored_rectangle();
+      virtual ::i32_rectangle get_window_broad_stored_rectangle();
+      virtual ::i32_rectangle get_window_compact_stored_rectangle();
 
-      virtual void set_window_normal_stored_rectangle(const ::int_rectangle & rectangle);
+      virtual void set_window_normal_stored_rectangle(const ::i32_rectangle & rectangle);
 
       virtual void UpDownTargetAttach(::user::interaction* pupdown);
       virtual void UpDownTargetDetach(::user::interaction* pupdown);
@@ -2307,8 +2363,8 @@ namespace user
       virtual void user_interaction_on_hide();
 
 
-      virtual void show() override;
-      virtual void hide() override;
+      //virtual void show() override;
+      //virtual void hide() override;
 
       //virtual ::pointer_array < ::user::interaction > synchronized_get_children();
 
@@ -2397,7 +2453,7 @@ namespace user
 
       virtual bool has_translucency();
 
-      virtual double get_alpha();
+      virtual ::f64 get_alpha();
 
       virtual string get_class_name() override;
 
@@ -2412,9 +2468,9 @@ namespace user
 
 
       //virtual void mouse_hover_step(::message::mouse * pmouse);
-      //virtual void mouse_hover_step(int_point & pointLast);
+      //virtual void mouse_hover_step(i32_point & pointLast);
 
-      //virtual void mouse_hover_move(bool& bPointInside, int_point& pointLast);
+      //virtual void mouse_hover_move(bool& bPointInside, i32_point& pointLast);
 
       //bool has_pending_graphical_update() override;
 
@@ -2434,11 +2490,14 @@ namespace user
 
       virtual void _001OnDeiconify(::user::activation_token * puseractivationtoken, ::e_display edisplay);
 
-      virtual void on_keyboard_layout_change(const char * pszKeyboardLayoutId);
+      virtual void on_keyboard_layout_change(const_char_pointer pszKeyboardLayoutId);
 
       virtual ::e_status is_edit_delete_enabled();
       virtual bool on_edit_delete(const ::action_context& action_context);
 
+
+      // Primary action, independent of mouse or keyboard input. A null token is allowed.
+      bool on_action(::item * pitem = nullptr, ::user::activation_token * puseractivationtoken = nullptr);
 
       virtual bool on_click_generation(::item * pitem, ::user::mouse * pmouse);
       virtual bool on_right_click_generation(::item * pitem, ::user::mouse * pmouse);
@@ -2448,16 +2507,16 @@ namespace user
       virtual bool on_right_click(::item * pitem, ::user::mouse * pmouse);
 
 
-      virtual int width(enum_layout elayout = e_layout_design);
-      virtual int height(enum_layout elayout = e_layout_design);
+      virtual ::i32 width(enum_layout elayout = e_layout_design);
+      virtual ::i32 height(enum_layout elayout = e_layout_design);
 
-      virtual int client_width(enum_layout elayout = e_layout_design);
-      virtual int client_height(enum_layout elayout = e_layout_design);
+      virtual ::i32 client_width(enum_layout elayout = e_layout_design);
+      virtual ::i32 client_height(enum_layout elayout = e_layout_design);
 
-      virtual ::double_size get_size(enum_layout elayout = e_layout_design);
-      virtual ::double_size get_client_size(enum_layout elayout = e_layout_design);
+      virtual ::f64_size get_size(enum_layout elayout = e_layout_design);
+      virtual ::f64_size get_client_size(enum_layout elayout = e_layout_design);
 
-      //virtual void resize_to_fit(::draw2d::graphics_pointer& pgraphics);
+      //virtual void resize_to_fit(::draw2d::graphics_pointer& pdraw2dgraphics);
 
       virtual void wait_redraw();
 
@@ -2468,6 +2527,8 @@ namespace user
       virtual bool is_window_docking();
 
       virtual void set_bitmap_source(const ::scoped_string & scopedstrBitmapFileTitle) override;
+      virtual void set_bitmap_source(const ::scoped_string & scopedstrAppId,
+         const ::scoped_string & scopedstrBitmapSource, bool bCreate = true);
       virtual void clear_bitmap_source() override;
 
 
@@ -2488,8 +2549,8 @@ namespace user
       virtual void edit_on_kill_focus(::user::interaction* pinteraction) override;
 
 
-      virtual void simple_ui_draw_focus_rect(::draw2d::graphics_pointer & pgraphics);
-      virtual void simple_ui_draw_border(::draw2d::graphics_pointer & pgraphics);
+      virtual void simple_ui_draw_focus_rect(::draw2d::graphics_pointer & pdraw2dgraphics);
+      virtual void simple_ui_draw_border(::draw2d::graphics_pointer & pdraw2dgraphics);
 
 
       virtual bool on_action(const ::scoped_string & scopedstrId);
@@ -2500,18 +2561,18 @@ namespace user
 
       virtual ::item_pointer hit_test(::user::mouse * pmouse, e_zorder ezorder);
 
-      virtual ::item_pointer hit_test(const ::int_point & point, e_zorder ezorder);
+      virtual ::item_pointer hit_test(const ::i32_point & point, e_zorder ezorder);
 
-      virtual ::item_pointer on_hit_test(const ::int_point & point, e_zorder ezorder);
+      virtual ::item_pointer on_hit_test(const ::i32_point & point, e_zorder ezorder);
 
-      ::item_pointer parent_client_hit_test(const ::int_point & point, e_zorder ezorder) override;
+      ::item_pointer parent_client_hit_test(const ::i32_point & point, e_zorder ezorder) override;
 
-      ::item_pointer parent_client_on_hit_test(const ::int_point & point, e_zorder ezorder) override;
+      ::item_pointer parent_client_on_hit_test(const ::i32_point & point, e_zorder ezorder) override;
 
-      virtual bool item_contains(::item * pitem, const ::int_point & point);
+      virtual bool item_contains(::item * pitem, const ::i32_point & point);
 
-      virtual ::item_pointer on_items_hit_test(const ::int_point& point, e_zorder ezorder);
-      virtual ::item_pointer on_items_hit_test(const ::int_point & point, e_zorder ezorder, ::collection::index iIdContainer, ::item_array * pitema);
+      virtual ::item_pointer on_items_hit_test(const ::i32_point& point, e_zorder ezorder);
+      virtual ::item_pointer on_items_hit_test(const ::i32_point & point, e_zorder ezorder, ::collection::index iIdContainer, ::item_array * pitema);
 
       virtual void defer_setup_default_bottom_right_resize_user_item();
 
@@ -2519,13 +2580,13 @@ namespace user
       
       virtual void setup_default_client_area_user_item();
 
-///      virtual ::item_pointer on_default_full_client_area_hit_test(const ::int_point & point, e_zorder ezorder);
+///      virtual ::item_pointer on_default_full_client_area_hit_test(const ::i32_point & point, e_zorder ezorder);
 
-      //virtual bool update_hover(const ::int_point & point, bool bAvoidRedraw = true);
+      //virtual bool update_hover(const ::i32_point & point, bool bAvoidRedraw = true);
       virtual ::item_pointer update_hover(::message::mouse * pmouse, e_zorder ezorder);
       virtual ::item_pointer update_hover_according_to_last_hover_update(e_zorder ezorder);
       //virtual ::item_pointer update_hover(::user::mouse * pmouse, e_zorder ezorder);
-      virtual void defer_update_hover(::draw2d::graphics_pointer & pgraphics);
+      //virtual void defer_update_hover(::draw2d::graphics_pointer & pdraw2dgraphics);
       virtual void on_update_hover(::item * pitem);
 
       virtual bool is_mouse_hover() const;
@@ -2540,11 +2601,11 @@ namespace user
 
 //      virtual ::item_pointer add_user_item(::item * pitem);
 
-      virtual void _001DrawItems(::draw2d::graphics_pointer & pgraphics);
+      virtual void _001DrawItems(::draw2d::graphics_pointer & pdraw2dgraphics, const ::user::e_zorder & ezorder);
 
-      virtual void _001DrawItems(::draw2d::graphics_pointer & pgraphics, ::collection::index iIdContainer, ::item_array * pitema);
+      virtual void _001DrawItems(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iIdContainer, ::item_array * pitema, const ::user::e_zorder & ezorder);
 
-      virtual void _001DrawItem(::draw2d::graphics_pointer& pgraphics, ::user::item & item, const ::user::e_state & estate);
+      virtual void _001DrawItem(::draw2d::graphics_pointer& pdraw2dgraphics, ::user::item & item, const ::user::e_state & estate);
 
 
       // control member function BEGIN
@@ -2559,16 +2620,16 @@ namespace user
       //virtual elayout get_state() override;
       //bool _003IsCustomMessage();
       //::user::interaction_base* _003GetCustomMessageWnd();
-      //virtual void _001OnDraw(::draw2d::graphics_pointer& pgraphics) override;
+      //virtual void _001OnDraw(::draw2d::graphics_pointer& pdraw2dgraphics) override;
       virtual void route_command(::message::command * pcommand, bool bRouteToKeyDescendant = false) override;
       //virtual bool has_function(enum_control_function econtrolfunction);
       //virtual enum_control_type get_control_type();
-      //virtual void _003CallCustomDraw(::draw2d::graphics_pointer& pgraphics, ::aura::draw_context* pitem);
+      //virtual void _003CallCustomDraw(::draw2d::graphics_pointer& pdraw2dgraphics, ::aura::draw_context* pitem);
       //virtual bool _003CallCustomWindowProc(::pointer<::user::interaction>puserinteraction, ::user::enum_message eusermessage, ::wparam wparam, ::lparam lparam, lresult& lresult);
-      //virtual void _003OnCustomDraw(::draw2d::graphics_pointer& pgraphics, ::aura::draw_context* pitem);
+      //virtual void _003OnCustomDraw(::draw2d::graphics_pointer& pdraw2dgraphics, ::aura::draw_context* pitem);
       //virtual void _003CustomWindowProc(::message::message* pmessage);
       //virtual form_list * get_form_list();
-      //virtual bool _001IsPointInside(::int_point point) override;
+      //virtual bool _001IsPointInside(::i32_point point) override;
       //control null() { return control(); }
       //bool Validate(string& str);
       bool get_data(::pointer<::user::interaction>puserinteraction, ::payload& payload);
@@ -2581,15 +2642,15 @@ namespace user
       // index GetEditItem();
       //virtual ::user::interaction * ControlExGetWnd();
       //using ::user::box::this->rectangle;
-      //virtual bool this->rectangle(::int_rectangle * prectangle) override;
+      //virtual bool this->rectangle(::i32_rectangle * prectangle) override;
       //using ::user::box::window_rectangle;
-      //virtual bool window_rectangle(::int_rectangle * prectangle) override;
+      //virtual bool window_rectangle(::i32_rectangle * prectangle) override;
       //bool operator == (const class ::user::control_descriptor& descriptor);
       //bool operator == (const class control& control);
       virtual bool IsControlCommandEnabled();
       virtual void EnableControlCommand(bool bEnable);
-      //virtual void BaseControlExOnMouseMove(unsigned int nFlags, const ::int_point & point);
-      //virtual ::item_pointer on_hit_test(const ::int_point & point, ::user::e_zorder ezorder) override;
+      //virtual void BaseControlExOnMouseMove(::u32 nFlags, const ::i32_point & point);
+      //virtual ::item_pointer on_hit_test(const ::i32_point & point, ::user::e_zorder ezorder) override;
       //DECLARE_MESSAGE_HANDLER(on_message_create);
       //DECLARE_MESSAGE_HANDLER(on_message_mouse_move);
       //DECLARE_MESSAGE_HANDLER(on_message_mouse_leave);
@@ -2604,8 +2665,8 @@ namespace user
       //void handle(::topic * ptopic, ::handler_context * phandlercontext) override;
       //virtual bool simple_on_control_event(::message::message * pmessage, ::enum_topic etopic) override;
       //virtual void walk_pre_translate_tree(::message::message * pmessage,::pointer<::user::interaction>puiStop);
-      //virtual bool get_element_rectangle(::int_rectangle* prectangle, enum_element eelement);
-      virtual void get_simple_drop_down_open_arrow_polygon(double_point_array& pointa);
+      //virtual bool get_element_rectangle(::i32_rectangle* prectangle, const ::e_element & eelement);
+      virtual void get_simple_drop_down_open_arrow_polygon(f64_point_array& pointa);
       // control member functions END
 
 
@@ -2621,11 +2682,11 @@ namespace user
 
 
       //using style::select_text_color;
-      //virtual bool select_text_color(::draw2d::graphics_pointer & pgraphics, e_color ecolor = color_text);
+      //virtual bool select_text_color(::draw2d::graphics_pointer & pdraw2dgraphics, e_color ecolor = color_text);
       //using style::select_solid_brush;
-      //virtual bool select_solid_brush(::draw2d::graphics_pointer & pgraphics, e_color ecolor);
+      //virtual bool select_solid_brush(::draw2d::graphics_pointer & pdraw2dgraphics, e_color ecolor);
       //using style::set;
-      //virtual bool set(::draw2d::graphics_pointer & pgraphics, e_font efont = font_default);
+      //virtual bool set(::draw2d::graphics_pointer & pdraw2dgraphics, e_font efont = font_default);
 
 
       //virtual bool select_text_color(e_color ecolor = color_text);
@@ -2689,15 +2750,15 @@ namespace user
 
       //virtual bool _001FancyInitialFramePlacement(bool bForceRestore = false);
 
-      //virtual bool _001FancyInitialFramePlacement(::int_rectangle * lprect, const double_rectangle & rectangleOptionalRateOrSize = {0., 0., 0., 0.});
+      //virtual bool _001FancyInitialFramePlacement(::i32_rectangle * lprect, const ::f64_rectangle & rectangleOptionalRateOrSize = {0., 0., 0., 0.});
 
-      virtual double _001GetTopLeftWeightedOccludedOpaqueRate() override;
+      virtual ::f64 _001GetTopLeftWeightedOccludedOpaqueRate() override;
 
-      virtual int_point screen_origin(enum_layout elayout = e_layout_design);
-      virtual int_point host_origin(enum_layout elayout = e_layout_design);
+      virtual i32_point screen_origin(enum_layout elayout = e_layout_design);
+      virtual i32_point host_origin(enum_layout elayout = e_layout_design);
 
 
-      virtual void set_opacity(double dOpacity);
+      virtual void set_opacity(::f64 dOpacity);
 
       //::item_pointer get_child_as_item(::collection::index iIndex) override;
       //::collection::count get_child_as_item_count() override;
@@ -2713,35 +2774,35 @@ namespace user
 
 
       //template < typename OFFSETABLE, typename SOURCE >
-      //inline void _screen_to_client(OFFSETABLE& o, const SOURCE & s, enum_layout elayout = e_layout_design) const { o = s + (::int_size(get_parent_accumulated_scroll(elayout)) - ::int_size(screen_origin(elayout))); }
+      //inline void _screen_to_client(OFFSETABLE& o, const SOURCE & s, enum_layout elayout = e_layout_design) const { o = s + (::i32_size(get_parent_accumulated_scroll(elayout)) - ::i32_size(screen_origin(elayout))); }
 
 
       //template < typename OFFSETABLE, typename SOURCE >
-      //inline void _client_to_screen(OFFSETABLE& o, const SOURCE & s, enum_layout elayout = e_layout_design) const { o = s + (::int_size(screen_origin(elayout)) - ::int_size(get_parent_accumulated_scroll(elayout))); }
+      //inline void _client_to_screen(OFFSETABLE& o, const SOURCE & s, enum_layout elayout = e_layout_design) const { o = s + (::i32_size(screen_origin(elayout)) - ::i32_size(get_parent_accumulated_scroll(elayout))); }
 
 
       //template < typename OFFSETABLE, typename SOURCE >
-      //inline void _parent_to_client(OFFSETABLE& o, const SOURCE & s, enum_layout elayout = e_layout_design) const { o = s - ::int_size(m_layout.origin(elayout)); }
+      //inline void _parent_to_client(OFFSETABLE& o, const SOURCE & s, enum_layout elayout = e_layout_design) const { o = s - ::i32_size(m_layout.origin(elayout)); }
 
 
       //template < typename OFFSETABLE, typename SOURCE >
-      //inline void _client_to_parent(OFFSETABLE& o, const SOURCE & s, enum_layout elayout = e_layout_design) const { o = s + ::int_size(m_layout.origin(elayout)); }
+      //inline void _client_to_parent(OFFSETABLE& o, const SOURCE & s, enum_layout elayout = e_layout_design) const { o = s + ::i32_size(m_layout.origin(elayout)); }
 
 
       //template < typename OFFSETABLE, typename SOURCE >
-      //inline void _host_to_client(OFFSETABLE& o, const SOURCE & s, enum_layout elayout = e_layout_design) const { o = s + (::int_size(get_parent_accumulated_scroll(elayout)) - ::int_size(host_origin(elayout))); }
+      //inline void _host_to_client(OFFSETABLE& o, const SOURCE & s, enum_layout elayout = e_layout_design) const { o = s + (::i32_size(get_parent_accumulated_scroll(elayout)) - ::i32_size(host_origin(elayout))); }
 
 
       //template < typename OFFSETABLE, typename SOURCE >
-      //inline void _client_to_host(OFFSETABLE& o, const SOURCE & s, enum_layout elayout = e_layout_design) const { o = s + (::int_size(host_origin(elayout)) - ::int_size(get_parent_accumulated_scroll(elayout))); }
+      //inline void _client_to_host(OFFSETABLE& o, const SOURCE & s, enum_layout elayout = e_layout_design) const { o = s + (::i32_size(host_origin(elayout)) - ::i32_size(get_parent_accumulated_scroll(elayout))); }
 
 
       //template < typename OFFSETABLE, typename SOURCE >
-      //inline void _host_to_client_no_scroll(OFFSETABLE& o, const SOURCE& s, enum_layout elayout = e_layout_design) const { o = s - ::int_size(host_origin(elayout)); }
+      //inline void _host_to_client_no_scroll(OFFSETABLE& o, const SOURCE& s, enum_layout elayout = e_layout_design) const { o = s - ::i32_size(host_origin(elayout)); }
 
 
       //template < typename OFFSETABLE, typename SOURCE >
-      //inline void _client_to_host_no_scroll(OFFSETABLE& o, const SOURCE& s, enum_layout elayout = e_layout_design) const { o = s + ::int_size(host_origin(elayout)); }
+      //inline void _client_to_host_no_scroll(OFFSETABLE& o, const SOURCE& s, enum_layout elayout = e_layout_design) const { o = s + ::i32_size(host_origin(elayout)); }
 
 
 
@@ -2867,7 +2928,7 @@ namespace user
 
 
       virtual void enable(bool bOn);
-      virtual void SetCheck(int nCheck);
+      virtual void SetCheck(::i32 nCheck);
       virtual void SetText(const ::scoped_string & scopedstrText);
 
       atom GetControlCommand(atom atom);
@@ -2917,7 +2978,6 @@ namespace user
 
 
 } // namespace user
-
 
 
 

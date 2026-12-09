@@ -1,8 +1,40 @@
-#include "framework.h"
+#include "platform.h"
 #include "hasher_algorithm.h"
 #include "hasher.h"
 ////#include "acme/exception/exception.h"
 #include "acme/prototype/prototype/memory.h"
+
+
+static inline EVP_MD_CTX * openssl_evp_md_ctx_new()
+{
+
+#if OPENSSL_VERSION_NUMBER >= 0x10100000L
+
+   return EVP_MD_CTX_new();
+
+#else
+
+   return EVP_MD_CTX_create();
+
+#endif
+
+}
+
+
+static inline void openssl_evp_md_ctx_free(EVP_MD_CTX * pctx)
+{
+
+#if OPENSSL_VERSION_NUMBER >= 0x10100000L
+
+   EVP_MD_CTX_free(pctx);
+
+#else
+
+   EVP_MD_CTX_destroy(pctx);
+
+#endif
+
+}
 
 
 namespace crypto_openssl
@@ -49,17 +81,17 @@ namespace crypto_openssl
 
 #if OPENSSL_VERSION_NUMBER >= 0x30000000
 
-      unsigned int digest_size = EVP_MD_get_size(m_pmd);
+      ::u32 digest_size = EVP_MD_get_size(m_pmd);
 
 #else
 
-      unsigned int digest_size = EVP_MD_size(m_pmd);
+      ::u32 digest_size = EVP_MD_size(m_pmd);
 
 #endif
 
       memoryHash.set_size(digest_size);
 
-      auto mdctx = EVP_MD_CTX_new();
+      auto mdctx = openssl_evp_md_ctx_new();
 
 #if OPENSSL_VERSION_NUMBER >= 0x30000000
 
@@ -76,7 +108,9 @@ namespace crypto_openssl
 
       EVP_DigestFinal_ex(mdctx, memoryHash.data(), &digest_size);
 
-      EVP_MD_CTX_free(mdctx);
+      //EVP_MD_CTX_free(mdctx);
+      
+      openssl_evp_md_ctx_free(mdctx);
 
       memoryHash.set_size(digest_size);
 

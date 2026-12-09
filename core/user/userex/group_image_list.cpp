@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "group_image_list.h"
 #include "acme/constant/id.h"
 #include "acme/constant/user_message.h"
@@ -143,13 +143,13 @@ namespace userex
 
       m_pbuttonMenu->create_control(this, id());
 
-      m_pbuttonMenu->set_button_style(::user::button::e_style_image_and_text);
+      m_pbuttonMenu->set_button_style(::user::e_button_style_image_and_text);
 
       //m_pbuttonMenu->create_color(::user::color_button_text, argb(255, 80, 80, 80));
       //m_pbuttonMenu->create_color(::user::color_button_background, argb(255, 255, 255, 255));
-      //m_pbuttonMenu->create_int(::user::int_button_draw_text_and_image_flags, e_align_left_center | DT_SINGLELINE);
+      //m_pbuttonMenu->create_int(::user::i32_button_draw_text_and_image_flags, e_align_left_center | DT_SINGLELINE);
 
-      m_pbuttonMenu->m_flagNonClient.erase(::user::interaction::e_non_client_focus_rect);
+      m_pbuttonMenu->m_enonclient.erase(::user::e_non_client_focus_rect);
 
    }
 
@@ -344,18 +344,18 @@ namespace userex
    }
 
 
-   void group_image_list_impact::_001OnNcDraw(::draw2d::graphics_pointer & pgraphics)
+   void group_image_list_impact::_001OnNcDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::user::impact::_001OnNcDraw(pgraphics);
+      ::user::impact::_001OnNcDraw(pdraw2dgraphics);
 
    }
 
 
-   void group_image_list_impact::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void group_image_list_impact::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::user::impact::_001OnDraw(pgraphics);
+      ::user::impact::_001OnDraw(pdraw2dgraphics);
 
    }
 
@@ -419,7 +419,7 @@ namespace userex
 
       ::user::interaction * pinteraction = m_pbuttonMenu;
 
-      ::int_rectangle rectangleWindow;
+      ::i32_rectangle rectangleWindow;
 
       pinteraction->window_rectangle(rectangleWindow);
       
@@ -441,7 +441,7 @@ namespace userex
       ptrackpopup->track([](){});
       
 
-//      m_pmenu = puser->track_popup_menu(this, strXml, 0, rectangleWindow.bottom_left(), ::int_size(width(), 0));
+//      m_pmenu = puser->track_popup_menu(this, strXml, 0, rectangleWindow.bottom_left(), ::i32_size(width(), 0));
       //m_pmenu->create_color(::user::color_button_background, argb(255, 255, 255, 255));
       //m_pmenu->create_color(::user::color_button_text, argb(255, 80, 80, 80));
 
@@ -456,11 +456,17 @@ namespace userex
 
          ::image::image_pointer pimage;
          
-         pimage= pbutton->m_pbitmap->m_pimage->clone();
+         pimage= pbutton->m_pdraw2dbitmap->m_pimage->clone();
 
-         pimage->saturation(0.0);
+         {
 
-         pbutton->m_pbitmap->m_pimage = pimage;
+            auto ppixmapImage = pimage->map();
+
+            ppixmapImage->saturation(0.0);
+
+         }
+
+         pbutton->m_pdraw2dbitmap->m_pimage = pimage;
 
          if (::is_item(pitemCurrent, i))
          {
@@ -514,7 +520,7 @@ namespace userex
    }
 
 
-   void group_image_list_impact::on_layout(::draw2d::graphics_pointer & pgraphics)
+   void group_image_list_impact::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       auto rectangleX = this->rectangle();
@@ -526,13 +532,13 @@ namespace userex
 
       }
 
-      ::int_rectangle rectangleMenu(rectangleX);
+      ::i32_rectangle rectangleMenu(rectangleX);
 
       rectangleMenu.bottom = rectangleX.top + 32;
 
       m_pbuttonMenu->display_child(rectangleMenu);
 
-      ::int_rectangle rectangleList(rectangleX);
+      ::i32_rectangle rectangleList(rectangleX);
 
       rectangleList.top = rectangleX.top + 32;
 
@@ -557,7 +563,7 @@ namespace userex
          if (pgroup->m_plist.is_set() && pgroup->m_plist != plist)
          {
 
-            pgroup->m_plist->hide();
+            pgroup->m_plist->display(e_display_hide, {});
 
          }
 

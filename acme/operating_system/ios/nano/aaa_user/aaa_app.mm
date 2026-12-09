@@ -5,7 +5,7 @@
 //  Created by Camilo Sasuke Tsumanuma on 27/09/14.
 //
 //
-#include "framework.h"
+#include "platform.h"
 #include "app.h"
 #include "acme/constant/id.h"
 #include "acme/operating_system/argcargv.h"
@@ -20,7 +20,7 @@ void application_on_menu_action(::platform::application * papplication, const ch
 
 ::platform::system * application_system(::platform::application * papplication);
 
-void system_id_update(::platform::system * psystem, long long iUpdate, long long iPayload);
+void system_id_update(::platform::system * psystem, ::i64 iUpdate, ::i64 iPayload);
 
 void node_will_finish_launching(::platform::system * psystem);
 void system_on_open_untitled_file(::platform::system * psystem);

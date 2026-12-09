@@ -6,28 +6,34 @@
 //  Copyright 2011 __MyCompanyName__. All rights reserved.
 //
 
-#include "framework.h"
+#include "platform.h"
 #include "acme/parallelization/manual_reset_happening.h"
 //#include "ios_internal.h"
 
 
-int _ui_MessageBoxA(const_char_pointer pszMessageParam, const_char_pointer pszHeaderParam, unsigned int uType, const_char_pointer pszDetails, ::function < void (enum_dialog_result) > function);
+::i32 _ui_MessageBoxA(const_char_pointer pszMessageParam, const_char_pointer pszHeaderParam, ::u32 uType, const_char_pointer pszDetails, ::function < void (enum_dialog_result) > function);
 
 
-int _ui_MessageBoxA_sync(const_char_pointer pszMessageParam, const_char_pointer pszHeaderParam, unsigned int uType, const_char_pointer pszDetails);
+::i32 _ui_MessageBoxA_sync(const_char_pointer pszMessageParam, const_char_pointer pszHeaderParam, ::u32 uType, const_char_pointer pszDetails);
 
 
-int ui_MessageBoxA(const ::scoped_string & scopedstrMessageParam, const ::scoped_string & scopedstrHeaderParam, unsigned int uType, const ::scoped_string & scopedstrDetails, ::function < void (enum_dialog_result) > function);
+::i32 ui_MessageBoxA(const ::scoped_string & scopedstrMessageParam, const ::scoped_string & scopedstrHeaderParam, ::u32 uType, const ::scoped_string & scopedstrDetails, ::function < void (enum_dialog_result) > function);
 
 
-CLASS_DECL_ACME string message_box_result_to_string(int iResult);
+CLASS_DECL_ACME string message_box_result_to_string(::i32 iResult);
 
 void message_box_synchronous(::acme::windowing::window * pacmewindowingwindow, const ::scoped_string & scopedstrMessage, const ::scoped_string & scopedstrTitle, const ::user::e_message_box & emessagebox, const ::scoped_string & scopedstrDetails, const ::function < void(::enum_dialog_result) > & function)
 {
 
    auto pevent = ::platform::get()->create_newø< manual_reset_happening >();
    
-   auto eresult = (::enum_dialog_result) ui_MessageBoxA(scopedstrMessage, scopedstrTitle, emessagebox, scopedstrDetails, [function, pevent](enum_dialog_result eresult)
+   ::string strMessage(scopedstrMessage);
+   
+   ::string strTitle(scopedstrTitle);
+   
+   ::string strDetails(scopedstrDetails);
+   
+   ui_MessageBoxA(strMessage, strTitle, emessagebox.m_cflag, strDetails, [function, pevent](enum_dialog_result eresult)
                                                         {
       
       function(eresult);
@@ -46,7 +52,7 @@ void message_box_synchronous(::acme::windowing::window * pacmewindowingwindow, c
    
 }
 
-int _ui_MessageBoxA_sync(const_char_pointer pszMessageParam, const_char_pointer pszHeaderParam, unsigned int uType, const_char_pointer pszDetails)
+::i32 _ui_MessageBoxA_sync(const_char_pointer pszMessageParam, const_char_pointer pszHeaderParam, ::u32 uType, const_char_pointer pszDetails)
 {
    
    
@@ -69,7 +75,7 @@ int _ui_MessageBoxA_sync(const_char_pointer pszMessageParam, const_char_pointer 
    
    pevent->wait();
 
-   return (int) edialogresult;
+   return (::i32) edialogresult;
    
 
    
@@ -78,7 +84,7 @@ int _ui_MessageBoxA_sync(const_char_pointer pszMessageParam, const_char_pointer 
 
 
 
-int ui_MessageBoxA(const ::scoped_string & scopedstrMessage, const ::scoped_string & scopedstrTitle, unsigned int uType, const ::scoped_string & scopedstrDetails, ::function < void (enum_dialog_result) > function)
+::i32 ui_MessageBoxA(const ::scoped_string & scopedstrMessage, const ::scoped_string & scopedstrTitle, ::u32 uType, const ::scoped_string & scopedstrDetails, ::function < void (enum_dialog_result) > function)
 {
    
    string strMessage(scopedstrMessage);

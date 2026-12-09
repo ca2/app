@@ -232,22 +232,31 @@ public:
    }                                                                                      
       
       
-   void on_layout(::draw2d::graphics_pointer& pgraphics) override
+   void on_layout(::draw2d::graphics_pointer& pdraw2dgraphics) override
    {
 
-      BASE1::on_layout(pgraphics);
+      BASE1::on_layout(pdraw2dgraphics);
 
-      BASE2::on_layout(pgraphics);
+      BASE2::on_layout(pdraw2dgraphics);
 
-      BASE3::on_layout(pgraphics);
+      BASE3::on_layout(pdraw2dgraphics);
 
-      BASE4::on_layout(pgraphics);
+      BASE4::on_layout(pdraw2dgraphics);
 
    }
 
 
    inline APP* get_app() { return m_papp.get(); }
    inline APP* get_app() const { return (APP *)m_papp.get(); }
+
+
+   void _001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics) override
+   {
+
+      BASE1::_001OnDraw(pdraw2dgraphics);
+
+
+   }
 
 
 };

@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 
 
 #if !defined(UNIVERSAL_WINDOWS)
@@ -8,7 +8,7 @@ namespace prototype
 {
 
 
-   shared_file::shared_file(::particle * pparticle, unsigned int nAllocFlags, unsigned int nGrowBytes) :
+   shared_file::shared_file(::particle * pparticle, ::u32 nAllocFlags, ::u32 nGrowBytes) :
       ::object(pparticle)
    {
 

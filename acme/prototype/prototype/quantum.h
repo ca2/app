@@ -6,15 +6,15 @@
 //#include "subparticle_flags.h"
 
 
+
 class CLASS_DECL_ACME quantum :
    public memory_quantum
 {
 public:
 
 
-   ::e_flag                            m_eflagElement;
-   ::e_status                          m_estatus;
-
+   ::e_status                       m_estatus;
+   ::e_flag                         m_eflagElement;
 
 
    inline quantum() { }
@@ -29,13 +29,17 @@ public:
    //}
 
 
-   inline quantum(const ::quantum & quantum)
+   inline quantum(const ::quantum & quantum) :
+      m_estatus(quantum.m_estatus),
+      m_eflagElement(quantum.m_eflagElement)
    {
 
 
    }
 
-   inline quantum(::quantum&& quantum)
+   inline quantum(::quantum&& quantum) :
+      m_estatus(::transfer(quantum.m_estatus)),
+      m_eflagElement(::transfer(quantum.m_eflagElement))
    {
 
 
@@ -45,12 +49,13 @@ public:
    virtual ~quantum();
 
 
+   quantum& operator = (const ::quantum& quantum);
 
 
-   [[nodiscard]] inline bool has_flag(enum_flag eflag) const { return (m_eflagElement & eflag) == eflag; }
-   inline void set_flag(enum_flag eflag) { m_eflagElement = (enum_flag)((unsigned long long)(m_eflagElement) | (unsigned long long)(eflag)); }
+   [[nodiscard]] inline bool has_flag(enum_flag eflag) const { return m_eflagElement.is(eflag); }
+   inline void set_flag(enum_flag eflag) { m_eflagElement = m_eflagElement | eflag; }
    inline void set_flag(enum_flag eflag, bool bSet) { if (bSet) set_flag(eflag); else clear_flag(eflag); }
-   inline void clear_flag(enum_flag eflag) { m_eflagElement = (enum_flag)((unsigned long long)(m_eflagElement) & (~(unsigned long long)(eflag))); }
+   inline void clear_flag(enum_flag eflag) { m_eflagElement = m_eflagElement & ~eflag; }
 
 
    inline void set_ok_flag() { set_flag(e_flag_success); clear_flag(e_flag_timeout); clear_flag(e_flag_failure); }

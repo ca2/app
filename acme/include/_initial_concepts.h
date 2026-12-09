@@ -15,6 +15,7 @@ struct matrix_t{};
 
 
 #include <format>
+#include <compare>
 
 
 
@@ -47,10 +48,23 @@ concept prototype_sequence4 = requires(SEQUENCE4 s4) {
    s4.w;
 };
 
+
+template<typename ENUM>
+concept prototype_raw_enum =
+   std::is_enum<::decay<ENUM>>::value;
+
+template<typename ENUMERATION>
+concept prototype_enumeration = 
+   ::is_same<typename ENUMERATION::ENUM_TYPE_TAG, enum_type_t>;
+
+template<typename CFLAG>
+concept prototype_c_flag = ::is_same<typename CFLAG::CFLAG_TYPE_TAG, c_flag_type_t>;
+
 template < typename ENUM >
 concept prototype_enum = 
-   std::is_enum < ::decay < ENUM > >::value 
-   || ::is_same < typename ENUM::ENUM_TYPE_TAG, enum_type_t >;
+   prototype_raw_enum < ENUM >
+   || prototype_enumeration < ENUM >
+   || prototype_c_flag < ENUM >;
 
 
 template < typename BLOCK >
@@ -153,12 +167,15 @@ concept non_raw_pointer_castable = !raw_pointer_castable < FROM, TO_POINTER >;
 
 template < typename T >
 concept prototype_character =
-   ::is_same < ::non_const<T>, char> || 
+   ::is_same < ::non_const<T>, ::i8> || 
    ::is_same < ::non_const<T>, char8_t> ||
+   ::is_same < ::non_const<T>, char16_t> ||
+   ::is_same < ::non_const<T>, char32_t> ||
    ::is_same < ::non_const<T>, wchar_t> ||
    ::is_same < ::non_const<T>, ::ansi_character> ||
    ::is_same < ::non_const<T>, ::wd16_character> || 
-   ::is_same < ::non_const<T>, ::wd32_character>;
+   ::is_same < ::non_const<T>, ::wd32_character> ||
+   ::is_same < ::non_const<T>, ::wide_character>;
 
 template<typename T>
 concept const_pointer_to_prototype_character =
@@ -237,14 +254,14 @@ concept array_of_non_prototype_character =
 
 template < typename T >
 concept prototype_character_iterator =
-::is_same < T, unsigned char * > ||
-::is_same < T, char * > ||
+::is_same < T, ::u8 * > ||
+::is_same < T, char_pointer > ||
 ::is_same < T, char8_t * > ||
 ::is_same < T, wchar_t * > ||
 ::is_same < T, ::ansi_character * > ||
 ::is_same < T, ::wd16_character * > ||
 ::is_same < T, ::wd32_character * > ||
-::is_same < T, const unsigned char * > ||
+::is_same < T, const ::u8 * > ||
 ::is_same < T, const_char_pointer > ||
 ::is_same < T, const char8_t * > ||
 ::is_same < T, const wchar_t * > ||
@@ -255,14 +272,14 @@ concept prototype_character_iterator =
 
 template < typename T >
 concept prototype_character_iterator_reference =
-::is_same < T, unsigned char * & > ||
-::is_same < T, char * & > ||
+::is_same < T, ::u8 * & > ||
+::is_same < T, char_pointer & > ||
 ::is_same < T, char8_t *& > ||
 ::is_same < T, wchar_t * & > ||
 ::is_same < T, ::ansi_character * & > ||
 ::is_same < T, ::wd16_character * & > ||
 ::is_same < T, ::wd32_character * & > ||
-::is_same < T, const unsigned char * & > ||
+::is_same < T, const ::u8 * & > ||
 ::is_same < T, const_char_pointer &> ||
 ::is_same < T, const char8_t *& > ||
 ::is_same < T, const wchar_t * & > ||
@@ -329,6 +346,24 @@ class character_range;
 template <typename ITERATOR_TYPE>
 struct std::formatter<::character_range<ITERATOR_TYPE>>;
 
+
+
+template <typename T>
+concept prototype_character_pointer =
+    std::is_pointer<T>::value &&
+    requires {
+   typename non_const<non_pointer<T>>;
+    } &&
+    (
+        std::same_as<non_const<non_pointer<T>>, ::i8> ||
+        std::same_as<non_const<non_pointer<T>>, wchar_t> ||
+        std::same_as<non_const<non_pointer<T>>, char8_t> ||
+        std::same_as<non_const<non_pointer<T>>, char16_t> ||
+        std::same_as<non_const<non_pointer<T>>, char32_t>
+    );
+
+template < typename STDSTRING >
+concept prototype_std_string = (::std::is_base_of_v<::std::string, STDSTRING > || ::std::is_base_of_v<::std::wstring, STDSTRING >);
 
 
 template < typename CHARACTER_RANGE >
@@ -542,6 +577,10 @@ template < typename T >
 concept character_range_not_string_neither_scoped_string = prototype_character_range<T> && !prototype_string<T> && !prototype_scoped_string<T>;
 
 
+template<typename NUMBER>
+concept prototype_integral_number =
+   prototype_integral<NUMBER> || 
+   prototype_enum<NUMBER>;
 
 
 template < typename NUMBER >
@@ -563,8 +602,8 @@ template < typename POINT >
 concept function_point = requires(POINT point)
 {
    { point.semantic_t() } ->::std::convertible_to<point2_t>;
-   { point.x }->prototype_number;
-   { point.y }->prototype_number;
+   { point.x() }->prototype_number;
+   { point.y() }->prototype_number;
 };
 
 template < typename POINT >
@@ -769,6 +808,8 @@ concept prototype_subparticle = ::std::is_base_of_v<::subparticle, SUBPARTICLE>;
 //
 
 
+struct pointer_holder_type_t {};
+
 
 template < typename RAW_TYPE >
 concept _primitive_raw_type = 
@@ -783,16 +824,48 @@ concept prototype_raw_type =
        && _primitive_raw_type<dereference<RAW_TYPE>>);
 
 
-template < typename POINTER >
-concept prototype_pointer2 = 
-   ::is_same < typename decay <POINTER >::POINTER_TYPE_TAG, pointer_type_t >;
+template<typename POINTER_HOLDER>
+concept prototype_pointer_holder = requires {
+   typename ::std::remove_cvref_t<POINTER_HOLDER>::POINTER_HOLDER_TYPE;
+} && ::std::is_same_v<typename ::std::remove_cvref_t<POINTER_HOLDER>::POINTER_HOLDER_TYPE, pointer_holder_type_t>;
 
-template < typename OBJECT >
-concept prototype_object = 
-   !::is_raw_pointer < OBJECT >
-   && !::is_function < OBJECT >
-   && !prototype_pointer2 < OBJECT >
-   && !prototype_raw_type < OBJECT >;
+class stream_base;
+
+template < typename STREAM_TYPE >
+concept prototype_stream= 
+   ::std::is_base_of_v<::stream_base, STREAM_TYPE>;
+
+template < typename POINTER >
+concept polymorphic_smart_pointer = 
+   ::is_same < typename decay <POINTER >::POINTER_TYPE_TAG, polymorphic_pointer_type_t >;
+
+// template < typename OBJECT >
+// concept prototype_object = 
+//    !::is_raw_pointer < OBJECT >
+//    && !::is_function < OBJECT >
+//    && !polymorphic_smart_pointer < OBJECT >
+//    && !prototype_raw_type < OBJECT >;
+
+template < typename TYPE, typename STREAM >
+concept prototype_serializable = requires(TYPE t, STREAM stream)
+{
+   t.serialize(stream);
+};
+
+template<typename TYPE, typename STREAM>
+concept prototype_readable = requires(TYPE t, STREAM stream)
+{
+   t.read(stream);
+};
+
+template<typename TYPE, typename STREAM>
+concept prototype_writable = requires(TYPE t, STREAM stream)
+{
+   t.write(stream);
+};
+
+template < typename TYPE, typename STREAM >
+concept prototype_readable_writable = prototype_readable<TYPE, STREAM> && prototype_writable<TYPE, STREAM>;
 
 
 template < typename PARTICLE >
@@ -815,10 +888,10 @@ template < typename T >
 concept bool_type = same_as < T, bool >;
 
 template < typename T >
-concept i8_type = same_as < T, char >;
+concept i8_type = same_as < T, ::i8 >;
 
 template < typename T >
-concept char_type = same_as < T, char >;
+concept char_type = same_as < T, ::i8 >;
 
 template < typename A_PARTICLE >
 concept a_particle = ::std::derived_from<A_PARTICLE, ::particle>;
@@ -826,6 +899,16 @@ concept a_particle = ::std::derived_from<A_PARTICLE, ::particle>;
 template < typename NON_PARTICLE >
 concept non_particle = !a_particle < NON_PARTICLE >;
 
+template < typename A_SUBPARTICLE >
+concept a_subparticle = ::std::derived_from<A_SUBPARTICLE, ::subparticle>;
+
+template < typename NON_SUBPARTICLE >
+concept non_subparticle = !a_subparticle < NON_SUBPARTICLE >;
+
+//template < typename PARTICLE_POINTER >
+//concept prototype_particle_pointer =
+  // ::std::is_pointer_v<PARTICLE_POINTER>
+    //  && a_particle < ::non_pointer<PARTICLE_POINTER>>;
 
 //template < typename T, typename ...Args >
 //inline T * __call_allocate(Args &&... args);
@@ -835,7 +918,10 @@ concept non_particle = !a_particle < NON_PARTICLE >;
 
 
 template < prototype_character CHARACTER >
-constexpr bool string_compare_prefix(::std::strong_ordering & ordering, const CHARACTER * pszA, const CHARACTER * pszB) noexcept;
+constexpr bool string_compare_prefix(::i32 & ordering, const CHARACTER * pszA, const CHARACTER * pszB) noexcept;
+
+template < prototype_character CHARACTER >
+constexpr bool string_order_prefix(::std::strong_ordering & ordering, const CHARACTER * pszA, const CHARACTER * pszB) noexcept;
 
 
 template < prototype_fundamental TYPE >
@@ -846,12 +932,45 @@ template < prototype_type TYPE >
 constexpr bool equals(const TYPE & a, const TYPE & b) { return a == b; }
 
 
-template < prototype_fundamental TYPE >
-constexpr ::std::strong_ordering compare(TYPE a, TYPE b) { return ::std::strong_order(a, b); }
+template<typename A, typename B>
+constexpr ::i32 compare(const A &a, const B &b)
+{
+   if constexpr (requires { a <=> b; })
+   {
+      auto c = a <=> b;
+
+      if (c < 0)
+         return -1;
+      if (c > 0)
+         return 1;
+
+      // covers equal OR unordered (e.g. NaN cases)
+      return 0;
+   }
+   else
+   {
+      if (a < b)
+         return -1;
+      if (b < a)
+         return 1;
+      return 0;
+   }
+}
+
+template<prototype_fundamental TYPEA, prototype_fundamental TYPEB>
+constexpr ::std::strong_ordering order(TYPEA a, TYPEB b)
+{
+   return ::std::strong_order(a, b);
+}
 
 
-template < prototype_type TYPE >
-constexpr ::std::strong_ordering compare(const TYPE & a, const TYPE & b) { return ::std::strong_order(a, b); }
+
+
+template<prototype_type TYPEA, prototype_type TYPEB>
+constexpr ::std::strong_ordering order(const TYPEA & a, const TYPEB & b) 
+{
+   return ::std::strong_order(a, b); 
+}
 
 
 
@@ -859,7 +978,7 @@ template<prototype_character CHARACTER, character_count m_sizeMaximumLength>
 class inline_string;
 
 
-using inline_number_string = inline_string<char, 64>;
+using inline_number_string = inline_string<::i8, 64>;
 
 
 
@@ -911,8 +1030,8 @@ concept prototype_map = requires(const MAP & map)
 };
 
 
-template < typename ARRAY >
-concept prototype_raw_type_array = requires(ARRAY array, ::collection::index i, ::collection::count c)
+template < typename RAW_ARRAY_CLASS >
+concept prototype_raw_array_class = requires(RAW_ARRAY_CLASS array, ::collection::index i, ::collection::count c) 
 {
    array.get_count();
    {array.element_at(i)}->prototype_raw_type;
@@ -921,31 +1040,73 @@ concept prototype_raw_type_array = requires(ARRAY array, ::collection::index i, 
 
 
 template < typename ARRAY >
-concept prototype_raw_pointer_array = requires(ARRAY array, ::collection::index i, ::collection::count c)
+concept prototype_raw_pointer_array = requires(ARRAY & array, ::collection::index i, ::collection::count c)
 {
    array.get_count();
    {array.element_at(i)}->prototype_raw_pointer;
    array.set_size(c);
 };
 
+template<typename ARRAY>
+concept prototype_pointer_holder_array = requires(ARRAY & array, ::collection::index i, ::collection::count c) 
+{
+   { array.get_count() } -> ::std::convertible_to<::collection::count >;
+   { array.element_at(i) } -> prototype_pointer_holder;
+   array.set_size(c);
+};
 
 template < typename ARRAY >
-concept prototype_particle_array = requires(ARRAY array, ::collection::index i, ::collection::count c)
+concept polymorphic_smart_pointer_array = requires(ARRAY & array, ::collection::index i, ::collection::count c)
 {
    array.get_count();
-   {array.element_at(i)}->prototype_pointer2;
+   {array.element_at(i)}->polymorphic_smart_pointer;
    array.set_size(c);
 };
 
 
-template < typename ARRAY >
-concept prototype_object_array = requires(ARRAY array, ::collection::index i, ::collection::count c)
+template < typename ARRAY, typename STREAM >
+concept prototype_serializable_array = requires(ARRAY array, ::collection::index i, ::collection::count c)
 {
    array.get_count();
-   {array.element_at(i)}->prototype_object;
+   {array.element_at(i)}->prototype_serializable < STREAM >;
    array.set_size(c);
 };
 
+
+template < typename ARRAY, typename STREAM >
+concept prototype_writable_array = requires(const ARRAY &array, ::collection::index i)
+{
+   array.get_count();
+   {array.element_at(i)}->prototype_writable < STREAM >;
+};
+
+
+template < typename ARRAY, typename STREAM >
+concept prototype_readable_array = requires(ARRAY & array, ::collection::index i, ::collection::count c)
+{
+   {array.element_at(i)}->prototype_readable < STREAM >;
+   array.set_size(c);
+};
+
+
+template < typename ARRAY, typename STREAM >
+concept prototype_double_angle_bracket_writable_array = 
+   prototype_stream < STREAM > &&
+   requires(const ARRAY & array, ::collection::index i, STREAM & stream)
+{
+   array.get_count();
+   stream << array.element_at(i);
+};
+
+
+template<typename ARRAY, typename STREAM>
+concept prototype_double_angle_bracket_readable_array = 
+   prototype_stream < STREAM > &&
+   requires(ARRAY & array, ::collection::index i, ::collection::count c, STREAM& stream)
+{
+   stream >> array.element_at(i);
+   array.set_size(c);
+};
 
 template < typename CONTAINER >
 concept prototype_container =
@@ -959,7 +1120,7 @@ concept non_container = !prototype_container < CONTAINER >;
 
 
 template < prototype_enum ENUM >
-inline long long as_long_long(const ENUM & e) { return (long long)(::raw_enum_of<ENUM>) e; }
+inline ::i64 as_i64(const ENUM & e) { return (::i64)(::raw_enum_of<ENUM>) e; }
 
 
 template<typename ITERATOR_TYPE>

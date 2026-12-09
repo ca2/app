@@ -1,10 +1,11 @@
-#include "framework.h"
+#include "platform.h"
 #include "resource.h"
 
 
 resource_exception::resource_exception(const ::scoped_string & scopedstrMessage) :
    ::exception(error_resource, scopedstrMessage)
 {
+   log_constructor("resource_exception");
 
 }
 

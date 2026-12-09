@@ -8,23 +8,24 @@
 // Created by camilo on 2024-05-26 21:50 <3ThomasBorregaardSorensen!!
 // // Merged from user to
 //     windowing by camilo on 2024-10-05 10:36 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "display.h"
 //#include "user.h"
 #include "acme/user/user/interaction.h"
 #include "window.h"
 #include "windowing.h"
 //#include "windowing_gtk4/windowing.h"
-
 #include "acme/constant/id.h"
+#include "acme/constant/windowing2.h"
 #include "acme/exception/interface_only.h"
 #include "acme/graphics/image/pixmap.h"
+#include "acme/handler/request.h"
 #include "acme/handler/topic.h"
 #include "acme/parallelization/synchronous_lock.h"
-#include "acme/platform/node.h"
+#include "acme/platform/application.h"
 #include "acme/platform/department.h"
+#include "acme/platform/node.h"
 #include "acme/platform/system.h"
-#include "acme/constant/windowing2.h"
 
 
 namespace acme
@@ -38,9 +39,10 @@ namespace acme
       windowing::windowing()
       {
 
-         m_bKeepRunningPostedProcedures = true;
+         m_bRunMainLoop = true;
          m_ewindowing = ::windowing::e_windowing_none;
          m_ewindowingbias = ::windowing::e_bias_unknown;
+         m_bDarkModeSystemStarted = false;
 
       }
 
@@ -147,7 +149,7 @@ namespace acme
       //}
 
 
-   ::particle * windowing::defer_initialize_host_window(const ::int_rectangle* lpcrect)
+   ::particle * windowing::defer_initialize_host_window(const ::i32_rectangle* lpcrect)
       {
 
          return nullptr;
@@ -166,6 +168,9 @@ namespace acme
       {
 
          //system()->defer_post_initial_request();
+         
+         //on_activate();
+         m_papplication->post_request(nullptr);
 
       }
 
@@ -270,6 +275,12 @@ namespace acme
 
       }
 
+   
+      void windowing::hide_application()
+      {
+         
+         
+      }
 
       //void windowing::clear_keyboard_focus(::user::element * pelementGainingFocusIfAny)
       //{
@@ -329,7 +340,7 @@ namespace acme
       void windowing::__task_suffix()
       {
 
-         windowing_post_quit();
+         //windowing_post_quit();
 
       }
 
@@ -350,7 +361,7 @@ namespace acme
       //
       //
       ////
-      //#include "framework.h"
+      //#include "platform.h"
       ////#include "user.h"
       //#include "acme/constant/id.h"
       //#include "acme/exception/interface_only.h"
@@ -396,7 +407,9 @@ namespace acme
       void windowing::destroy()
       {
 
-         m_pacmedisplay.defer_destroy();
+         m_pacmedisplay.defer_destroy_and_release();
+
+         //m_callbackOnApplicationActivate.release();
 
          //m_windowmap.clear();
 
@@ -411,7 +424,7 @@ namespace acme
          if (!m_pacmedisplay)
          {
 
-            system()->do_graphics_and_windowing_factory();
+            system()->do_windowing_factory();
 
             defer_constructø(m_pacmedisplay);
 
@@ -427,6 +440,15 @@ namespace acme
       void windowing::windowing_application_on_system_start()
       {
 
+
+      }
+
+
+      void windowing::post_after_windowing_ready(const ::procedure & procedure)
+      {
+
+         // Preserve current behavior for backends that are already ready.
+         procedure();
 
       }
 
@@ -513,9 +535,116 @@ namespace acme
       }
 
 
-      void windowing::on_activate()
+      void windowing::hook_operating_ambient_theme_change_callbacks()
       {
 
+
+      }
+
+
+      void windowing::on_hold_operating_ambient_application()
+      {
+
+
+      }
+
+
+      void windowing::on_unhold_operating_ambient_application()
+      {
+
+
+      }
+
+
+      void windowing::on_prepare_application()
+      {
+
+
+         // if (!estatus)
+         //{
+
+         //   return estatus;
+
+         //}
+
+         // estatus =
+
+         // constructø(m_pdisplay);
+
+         // if (!estatus)
+         //{
+
+         //   return estatus;
+
+         //}
+
+         // estatus =
+
+         // m_pdisplay->initialize_display(this);
+
+         // if (!estatus)
+         //{
+
+         //   return estatus;
+
+         //}
+
+         // bool bCreateSessionWindow = initialize_system_interaction();
+         //
+         // if (!bCreateSessionWindow)
+         // {
+         //
+         //    warning() << "Could not create session window";
+         //
+         // }
+
+         // #if 000
+
+         // initialize_system_interaction();
+
+
+         // #endif
+
+         // return estatus;
+
+         // if (!system()->m_bSystemLoadedFromALibrary)
+         // {
+         //
+         //    system()->defer_start_system();
+         //    // system()->post_application_start();
+         //    //   system()->defer_post_application_start_file_open_request();
+         //    //  system()->post_application_started();
+         // }
+
+         if (!m_bIsOperatingAmbientApplicationHeld)
+         {
+
+            on_hold_operating_ambient_application();
+
+            m_bIsOperatingAmbientApplicationHeld = true;
+
+            //g_application_hold(G_APPLICATION(m_pgtkapplication));
+
+         }
+
+         if (!m_bDarkModeSystemStarted)
+         {
+
+            m_bDarkModeSystemStarted = true;
+
+            hook_operating_ambient_theme_change_callbacks();
+
+            fetch_system_background_color();
+
+            fetch_dark_mode();
+
+//            auto prequestDefaultStart = create_newø<::request>();
+//
+//            prequestDefaultStart->m_ecommand = e_command_default_start;
+//
+//            m_papplication->pofst_request(prequestDefaultStart);
+
+         }
 
       }
 
@@ -551,6 +680,30 @@ namespace acme
       }
 
 
+      void windowing::move_to_trash(const ::file::path & path)
+      {
+
+         throw ::interface_only();
+
+      }
+
+
+      string windowing::get_version()
+      {
+
+         return {};
+
+      }
+
+
+      int windowing::open_file_descriptor(const ::file::path & path, ::file::e_open eopen)
+      {
+
+         return -1;
+
+      }
+
+
       void windowing::main_send(const ::procedure& procedure)
       {
 
@@ -567,14 +720,14 @@ namespace acme
       }
 
 
-      void windowing::display_error_trap_push(int i)
+      void windowing::display_error_trap_push(::i32 i)
       {
 
 
       }
 
 
-      void windowing::display_error_trap_pop_ignored(int i)
+      void windowing::display_error_trap_pop_ignored(::i32 i)
       {
 
 
@@ -620,23 +773,112 @@ namespace acme
       //}
 
 
-      void windowing::windowing_application_on_start()
+      //void windowing::windowing_application_on_start()
+      //{
+
+
+      //   //system()->post_application_start();
+
+      //   system()->defer_post_application_start_file_open_request();
+
+      //   system()->post_application_started();
+
+
+      //}
+
+
+      // void windowing::post_start_application_request_and_process_command_line_options()
+      // {
+      //
+      //    auto prequest = create_newø<::request>();
+      //
+      //    prequest->m_strAppId = system()->m_papplication->m_strAppId;
+      //
+      //    prequest->m_ecommand = e_command_start_application;
+      //
+      //    system()->post_request(prequest);
+      //
+      //    system()->m_papplication->process_command_line_options();
+      //
+      // }
+
+
+      void windowing::run()
       {
+         // system()->prepare_application();
+
+         // m_papplication->prepare_application();
+
+         //__task_init();
 
 
-         system()->post_application_start();
+         // init_task();
 
-         system()->defer_post_application_start_file_open_request();
+         // set_current_handles();
 
-         system()->post_application_started();
+         //::set_main_thread();
+
+         //post_start_application_request_and_process_command_line_options();
+
+         auto papplication = m_papplication;
+
+         post_after_windowing_ready([papplication]()
+         {
+
+            papplication->post_request(nullptr);
+
+         });
+
+         // run();
 
 
-      }
+         // on_activate();
 
 
-      void windowing::windowing_application_main_loop()
-      {
+         // system()->defer_post_application_start_file_open_request
 
+
+         // system()->defer_post_initial_request();
+
+         //            ::string strAppId = m_papplication->m_strAppId;
+         //
+         // session()->get_application(strAppId, true);
+
+         // m_papplication->postø() << [this]()
+         //    {
+
+         //      m_papplication->m_bReadyToAttendRequests = true;
+
+         //   });
+
+         run_main_loop();
+
+         // while (true)
+         //{
+
+         //   if (!_process_windowing_messages())
+         //   {
+
+         //      break;
+
+         //   }
+
+         //}
+
+         if (system()->m_pmanualresethappeningPlatformSystemFinished)
+         {
+
+            printf_line("acme::windowing::windowing::run waiting for platform::system task to finish");
+
+            system()->m_pmanualresethappeningPlatformSystemFinished->_wait(2.5_min);
+
+            //delete m_pmanualresethappeningReadyToExit;
+
+            //m_pmanualresethappeningReadyToExit = nullptr;
+
+         }
+
+         information() << "windowing_win32::windowing::windowing::run ending!!";
 
       }
 
@@ -816,14 +1058,14 @@ namespace acme
       }
 
 
-      void windowing::application_handle(long long l, void* p)
+      void windowing::application_handle(::i64 l, void* p)
       {
 
 
       }
 
 
-      ::pixmap windowing::get_pixmap_from_file(::memory& memoryHost, const void* psourceFile, memsize sizeSourceFile)
+      ::pixmap_pointer windowing::get_pixmap_from_file(const ::block & block)
       {
 
          return {};
@@ -915,6 +1157,53 @@ namespace acme
       }
 
 
+
+
+#ifdef WINDOWS_DESKTOP
+
+
+      windows::window_class windowing::_custom_window_class(const scoped_string &scopedstrClassName, void *pHICON_Big,
+                                                            void *pHICON_Small)
+      {
+
+         throw ::interface_only();
+
+         return {};
+
+      }
+
+
+      ::windows::window_class windowing::_default_window_class()
+      {
+
+         throw ::interface_only();
+
+         return {};
+
+      }
+
+
+      ::windows::window_class windowing::_acme_nano_window_class()
+      {
+
+         throw ::interface_only();
+
+         return {};
+
+      }
+
+
+      ::windows::window_class windowing::_com_host_window_class()
+      {
+
+         throw ::interface_only();
+
+         return {};
+
+      }
+
+#endif
+
 //      void windowing::enable_wallpaper_change_notification()
 //      {
 //
@@ -941,7 +1230,7 @@ namespace acme
 //
 //      }
 
-      double windowing::get_default_screen_dpi()
+      ::f64 windowing::get_default_screen_dpi()
       {
 
          // just a guess lol :D
@@ -950,12 +1239,64 @@ namespace acme
       }
 
 
-      float windowing::default_screen_points_to_pixels(float fPoints)
+      ::f32 windowing::default_screen_points_to_pixels(::f32 fPoints)
       {
 
-         return (float)(fPoints * (get_default_screen_dpi() / 72.0));
+         return (::f32)(fPoints * (get_default_screen_dpi() / 72.0));
 
       }
+
+
+      // void windowing::on_application_activate()
+      // {
+      //
+      //    ::information() << "::acme::windowing::windowing::on_application_activate";
+      //
+      //    if (m_callbackOnApplicationActivate)
+      //    {
+      //
+      //       m_callbackOnApplicationActivate();
+      //
+      //       return;
+      //
+      //    }
+      //
+      //    //system()->defer_post_initial_request();
+      //
+      //    //system()->post_aaa_application_start();
+      //    //system()->defer_post_aaa_application_start_file_open_request();
+      //    //system()->post_aaa_application_started();
+      //
+      //    //windowing_application_on_start();
+      //
+      //    on_activate();
+      //
+      // }
+
+
+      void windowing::run_loop2(::task* ptask)
+      {
+
+         run_loop1(ptask);
+
+      }
+
+      
+      void windowing::on_application_activate()
+      {
+
+
+         
+      }
+
+   
+//   void windowing::on_user_command(::uptr u, ::user_interface::enum_notification enotification, ::uptr uControl)
+//   
+//   {
+//      
+//      
+//      
+//   }
 
 
    } // namespace windowing
@@ -970,9 +1311,26 @@ namespace windowing
    ::string get_user_toolkit_id()
    {
 
+#if defined(__HAIKU__)
+      return "haiku";
+#else
       return ::as_string(get_etoolkit());
+#endif
 
    }
 
 
 } // namespace windowing
+
+
+#include "acme/constant/user_interface.h"
+
+//void ns_on_user_command(::uptr u, ::user_interface::enum_notification enotification, ::uptr uControl)
+//{
+//   
+//   ::wparam wparam;
+//   
+//   wparam = make_u32(uControl, enotification);
+//   
+//   ::system()->acme_windowing()->on_user_command(u,enotification, wparam);
+//}

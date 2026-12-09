@@ -1,5 +1,5 @@
 // Created by camilo on 2023-06-27 23:22 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "placement_log.h"
 #include "acme/parallelization/synchronous_lock.h"
 
@@ -17,7 +17,7 @@ namespace windowing
    }
 
 
-   void placement_log::add(const ::int_rectangle& rectangle)
+   void placement_log::add(const ::i32_rectangle& rectangle)
    {
 
       placement_log_item item;
@@ -32,7 +32,7 @@ namespace windowing
    }
       
    
-   bool placement_log::has_recent(const ::int_rectangle& rectangle)
+   bool placement_log::has_recent(const ::i32_rectangle& rectangle)
    {
 
       clean_recent();
@@ -55,7 +55,7 @@ namespace windowing
    }
    
 
-   bool placement_log::has_recent(const ::int_size& size)
+   bool placement_log::has_recent(const ::i32_size& size)
    {
 
       clean_recent();
@@ -78,7 +78,7 @@ namespace windowing
    }
 
 
-   bool placement_log::has_recent(const ::int_point& point)
+   bool placement_log::has_recent(const ::i32_point& point)
    {
 
       clean_recent();
@@ -104,7 +104,7 @@ namespace windowing
    void placement_log::clean_recent()
    {
 
-      const auto timeRecent = 3_s;
+      const auto timeRecent = m_timeRecent;
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 

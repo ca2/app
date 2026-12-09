@@ -16,10 +16,11 @@ namespace platform
       public:
 
 
-    int m_iWidth;
-    int m_iHeight;
+    ::i32 m_iWidth;
+    ::i32 m_iHeight;
 
-    long long m_lMemFreeAvailableKb;
+    ::i64 m_lMemFreeAvailableKb;
+    ::i64 m_lMemTotalKb;
 
     bool m_bRedraw;
        bool m_bSetApplicationReady;
@@ -58,7 +59,7 @@ namespace platform
 //                               const ::scoped_string & scopedstrMimeType,
 //                               const class ::time & timeTimeout);
 
-    virtual void post_message_box(::message_box_payload *pmessageboxpayload);
+    virtual void post_message_box(::user_interface::message_box *pmessagebox);
 
     //virtual ::pointer<::message_box> pick_message_box();
 
@@ -79,6 +80,7 @@ namespace platform
        //virtual ::pointer < ::data::block > media_store_get_data(const ::scoped_string & scopedstrPath);
 
        virtual void post_media_store_operation(::data::block * pdatablock);
+       virtual void post_google_drive_appdata_operation(::data::block * pdatablock);
 
        //virtual void on_main_task_iteration();
 

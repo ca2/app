@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "split_impact.h"
 #include "split_pane.h"
 #include "acme/constant/user_message.h"
@@ -13,7 +13,7 @@ namespace user
    split_impact::split_impact()
    {
 
-      m_flagNonClient -= e_non_client_background;
+      m_enonclient -= ::user::e_non_client_background;
 
 
       m_bAutoCreate = true;
@@ -132,7 +132,7 @@ namespace user
    {
       ::pointer<::message::size>psize(pmessage);
       psize->previous();
-      //on_layout(pgraphics);
+      //on_layout(pdraw2dgraphics);
    }
 
 
@@ -160,22 +160,22 @@ namespace user
    }
 
 
-   void split_impact::_001OnNcDraw(::draw2d::graphics_pointer & pgraphics)
+   void split_impact::_001OnNcDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      __UNREFERENCED_PARAMETER(pgraphics);
+      __UNREFERENCED_PARAMETER(pdraw2dgraphics);
 
    }
 
-   void split_impact::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void split_impact::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::user::split_layout::_001OnDraw(pgraphics);
+      ::user::split_layout::_001OnDraw(pdraw2dgraphics);
 
 
-//      int i;
+//      ::i32 i;
 
-      //::int_rectangle rectangle;
+      //::i32_rectangle rectangle;
 
       //::color32_t color32 = argb(190, 92, 92, 80);
 
@@ -185,7 +185,7 @@ namespace user
       //   CalcPaneRect(i, &rectangle);
 
       //   // Top
-      //   pgraphics->fill_rectangle(
+      //   pdraw2dgraphics->fill_rectangle(
       //      rectangle.left,
       //      rectangle.top,
       //      rectangle.width(),
@@ -193,7 +193,7 @@ namespace user
       //      color32);
 
       //   // Right
-      //   pgraphics->fill_rectangle(
+      //   pdraw2dgraphics->fill_rectangle(
       //      rectangle.right - m_cxBorder,
       //      rectangle.top,
       //      m_cxBorder,
@@ -201,7 +201,7 @@ namespace user
       //      color32);
 
       //   // Bottom
-      //   pgraphics->fill_rectangle(
+      //   pdraw2dgraphics->fill_rectangle(
       //      rectangle.left,
       //      rectangle.bottom - m_cyBorder,
       //      rectangle.width(),
@@ -209,7 +209,7 @@ namespace user
       //      color32);
 
       //   // Left
-      //   pgraphics->fill_rectangle(
+      //   pdraw2dgraphics->fill_rectangle(
       //      rectangle.left,
       //      rectangle.top,
       //      m_cxBorder,
@@ -225,7 +225,7 @@ namespace user
    {
       ::pointer<::message::show_window>pshowwindow(pmessage);
       pshowwindow->previous();
-      //on_layout(pgraphics);
+      //on_layout(pdraw2dgraphics);
    }
 
 

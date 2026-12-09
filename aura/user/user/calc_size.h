@@ -7,6 +7,9 @@
 #pragma once
 
 
+#include "aura/graphics/draw2d/graphics_pointer.h"
+
+
 namespace user
 {
 
@@ -17,7 +20,7 @@ namespace user
 
 
       ::draw2d::graphics_pointer    m_pgraphics;
-      int_size                          m_size;
+      i32_size                          m_size;
 
 
    };

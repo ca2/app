@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "application.h"
 #include "system.h"
 #include "session.h"
@@ -51,10 +51,14 @@ namespace aqua
 
    void application::initialize(::particle * pparticle)
    {
+      information() << "startup: aqua::application::initialize: enter";
+
 
       //auto estatus = 
       
+      information() << "startup: aqua::application::initialize: before ::apex::application::initialize(pparticle)";
       ::apex::application::initialize(pparticle);
+      information() << "startup: aqua::application::initialize: after ::apex::application::initialize(pparticle)";
 
 
       //if (!estatus)
@@ -65,6 +69,8 @@ namespace aqua
       //}
 
       //return estatus;
+
+      information() << "startup: aqua::application::initialize: leave";
 
    }
 
@@ -189,7 +195,7 @@ namespace aqua
    }
 
 
-   //LPWAVEOUT application::waveout_open(int iChannel, LPAUDIOFORMAT pformat, LPWAVEOUT_CALLBACK pcallback)
+   //LPWAVEOUT application::waveout_open(::i32 iChannel, LPAUDIOFORMAT pformat, LPWAVEOUT_CALLBACK pcallback)
    //{
 
    //   system()-

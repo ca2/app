@@ -3,7 +3,8 @@
 
 
 #include "list_node.h"
-#include "acme/platform/auto_pointer.h"
+#include "acme/prototype/prototype/auto_pointer.h"
+
 
 template < prototype_container CONTAINER, typename TYPE >
 bool contains(const CONTAINER & container, const TYPE & t)
@@ -43,6 +44,8 @@ public:
    using RANGE = ::range < ITERATOR >;
 
    using ITEM = typename NODE::ITEM;
+
+   using BASE_PAYLOAD = ITEM;
 
    using ARG_ITEM = ARG_TYPE;
 
@@ -127,7 +130,7 @@ public:
    //   }
 
 
-   //   make_iterator operator ++ (int)
+   //   make_iterator operator ++ (::i32)
    //   {
 
    //      make_iterator iterator = this->m_pnode;
@@ -148,7 +151,7 @@ public:
    //   }
 
 
-   //   make_iterator operator -- (int)
+   //   make_iterator operator -- (::i32)
    //   {
 
    //      make_iterator iterator = this->m_pnode;
@@ -352,7 +355,7 @@ public:
 
    //inline iterator get_start() const { return m_begin; }
 
-   void erase(iterator iterator);
+   iterator erase(iterator iterator);
 
    void erase_defer_next(iterator & iterator);
 
@@ -947,7 +950,7 @@ template<class TYPE, class ARG_TYPE>
 
       }
 
-      return ::transfer(pnodeBegin);
+      return ::auto_pointer < ::list_node < TYPE > >(pnodeBegin);
 
    }
    else
@@ -999,7 +1002,7 @@ template<class TYPE, class ARG_TYPE>
 
       }
 
-      return ::transfer(pnodeEnd);
+      return ::auto_pointer < ::list_node < TYPE > >(pnodeEnd);
 
    }
    else
@@ -1600,14 +1603,18 @@ void list_base<TYPE, ARG_TYPE>::erase_at(::collection::index i)
 
 
 template<class TYPE, class ARG_TYPE>
-void list_base<TYPE, ARG_TYPE>::erase(iterator pErase)
+typename list_base<TYPE, ARG_TYPE>::iterator list_base<TYPE, ARG_TYPE>::erase(iterator pErase)
 {
 
    ASSERT_OK(this);
 
    auto p = detach(pErase);
 
+   auto pRet = p.next();
+
    delete p.get();
+
+   return pRet;
 
 }
 
@@ -2478,10 +2485,10 @@ typename list_base < TYPE, ARG_TYPE >::iterator list_base < TYPE, ARG_TYPE > ::i
 //inline stream& operator >>(stream& stream, string_list_base& list_base)
 //{
 //
-//   int iSize;
+//   ::i32 iSize;
 //   stream >> iSize;
 //   string str;
-//   for (int i = 0; i < iSize; i++)
+//   for (::i32 i = 0; i < iSize; i++)
 //   {
 //      stream >> str;
 //      list_base.add_tail(str);

@@ -1,10 +1,10 @@
 // From freebsd/time.cpp by camilo on 2024-09-02 19:25 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include <sys/time.h>
 #include <time.h>
 
 
-CLASS_DECL_ACME long long long_long_nanosecond()
+CLASS_DECL_ACME ::i64 i64_nanosecond()
 {
 #ifdef RASPBERRYPIOS
 

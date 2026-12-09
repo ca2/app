@@ -54,9 +54,6 @@
     <Filter Include="Header Files\include">
       <UniqueIdentifier>{0c0346ef-bd1c-4a0a-85b1-cfd8ef8ec242}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source Files\constant">
-      <UniqueIdentifier>{7c1254ce-a663-4741-9380-0b58d03bd502}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Header Files\constant">
       <UniqueIdentifier>{93b133e7-09a5-4366-9706-30ace0fdabfa}</UniqueIdentifier>
     </Filter>
@@ -89,6 +86,12 @@
     </Filter>
     <Filter Include="Header Files\platform">
       <UniqueIdentifier>{6e6bef37-2c89-4842-a307-c57af04f938f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\user\impact">
+      <UniqueIdentifier>{7bd02b9b-5915-40c6-8afd-6083ea3e79c6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\user\impact">
+      <UniqueIdentifier>{f5f51b28-3672-4421-af5b-385107c0a185}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -153,6 +156,12 @@
       <Filter>Header Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\frame_window.h">
+      <Filter>Header Files\user\user</Filter>
+    </ClInclude>
+    <ClInclude Include="user\user\render_lines.h">
+      <Filter>Header Files\user\user</Filter>
+    </ClInclude>
+    <ClInclude Include="user\user\fps_statistics.h">
       <Filter>Header Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\aaa_main_frame.h">
@@ -233,7 +242,7 @@
     <ClInclude Include="id.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="framework.h">
+    <ClInclude Include="platform.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="message.h">
@@ -509,6 +518,9 @@
     <ClInclude Include="user\simple\toolbar.h">
       <Filter>Header Files\user\simple</Filter>
     </ClInclude>
+    <ClInclude Include="user\impact\about_the_operating_system_impact.h">
+      <Filter>Header Files\user\impact</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="user\user\place_holder.cpp">
@@ -551,6 +563,12 @@
       <Filter>Source Files\user\user</Filter>
     </ClCompile>
     <ClCompile Include="user\user\frame_window.cpp">
+      <Filter>Source Files\user\user</Filter>
+    </ClCompile>
+    <ClCompile Include="user\user\render_lines.cpp">
+      <Filter>Source Files\user\user</Filter>
+    </ClCompile>
+    <ClCompile Include="user\user\fps_statistics.cpp">
       <Filter>Source Files\user\user</Filter>
     </ClCompile>
     <ClCompile Include="user\user\hotplugin.cpp">
@@ -598,7 +616,7 @@
     <ClCompile Include="platform\system.cpp">
       <Filter>Source Files\platform</Filter>
     </ClCompile>
-    <ClCompile Include="framework.cpp">
+    <ClCompile Include="platform.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="user\user\document_manager_container.cpp">
@@ -697,9 +715,6 @@
     <ClCompile Include="user\user\split_pane.cpp">
       <Filter>Source Files\user\user</Filter>
     </ClCompile>
-    <ClCompile Include="constant\idpool.cpp">
-      <Filter>Source Files\constant</Filter>
-    </ClCompile>
     <ClCompile Include="operating_system\windows\frame_window.cpp">
       <Filter>Source Files\operating_system\windows</Filter>
     </ClCompile>
@@ -774,6 +789,9 @@
     </ClCompile>
     <ClCompile Include="user\user\options_impact_handler.cpp">
       <Filter>Source Files\user\user</Filter>
+    </ClCompile>
+    <ClCompile Include="user\impact\about_the_operating_system_impact.cpp">
+      <Filter>Source Files\user\impact</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

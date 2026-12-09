@@ -1,5 +1,5 @@
 // Refactored by camilo on 2022-11-04 05:42 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "_template.h"
 #include <wchar.h>
 //CLASS_DECL_ACME  constexpr character_count     character_count_to_byte_length(const_wd32char_trigger, character_count nCharLength) { return (::memsize)(nCharLength * sizeof(::wd32_character)); }
@@ -11,11 +11,10 @@ CLASS_DECL_ACME void string_count_copy(::wd32_character * pchDest, size_t nDestL
 CLASS_DECL_ACME void overlapped_string_count_copy(::wd32_character * pchDest, const ::wd32_character * pchSrc, character_count nChars) noexcept { memory_transfer(pchDest, pchSrc, character_count_to_byte_length(pchSrc, nChars)); }
 
 
-CLASS_DECL_ACME ::std::strong_ordering _string_compare(const ::wd32_character * pszA, const ::wd32_character * pszB) noexcept { return wd32_cmp(pszA, pszB)<=>0; }
-CLASS_DECL_ACME ::std::strong_ordering case_insensitive__string_compare(const ::wd32_character * pszA, const ::wd32_character * pszB) noexcept { return wd32_icmp(pszA, pszB) <=> 0; }
-//CLASS_DECL_ACME ::std::strong_ordering _string_count_compare(const ::wd32_character * pszA, const ::wd32_character * pszB, character_count len) noexcept { return wd32_ncmp(pszA, pszB, len) <=> 0; }
-CLASS_DECL_ACME ::std::strong_ordering case_insensitive__string_count_compare(const ::wd32_character * pszA, const ::wd32_character * pszB, character_count len) noexcept { return wd32_nicmp(pszA, pszB, len) <=> 0; }
-CLASS_DECL_ACME ::std::strong_ordering _string_collate(const ::wd32_character * pszA, const ::wd32_character * pszB) noexcept { return wd32_coll(pszA, pszB) <=> 0; }
+CLASS_DECL_ACME ::i32 _string_compare(const ::wd32_character * pszA, const ::wd32_character * pszB) noexcept { return wd32_cmp(pszA, pszB); }
+CLASS_DECL_ACME ::i32 case_insensitive__string_compare(const ::wd32_character * pszA, const ::wd32_character * pszB) noexcept { return wd32_icmp(pszA, pszB); }
+CLASS_DECL_ACME ::i32 case_insensitive__string_count_compare(const ::wd32_character * pszA, const ::wd32_character * pszB, character_count len) noexcept { return wd32_nicmp(pszA, pszB, len); }
+CLASS_DECL_ACME  ::std::strong_ordering _string_collate(const ::wd32_character * pszA, const ::wd32_character * pszB) noexcept { return wd32_coll(pszA, pszB) <=> 0; }
 CLASS_DECL_ACME ::std::strong_ordering _case_insensitive_string_collate(const ::wd32_character * pszA, const ::wd32_character * pszB) noexcept { return wd32_icoll(pszA, pszB) <=> 0; }
 CLASS_DECL_ACME ::std::strong_ordering _string_count_collate(const ::wd32_character * pszA, const ::wd32_character * pszB, character_count len) noexcept { return wd32_ncoll(pszA, pszB, len) <=> 0; }
 CLASS_DECL_ACME ::std::strong_ordering _case_insensitive_string_count_collate(const ::wd32_character * pszA, const ::wd32_character * pszB, character_count len) noexcept { return wd32_nicoll(pszA, pszB, len) <=> 0; }
@@ -23,14 +22,14 @@ CLASS_DECL_ACME ::std::strong_ordering _case_insensitive_string_count_collate(co
 
 
 
-CLASS_DECL_ACME ::std::strong_ordering string_compare(const ::wd32_character * pszA, const ::wd32_character * pszB) noexcept { ::std::strong_ordering ordering(::std::strong_ordering::less); if (string_compare_prefix(ordering, pszA, pszB)) return ordering; return _string_compare(pszA, pszB); }
-CLASS_DECL_ACME ::std::strong_ordering case_insensitive_string_order(const ::wd32_character * pszA, const ::wd32_character * pszB) noexcept { ::std::strong_ordering ordering(::std::strong_ordering::less); if (string_compare_prefix(ordering, pszA, pszB)) return ordering; return case_insensitive__string_compare(pszA, pszB); }
-CLASS_DECL_ACME ::std::strong_ordering string_count_compare(const ::wd32_character * pszA, const ::wd32_character * pszB, character_count len) noexcept { ::std::strong_ordering ordering(::std::strong_ordering::less); if (string_compare_prefix(ordering, pszA, pszB)) return ordering; return _string_count_compare(pszA, pszB, len); }
-CLASS_DECL_ACME ::std::strong_ordering case_insensitive_string_count_compare(const ::wd32_character * pszA, const ::wd32_character * pszB, character_count len) noexcept { ::std::strong_ordering ordering(::std::strong_ordering::less); if (string_compare_prefix(ordering, pszA, pszB)) return ordering; return  case_insensitive__string_count_compare(pszA, pszB, len); }
-CLASS_DECL_ACME ::std::strong_ordering string_collate(const ::wd32_character * pszA, const ::wd32_character * pszB) noexcept { ::std::strong_ordering ordering(::std::strong_ordering::less); if (string_compare_prefix(ordering, pszA, pszB)) return ordering; return _string_collate(pszA, pszB); }
-CLASS_DECL_ACME ::std::strong_ordering case_insensitive_string_collate(const ::wd32_character * pszA, const ::wd32_character * pszB) noexcept { ::std::strong_ordering ordering(::std::strong_ordering::less); if (string_compare_prefix(ordering, pszA, pszB)) return ordering; return  _case_insensitive_string_collate(pszA, pszB); }
-CLASS_DECL_ACME ::std::strong_ordering string_count_collate(const ::wd32_character * pszA, const ::wd32_character * pszB, character_count len) noexcept { ::std::strong_ordering ordering(::std::strong_ordering::less); if (string_compare_prefix(ordering, pszA, pszB)) return ordering; return _string_count_collate(pszA, pszB, len); }
-CLASS_DECL_ACME ::std::strong_ordering case_insensitive_string_count_collate(const ::wd32_character * pszA, const ::wd32_character * pszB, character_count len) noexcept { ::std::strong_ordering ordering(::std::strong_ordering::less); if (string_compare_prefix(ordering, pszA, pszB)) return ordering; return _case_insensitive_string_count_collate(pszA, pszB, len); }
+CLASS_DECL_ACME ::i32 string_compare(const ::wd32_character * pszA, const ::wd32_character * pszB) noexcept { ::i32 ordering = 0; if (string_compare_prefix(ordering, pszA, pszB)) return ordering; return _string_compare(pszA, pszB); }
+CLASS_DECL_ACME ::i32 case_insensitive_string_compare(const ::wd32_character * pszA, const ::wd32_character * pszB) noexcept { ::i32 ordering = 0; if (string_compare_prefix(ordering, pszA, pszB)) return ordering; return case_insensitive__string_compare(pszA, pszB); }
+CLASS_DECL_ACME ::i32 string_count_compare(const ::wd32_character * pszA, const ::wd32_character * pszB, character_count len) noexcept { ::i32 ordering = 0; if (string_compare_prefix(ordering, pszA, pszB)) return ordering; return _string_count_compare(pszA, pszB, len); }
+CLASS_DECL_ACME ::i32 case_insensitive_string_count_compare(const ::wd32_character * pszA, const ::wd32_character * pszB, character_count len) noexcept { ::i32 ordering = 0; if (string_compare_prefix(ordering, pszA, pszB)) return ordering; return  case_insensitive__string_count_compare(pszA, pszB, len); }
+CLASS_DECL_ACME ::std::strong_ordering string_collate(const ::wd32_character * pszA, const ::wd32_character * pszB) noexcept { ::std::strong_ordering ordering(1<=>1); if (string_order_prefix(ordering, pszA, pszB)) return ordering; return _string_collate(pszA, pszB); }
+CLASS_DECL_ACME ::std::strong_ordering case_insensitive_string_collate(const ::wd32_character * pszA, const ::wd32_character * pszB) noexcept { ::std::strong_ordering ordering(1<=>1); if (string_order_prefix(ordering, pszA, pszB)) return ordering; return  _case_insensitive_string_collate(pszA, pszB); }
+CLASS_DECL_ACME ::std::strong_ordering string_count_collate(const ::wd32_character * pszA, const ::wd32_character * pszB, character_count len) noexcept { ::std::strong_ordering ordering(1<=>1); if (string_order_prefix(ordering, pszA, pszB)) return ordering; return _string_count_collate(pszA, pszB, len); }
+CLASS_DECL_ACME ::std::strong_ordering case_insensitive_string_count_collate(const ::wd32_character * pszA, const ::wd32_character * pszB, character_count len) noexcept { ::std::strong_ordering ordering(1<=>1); if (string_order_prefix(ordering, pszA, pszB)) return ordering; return _case_insensitive_string_count_collate(pszA, pszB, len); }
 
 
 CLASS_DECL_ACME character_count string_get_length(const ::wd32_character * psz) noexcept { return wd32_len(psz); }
@@ -185,59 +184,66 @@ CLASS_DECL_ACME ::wd32_character * string_reverse(::wd32_character * psz) noexce
 }
 
 
-CLASS_DECL_ACME character_count  get_formatted_length(const ::wd32_character * pszFormat, va_list args) noexcept
-{
-
-#ifdef WINDOWS
-
-   wstring wstr(pszFormat);
-
-   return _vscwprintf(wstr.c_str(), args);
-
-#else
-
-   wd32_string wstr(pszFormat);
-
-   wd32_character dummy;
-
-   return vswprintf(&dummy, 0, pszFormat, args);
-
-#endif
-
-}
-
-
-CLASS_DECL_ACME character_count _string_format(::wd32_character * pszBuffer, const ::wd32_character * pszFormat, va_list args) noexcept
-{
-
-#ifdef WINDOWS
-
-   throw_todo();
-
-   return -1;
-
-#else
-
-   return vswprintf(pszBuffer, get_formatted_length(pszFormat, args), pszFormat, args);
-
-#endif
-
-}
+//CLASS_DECL_ACME character_count  get_formatted_length(const ::wd32_character * pszFormat, va_list args) noexcept
+//{
+//
+//#ifdef WINDOWS
+//
+//   wstring wstr(pszFormat);
+//
+//   return _vscwprintf(wstr.c_str(), args);
+//
+//#else
+//
+//   wd32_string wstr(pszFormat);
+//
+//   wd32_character dummy;
+//
+//   return vswprintf(&dummy, 0, pszFormat, args);
+//
+//#endif
+//
+//}
+//
+//
+//CLASS_DECL_ACME character_count _string_format(::wd32_character * pszBuffer, const ::wd32_character * pszFormat, va_list args) noexcept
+//{
+//
+//#ifdef WINDOWS
+//
+//   throw_todo();
+//
+//   return -1;
+//
+//#else
+//
+//   return vswprintf(pszBuffer, get_formatted_length(pszFormat, args), pszFormat, args);
+//
+//#endif
+//
+//}
 
 
 CLASS_DECL_ACME character_count wd32tring_format(::wd32_character * pszBuffer, character_count nlength, const ::wd32_character * pszFormat, va_list args) noexcept
 {
 
-#ifdef WINDOWS
-   throw_todo();
-   //return vswprintf_s(pszBuffer, (size_t)nlength, pszFormat, args);
-   return 0;
+   wd32_string wd32str(pszFormat);
+   
+   wide_string wstr(wd32str);
+   
+   wide_string wstrFormat;
 
-#else
+   wstrFormat.formatf_arguments(wstr, args);
+   
+   wd32_string wd32strFormat(wstrFormat);
+   
+   zero(pszBuffer, nlength);
+   
+   wd32_ncpy(pszBuffer, wd32str.c_str(), minimum(nlength, wd32strFormat.length()));
+   
+   pszBuffer[nlength] = '\0';
 
-   return vswprintf(pszBuffer, nlength, pszFormat, args);
-
-#endif
+   return wd32strFormat.length();
 
 }
 

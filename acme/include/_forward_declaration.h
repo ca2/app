@@ -312,7 +312,7 @@ template<class TYPE>
 using add_const = typename insert_const<TYPE>::CONST_TYPE;
 
 
-//constexpr unsigned long long operator""_uintmax(unsigned long long u) { return u << 32LL; }
+//constexpr ::u64 operator""_uintmax(::u64 u) { return u << 32LL; }
 
 template<typename DERIVED, typename BASE>
 concept is_derived_from =
@@ -437,7 +437,7 @@ namespace inner_detail
    }; // or use std::type_identity (since C++20)
 
    template<class T>
-   auto try_add_pointer(int) -> type_identity<non_reference<T> *>;
+   auto try_add_pointer(::i32) -> type_identity<non_reference<T> *>;
 
 
    template<class T>
@@ -1096,8 +1096,9 @@ using hinstance = void *;
 #ifdef UNICODE
 using tchar = wchar_t;
 #else
-using tchar = char;
+using tchar = ::i8;
 #endif
+
 
 
 namespace desktop_environment_kde
@@ -1153,9 +1154,10 @@ class object;
 //class dump_context;
 class __id;
 class string_exchange;
+class wparam;
 class lparam;
 class time;
-class timer_callback;
+//class timer_callback;
 
 namespace platform
 {
@@ -1410,7 +1412,13 @@ namespace image
    class image_context;
 
 
+   class image_extension;
+
+
    class imaging;
+
+   
+   class load_image;
 
 
    class icon;
@@ -1446,7 +1454,8 @@ namespace interprocess
 } // namespace interprocess
 
 
-struct pixmap;
+struct pixmap_t;
+class pixmap;
 
 
 #define CONSIDER_AS(as, use) using use = as
@@ -1499,7 +1508,7 @@ namespace acme
 
 
 class timer;
-class timer_task;
+class timer_handler;
 
 
 namespace message
@@ -1613,9 +1622,7 @@ class channel;
 class critical_section;
 
 
-class mutex;
-
-
+namespace parallelization { class mutex; }
 class atom;
 
 
@@ -1662,7 +1669,7 @@ namespace file
    class file;
 
 
-   enum enum_type : int
+   enum enum_type : ::i32
    {
 
       e_type_unknown = 0,
@@ -1807,7 +1814,7 @@ struct system_time_t;
 //class scalar_base;
 
 
-CLASS_DECL_ACME int __node_is_debugger_attached();
+CLASS_DECL_ACME ::i32 __node_is_debugger_attached();
 
 
 struct create_task_attributes_t;
@@ -2548,7 +2555,7 @@ namespace user
 {
 
 
-   class key_state;
+   class keyboard_state;
 
 
 } // namespace user
@@ -2604,6 +2611,8 @@ class manager_room;
 
 namespace parallelization
 {
+   class mutex;
+   class fast_critical_section;
    class threading;
 
 
@@ -2872,8 +2881,8 @@ namespace aqua
 
 
 
-enum enum_method : int;
-enum enum_future : int;
+enum enum_method : ::i32;
+enum enum_future : ::i32;
 
 
 

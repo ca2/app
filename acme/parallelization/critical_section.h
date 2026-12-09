@@ -18,6 +18,7 @@ public:
 
 
    void lock();
+   bool try_lock();
    void unlock();
 
 

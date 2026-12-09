@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "script.h"
 #include "script_interface.h"
 #include "script_instance.h"
@@ -102,8 +102,15 @@ namespace dynamic_source
 
                   m_pscriptmanager1 = m_pscriptmain1->m_pscriptmanager1;
 
-                  // ... a fair good guess for a parent instance
-                  m_pinstanceParent1 = m_pscriptmain1->m_pscriptinstanceLastlyInstantiated;
+                  // Included scripts may already have been destroyed. The last
+                  // instantiated script is not a safe source for a parent.
+                  // Preserve an explicit parent, or use the live request main.
+                  if (!m_pinstanceParent1 && m_pscriptmain1 != this)
+                  {
+
+                     m_pinstanceParent1 = m_pscriptmain1;
+
+                  }
 
                }
 
@@ -412,7 +419,7 @@ namespace dynamic_source
       catch (...)
       {
 
-         // stop int_point
+         // stop i32_point
          bOk = false;
 
       }
@@ -866,7 +873,7 @@ namespace dynamic_source
    }
 
 
-   ::pointer < ::file::listing > script_interface::folder_enumerate(int iId, const ::file::path& pathFolder, const ::function < void(::file::listing& listing) >& procedureListing)
+   ::pointer < ::file::listing > script_interface::folder_enumerate(::i32 iId, const ::file::path& pathFolder, const ::function < void(::file::listing& listing) >& procedureListing)
    {
 
       return m_pscript1->folder_enumerate(iId, pathFolder, procedureListing);

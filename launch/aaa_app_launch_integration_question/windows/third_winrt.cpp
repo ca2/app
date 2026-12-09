@@ -1,5 +1,5 @@
 // From third_winrt.cpp by camilo on 2023-06-22 16:35 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "third_winrt.h"
 #include "application.h"
 #include "acme/constant/id.h"
@@ -101,7 +101,7 @@ namespace console_integration
    }
 
 
-   void third_winrt::speak(::index iIndex, ::index iCount, const ::scoped_string& scopedstrText, int iExitCode)
+   void third_winrt::speak(::index iIndex, ::index iCount, const ::scoped_string& scopedstrText, ::i32 iExitCode)
    {
 
       ::string strMessage;
@@ -134,7 +134,7 @@ namespace console_integration
    void third_winrt::compile()
    {
 
-      int iExitCode;
+      ::i32 iExitCode;
 
       try
       {

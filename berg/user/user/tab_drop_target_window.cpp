@@ -1,9 +1,10 @@
 // From tab_impact.cpp by camilo on 2022-08-27 18:16 <3ThomasBorregaadSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "tab_drop_target_window.h"
 #include "tab.h"
 #include "acme/constant/user_message.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/message/user.h"
 
 
@@ -65,7 +66,7 @@ namespace user
    }
 
 
-   void tab_drop_target_window::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void tab_drop_target_window::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       ::color::color crBorderNormal = argb(80, 127, 127, 80);
@@ -89,7 +90,7 @@ namespace user
       for (auto eposition : m_positiona)
       {
 
-         ::int_rectangle rectangle;
+         ::i32_rectangle rectangle;
 
          m_ptab->GetDragRect(rectangle, eposition);
 
@@ -110,16 +111,16 @@ namespace user
 
          }
 
-         pgraphics->fill_rectangle(rectangle, crBk);
+         pdraw2dgraphics->fill_rectangle(rectangle, crBk);
 
-         pgraphics->draw_inset_rectangle(rectangle, crBorder, 1.0);
+         pdraw2dgraphics->draw_inset_rectangle(rectangle, crBorder, 1.0);
 
       }
 
    }
 
 
-   //bool tab_drop_target_window::get_translucency(::user::enum_translucency & etranslucency, ::enum_element eelement, ::user::interaction * pinteraction)
+   //bool tab_drop_target_window::get_translucency(::user::enum_translucency & etranslucency, const ::e_element & eelement, ::user::interaction * pinteraction)
    //{
 
    //   etranslucency = e_translucency_present;

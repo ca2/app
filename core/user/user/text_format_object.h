@@ -20,14 +20,14 @@ namespace user
 
       string               m_str;
 
-      ::int_rectangle      m_rectangle;
+      ::i32_rectangle      m_rectangle;
 
 
       text_format_object();
       ~text_format_object() override;
 
 
-      virtual void _001OnDraw(::draw2d::graphics_pointer & pgraphics);
+      virtual void _001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics);
 
 
    };

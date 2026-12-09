@@ -29,23 +29,23 @@ namespace gpu
 //      //HGLRC                         m_hrc;
 //      //HDC                           m_hdc;
 //      //HWND                          m_hwnd;
-//      //::int_size                        m_sizeNew;
-//      //::int_size                        m_size;
+//      //::i32_size                        m_sizeNew;
+//      //::i32_size                        m_size;
 //      //HDC                           m_hdcGraphics;
-//      //float                         m_z;
-//      //int_point                         m_pointTranslate;
+//      //::f32                         m_z;
+//      //i32_point                         m_pointTranslate;
 //      //::pointer<::opengl::buffer>  m_pbuffer;
 //      //::pointer<::opengl::program> m_pprogram;
-//      //unsigned int                  VAO;
-//      //unsigned int                  VBO;
+//      //::u32                  VAO;
+//      //::u32                  VBO;
 
       //enum_mode                              m_emode;
 
 
       //::pointer < device >       m_pgpudevice;
 
-      //::int_rectangle            m_rectangleOffscreen;
-      ::map<::acme::windowing::window *, ::pointer<::gpu::device>> m_devicemap;
+      //::i32_rectangle            m_rectangleOffscreen;
+      ::map<::draw2d::domain *, ::pointer<::gpu::device>> m_devicemap;
 
       bred_approach();
       ~bred_approach() override;
@@ -57,10 +57,15 @@ namespace gpu
       void initialize_gpu_approach() override;
 
 
-      ::gpu::device* get_gpu_device(::acme::windowing::window * pacmewindowingwindow) override;
+      ::pointer < ::apex::gpu::window_attachment > allocate_gpu_window_attachment(::acme::windowing::window * pacmewindowingwindow) override;
+
+      ::gpu::device* get_gpu_device(::draw2d::domain * pdraw2ddomain) override;
 
 
       void engine_on_frame_context_initialization(::gpu::context* pgpucontext) override;
+
+
+      ::particle_pointer _allocate_draw2d_window_attachment_for_gpu(::acme::windowing::window * pacmewindowingwindow) override;
 
 
       void defer_init_gpu_library() override;

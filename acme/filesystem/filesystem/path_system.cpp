@@ -1,5 +1,5 @@
 // Create on 2021-03-21 00:11 <3ThomasBS_
-#include "framework.h"
+#include "platform.h"
 #include "path_system.h"
 #include "directory_system.h"
 #include "file_system.h"
@@ -17,6 +17,13 @@ CLASS_DECL_ACME ::string get_operating_system_name();
 #ifdef HAVE_UNISTD_H
 #include <unistd.h>
 #endif
+#if !defined(WINDOWS) && (defined(POSIX) || defined(HAVE_UNISTD_H))
+#include <unistd.h>
+#include <sys/stat.h>
+#include <errno.h>
+#include <stdio.h>
+#include "acme/prototype/prototype/memory.h"
+#endif
 
 path_system::path_system()
 {
@@ -27,6 +34,42 @@ path_system::path_system()
 path_system::~path_system()
 {
 
+}
+
+
+::string path_system::file_path_for_trace(const ::string & strPath)
+{
+   ::string strTrace = strPath;
+   constexpr character_count previewLength = 64;
+   constexpr auto base64Marker = ";base64";
+   for (auto image = strTrace.case_insensitive_find_index("data:image/");
+        ::found(image); image = strTrace.case_insensitive_find_index("data:image/", image))
+   {
+      const auto dataStart = strTrace.case_insensitive_find_index(base64Marker, image);
+      if (!::found(dataStart))
+         break;
+      // The data-file loader accepts both the standard comma and ca2's semicolon.
+      const auto separator = dataStart + ansi_len(base64Marker);
+      image = separator;
+      if (separator >= strTrace.size() || (strTrace[separator] != ',' && strTrace[separator] != ';'))
+         continue;
+      const auto payload = separator + 1;
+      auto end = payload;
+      while (end < strTrace.size())
+      {
+         const auto ch = strTrace[end];
+         if (!ansi_char_isalnum(ch) && ch != '+' && ch != '/' && ch != '=' && ch != '%')
+            break;
+         ++end;
+      }
+      if (end - payload > previewLength)
+      {
+         strTrace = strTrace.left(payload + previewLength) + "..." + strTrace.substr(end);
+         end = payload + previewLength + 3;
+      }
+      image = end;
+   }
+   return strTrace;
 }
 
 
@@ -74,28 +117,39 @@ path_system::~path_system()
 ::file::path path_system::tool_folder_path()
 {
 
-   //::string strToolFolderName = "tool-" + tool_folder_operating_system_name();
-   ::string strToolFolderName = "tool";
+#ifdef LINUX
+   for (auto pathFolder : {application()->get_module_folder(), directory_system()->current()})
+   {
 
-   ::file::path pathToolFolder;
+      while (pathFolder.has_character())
+      {
 
-// #ifdef WINDOWS_DESKTOP
+         auto pathTool = pathFolder / "operating_system/operating_system-linux/tool";
 
-//    pathToolFolder = "C:" / strToolFolderName;
+         if (directory_system()->is(pathTool / "bin"))
+         {
 
-// #elif defined(MACOS)
+            return pathTool;
 
-//    pathToolFolder = directory_system()->home() / "workspace/operating_system" / strToolFolderName;
+         }
 
-// #else
+         auto pathParent = pathFolder.folder();
 
-//    pathToolFolder = directory_system()->home() / "cmake/operating_system" / strToolFolderName;
+         if (pathParent == pathFolder)
+         {
 
-// #endif
+            break;
 
-   pathToolFolder = directory_system()->home() / "code/operating_system" / strToolFolderName;
+         }
 
-   return pathToolFolder;
+         pathFolder = pathParent;
+
+      }
+
+   }
+#endif
+
+   return directory_system()->home() / "code/operating_system" / "tool";
 
 }
 
@@ -162,7 +216,15 @@ void path_system::defer_get_icloud_container_path_name(::string & strName, ::str
 {
    
    str_iCloudContainerIdentifier = icloud_container_identifier(str_iCloudContainerIdentifier);
-   
+
+   // The application alias names a directory inside the configured container.
+   strName = path;
+   if (strName.begins_eat("icloud://application/"))
+   {
+      strName = "application/" + strName;
+      return;
+   }
+
    if(!directory_system()->is_icloud_container(path, str_iCloudContainerIdentifier))
    {
       
@@ -446,23 +508,37 @@ void path_system::create_symbolic_link(const ::scoped_string & scopedstrLink, co
 
 bool path_system::is_symbolic_link(const ::scoped_string & scopedstrLink)
 {
-   
+#if !defined(WINDOWS) && (defined(POSIX) || defined(HAVE_UNISTD_H))
+   ::file::path path(scopedstrLink);
+   struct stat status{};
+   if (::lstat(path.c_str(), &status) != 0)
+   {
+      if (errno == ENOENT || errno == ENOTDIR) return false;
+      throw ::exception(error_failed, "Cannot inspect symbolic link: " + path);
+   }
+   return S_ISLNK(status.st_mode);
+#else
    throw ::interface_only();
-   
-   //throw ::interface_only();
-
-   return false;
-   
+#endif
 }
 
 
 ::file::path path_system::symbolic_link_destination(const ::scoped_string & scopedstrLink)
 {
-   
+#if !defined(WINDOWS) && (defined(POSIX) || defined(HAVE_UNISTD_H))
+   ::file::path path(scopedstrLink);
+   ::memory buffer;
+   for (memsize size = 256; size <= 1024 * 1024; size *= 2)
+   {
+      buffer.set_size(size);
+      auto count = ::readlink(path.c_str(), reinterpret_cast<char *>(buffer.data()), size);
+      if (count < 0) throw ::exception(error_failed, "Cannot read symbolic-link target: " + path);
+      if (count < size) return ::string(reinterpret_cast<const char *>(buffer.data()), count);
+   }
+   throw ::exception(error_overflow, "Symbolic-link target is too long: " + path);
+#else
    throw ::interface_only();
-   
-   return "";
-   
+#endif
 }
 
 
@@ -532,6 +608,14 @@ bool path_system::defer_process_protocol_path(::file::path & path)
    
 }
 
+
+
+bool path_system::defer_process_picker_protocol_path(::file::path & path)
+{
+
+   return node()->defer_process_picker_protocol_path(path);
+
+}
 
 
 ::file::path path_system::get_absolute_path(const ::scoped_string& scopedstr)
@@ -665,7 +749,7 @@ bool path_system::is_absolute_path(const ::scoped_string & scopedstr)
 
 
 
-   char* pszRealPath = ::pfilesystemcacheitem(scopedstr, NULL);
+   char_pointer pszRealPath = ::pfilesystemcacheitem(scopedstr, NULL);
 
    if (scopedstrRealPath == NULL)
    {
@@ -706,9 +790,9 @@ bool path_system::is_absolute_path(const ::scoped_string & scopedstr)
       
       string strLink;
 
-      char * psz = strLink.get_buffer(4096);
+      char_pointer psz = strLink.get_buffer(4096);
 
-      int count = (int) readlink(path, psz, 4096);
+      ::i32 count = (::i32) readlink(path, psz, 4096);
 
       if (count < 0)
       {
@@ -774,13 +858,16 @@ bool path_system::is_absolute_path(const ::scoped_string & scopedstr)
 
 void path_system::rename(const ::file::path& pathNewName, const ::file::path& pathOldName)
 {
-
+#if !defined(WINDOWS) && (defined(POSIX) || defined(HAVE_UNISTD_H))
+   if (::rename(pathOldName.c_str(), pathNewName.c_str()) != 0)
+      throw ::exception(error_failed, "Cannot rename path: " + pathOldName);
+#else
    throw interface_only();
-
+#endif
 }
 
 
-::file::path path_system::get_sequence_path(const ::file::path& path, ::collection::index iSequence, int iZeroPaddingWidth)
+::file::path path_system::get_sequence_path(const ::file::path& path, ::collection::index iSequence, ::i32 iZeroPaddingWidth)
 {
 
    if (iSequence <= 0)
@@ -842,7 +929,7 @@ void path_system::rename(const ::file::path& pathNewName, const ::file::path& pa
 }
 
 
-void path_system::defer_free_name_by_renaming_to_last_in_sequence(const ::file::path& path, int iZeroPaddingWidth)
+void path_system::defer_free_name_by_renaming_to_last_in_sequence(const ::file::path& path, ::i32 iZeroPaddingWidth)
 {
 
    auto etype = get_type(path);
@@ -1137,7 +1224,28 @@ bool path_system::get_next_path(::scoped_string & scopedstr, ::string::BASE_RANG
 
 void path_system::symbolic_link(const ::file::path & pathTarget, const ::file::path & pathSource)
 {
-
+#if !defined(WINDOWS) && (defined(POSIX) || defined(HAVE_UNISTD_H))
+   if (::symlink(pathSource.c_str(), pathTarget.c_str()) != 0)
+      throw ::exception(error_failed, "Cannot create symbolic link: " + pathTarget);
+#else
    throw ::interface_only();
+#endif
+}
+
+
+
+::file::path path_system::expand_environment_variables(const ::file::path& path)
+{
+
+   auto str = node()->expand_environment_variables(path);
+
+   auto pathResult = path;
+
+   pathResult.flags() = path.flags();
+
+   return ::transfer(pathResult);
 
 }
+
+
+

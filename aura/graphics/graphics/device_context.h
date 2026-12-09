@@ -8,26 +8,26 @@ namespace graphics
 {
 
 
-   class CLASS_DECL_AURA device_context :
-      virtual public graphics
-   {
-   public:
+   //class CLASS_DECL_AURA device_context :
+   //   virtual public graphics
+   //{
+   //public:
 
 
-      ::draw2d::graphics_pointer         m_spgraphics;
+   //   ::draw2d::graphics_pointer         m_pdraw2dgraphics;
 
 
-      device_context();
-      virtual ~device_context();
+   //   device_context();
+   //   ~device_context() override;
 
 
-      virtual bool update_window();
+   //   virtual bool update_window();
 
 
-      buffer_item * on_begin_draw();
+   //   ::draw2d::graphics_lease on_begin_draw();
 
 
-   };
+   //};
 
 
 } // namespace graphics

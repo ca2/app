@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "acme/constant/id.h"
 #include "acme/filesystem/filesystem/directory_context.h"
 #include "acme/filesystem/filesystem/file_context.h"
@@ -100,7 +100,7 @@ namespace usernet
          
       string strProxy(doc.root()->attribute("server").as_string());
 
-      int iProxyPort;
+      ::i32 iProxyPort;
 
       iProxyPort = doc.root()->attribute("port");
          

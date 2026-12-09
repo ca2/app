@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 ////#include "berg/user/simple/_component.h"
 #include "main_frame.h"
 #include "acme/constant/user_message.h"
@@ -52,14 +52,16 @@ void simple_main_frame::on_message_create(::message::message * pmessage)
 
    ::pointer<::message::create>pcreate(pmessage);
 
-   auto papp = get_app();
+   //auto papp = get_app();
 
-   if (papp->m_pacmeuserinteractionMain.is_null())
-   {
 
-      papp->m_pacmeuserinteractionMain = this;
 
-   }
+   //if (papp->m_pacmeuserinteractionMain.is_null())
+   //{
+
+   //   papp->m_pacmeuserinteractionMain = this;
+
+   //}
    
 //   if(m_pusersystem 
 //      && m_pusersystem->m_prequest
@@ -72,7 +74,7 @@ void simple_main_frame::on_message_create(::message::message * pmessage)
 //   else
 //   {
 //
-//      m_bWindowFrame = papp->m_bExperienceMainFrame;
+//      m_bWindowFrame = papp->m_emainuserinterface;
 //
 //   }
 //   
@@ -80,7 +82,7 @@ void simple_main_frame::on_message_create(::message::message * pmessage)
 //   if (m_bWindowFrame.undefined())
 //   {
 //
-//      auto & bApplicationExperienceMainFrame = papp->m_bExperienceMainFrame;
+//      auto & bApplicationExperienceMainFrame = papp->m_emainuserinterface;
 //
 //      if (bApplicationExperienceMainFrame.is_set())
 //      {
@@ -115,6 +117,9 @@ void simple_main_frame::on_message_create(::message::message * pmessage)
 //      }
 //
 //   }
+
+
+   auto papp = m_papplication;
 
 
    if (papp->is_true("opaque"))

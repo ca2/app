@@ -2,32 +2,39 @@
 
 
 //#include "acme/prototype/geometry2d/_geometry2d.h"
-#include "acme/prototype/collection/osdata_array.h"
+//#include "acme/prototype/collection/osdata_array.h"
 //#include "acme/prototype/prototype/matter.h"
 
+
+// #define DRAW2D_OBJECT_TRANSFER(a) \
+// ::draw2d::object(::transfer(a)), \
+// MATTER_TRANSFER(a)
+//
+//::osdata_array(::transfer(a)), \
 
 namespace draw2d
 {
 
 
    class CLASS_DECL_AURA object :
-      virtual public ::matter,
-      virtual public ::osdata_array
+      virtual public ::matter//,
+      //virtual public ::osdata_array
    {
    public:
 
 
-      void *         m_pthis;
+      //void *         m_pthis;
       //void *         m_powner = nullptr; // in a normal usage/flow I can machine the object only if I am the owner, otherwise create another object
-      void *         m_osdata[8] = {};
-      bool           m_baCalculated[8] = {};
-      double_point      m_pointUserOffset;
-
+      //void *         m_osdata[8] = {};
+      //bool           m_baCalculated[8] = {};
+      ::f64_point       m_pointUserOffset;
+      bool              m_bUpToDate;
       //::e_status     m_estatus;
       //::e_status     m_estatusLast;
 
 
       object();
+      //object(object && object);
       ~object() override;
 
 
@@ -36,87 +43,62 @@ namespace draw2d
 
 
       void on_initialize_particle() override;
-      
+      void clear_node_data() override;
       
       //inline ::aura::system* system();
 
 
-      inline bool is_set(::collection::index iIndex) const { return m_baCalculated[0]; }
-      inline bool nok(::collection::index iIndex) const { return !is_set(iIndex); }
-      inline bool is_up_to_date(::collection::index iIndex) const { return is_set(iIndex); }
-      inline bool is_modified(::collection::index iIndex) const { return !is_up_to_date(iIndex); }
+      //inline bool is_set(::collection::index iIndex) const { return m_baCalculated[0]; }
+      //inline bool nok(::collection::index iIndex) const { return !is_set(iIndex); }
+      //inline bool is_up_to_date(::collection::index iIndex) const { return is_set(iIndex); }
+      //inline bool is_modified(::collection::index iIndex) const { return !is_up_to_date(iIndex); }
 
 
-      virtual void defer_update(::draw2d::graphics * pgraphics, char i) const;
-      void destroy_os_data() override;
+      virtual void defer_update(::draw2d::graphics * pdraw2dgraphics);
+      //// void destroy_os_data() override;
 
-      virtual void create(::draw2d::graphics * pgraphics, char iCreate);
+      virtual void update(::draw2d::graphics * pdraw2dgraphics);
       void destroy() override;
 
-      inline void set_modified() 
-      { 
-         m_baCalculated[0] = false;
-         m_baCalculated[1] = false;
-         m_baCalculated[2] = false;
-         m_baCalculated[3] = false;
-         m_baCalculated[4] = false;
-         m_baCalculated[5] = false;
-         m_baCalculated[6] = false;
-         m_baCalculated[7] = false;
-      }
+
+      virtual void on_changed();
+
+      virtual void set_modified();
+      virtual bool is_modified() const;
+      virtual bool is_up_to_date() const;
+
+      //virtual void clear_os_data();
+      
 
 
-      inline void clear_os_data()
-      {
+      //template < typename POINTER >
+      //inline POINTER get_os_data(::draw2d::graphics * pdraw2dgraphics, ::i8 i = 0) const
+      //{
 
-         m_osdata[0] = nullptr;
-         m_osdata[1] = nullptr;
-         m_osdata[2] = nullptr;
-         m_osdata[3] = nullptr;
-         m_osdata[4] = nullptr;
-         m_osdata[5] = nullptr;
-         m_osdata[6] = nullptr;
-         m_osdata[7] = nullptr;
-         m_baCalculated[0] = false;
-         m_baCalculated[1] = false;
-         m_baCalculated[2] = false;
-         m_baCalculated[3] = false;
-         m_baCalculated[4] = false;
-         m_baCalculated[5] = false;
-         m_baCalculated[6] = false;
-         m_baCalculated[7] = false;
+      //   if (!m_baCalculated[i])
+      //   {
 
-      }
+      //      defer_update(pdraw2dgraphics, i);
+
+      //   }
+
+      //   return (POINTER) m_osdata[i];
+
+      //}
 
 
-      template < typename POINTER >
-      inline POINTER get_os_data(::draw2d::graphics* pgraphics, char i = 0) const
-      {
+      //inline void* get_os_data(::draw2d::graphics * pdraw2dgraphics, ::i8 i = 0) const
+      //{
 
-         if (!m_baCalculated[i])
-         {
+      //   return get_os_data < void * >(pdraw2dgraphics, i);
 
-            defer_update(pgraphics, i);
-
-         }
-
-         return (POINTER) m_osdata[i];
-
-      }
-
-
-      inline void* get_os_data(::draw2d::graphics* pgraphics, char i = 0) const
-      {
-
-         return get_os_data < void * >(pgraphics, i);
-
-      }
+      //}
 
 
 
-      //virtual unsigned int GetObjectType() const;
-      //virtual bool CreateStockObject(int nIndex);
-      ///virtual bool UnrealizeObject();
+      //virtual ::u32 GetObjectType() const;
+      //virtual bool CreateStockObject(::i32 nIndex);
+      //virtual bool UnrealizeObject();
       //virtual bool operator==(const ::draw2d::object & obj) const;
       //virtual bool operator!=(const ::draw2d::object & obj) const;
 

@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "native.h"
 #include "acme/filesystem/file/file.h"
 #include "acme/filesystem/filesystem/directory_system.h"
@@ -87,7 +87,7 @@ namespace fs
 
 
 
-   int native::is_dir(const ::file::path & path)
+   ::i32 native::is_dir(const ::file::path & path)
    {
 
       return directory()->is(path) ? 1 : 0;
@@ -99,6 +99,21 @@ namespace fs
    {
       
       node()->root_ones(listing);
+
+      // An unresolved Drive URI belongs to the virtual provider, not the native filesystem.
+      for (::collection::index i = listing.size(); i > 0;)
+      {
+         --i;
+         if (listing[i].case_insensitive_begins("google-drive://"))
+         {
+            auto path = application()->defer_process_path(listing[i]);
+            if (path.case_insensitive_begins("google-drive://"))
+            {
+               listing.erase_at(i);
+               if (i < listing.m_straTitle.size()) listing.m_straTitle.erase_at(i);
+            }
+         }
+      }
 
       return listing;
 
@@ -123,7 +138,7 @@ namespace fs
    //}
 
 
-   //string native::eat_end_level(const ::file::path & path, int iCount)
+   //string native::eat_end_level(const ::file::path & path, ::i32 iCount)
    //{
 
    //   string strPath(scopedstrPath);
@@ -206,6 +221,21 @@ namespace fs
 
       return file()->exists(path);
 
+   }
+
+
+   ::file::path native::create_folder(const ::file::path & pathParent, const ::scoped_string & scopedstrName)
+   {
+      ::string strName(scopedstrName);
+      strName.trim();
+      if (strName.is_empty() || strName == "." || strName == ".." || strName.contains("/") || strName.contains("\\"))
+         throw ::exception(error_bad_argument, "Enter a folder name without path separators");
+      auto pathBase = m_papplication ? application()->defer_process_path(pathParent) : pathParent;
+      if (pathBase.contains("://"))
+         throw ::exception(error_not_supported, "Cannot create a local folder for an unresolved URI");
+      auto path = pathBase / strName;
+      directory()->create(path);
+      return path;
    }
 
 

@@ -1,12 +1,14 @@
-#include "framework.h"
+#include "platform.h"
 #include "binding.h"
 #include "bred_approach.h"
 #include "context.h"
 #include "device.h"
+#include "window_attachment.h"
 #include "types.h"
 #include "acme/exception/interface_only.h"
 #include "acme/filesystem/filesystem/file_context.h"
 #include "acme/platform/application.h"
+#include "acme/platform/node.h"
 #include "acme/user/user/interaction.h"
 #include "aura/windowing/window.h"
 
@@ -36,6 +38,7 @@ namespace gpu
 
       ::gpu::approach::initialize(pparticle);
 
+      m_pparticle_001OnFrameSynchronization = node()->create_mutex();
 
    }
 
@@ -55,11 +58,18 @@ namespace gpu
 
    }
 
-
-   ::gpu::device* bred_approach::get_gpu_device(::acme::windowing::window * pacmewindowingwindow)
+   ::pointer < ::apex::gpu::window_attachment >bred_approach::allocate_gpu_window_attachment(::acme::windowing::window * pacmewindowingwindow)
    {
 
-      if (::is_null(pacmewindowingwindow))
+      return create_newø < ::gpu::window_attachment >();
+
+   }
+
+
+   ::gpu::device* bred_approach::get_gpu_device(::draw2d::domain * pdraw2domain)
+   {
+
+      if (::is_null(pdraw2domain))
       {
 
          throw ::exception(error_bad_argument);
@@ -73,9 +83,9 @@ namespace gpu
 //
 //      }
 
-      auto &pdevice = m_devicemap[pacmewindowingwindow];
+      auto &pdevice = m_devicemap[pdraw2domain];
 
-      ::string strType = ::type(pacmewindowingwindow->m_pacmeuserinteraction).name();
+      //::string strType = ::type(pdraw2domain->m_pacmeuserinteraction).name();
 
       //auto pszType = strType.c_str();
 
@@ -83,43 +93,45 @@ namespace gpu
       {
 
          constructø(pdevice);
-
-         ::string strType = ::type(pacmewindowingwindow->m_pacmeuserinteraction).name();
          
-         //const char *pszType = strType.c_str();
+         pdevice->initialize_gpu_device(this, pdraw2domain);
 
-         if (m_papplication->m_gpu.m_bUseSwapChainWindow)
-         {
+         //::string strType = ::type(pacmewindowingwindow->m_pacmeuserinteraction).name();
+         
+         //const_char_pointer pszType = strType.c_str();
 
-            ///auto pwindow = m_papplication->m_pacmeuserinteractionMain->window();
-
-            ::cast < ::windowing::window > pwindow;
-
-            pwindow = pacmewindowingwindow;
-
-            //if (!pwindow)
-            //{
-
-            //   pwindow = m_papplication->m_pacmeuserinteractionMain->window();
-
-            //}
-
-            pdevice->initialize_gpu_device_for_swap_chain(this, pwindow);
-
-         }
-         else
-         {
-
-            if (m_rectangleOffscreen.is_empty())
-            {
-
-               m_rectangleOffscreen = {API_CHANGED_ARGUMENT, 1920, 1080};
-
-            }
-
-            pdevice->initialize_gpu_device_for_off_screen(this, m_rectangleOffscreen);
-
-         }
+//         if (m_papplication->use_gpu_swap_chain())
+//         {
+//
+//            ///auto pwindow = m_pacmeuserinteractionMain->window();
+//
+//            ::cast < ::windowing::window > pwindow;
+//
+//            pwindow = pacmewindowingwindow;
+//
+//            //if (!pwindow)
+//            //{
+//
+//            //   pwindow = m_pacmeuserinteractionMain->window();
+//
+//            //}
+//
+//            pdevice->initialize_gpu_device_for_swap_chain(this, pwindow);
+//
+//         }
+//         else
+//         {
+//
+//            if (m_rectangleOffscreen.is_empty())
+//            {
+//
+//               m_rectangleOffscreen = {API_CHANGED_ARGUMENT, 1920, 1080};
+//
+//            }
+//
+//            pdevice->initialize_gpu_device_for_off_screen(this, m_rectangleOffscreen);
+//
+//         }
 
       }
 
@@ -138,7 +150,13 @@ namespace gpu
    
 
 
+   ::particle_pointer bred_approach::_allocate_draw2d_window_attachment_for_gpu(::acme::windowing::window * pacmewindowingwindow)
+   {
 
+      //return create_newø<::gpu::window_attachment >();
+      return nullptr;
+
+   }
 
 
    void bred_approach::defer_init_gpu_library()
@@ -160,18 +178,43 @@ namespace gpu
    {
 
       ::gpu::approach::gpu_on_create_window(pacmewindowingwindow);
-      
+
+      ::cast < ::windowing::window > pwindow = pacmewindowingwindow;
+
+      if (!pwindow)
+      {
+
+         throw ::exception(error_wrong_state);
+
+      }
+
+      if (pwindow->m_papexgpuwindowattachment)
+      {
+
+         return;
+
+      }
+
       ::string strType;
 
       strType = ::type(pacmewindowingwindow->m_pacmeuserinteraction).name();
 
-      const char *pszType = strType.c_str();
+      const_char_pointer pszType = strType.c_str();
 
       information("gpu::approach::gpu_on_create_window for type {}", pszType);
 
-      auto pdevice = get_gpu_device(pacmewindowingwindow);
+      auto pgpuwindowattachment = allocate_gpu_window_attachment(pacmewindowingwindow);
 
-      pdevice->create_main_context(pacmewindowingwindow);
+      if (!pgpuwindowattachment)
+      {
+
+         throw ::exception(error_wrong_state);
+
+      }
+
+      pwindow->m_papexgpuwindowattachment = pgpuwindowattachment;
+
+      pgpuwindowattachment->initialize_gpu_window_attachment(pacmewindowingwindow);
 
       //::cast<::gpu_opengl::approach> papproach = m_papplication->get_gpu_approach();
       _gpu_on_create_window(pacmewindowingwindow);

@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "berg/update.h" 
 
 
@@ -120,7 +120,7 @@ namespace filehandler
          pimpactdata->m_pdocument = get_document();
 
          pimpact->m_strName = strFile;
-         //pimpact->on_layout(pgraphics);
+         //pimpact->on_layout(pdraw2dgraphics);
 
       }
 

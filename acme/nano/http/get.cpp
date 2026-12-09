@@ -5,7 +5,7 @@
 //  Created by Camilo Sasuke Thomas Borregaard Sørensen on 26/07/2023 23:05
 //  Copyright © 2023 Camilo Sasuke Tsumanuma. All rights reserved.
 //
-#include "framework.h"
+#include "platform.h"
 #include "get.h"
 #include "acme/nano/http/http.h"
 #include "acme/nano/nano.h"
@@ -73,7 +73,7 @@ namespace nano
       //
       //    tokenizer.get_word(strHttpStatusCode);
       //
-      //    payload("http_status_code") = ::as_int(strHttpStatusCode);
+      //    payload("http_status_code") = ::as_i32(strHttpStatusCode);
       //
       //    ::string strHttpStatus;
       //
@@ -89,7 +89,7 @@ namespace nano
          
          get_memory_response()->assign(data, size);
          
-         payload("http_status_code") = (long long) http_status;
+         payload("http_status_code") = (::i64) http_status;
          
          //passynchronoushttpdata->m_function(passynchronoushttpdata);
          
@@ -107,7 +107,7 @@ namespace nano
    void get::set_status(long http_status)
    {
       
-      payload("http_status_code") = (long long) http_status;
+      payload("http_status_code") = (::i64) http_status;
       
    }
 
@@ -219,7 +219,7 @@ void nano_http_get_transfer_progress(void * userdata, long done, long total)
    {
       
       function(
-               (double) done / (double) total,
+               (::f64) done / (::f64) total,
                done,
                total);
       

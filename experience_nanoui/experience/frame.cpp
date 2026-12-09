@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "frame.h"
 #include "aura/graphics/draw2d/draw2d.h"
 #include "aura/graphics/draw2d/pen.h"
@@ -71,7 +71,7 @@ namespace experience_nanoui
    }
 
 
-   void frame::Glass(::draw2d::graphics_pointer & pgraphics, const ::int_rectangle & rectangleParam)
+   void frame::Glass(::draw2d::graphics_pointer & pdraw2dgraphics, const ::i32_rectangle & rectangleParam)
    {
 
       auto pframewindow = m_pframewindow;
@@ -80,9 +80,9 @@ namespace experience_nanoui
 
       auto pimaging = psystem->imaging();
 
-      ::int_rectangle rectangleX(rectangleParam);
+      ::i32_rectangle rectangleX(rectangleParam);
 
-      ::int_rectangle rectangleInflate;
+      ::i32_rectangle rectangleInflate;
 
       if(rectangleX.is_empty())
       {
@@ -92,13 +92,13 @@ namespace experience_nanoui
       }
 
 
-      int iInflate = 5; // raio 2 pixels + centro 1 pixel
+      ::i32 iInflate = 5; // raio 2 pixels + centro 1 pixel
 
       rectangleInflate = rectangleX;
 
       rectangleInflate.inflate(iInflate, iInflate);
 
-      ::int_rectangle rectangleScreen;
+      ::i32_rectangle rectangleScreen;
 
       pframewindow->best_monitor(&rectangleScreen);
 
@@ -110,11 +110,11 @@ namespace experience_nanoui
 
       pimage2 = image()->create_image({rectangleX.width() + iInflate * 2,  rectangleX.height() + iInflate * 2});
 
-      ::int_rectangle rectangleWindow = rectangleX;
+      ::i32_rectangle rectangleWindow = rectangleX;
 
       pframewindow->client_to_screen()(rectangleWindow);
 
-      ::int_point pointInflate(iInflate, iInflate);
+      ::i32_point pointInflate(iInflate, iInflate);
 
       auto point = rectangleX.top_left();
 
@@ -124,11 +124,11 @@ namespace experience_nanoui
 
       {
 
-         double_rectangle rectangleSource(point, pimage1->get_size());
+         ::f64_rectangle rectangleSource(point, pimage1->get_size());
 
-         ::image::image_source imagesource(pgraphics, rectangleSource);
+         ::image::image_source imagesource(pdraw2dgraphics, rectangleSource);
 
-         double_rectangle rectangleTarget(pimage1->get_size());
+         ::f64_rectangle rectangleTarget(pimage1->get_size());
 
          ::image::image_drawing_options imagedrawingoptions(rectangleTarget);
 
@@ -136,7 +136,7 @@ namespace experience_nanoui
 
          //b = 
             
-         pimage2->g()->draw(imagedrawing);
+         pdraw2dgraphicsImage2->draw(imagedrawing);
 
       }
 
@@ -146,17 +146,17 @@ namespace experience_nanoui
 
       {
 
-         double_rectangle rectangleSource(pointInflate, rectangleX.size());
+         ::f64_rectangle rectangleSource(pointInflate, rectangleX.size());
 
          ::image::image_source imagesource(pimage2, rectangleSource);
 
-         double_rectangle rectangleTarget(rectangleX);
+         ::f64_rectangle rectangleTarget(rectangleX);
 
          ::image::image_drawing_options imagedrawingoptions(rectangleTarget);
 
          ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-         pgraphics->draw(imagedrawing);
+         pdraw2dgraphics->draw(imagedrawing);
 
       }
 
@@ -171,10 +171,10 @@ namespace experience_nanoui
    }
 
 
-   void frame::ColorGlass(::draw2d::graphics_pointer & pgraphics, const ::int_rectangle & rectangle, const ::color::color & color32, unsigned char bAlpha)
+   void frame::ColorGlass(::draw2d::graphics_pointer & pdraw2dgraphics, const ::i32_rectangle & rectangle, const ::color::color & color32, ::u8 bAlpha)
    {
 
-      pgraphics->fill_rectangle(rectangle, color32 & ::opacity(bAlpha));
+      pdraw2dgraphics->fill_rectangle(rectangle, color32 & ::opacity(bAlpha));
 
    }
 
@@ -289,13 +289,13 @@ namespace experience_nanoui
    //}
 
 
-   //frame::enum_element operator ++(frame::enum_element & eelement, int i)
+   //frame::enum_element operator ++(frame::enum_element & eelement, ::i32 i)
    //{
    //   __UNREFERENCED_PARAMETER(i);
-   //   return (frame::enum_element) (*((int*)&eelement))++;
+   //   return (frame::enum_element) (*((::i32*)&eelement))++;
    //}
 
-   bool frame::get_element_rectangle(::int_rectangle & rect, enum_element eelement)
+   bool frame::get_element_rectangle(::i32_rectangle & rect, const ::e_element & eelement)
    {
       switch(eelement)
       {
@@ -347,11 +347,11 @@ namespace experience_nanoui
    }
 
    
-   ::experience::enum_frame frame::experience_frame_hit_test(const ::int_point &point, ::user::e_zorder ezorder)
+   ::experience::enum_frame frame::experience_frame_hit_test(const ::i32_point &point, ::user::e_zorder ezorder)
    {
       return ::experience::frame::experience_frame_hit_test(point, ezorder);
-//               ::int_rectangle rectangle;
-//               for(enum_element eelement = (enum_element)(::e_element_none + 1);
+//               ::i32_rectangle rectangle;
+//               for(const ::e_element & eelement = (enum_element)(::e_element_none + 1);
 //                     eelement < ElementEnd;
 //                     eelement++)
 //               {
@@ -437,9 +437,9 @@ namespace experience_nanoui
 
       auto pdraw2d = psystem->draw2d();
 
-      auto pgraphics = pdraw2d->create_memory_graphics(m_pframewindow);
+      auto pdraw2dgraphics = pdraw2d->create_memory_graphics(m_pframewindow);
 
-      auto pstyle = pframewindow->get_style(pgraphics);
+      auto pstyle = pframewindow->get_style(pdraw2dgraphics);
 
       m_ppenText1->create_solid(1, pframewindow->get_color(pstyle, ::e_element_button_text));
       m_ppenFace1->create_solid(1, pframewindow->get_color(pstyle, ::e_element_button_background));
@@ -452,12 +452,12 @@ namespace experience_nanoui
    }
 
 
-   void frame::on_style_change_001_and_002(::draw2d::graphics_pointer & pgraphics)
+   void frame::on_style_change_001_and_002(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       auto pcontrolbox = get_control_box();
 
-      m_minSize = int_size(144, 48);
+      m_minSize = i32_size(144, 48);
 
       m_minSize.cy = 48;
 
@@ -543,17 +543,17 @@ namespace experience_nanoui
    //}
 
 
-   void frame::Draw3dRectSide(::draw2d::graphics_pointer & pgraphics,const ::int_rectangle & rectangleParam,enum_border eborder, const ::color::color & colorTopLeft, const ::color::color& colorBottomRight)
+   void frame::Draw3dRectSide(::draw2d::graphics_pointer & pdraw2dgraphics,const ::i32_rectangle & rectangleParam,enum_border eborder, const ::color::color & colorTopLeft, const ::color::color& colorBottomRight)
    {
 
-      ::int_rectangle rectangle(rectangleParam);
+      ::i32_rectangle rectangle(rectangleParam);
 
-      int x = rectangle.left;
-      int y = rectangle.top;
-      int cx = rectangle.width();
-      int cy = rectangle.height();
+      ::i32 x = rectangle.left;
+      ::i32 y = rectangle.top;
+      ::i32 cx = rectangle.width();
+      ::i32 cy = rectangle.height();
 
-      pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
       ::draw2d::pen_pointer ppen;
 
@@ -564,21 +564,21 @@ namespace experience_nanoui
 
          ppen->create_solid(1.0, colorTopLeft);
 
-         pgraphics->set(ppen);
+         pdraw2dgraphics->set(ppen);
 
       }
 
       if(eborder & e_border_top)
       {
 
-         pgraphics->line(x,y, x + cx,y);
+         pdraw2dgraphics->line(x,y, x + cx,y);
 
       }
 
       if(eborder & e_border_left)
       {
 
-         pgraphics->line(x,y,x,y+cy);
+         pdraw2dgraphics->line(x,y,x,y+cy);
 
       }
 
@@ -589,35 +589,35 @@ namespace experience_nanoui
 
          ppen->create_solid(1.0,colorBottomRight);
 
-         pgraphics->set(ppen);
+         pdraw2dgraphics->set(ppen);
 
       }
 
       if(eborder & e_border_right)
       {
 
-         pgraphics->line(x + cx,y,x + cx,y + cy);
+         pdraw2dgraphics->line(x + cx,y,x + cx,y + cy);
 
       }
 
       if(eborder & e_border_bottom)
       {
 
-         pgraphics->line(x,y + cy,x + cx,y + cy);
+         pdraw2dgraphics->line(x,y + cy,x + cx,y + cy);
 
       }
 
    }
 
 
-   void frame::_on_style_change(::draw2d::graphics_pointer & pgraphics)
+   void frame::_on_style_change(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
 
    }
 
 
-   void frame::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void frame::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       //return; // abcxxx
@@ -632,21 +632,21 @@ namespace experience_nanoui
 
       //
 
-      pgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias);
+      pdraw2dgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias);
 
       auto pframewindow = m_pframewindow;
 
       if(!pframewindow->layout().is_full_screen() && !pframewindow->layout().is_zoomed() && !pframewindow->layout().is_iconic() && !m_pframewindow->frame_is_transparent() && m_pframewindow->m_bShowControlBox)
       {
 
-         on_draw_frame(pgraphics);
+         on_draw_frame(pdraw2dgraphics);
 
       }
 
       if(pframewindow->layout().is_minimal())
       {
 
-         ::int_rectangle rectangleIcon;
+         ::i32_rectangle rectangleIcon;
 
          if(get_element_rectangle(rectangleIcon, e_element_top_left_icon))
          {
@@ -662,25 +662,25 @@ namespace experience_nanoui
 
                ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-               pgraphics->draw(imagedrawing);
+               pdraw2dgraphics->draw(imagedrawing);
 
             }
 
          }
 
-         ::int_rectangle rectangleGrip;
+         ::i32_rectangle rectangleGrip;
 
          if(get_element_rectangle(rectangleGrip, e_element_move_grip_minimal))
          {
 
-            int i = 0;
+            ::i32 i = 0;
 
             while(i < rectangleGrip.width() - 5 + 1)
             {
 
-               ::double_rectangle rectangle(rectangleGrip.left + i, rectangleGrip.top, 3, rectangleGrip.height());
+               ::f64_rectangle rectangle(rectangleGrip.left + i, rectangleGrip.top, 3, rectangleGrip.height());
 
-               pgraphics->draw_inset_3d_rectangle(rectangle, argb(110,230,230,230),argb(110,130,130,130), 1.0);
+               pdraw2dgraphics->draw_inset_3d_rectangle(rectangle, argb(110,230,230,230),argb(110,130,130,130), 1.0);
 
                i += 5;
 
@@ -692,10 +692,10 @@ namespace experience_nanoui
       else if(!pframewindow->layout().is_full_screen() && !m_pframewindow->frame_is_transparent())
       {
 
-         //pgraphics->fill_rectangle(m_rectangleCaptionTextBk, m_colorCaptionTextBk);
-         pgraphics->fill_rectangle(m_rectangleCaption, m_colorCaptionTextBk);
+         //pdraw2dgraphics->fill_rectangle(m_rectangleCaptionTextBk, m_colorCaptionTextBk);
+         pdraw2dgraphics->fill_rectangle(m_rectangleCaption, m_colorCaptionTextBk);
 
-         ::int_rectangle rectangleIcon;
+         ::i32_rectangle rectangleIcon;
 
          auto pframewindow = m_pframewindow;
 
@@ -722,7 +722,7 @@ namespace experience_nanoui
          else
          {
 
-            auto pstyle = pframewindow->get_style(pgraphics);
+            auto pstyle = pframewindow->get_style(pdraw2dgraphics);
 
             crMoveableBorder = pframewindow->get_color(pstyle, ::e_element_button_background);
 
@@ -732,7 +732,7 @@ namespace experience_nanoui
 
          }
 
-         ::int_rectangle rectangle;
+         ::i32_rectangle rectangle;
 
          pframewindow->window_rectangle(rectangle);
 
@@ -746,7 +746,7 @@ namespace experience_nanoui
             if(pdrawicon->is_ok())
             {
 
-               pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+               pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
                ::image::image_source imagesource(pdrawicon);
 
@@ -754,7 +754,7 @@ namespace experience_nanoui
 
                ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-               pgraphics->draw(imagedrawing);
+               pdraw2dgraphics->draw(imagedrawing);
 
             }
 
@@ -764,11 +764,11 @@ namespace experience_nanoui
 
          wstrWindowText = pframewindow->get_window_text();
 
-         pgraphics->set_text_color(m_colorCaptionText);
+         pdraw2dgraphics->set_solid_color(m_colorCaptionText);
 
-         pgraphics->set_font(pframewindow, ::e_element_window_title);
+         pdraw2dgraphics->set_font(pframewindow, ::e_element_window_title);
 
-         pgraphics->_DrawText(wstrWindowText, m_rectangleWindowText, { e_align_left, e_align_vertical_center}, e_draw_text_no_prefix);
+         pdraw2dgraphics->_DrawText(wstrWindowText, m_rectangleWindowText, { e_align_left, e_align_vertical_center}, e_draw_text_no_prefix);
 
       }
 
@@ -776,24 +776,24 @@ namespace experience_nanoui
    }
 
 
-   void frame::on_draw_frame(::draw2d::graphics_pointer & pgraphics)
+   void frame::on_draw_frame(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      __UNREFERENCED_PARAMETER(pgraphics);
+      __UNREFERENCED_PARAMETER(pdraw2dgraphics);
 
    }
 
 
-   void frame::GetBorderRectangle(const ::int_rectangle & rectangleX, ::int_rectangle * lprect, enum_border eside)
+   void frame::GetBorderRectangle(const ::i32_rectangle & rectangleX, ::i32_rectangle * lprect, enum_border eside)
    {
 
-      ::int_rectangle rectangleBig(rectangleX);
+      ::i32_rectangle rectangleBig(rectangleX);
 
-      ::int_rectangle rectangleSmall;
+      ::i32_rectangle rectangleSmall;
 
       rectangleSmall = m_pframewindow->rectangle();
 
-      ::int_rectangle rectangle;
+      ::i32_rectangle rectangle;
 
       if (eside == e_border_top)
       {

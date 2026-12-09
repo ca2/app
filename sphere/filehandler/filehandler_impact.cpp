@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "aqua/xml.h"
 
 
@@ -46,17 +46,17 @@ namespace filehandler
 
       m_plistWorking = nullptr;
 
-      on_layout(pgraphics);
+      on_layout(pdraw2dgraphics);
 
    }
 
 
-   void impact::on_timer(::timer * ptimer)
+   void impact::operator()(::timer * ptimer)
    {
 
-      form_impact::on_timer(ptimer);;
+      form_impact::operator()(ptimer);;
 
-      if(ptimer->m_uTimer == 8888)
+      if(ptimer->m_etimer == 8888)
       {
 
          refresh();
@@ -96,7 +96,7 @@ namespace filehandler
 
       item item(this);
 
-      for(int i = 0; i < straApp.get_count(); i++)
+      for(::i32 i = 0; i < straApp.get_count(); i++)
       {
          item.parse(straApp[i]);
          item.m_iIndex = i;
@@ -111,7 +111,7 @@ namespace filehandler
 
    }
 
-   void impact::item::draw(::pointer<impact>pimpact, ::draw2d::graphics_pointer & pgraphics, list_base * plist)
+   void impact::item::draw(::pointer<impact>pimpact, ::draw2d::graphics_pointer & pdraw2dgraphics, list_base * plist)
    {
 
       __UNREFERENCED_PARAMETER(plist);
@@ -129,14 +129,14 @@ namespace filehandler
             && !Sess(papp).savings()->is_trying_to_save(::e_resource_memory))
       {
          class imaging & imaging = App(papp).imaging();
-         imaging.color_blend(pgraphics, m_rectangleItem, color32, 127);
+         imaging.color_blend(pdraw2dgraphics, m_rectangleItem, color32, 127);
       }
       else
       {
-         pgraphics->fill_rectangle(m_rectangleItem, color32);
+         pdraw2dgraphics->fill_rectangle(m_rectangleItem, color32);
       }
       color32 = bHover ? argb(255, 150, 255, 150) : argb(255, 50, 255, 50);
-      pgraphics->fill_rectangle(m_rectangleStatusImage, color32);
+      pdraw2dgraphics->fill_rectangle(m_rectangleStatusImage, color32);
       color32_t cr1;
       color32_t cr2;
       if(bHover)
@@ -151,12 +151,12 @@ namespace filehandler
          cr1 = argb(255, 100, 100, 100);
          cr2 = argb(255, 10, 10, 10);
       }
-      pgraphics->draw_inset_3d_rectangle(m_rectangleItem, cr1, cr2);
+      pdraw2dgraphics->draw_inset_3d_rectangle(m_rectangleItem, cr1, cr2);
       color32 |= 0xff000000;
       auto pbrushText = createø < ::draw2d::brush > ();
       pbrushText->create_solid(color32);
-      //pgraphics->set_color(color32);
-      pgraphics->draw_text(m_strApp, m_rectangleName, e_align_bottom_left);
+      //pdraw2dgraphics->set_color(color32);
+      pdraw2dgraphics->draw_text(m_strApp, m_rectangleName, e_align_bottom_left);
    }
 
 
@@ -166,10 +166,10 @@ namespace filehandler
       m_iItemHeight = 30;
    }
 
-   void impact::list_base::on_layout(const ::int_rectangle * lpcrect)
+   void impact::list_base::on_layout(const ::i32_rectangle * lpcrect)
    {
-      int top = lpcrect->top;
-      for(int i = 0; i < get_count(); i++)
+      ::i32 top = lpcrect->top;
+      for(::i32 i = 0; i < get_count(); i++)
       {
          item & item = operator()(i);
          item.m_rectangleItem.left = lpcrect.left;
@@ -187,16 +187,16 @@ namespace filehandler
       }
    }
 
-   void impact::list_base::draw(::pointer<impact>pimpact, ::draw2d::graphics_pointer & pgraphics)
+   void impact::list_base::draw(::pointer<impact>pimpact, ::draw2d::graphics_pointer & pdraw2dgraphics)
    {
-      for(int i = 0; i < get_count(); i++)
+      for(::i32 i = 0; i < get_count(); i++)
       {
-         element_at(i)->draw(pimpact, pgraphics, this);
+         element_at(i)->draw(pimpact, pdraw2dgraphics, this);
       }
    }
 
 
-   void impact::on_layout(::draw2d::graphics_pointer & pgraphics)
+   void impact::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       if (m_plist.is_null())
@@ -210,7 +210,7 @@ namespace filehandler
    void impact::layout_list(list_base * plist)
    {
 
-      auto pgraphics = create_memory_graphics();
+      auto pdraw2dgraphics = create_memory_graphics();
 
       auto rectangleX = this->rectangle();
 
@@ -219,15 +219,15 @@ namespace filehandler
    }
 
 
-   void impact::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void impact::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       if (m_plist.is_null())
          return;
 
-      //select_font(pimage->g());
+      //select_font(pdraw2dgraphicsImage);
 
-      m_plist->draw(this, pgraphics);
+      m_plist->draw(this, pdraw2dgraphics);
 
 
    }
@@ -269,7 +269,7 @@ namespace filehandler
    }
 
 
-   ::item_pointer impact::on_hit_test(const ::int_point &point, ::user::e_zorder ezorder)
+   ::item_pointer impact::on_hit_test(const ::i32_point &point, ::user::e_zorder ezorder)
    {
 
       if (m_plist.is_null())
@@ -281,7 +281,7 @@ namespace filehandler
 
       }
 
-      for(int i = 0; i < m_plist->get_count(); i++)
+      for(::i32 i = 0; i < m_plist->get_count(); i++)
       {
          
          if(m_plist->element_at(i)->m_rectangleName.contains(item.m_pointHitTest))

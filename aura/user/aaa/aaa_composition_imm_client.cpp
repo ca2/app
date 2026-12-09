@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 //#include "berg/user/user/_component.h"
 #include "imm_client.h"
 #include "aaa_composition_imm_client.h"
@@ -8,7 +8,7 @@
 #ifdef WINDOWS_DESKTOP
 
 
-void aaa_composition_imm_client::get_ime_composition_area(::double_rectangle & r)
+void aaa_composition_imm_client::get_ime_composition_area(::f64_rectangle & r)
 {
 
 

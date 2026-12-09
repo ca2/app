@@ -16,6 +16,7 @@ namespace user
    public:
 
 
+      bool                       m_bHandlerImpactInitialized = false;
       //::pointer<::user::still>             m_pstill;
       //::pointer<::user::plain_edit>        m_pedit;
       //::pointer<::user::button>            m_pbuttonClear;
@@ -35,8 +36,8 @@ namespace user
 
 
 #ifdef _DEBUG
-      virtual long long increment_reference_count() override;
-      virtual long long decrement_reference_count() override;
+      virtual ::i64 increment_reference_count() override;
+      virtual ::i64 decrement_reference_count() override;
 #endif
 
       void install_message_routing(::channel * psender) override;
@@ -45,11 +46,11 @@ namespace user
       DECLARE_MESSAGE_HANDLER(on_message_create);
 
 
-      void on_perform_top_down_layout(::draw2d::graphics_pointer & pgraphics) override;
+      void on_perform_top_down_layout(::draw2d::graphics_pointer & pdraw2dgraphics) override;
       
-      bool on_perform_layout(::draw2d::graphics_pointer & pgraphics) override;
+      bool on_perform_layout(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
-      void on_layout(::draw2d::graphics_pointer & pgraphics) override;
+      void on_layout(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
       void handle(::topic * ptopic, ::handler_context * phandlercontext) override;
 

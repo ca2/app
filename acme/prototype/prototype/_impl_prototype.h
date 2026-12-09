@@ -4,52 +4,30 @@
 #pragma once
 
 
-
-
-#if !defined(_DEBUG)
-
-
-inline long long subparticle::increment_reference_count()
+inline ::i64 subparticle::_increment_reference_count()
 {
 
    auto c = ++m_countReference;
 
-//#if REFERENCING_DEBUGGING
-//
-//   add_ref_history(pReferer, pszObjRefDbg);
-//
-//#endif
-
    return c;
 
 }
 
 
-inline long long subparticle::decrement_reference_count()
+inline ::i64 subparticle::_decrement_reference_count()
 {
 
    auto c = --m_countReference;
 
-//#if REFERENCING_DEBUGGING
-//
-//   if (c > 0)
-//   {
-//
-//      dec_ref_history(pReferer, pszObjRefDbg);
-//
-//   }
-//
-//#endif
-
    return c;
 
 }
 
 
-inline long long subparticle::release()
+inline ::i64 subparticle::_release()
 {
 
-   long long i = decrement_reference_count();
+   ::i64 i = _decrement_reference_count();
 
    if (i == 0)
    {
@@ -63,7 +41,69 @@ inline long long subparticle::release()
 }
 
 
-inline long long subparticle::replace_reference()
+
+#if !defined(_DEBUG)
+
+
+inline ::i64 subparticle::increment_reference_count()
+{
+
+   return _increment_reference_count();
+
+   //auto c = ++m_countReference;
+
+//#if REFERENCING_DEBUGGING
+//
+//   add_ref_history(pReferer, pszObjRefDbg);
+//
+//#endif
+
+   //return c;
+
+}
+
+
+inline ::i64 subparticle::decrement_reference_count()
+{
+
+   return _decrement_reference_count();
+
+//   auto c = --m_countReference;
+//
+////#if REFERENCING_DEBUGGING
+////
+////   if (c > 0)
+////   {
+////
+////      dec_ref_history(pReferer, pszObjRefDbg);
+////
+////   }
+////
+////#endif
+//
+//   return c;
+
+}
+
+
+inline ::i64 subparticle::release()
+{
+
+   ::i64 i = decrement_reference_count();
+
+   if (i == 0)
+   {
+
+      delete_this();
+
+   }
+
+   return i;
+
+}
+
+
+inline ::i64 subparticle::replace_reference()
 {
 
    return m_countReference;

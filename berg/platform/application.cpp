@@ -1,10 +1,11 @@
-#include "framework.h"
+#include "platform.h"
 #include "application.h"
 #include "session.h"
 #include "system.h"
 #include "acme/filesystem/file/item_array.h"
 #include "acme/handler/request.h"
 #include "apex/platform/node.h"
+#include "apex/platform/api.h"
 //#include "apex/platform/os_context.h"
 
 #include "aura/user/user/button.h"
@@ -14,6 +15,7 @@
 #include "axis/user/user/line_layout.h"
 #include "berg/user/menu/item.h"
 #include "berg/user/menu/menu.h"
+#include "berg/user/impact/about_the_operating_system_impact.h"
 #include "berg/user/user/document_manager.h"
 #include "berg/user/user/document_manager_container.h"
 #include "berg/user/user/impact_system.h"
@@ -52,11 +54,19 @@ namespace berg
 
    void application::initialize(::particle * pparticle)
    {
+      information() << "startup: berg::application::initialize: enter";
 
+
+      information() << "startup: berg::application::initialize: before ::axis::application::initialize(pparticle)";
       ::axis::application::initialize(pparticle);
+      information() << "startup: berg::application::initialize: after ::axis::application::initialize(pparticle)";
 
+      information() << "startup: berg::application::initialize: before ::user::document_manager_container::initialize(pparticle)";
       ::user::document_manager_container::initialize(pparticle);
+      information() << "startup: berg::application::initialize: after ::user::document_manager_container::initialize(pparticle)";
 
+
+      information() << "startup: berg::application::initialize: leave";
 
    }
 
@@ -169,6 +179,27 @@ namespace berg
       }
 
       ::aura::application::close(eexit);
+
+   }
+
+
+   ::pointer<::user::document_manager> application::create_user_document_manager()
+   {
+
+      print_line("berg::application Going to create new document manager");
+
+      if (system()->factory()->has_factory_item<::user::document_manager>())
+      {
+
+         return createø<::user::document_manager >();
+
+      }
+      else
+      {
+
+         return ::user::document_manager_container::create_user_document_manager();
+
+      }
 
    }
 
@@ -306,7 +337,66 @@ namespace berg
 
       }
 
+      if (m_papiCa2Authentication)
+      {
+         create_clear_authentication_options(pparent,
+            {{"ca2 account", m_papiCa2Authentication}});
+      }
+
       create_about_option(atom, pparent);
+
+   }
+
+
+   void application::create_clear_authentication_options(::user::interaction * pparent,
+      std::initializer_list<authentication_provider> providers)
+   {
+
+      for (const auto & provider : providers)
+      {
+         create_label<::user::still>(pparent, provider.m_strName + " authentication");
+         create_label<::user::still>(pparent,
+            "Clear the cached login token for this provider. Sign-in will be required again.");
+         create_clear_authentication_option(pparent, provider.m_papi);
+      }
+
+   }
+
+
+   void application::create_clear_authentication_option(::user::interaction * pparent, ::api * papi)
+   {
+
+      // Keep the selected API alive for as long as the button can be used.
+      ::pointer<::api> papiAuthentication = papi;
+      auto pbutton = create_button<::user::button>(pparent, "Clear authentication");
+      // A blank line keeps the status area in the layout before any result is shown.
+      auto pstatus = create_label<::user::still>(pparent, " ");
+      pstatus->m_bFillParentWidth = true;
+      pbutton->m_callbackOnClick = [papiAuthentication, pstatus](::user::interaction *,
+         ::item *, ::user::activation_token *) -> bool
+      {
+         try
+         {
+            auto papi = papiAuthentication;
+            if (papi)
+            {
+               papi->clear_profile();
+               pstatus->set_text("Authentication cleared", ::e_source_user);
+            }
+            else
+            {
+               pstatus->set_text("Authentication is unavailable.", ::e_source_user);
+            }
+         }
+         catch (...)
+         {
+            pstatus->set_text("Could not clear saved authentication. Click Clear authentication to retry.", ::e_source_user);
+         }
+         pstatus->set_need_layout();
+         pstatus->set_need_redraw();
+         pstatus->post_redraw();
+         return true;
+      };
 
    }
 
@@ -373,6 +463,8 @@ namespace berg
 
             m_ptabimpactBerg->add_tab("Operating System Information", OPERATING_SYSTEM_INFORMATION_IMPACT);
 
+            m_ptabimpactBerg->set_current_tab_by_id(OPERATING_SYSTEM_INFORMATION_IMPACT);
+
             m_ptabimpactBerg->get_parent()->set_need_layout();
 
             m_ptabimpactBerg->get_parent()->set_need_perform_layout();
@@ -380,6 +472,8 @@ namespace berg
             m_ptabimpactBerg->set_need_layout();
 
             m_ptabimpactBerg->set_need_redraw();
+
+            m_ptabimpactBerg->set_need_perform_layout();
 
             m_ptabimpactBerg->post_redraw();
 
@@ -417,16 +511,35 @@ namespace berg
       void application::create_operating_system_information_impact(const ::atom &atom, ::user::interaction *pparent)
    {
 
-      auto playoutLine = create_line_layout(pparent, e_orientation_vertical);
+   ::cast < ::user::impact > pimpactParent = pparent;
 
-      auto lines = get_operating_system_information_lines();
+      pimpactParent->create_impact < ::berg::about_the_operating_system_impact >();
 
-      for (auto &line: lines)
-      {
+//      auto playoutLine = create_line_layout(pparent, e_orientation_vertical);
 
-         create_label<::user::still>(playoutLine, line);
-      }
+  //    auto lines = get_operating_system_information_lines();
+
+    //  for (auto &line: lines)
+      //{
+
+        // ::string strLine = line;
+
+ //        if (strLine.begins_eat("#"))
+   //      {
+     //    }
+       //  else if (strLine.begins_eat("-#"))
+         //{
+//         }
+  //       else if (strLine.begins_eat("<br />"))
+    //     {
+      //   }
+
+        // create_label<::user::still>(playoutLine, strLine);
+
+//      }
+
    }
+
 
    void application::on_after_prepare_impact_menu(::user::menu * pmenu)
    {
@@ -486,10 +599,10 @@ namespace berg
    }
 
 
-      void application::show_lines_box(const ::string_array_base & straLines, const ::scoped_string & scopedstrIconUrl,  ::user::activation_token *puseractivationtoken)
+      void application::show_lines_box(const ::string_array_base & straLines, const ::string_array_base & straIconUrl,  ::user::activation_token *puseractivationtoken)
    {
 
-      ::axis::application::show_lines_box(straLines, scopedstrIconUrl, puseractivationtoken);
+      ::axis::application::show_lines_box(straLines, straIconUrl, puseractivationtoken);
 
       // if (!m_ptabimpactBase)
       //{
@@ -521,7 +634,15 @@ namespace berg
    }
 
 
-   int application::track_popup_menu(::menu::track_popup * ptrackpopup)
+   bool application::has_impact_system(const ::atom &atom)
+   {
+
+      return document_manager_container::has_impact_system(atom);
+
+   }
+
+
+   ::i32 application::track_popup_menu(::menu::track_popup * ptrackpopup)
    {
       
       auto puser = user();

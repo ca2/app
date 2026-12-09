@@ -1,7 +1,7 @@
 #pragma once
 
 
-struct with_t {};
+struct radian_t {};
 
 
 template < prototype_floating FLOATING_TYPE >
@@ -27,7 +27,7 @@ public:
 
    constexpr angle_type() : m_fAngle(0.0) {}
    constexpr angle_type(no_initialize_t) {}
-   constexpr angle_type(with_t, FLOATING u):m_fAngle(u) {}
+   constexpr angle_type(radian_t, FLOATING u):m_fAngle(u) {}
    //constexpr angle_type(nullptr_t) : m_fAngle(0.0) {}
    template < prototype_floating FLOATING1 >
    constexpr angle_type(const ::angle_type <FLOATING1 > & angle) : m_fAngle((FLOATING) angle.m_fAngle) {}
@@ -89,7 +89,7 @@ public:
 
       
 
-   double normalized() const { auto d = (FLOATING) fmod(m_fAngle, 2.0 * MATH_PI); return d <  (FLOATING) 0.0 ? d + (FLOATING) (2.0 * MATH_PI) : d; }
+   ::f64 normalized() const { auto d = (FLOATING) fmod(m_fAngle, 2.0 * MATH_PI); return d <  (FLOATING) 0.0 ? d + (FLOATING) (2.0 * MATH_PI) : d; }
    void normalize() { m_fAngle = normalized(); }
 
    
@@ -120,10 +120,9 @@ public:
    static constexpr angle_type degrees(NUMBER degrees)
    {
       
-      return radians(degrees * MATH_PI / 180.0);
+      return { radian_t{}, (FLOATING_TYPE) (π * degrees / 180.0) };
       
    }
-
 
    
    FLOATING cos() const
@@ -143,11 +142,9 @@ public:
 };
 
 
-
-
-
-using float_angle = angle_type < float >;
-using double_angle = angle_type < double >;
+using f32_angle = angle_type < ::f32 >;
+using f64_angle = angle_type < ::f64 >;
+using f128_angle = angle_type < ::f128 >;
 
 
 namespace geometry
@@ -224,14 +221,14 @@ constexpr angle_type<FLOATING> degrees(FLOATING fAngle)
 }
 
 
-inline double_angle operator""_degree(long double degrees) {
+inline f64_angle operator""_degree(long double degrees) {
 
    return radians(degrees_to_radians(degrees));
 
 }
 
 
-inline double_angle operator""_degrees(long double degrees)
+inline f64_angle operator""_degrees(long double degrees)
 {
 
    return operator""_degree(degrees);
@@ -239,15 +236,15 @@ inline double_angle operator""_degrees(long double degrees)
 }
 
 
-inline float_angle operator""_f_degree(long double degrees)
+inline f32_angle operator""_f_degree(long double degrees)
 {
    
-   return radians(degrees_to_radians((float)degrees)); 
+   return radians(degrees_to_radians((::f32)degrees)); 
 
 }
 
 
-inline float_angle operator""_f_degrees(long double degrees)
+inline f32_angle operator""_f_degrees(long double degrees)
 {
    
    return operator""_f_degree(degrees);
@@ -255,15 +252,15 @@ inline float_angle operator""_f_degrees(long double degrees)
 }
 
 
-inline double_angle operator""_degree(unsigned long long degrees)
+inline f64_angle operator""_degree(::u64 degrees)
 {
 
-   return radians(degrees_to_radians((double)degrees));
+   return radians(degrees_to_radians((::f64)degrees));
 
 }
 
 
-inline double_angle operator""_degrees(unsigned long long hn)
+inline f64_angle operator""_degrees(::u64 hn)
 {
 
    return operator""_degree(hn);
@@ -271,15 +268,15 @@ inline double_angle operator""_degrees(unsigned long long hn)
 }
 
 
-inline float_angle operator""_f_degree(unsigned long long degrees)
+inline f32_angle operator""_f_degree(::u64 degrees)
 {
 
-   return radians(degrees_to_radians((float)degrees));
+   return radians(degrees_to_radians((::f32)degrees));
 
 }
 
 
-inline float_angle operator""_f_degrees(unsigned long long hn)
+inline f32_angle operator""_f_degrees(::u64 hn)
 {
    
    return operator""_f_degree(hn);
@@ -296,4 +293,36 @@ inline auto angle(const ::point_type < NUMBER1 > & center, const ::point_type < 
 }
 
 
+inline f64_angle operator USER_DEFINED_LITERAL(_π)(::u64 degree)
+{
+
+   return { radian_t{}, (::f64) (degree * π) };
+
+}
+
+
+
+inline f32_angle operator USER_DEFINED_LITERAL(_πf)(::u64 degree)
+{
+
+   return { radian_t{}, (::f32)(degree * π) };
+
+}
+
+
+
+inline f64_angle operator USER_DEFINED_LITERAL(_π)(long double degrees)
+{
+
+   return { radian_t{}, (::f64) (degrees * π) };
+
+}
+
+
+inline f32_angle operator USER_DEFINED_LITERAL(_πf)(long double degrees)
+{
+
+   return { radian_t{}, (::f32) (degrees * π) };
+
+}
 

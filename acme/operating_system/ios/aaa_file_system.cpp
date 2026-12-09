@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "_ios.h"
 
 
@@ -10,7 +10,7 @@ struct PROCESS_INFO_t
 {
    
    string csProcess;
-   unsigned int dwImageListIndex;
+   ::u32 dwImageListIndex;
    
 };
 

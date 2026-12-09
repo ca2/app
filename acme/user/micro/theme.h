@@ -15,6 +15,10 @@ namespace micro
 
       ::pointer<::nano::graphics::brush>        m_pbrushWindow;
       ::pointer<::nano::graphics::brush>        m_pbrushText;
+      ::pointer<::nano::graphics::brush>        m_pbrushButtonHover;
+      ::pointer<::nano::graphics::brush>        m_pbrushButtonPressed;
+      ::pointer<::nano::graphics::brush>        m_pbrushButtonHoverText;
+      ::pointer<::nano::graphics::brush>        m_pbrushButtonPressedText;
       ::pointer<::nano::graphics::brush>        m_pbrushHyperlink;
       ::pointer<::nano::graphics::brush>        m_pbrushHyperlinkHover;
       ::pointer<::nano::graphics::pen>          m_ppenBorder;
@@ -22,7 +26,9 @@ namespace micro
       ::pointer<::nano::graphics::pen>          m_ppenBorderHover;
       ::pointer<::nano::graphics::pen>          m_ppenBorderHoverAndFocus;
       ::pointer<::nano::graphics::pen>          m_ppenNull;
-      ::pointer<::nano::graphics::font>         m_pfont;
+      ::pointer<::nano::graphics::font>         m_pwritetextfont;
+      ::pointer<::nano::graphics::font>         m_pfontHyperlink;
+      ::pointer<::nano::graphics::font>         m_pfontHyperlinkHover;
       ::color::color                            m_colorText;
       ::color::color                            m_colorHyperlink;
       ::color::color                            m_colorHyperlinkHover;
@@ -30,7 +36,7 @@ namespace micro
       ::color::color                            m_colorHover;
       ::color::color                            m_colorHoverAndFocus;
       ::color::color                            m_colorWindow;
-      int                                       m_iFontSize;
+      ::i32                                       m_iFontSize;
 
 
 

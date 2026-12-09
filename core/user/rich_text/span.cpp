@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "span.h"
 #include "data.h"
 #include "format.h"
@@ -6,6 +6,7 @@
 #include "acme/prototype/collection/_array_binary_stream.h"
 #include "acme/prototype/data/listener.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 
 
 namespace user
@@ -179,14 +180,14 @@ namespace user
       }
 
 
-      void span::calculate_position(::draw2d::graphics_pointer & pgraphics)
+      void span::calculate_position(::draw2d::graphics_pointer & pdraw2dgraphics)
       {
 
-         pgraphics->set(m_pformat->get_font(pgraphics));
+         pdraw2dgraphics->set(m_pformat->get_font(pdraw2dgraphics));
 
-         m_sizeSpan = pgraphics->get_text_extent(m_str);
+         m_sizeSpan = pdraw2dgraphics->get_text_extent(m_str);
 
-         pgraphics->get_character_extent(m_daPositionLeft, m_daPositionRight, m_str);
+         pdraw2dgraphics->get_character_extent(m_daPositionLeft, m_daPositionRight, m_str);
 
       }
 

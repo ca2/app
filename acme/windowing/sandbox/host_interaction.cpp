@@ -7,7 +7,8 @@
 //  match OPERATING_SYSTEM_NAMESPACE::create_*host*_window() naming.)
 // as acme::sandbox_windowing on 2024-11-25 23:25 by
 // camilo <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
+#include "acme/user/interface/message_box.h"
 #include "_sandbox.h"
 #include "acme/constant/id.h"
 #include "acme/platform/application.h"
@@ -87,7 +88,7 @@ void host_interaction::on_click(const ::payload & payload, ::user::mouse * pmous
 
       //auto pwindowParent = this->acme_windowing_window();
 
-      ::int_rectangle rectanglePointTo;
+      ::i32_rectangle rectanglePointTo;
 
       rectanglePointTo.left = 0;
       rectanglePointTo.top = 0;
@@ -111,12 +112,12 @@ void host_interaction::on_click(const ::payload & payload, ::user::mouse * pmous
   //    post(ppopupbutton);
 
       //ppopupbutton->main_async()
-      ::cast <::message_box_payload > pmessageboxpayload = ppopupbutton->m_pdialog;
+      ::cast <::user_interface::message_box > pmessagebox = ppopupbutton;
 
-      pmessageboxpayload->m_functionOnDialogResult = [this, ppopupbutton, puseractivationtoken](const ::payload & payloadResult)
+      pmessagebox->message_box_response_callback() = [this, ppopupbutton, puseractivationtoken](::user_interface::message_box * pmessagebox)
          {
 
-         if (payloadResult == e_dialog_result_yes)
+         if (pmessagebox->get_dialog_response() == e_dialog_result_yes)
          {
             application()->show_about_box(puseractivationtoken);
          }
@@ -162,40 +163,40 @@ void host_interaction::on_click(const ::payload & payload, ::user::mouse * pmous
 //}
 //
 //
-//void host_interaction::_001DrawThis(::draw2d::graphics_pointer & pgraphics)
+//void host_interaction::_001DrawThis(::draw2d::graphics_pointer & pdraw2dgraphics)
 //{
 //   
 //   
 //}
 //
 //
-//void host_interaction::_001DrawChildren(::draw2d::graphics_pointer & pgraphics)
+//void host_interaction::_001DrawChildren(::draw2d::graphics_pointer & pdraw2dgraphics)
 //{
 //   
-//   ::user::interaction::_001DrawChildren(pgraphics);
+//   ::user::interaction::_001DrawChildren(pdraw2dgraphics);
 //   
 //}
 //
 //
-//void host_interaction::_000OnDraw(::draw2d::graphics_pointer & pgraphics)
+//void host_interaction::_000OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
 //{
 //   
-//   ::user::interaction::_000OnDraw(pgraphics);
+//   ::user::interaction::_000OnDraw(pdraw2dgraphics);
 //   
 //}
 //
 //
-//void host_interaction::_001OnNcDraw(::draw2d::graphics_pointer & pgraphics)
+//void host_interaction::_001OnNcDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
 //{
 //   
 //   
 //}
 //
 //
-//void host_interaction::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+//void host_interaction::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
 //{
 //   
-//   ::user::interaction::_001OnDraw(pgraphics);
+//   ::user::interaction::_001OnDraw(pdraw2dgraphics);
 //   
 //}
 
@@ -224,10 +225,10 @@ void host_interaction::post_redraw(bool bAscendants)
 //}
 //
 //
-//void host_interaction::on_layout(::draw2d::graphics_pointer& pgraphics)
+//void host_interaction::on_layout(::draw2d::graphics_pointer& pdraw2dgraphics)
 //{
 //   
-//   ::int_rectangle r;
+//   ::i32_rectangle r;
 //   
 //   r = this->rectangle();
 //   

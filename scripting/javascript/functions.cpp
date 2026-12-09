@@ -23,7 +23,7 @@
  * Boston, MA 02111-1307, USA.
  */
 
-#include "framework.h"
+#include "platform.h"
 #include "tinyjs.h"
 #include "functions.h"
 ////#include "aura/net/sockets/_.h"
@@ -120,7 +120,7 @@ void scIsPlainHostName(CScriptVar *pvar, void *data)
 
    if(stra.get_count() == 4)
    {
-      for(int i = 0; i < stra.get_size(); i++)
+      for(::i32 i = 0; i < stra.get_size(); i++)
       {
          if(!is_only_digits(stra[i]) || ansi_to_int(stra[i]) > 255)
          {

@@ -2,13 +2,13 @@
 // Created by camilo on 2023-12-19 04:15 <3ThomasBorregaardSorensen!!
 // From https://github.com/ca2/motif_labs
 //
-#include "framework.h"
+#include "platform.h"
 #include "application.h"
 
 
 
-int g_argc;
-char** g_argv;
+::i32 g_argc;
+char_pointer * g_argv;
 
 
 namespace motif

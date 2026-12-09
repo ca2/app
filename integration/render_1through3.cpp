@@ -1,8 +1,9 @@
-#include "framework.h"
+#include "platform.h"
 #include "application.h"
 #include "render.h"
 #include <math.h>
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/graphics/draw2d/draw2d.h"
 #include "aura/graphics/draw2d/pen.h"
 #include "aura/graphics/write_text/font.h"
@@ -18,7 +19,7 @@ namespace app_integration
 {
 
 
-   void render::_001OnDraw1Through3(::draw2d::graphics_pointer & pgraphics)
+   void render::_001OnDraw1Through3(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       string strFontFamily = get_font();
@@ -76,9 +77,9 @@ namespace app_integration
 
       }
 
-      int_rectangle rectangle;
+      i32_rectangle rectangle;
 
-      int iSize = minimum(m_rectangle.width(), m_rectangle.height());
+      ::i32 iSize = minimum(m_rectangle.width(), m_rectangle.height());
 
       iSize = iSize * 3 / 4;
 
@@ -90,7 +91,7 @@ namespace app_integration
 
       rectangle.offset_x(iSize / 5 * m_iDrawing);
       
-      ::double_size size(0., 0.);
+      ::f64_size size(0., 0.);
       
       bool bDrawText = true;
       
@@ -111,7 +112,7 @@ namespace app_integration
 
          pfont1->create_pixel_font(strFontFamily, 100.0, 800);
 
-         pgraphics->set(pfont1);
+         pdraw2dgraphics->set(pfont1);
 
          strTitle = get_app()->application_properties().m_strSimple;
 
@@ -122,19 +123,19 @@ namespace app_integration
          
          }
 
-         size = pgraphics->get_text_extent(strTitle);
+         size = pdraw2dgraphics->get_text_extent(strTitle);
 
          if (!size.is_empty())
          {
 
-            int iHeight = rectangle.height();
+            ::i32 iHeight = rectangle.height();
 
-            double dMaxDimension = size.get_maximum_dimension();
+            ::f64 dMaxDimension = size.get_maximum_dimension();
 
             if (m_iDrawing == 1)
             {
 
-               float fSize = (float) (iHeight * 80.0 / dMaxDimension);
+               ::f32 fSize = (::f32) (iHeight * 80.0 / dMaxDimension);
 
                pfont2->create_pixel_font(strFontFamily, fSize, 800);
 
@@ -142,7 +143,7 @@ namespace app_integration
             else
             {
 
-               float fSize = (float) (iHeight * 160.0 / dMaxDimension);
+               ::f32 fSize = (::f32) (iHeight * 160.0 / dMaxDimension);
 
                pfont2->create_pixel_font(strFontFamily, fSize, 800);
 
@@ -150,9 +151,9 @@ namespace app_integration
 
          }
 
-         pgraphics->set(pfont2);
+         pdraw2dgraphics->set(pfont2);
 
-         size = pgraphics->get_text_extent(strTitle);
+         size = pdraw2dgraphics->get_text_extent(strTitle);
             
       }
 
@@ -195,17 +196,17 @@ namespace app_integration
 
       }
 
-      pgraphics->set(ppen);
+      pdraw2dgraphics->set(ppen);
 
-      pgraphics->set(pbrush);
+      pdraw2dgraphics->set(pbrush);
       
-      //pgraphics->draw_ellipse(rectangle);
+      //pdraw2dgraphics->draw_ellipse(rectangle);
       
-      //pgraphics->fill_ellipse(rectangle);
+      //pdraw2dgraphics->fill_ellipse(rectangle);
 
-      pgraphics->ellipse(rectangle);
+      pdraw2dgraphics->ellipse(rectangle);
 
-      ::int_rectangle rectangleText;
+      ::i32_rectangle rectangleText;
 
       rectangleText.set_size(size);
 
@@ -213,7 +214,7 @@ namespace app_integration
 
       rectangleText.Align(e_align_center, rectangle);
 
-      pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
       if (m_iDrawing == 1)
       {
@@ -267,12 +268,12 @@ namespace app_integration
 
       }
 
-      pgraphics->set(pbrush);
+      pdraw2dgraphics->set(pbrush);
 
       if(bDrawText)
       {
       
-         pgraphics->draw_text(strTitle, rectangleText, e_align_center);
+         pdraw2dgraphics->draw_text(strTitle, rectangleText, e_align_center);
          
       }
 

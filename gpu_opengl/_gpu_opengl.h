@@ -208,7 +208,7 @@
 ///*
 // ** Convert an error code to a string
 // */
-//const char *CGLErrorString(CGLError error);
+//const_char_pointer CGLErrorString(CGLError error);
 //
 //} // extern "C"
 
@@ -247,7 +247,22 @@
 
 
 
-CLASS_DECL_GPU_OPENGL const_char_pointer opengl_error_string(int iError);
+CLASS_DECL_GPU_OPENGL const_char_pointer opengl_error_string(::i32 iError);
+
+
+#if defined(LINUX) || defined(__BSD__)
+
+namespace gpu_opengl
+{
+
+
+   CLASS_DECL_GPU_OPENGL void load_glad_gl(::gpu::context * pgpucontext);
+   CLASS_DECL_GPU_OPENGL bool is_glad_gl_loaded();
+
+
+} // namespace gpu_opengl
+
+#endif
 
 
 
@@ -261,17 +276,17 @@ namespace opengl
    public:
 
 
-      int m_iGlError;
+      ::i32 m_iGlError;
 
 
-      exception(const ::scoped_string& scopestrMessage, int iGLError, const_char_pointer pszGlErrorMessage, const ::scoped_string & nameFile, int iLine);
+      exception(const ::scoped_string& scopestrMessage, ::i32 iGLError, const_char_pointer pszGlErrorMessage, const ::scoped_string & nameFile, ::i32 iLine);
 
       ~exception() override;
       
    };
 
 
-   [[noreturn]] CLASS_DECL_GPU_OPENGL void throw_exception(const ::scoped_string& scopestrMessage, int iGLError, const ::scoped_string& nameFile, int iLine);
+   [[noreturn]] CLASS_DECL_GPU_OPENGL void throw_exception(const ::scoped_string& scopestrMessage, ::i32 iGLError, const ::scoped_string& nameFile, ::i32 iLine);
 
 
 
@@ -280,7 +295,7 @@ namespace opengl
 
    CLASS_DECL_GPU_OPENGL GLenum as_gl_draw_mode(::gpu::enum_topology etopology);
 
-   CLASS_DECL_GPU_OPENGL const char * check_framebuffer_status_text(GLenum status);
+   CLASS_DECL_GPU_OPENGL const_char_pointer check_framebuffer_status_text(GLenum status);
 
    CLASS_DECL_GPU_OPENGL void * operating_system_current_context();
 
@@ -292,7 +307,20 @@ CLASS_DECL_GPU_OPENGL void check_error(const_char_pointer pszErrorMessage);
 
 
 CLASS_DECL_GPU_OPENGL void ensure_non_null_handle(long lHandle, const_char_pointer pszMessage = nullptr);
+CLASS_DECL_GPU_OPENGL GLint get_framebuffer_sample_count(GLuint framebuffer);
+struct resolve_framebuffer
+{
 
+   GLuint m_framebuffer = 0;
+   GLuint m_texture = 0;
+
+   int m_width = 0;
+   int m_height = 0;
+};
+CLASS_DECL_GPU_OPENGL bool create_resolve_framebuffer(resolve_framebuffer &resolve, int width, int height, GLenum internalFormat = GL_RGBA8,
+                                GLenum format = GL_RGBA, GLenum type = GL_UNSIGNED_BYTE);
+CLASS_DECL_GPU_OPENGL bool resolve_multisampled_framebuffer(GLuint sourceFramebuffer, const resolve_framebuffer &destination, int width,
+                                      int height, GLenum sourceReadBuffer = GL_COLOR_ATTACHMENT0);
 
 } // namespace opengl
 

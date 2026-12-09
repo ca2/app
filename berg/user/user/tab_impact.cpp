@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "tab_impact.h"
 #include "tab_pane.h"
 #include "tab_data.h"
@@ -14,6 +14,7 @@
 #include "acme/prototype/data/listener.h"
 #include "acme/filesystem/filesystem/file_context.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/user/user/interaction_array.h"
 #include "aura/message/user.h"
 #include "berg/platform/application.h"
@@ -34,8 +35,8 @@ namespace user
    tab_impact::tab_impact()
    {
 
-      m_flagNonClient.erase(e_non_client_background);
-      m_flagNonClient.erase(e_non_client_focus_rect);
+      m_enonclient.erase(::user::e_non_client_background);
+      m_enonclient.erase(::user::e_non_client_focus_rect);
 
       m_pimpactdata                    = nullptr;
       m_pimpactdataOld                 = nullptr;
@@ -504,7 +505,7 @@ namespace user
 
       m_pdroptargetwindow = allocateø tab_drop_target_window();
 
-      m_pdroptargetwindow->initialize_tab_drop_target_window(this, (int)pchannel->get_data()->m_iClickTab);
+      m_pdroptargetwindow->initialize_tab_drop_target_window(this, (::i32)pchannel->get_data()->m_iClickTab);
 
       auto rectangle = pchannel->get_data()->m_rectangleHosting;
 
@@ -514,7 +515,7 @@ namespace user
 
       //m_pdroptargetwindow->create_host(e_parallelization_synchronous);
 
-      m_pdroptargetwindow->create_window();
+      m_pdroptargetwindow->create_window(::e_parallelization_synchronous);
 
       m_pdroptargetwindow->order(e_zorder_top_most);
 
@@ -585,7 +586,7 @@ namespace user
 
       auto ptabdata = get_data();
 
-      //::int_rectangle rectangleHosting = ptabdata->m_rectangleHosting;
+      //::i32_rectangle rectangleHosting = ptabdata->m_rectangleHosting;
 
       //::user::impact_data * pimpactdata = get_impact_data(atom, rectangleHosting);
 
@@ -871,7 +872,7 @@ namespace user
 
          informationf("::user::e_flag_hide_on_kill_focus");
 
-         m_pimpactdataOld->m_pplaceholder->hide();
+         m_pimpactdataOld->m_pplaceholder->display(e_display_hide, {});
 
       }
 
@@ -884,7 +885,7 @@ namespace user
 
             ::user::tab_pane_array & panecompositea = get_data()->m_tabpanea;
 
-            for (int iTab = 0; iTab < panecompositea.get_count(); iTab++)
+            for (::i32 iTab = 0; iTab < panecompositea.get_count(); iTab++)
             {
 
                auto pimpactdataPane = panecompositea[iTab]->m_pimpactdata;
@@ -914,7 +915,7 @@ namespace user
 
                }
 
-               pimpactdataPane->m_pplaceholder->hide();
+               pimpactdataPane->m_pplaceholder->display(e_display_hide, {});
 
             }
 
@@ -1024,10 +1025,12 @@ namespace user
          else if (pimpactdata->id() == APP_OPTIONS_IMPACT)
          {
 
+            auto idOptions = pimpactdata->id();
+
             auto phandlerimpact = m_maphandlerimpact[pimpactdata->id()];
 
             auto functionHandler = [this](auto puserinteraction)
-               {
+            {
 
                ::cast < ::user::options_impact_handler > poptionsimpacthandler = application();
 
@@ -1038,7 +1041,7 @@ namespace user
 
                }
 
-               };
+            };
 
             phandlerimpact->call_handler(functionHandler);
 
@@ -1065,16 +1068,16 @@ namespace user
 
             auto functionHandler = [this](auto puserinteraction)
             {
-               //int width = GetSystemMetrics(SM_CXSCREEN);
-               //int height = GetSystemMetrics(SM_CYSCREEN);
+               //::i32 width = GetSystemMetrics(SM_CXSCREEN);
+               //::i32 height = GetSystemMetrics(SM_CYSCREEN);
 
                application()->create_operating_system_information_impact(OPERATING_SYSTEM_INFORMATION_IMPACT, puserinteraction);
             };
 
             phandlerimpact->call_handler(functionHandler);
          }
-         //int width = GetSystemMetrics(SM_CXSCREEN);
-         //int height = GetSystemMetrics(SM_CYSCREEN);
+         //::i32 width = GetSystemMetrics(SM_CXSCREEN);
+         //::i32 height = GetSystemMetrics(SM_CYSCREEN);
 
          //pimpactdata->m_eflag += ::user::e_flag_hide_all_others_on_show;
 
@@ -1134,7 +1137,7 @@ namespace user
             
             pmenu->m_menua.erase_all();
             
-            pmenu->m_pmenuitem.defer_destroy();
+            pmenu->m_pmenuitem.defer_destroy_and_release();
             
             pmenu->destroy_children();
 
@@ -1184,11 +1187,11 @@ namespace user
    }
 
 
-   ::user::tab_pane * tab_impact::create_tab_by_id(const ::atom & atom)
+   ::user::tab_pane * tab_impact::create_tab_by_id(const ::atom & atom, bool bCreateImpact)
    {
 
       //if (get_impact_data(atom, get_data()->m_rectangleHosting) == nullptr)
-      if (get_impact_data(atom, true) == nullptr)
+      if (get_impact_data(atom, bCreateImpact) == nullptr)
       {
 
          return nullptr;
@@ -1352,7 +1355,7 @@ namespace user
    }
 
 
-   //::user::impact_data * tab_impact::create_impact(atom atom, const ::int_rectangle & rectangleCreate, ::user::frame_window * pframewindow)
+   //::user::impact_data * tab_impact::create_impact(atom atom, const ::i32_rectangle & rectangleCreate, ::user::frame_window * pframewindow)
 
    //{
 
@@ -1520,7 +1523,7 @@ namespace user
    }
 
 
-   void tab_impact::_000OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void tab_impact::_000OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       //bool bUpdateBuffer = false;
@@ -1541,15 +1544,14 @@ namespace user
 
          m_bLadingToLayout = false;
 
-         layout_layout(pgraphics);
+         layout_layout(pdraw2dgraphics);
 
       }
 
-      //on_context_offset(pgraphics);
+      //on_context_offset(pdraw2dgraphics);
 
       {
-
-         ::int_point pointOffset;
+         ::i32_point pointOffset;
 
          if (m_puserinteractionParent != nullptr)
          {
@@ -1565,41 +1567,44 @@ namespace user
 
          }
 
-         pgraphics->shift_impact_area(pointOffset, const_layout().layout().size());
+         auto targetscope = pdraw2dgraphics->target_scope();
 
-      }
+         targetscope.offset_and_set_size({ pointOffset, const_layout().layout().size()});
 
-      if (m_bDrawTabAtBackground)
-      {
 
-         _001DrawThis(pgraphics);
-
-         _001DrawChildren(pgraphics);
-
-      }
-      else
-      {
-
-         _001DrawChildren(pgraphics);
-
+         if (m_bDrawTabAtBackground)
          {
 
-            auto timeStart = ::time::now();
+            _001DrawThis(pdraw2dgraphics);
 
-            _001DrawThis(pgraphics);
+            _001DrawChildren(pdraw2dgraphics);
 
-            auto timeEllapsed = timeStart.elapsed();
+         }
+         else
+         {
 
-            if(timeEllapsed > 50_ms)
+            _001DrawChildren(pdraw2dgraphics);
+
             {
 
-               string strType = ::platform::type(this).name();
+               auto timeStart = ::time::now();
 
-#ifdef VERBOSE_LOG               
+               _001DrawThis(pdraw2dgraphics);
 
-               information()(e_trace_category_prodevian) << "(more than 50ms)(B) " << strType << "::_000DrawThis took " << integral_millisecond(d1) << ".\n";
+               auto timeEllapsed = timeStart.elapsed();
+
+               if(timeEllapsed > 50_ms)
+               {
+
+                  string strType = ::platform::type(this).name();
+
+#ifdef VERBOSE_LOG
+
+                  information()(e_trace_category_prodevian) << "(more than 50ms)(B) " << strType << "::_000DrawThis took " << integral_millisecond(d1) << ".\n";
 
 #endif
+
+               }
 
             }
 
@@ -1736,19 +1741,19 @@ namespace user
    }
 
 
-   void tab_impact::on_perform_top_down_layout(::draw2d::graphics_pointer & pgraphics)
+   void tab_impact::on_perform_top_down_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::user::tab::on_perform_top_down_layout(pgraphics);
+      ::user::tab::on_perform_top_down_layout(pdraw2dgraphics);
 
       auto ptabdata = get_data();
 
       if (!ptabdata->m_bNoClient && m_pimpactdata)
       {
 
-         ::int_rectangle rectangleHosting = ptabdata->m_rectangleHosting;
+         ::i32_rectangle rectangleHosting = ptabdata->m_rectangleHosting;
 
-         ::int_rectangle rectangleX;
+         ::i32_rectangle rectangleX;
 
          rectangleX = m_pimpactdata->m_pplaceholder->rectangle();
 

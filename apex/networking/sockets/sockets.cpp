@@ -1,7 +1,8 @@
-#include "framework.h"
+#include "platform.h"
 #include "sockets.h"
 #include "acme/parallelization/task_flag.h"
 #include "apex/networking/sockets/base/socket_thread.h"
+#include "apex/networking/sockets/base/pooled_socket_thread.h"
 
 
 #ifdef PARALLELIZATION_PTHREAD
@@ -55,6 +56,7 @@ namespace sockets
 
 
       factory()->add_factory_item < ::sockets::socket_thread >();
+      factory()->add_factory_item < ::sockets::pooled_socket_thread >();
       //if (!estatus)
       //{
 
@@ -245,12 +247,12 @@ namespace sockets
 
    //   string strBoundary = "----";
 
-   //   for (int i = 0; i < 12; i++)
+   //   for (::i32 i = 0; i < 12; i++)
    //   {
 
-   //      char c = m_countHttpPostBoundary++ % 128;
+   //      ::i8 c = m_countHttpPostBoundary++ % 128;
 
-   //      while (!character_isalnum((unsigned char)c))
+   //      while (!character_isalnum((::u8)c))
    //      {
 
    //         c = m_countHttpPostBoundary++ % 128;

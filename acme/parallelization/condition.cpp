@@ -1,10 +1,10 @@
-#include "framework.h"
+#include "platform.h"
 #include "condition.h"
 ////#include "acme/exception/exception.h"
 #include "acme/_operating_system.h"
 
 
-#if defined(LINUX) || defined(__APPLE__) || defined(__ANDROID__) || defined(__BSD__)
+#if defined(LINUX) || defined(__APPLE__) || defined(__ANDROID__) || defined(__BSD__) || defined(__SUNOS__) || defined(__HAIKU__)
 
 #include <sys/ipc.h>
 #include <sys/sem.h>
@@ -57,7 +57,7 @@ condition::condition()
          semctl_arg.val = 0;
       }
 
-      semctl((int) m_hsync, 0, SETVAL, semctl_arg);
+      semctl((::i32) m_hsync, 0, SETVAL, semctl_arg);
 
    */
 
@@ -73,7 +73,11 @@ condition::~condition()
 
 bool condition::set_happening()
 {
-#ifdef WINDOWS
+#ifdef __REACTOS__
+
+   return m_conditionvariable.wake_all();
+
+#elif defined(WINDOWS)
 
    WakeAllConditionVariable(&(CONDITION_VARIABLE&)m_conditionvariable);
 
@@ -106,7 +110,7 @@ bool condition::set_happening()
    sb.sem_num = 0;
    sb.sem_flg = SEM_UNDO;
 
-   return semop((int)m_hsync, &sb, 1) == 0;
+   return semop((::i32)m_hsync, &sb, 1) == 0;
 
 #endif
 }
@@ -114,7 +118,11 @@ bool condition::set_happening()
 
 bool condition::pulse_happening()
 {
-#ifdef WINDOWS
+#ifdef __REACTOS__
+
+   return m_conditionvariable.wake_all();
+
+#elif defined(WINDOWS)
 
    WakeAllConditionVariable(&(CONDITION_VARIABLE &)m_conditionvariable);
 
@@ -160,7 +168,7 @@ bool condition::pulse_happening()
    sb.sem_num = 0;
    sb.sem_flg = SEM_UNDO;
 
-   return semop((int)m_hsync, &sb, 1) == 0;
+   return semop((::i32)m_hsync, &sb, 1) == 0;
 
 #endif
 }
@@ -170,7 +178,12 @@ bool condition::pulse_happening()
 {
 
 
-#ifdef WINDOWS
+#ifdef __REACTOS__
+
+   if (!m_conditionvariable.wait(INFINITE))
+      return error_failed;
+
+#elif defined(WINDOWS)
 
    SleepConditionVariableCS(
       &(CONDITION_VARIABLE &)m_conditionvariable,
@@ -204,7 +217,7 @@ bool condition::pulse_happening()
    sb.sem_num = 0;
    sb.sem_flg = 0;
 
-   int iError = semop((int)m_hsync, &sb, 1);
+   ::i32 iError = semop((::i32)m_hsync, &sb, 1);
 
    if(iError != 0)
    {
@@ -226,24 +239,31 @@ bool condition::pulse_happening()
 ::e_status condition::wait(const class time & timeWait)
 {
 
-#ifdef WINDOWS
+#ifdef __REACTOS__
+
+   if (!m_conditionvariable.wait(::windows::wait_millis(timeWait)))
+      return GetLastError() == ERROR_TIMEOUT ? error_wait_timeout : error_failed;
+
+   return ::success;
+
+#elif defined(WINDOWS)
 
    if (!SleepConditionVariableCS(
       &(CONDITION_VARIABLE &)m_conditionvariable,
       &(CRITICAL_SECTION &)m_criticalsection,
-      ::windows::wait(timeWait)))
+      ::windows::wait_millis(timeWait)))
    {
 
-      DWORD dwLastError = ::GetLastError();
+      auto lasterror = ::windows::get_last_error();
 
-      if (dwLastError == ERROR_TIMEOUT)
+      if (lasterror == ERROR_TIMEOUT)
       {
 
          return error_wait_timeout;
 
       }
 
-      auto estatus = ::windows::last_error_status(dwLastError);
+      auto estatus = ::windows::last_error_status(lasterror);
 
       return error_failed;
 
@@ -253,7 +273,7 @@ bool condition::pulse_happening()
 
 #elif defined(__ANDROID__)
 
-   //unsigned int timeout = wait;
+   //::u32 timeout = wait;
 
    pthread_mutex_lock(&m_mutex);
 
@@ -303,7 +323,7 @@ bool condition::pulse_happening()
       sb.sem_num = 0;
       sb.sem_flg = IPC_NOWAIT;
 
-      int ret = semop((int)m_hsync, &sb, 1);
+      ::i32 ret = semop((::i32)m_hsync, &sb, 1);
 
       if (ret < 0)
       {
@@ -404,7 +424,7 @@ bool condition::is_signaled() const
 //
 //#else
 //
-//   unsigned int timeout = timeTimeout.u32_millis();
+//   ::u32 timeout = timeTimeout.u32_millis();
 //
 //   auto start = ::time::now();
 //
@@ -421,7 +441,7 @@ bool condition::is_signaled() const
 //      sb.sem_num = 0;
 //      sb.sem_flg = IPC_NOWAIT;
 //
-//      int ret = semop((int)m_hsync, &sb, 1);
+//      ::i32 ret = semop((::i32)m_hsync, &sb, 1);
 //
 //      if (ret < 0)
 //      {

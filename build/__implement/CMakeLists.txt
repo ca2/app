@@ -27,7 +27,7 @@ list(APPEND executable_references
 
 if(${LINUX} OR ${__BSD__})
 
-   target_sources(${PROJECT_NAME} PRIVATE .link_object/_matter.zip.o)
+   add_matter_link_object(${PROJECT_NAME})
 
 endif()
 
@@ -39,7 +39,7 @@ if(${WIN32})
     target_link_options(${PROJECT_NAME} PRIVATE "/SUBSYSTEM:WINDOWS")
     target_link_libraries(${PROJECT_NAME} PRIVATE ${executable_references})
 
-elseif (${LINUX} OR ${__BSD__} OR ${ANDROID})
+elseif (${LINUX} OR ${__BSD__} OR ${__ANDROID__})
 
     target_compile_options(${PROJECT_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-fpermissive  ${EXTRA_CXX_TARGET_COMPILER_OPTIONS}>)
 

@@ -29,14 +29,14 @@ namespace account
       bool                          m_bSubmitted;
       
       bool                          m_bSelfLayout;
-      double                        m_dRateX;
-      double                        m_dRateY;
+      ::f64                        m_dRateX;
+      ::f64                        m_dRateY;
 
       bool                          m_bCred;
       string                        m_strCred;
 
       
-      /// the best int_size to fit current ca2 icon (as of 2014)
+      /// the best i32_size to fit current ca2 icon (as of 2014)
       ::image::icon *                m_picon95;
       ::image::image_pointer                         m_pimage;
 
@@ -49,7 +49,7 @@ namespace account
 
       void install_message_routing(::channel * pchannel) override;
 
-      virtual void _001OnDraw(::draw2d::graphics_pointer & pgraphics) override;
+      virtual void _001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
       virtual bool on_action(const ::scoped_string & scopedstrId) override;
 
@@ -57,13 +57,13 @@ namespace account
 
       void defer_translate(const ::scoped_string & scopedstrUser, const ::scoped_string & scopedstrPass, const ::scoped_string & scopedstrOpen);
 
-      virtual void on_layout(::draw2d::graphics_pointer & pgraphics) override;
+      virtual void on_layout(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
       DECLARE_MESSAGE_HANDLER(on_message_create);
 
-      virtual void _000OnDraw(::draw2d::graphics_pointer & pgraphics) override;
+      virtual void _000OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
-      virtual void _001DrawChildren(::draw2d::graphics_pointer & pgraphics) override;
+      virtual void _001DrawChildren(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
    };
 

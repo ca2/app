@@ -1,7 +1,8 @@
-#include "framework.h"
+#include "platform.h"
 #include "list_window.h"
 #include "acme/constant/user_message.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "berg/user/menu/item.h"
 #include "berg/user/menu/item_ptra.h"
 
@@ -10,7 +11,7 @@ namespace user
 {
 
 
-   const int g_base_menu_indent = 11;
+   const ::i32 g_base_menu_indent = 11;
 
 
    menu_list_window::menu_list_window()
@@ -80,15 +81,15 @@ namespace user
    }
 
 
-   void menu_list_window::on_timer(::timer * ptimer)
+   void menu_list_window::operator()(::timer * ptimer)
    {
 
-      ::user::menu::on_timer(ptimer);
+      return ::user::menu::operator()(ptimer);
 
    }
 
 
-   void menu_list_window::calc_size(::menu::item * pitemParent, ::draw2d::graphics_pointer & pgraphics, int & iMaxWidth, int & iMaxHeight)
+   void menu_list_window::calc_size(::menu::item * pitemParent, ::draw2d::graphics_pointer & pdraw2dgraphics, ::i32 & iMaxWidth, ::i32 & iMaxHeight)
    {
 
       if (!m_bMenuOk)
@@ -112,7 +113,7 @@ namespace user
 
       }
 
-      for(int i = 0; i < pitemParent->m_pmenuitema->get_size(); i++)
+      for(::i32 i = 0; i < pitemParent->m_pmenuitema->get_size(); i++)
       {
 
          ::menu::item * pitem = pitemParent->m_pmenuitema->element_at(i);
@@ -124,13 +125,13 @@ namespace user
 
          }
 
-         pgraphics->set_font(pitem->m_puserinteraction, ::e_element_none);
+         pdraw2dgraphics->set_font(pitem->m_puserinteraction, ::e_element_none);
 
          string strWindowText = pitem->m_puserinteraction->get_window_text();
 
          //const ::scoped_string & scopedstrWindowText = strWindowText.c_str();
 
-         auto size = pgraphics->get_text_extent(strWindowText);
+         auto size = pdraw2dgraphics->get_text_extent(strWindowText);
 
          size.cy = size.cy * 5 / 4;
 
@@ -142,19 +143,19 @@ namespace user
             size.cx += 12 + 16;
 
          if(size.cy > iMaxHeight)
-            iMaxHeight = (int) size.cy;
+            iMaxHeight = (::i32) size.cy;
 
          if(size.cx > iMaxWidth)
-            iMaxWidth = (int)size.cx;
+            iMaxWidth = (::i32)size.cx;
 
-         calc_size(pitem, pgraphics, iMaxWidth, iMaxHeight);
+         calc_size(pitem, pdraw2dgraphics, iMaxWidth, iMaxHeight);
 
       }
 
    }
 
 
-   void menu_list_window::layout_buttons(::menu::item * pitemParent, int iMaxWidth, ::int_rectangle * prectangle, const ::int_rectangle & rectangleBound)
+   void menu_list_window::layout_buttons(::menu::item * pitemParent, ::i32 iMaxWidth, ::i32_rectangle * prectangle, const ::i32_rectangle & rectangleBound)
    {
 
       if (!m_bMenuOk)
@@ -171,12 +172,12 @@ namespace user
 
       }
 
-      for(int i = 0; i < pitemParent->m_pmenuitema->get_size(); i++)
+      for(::i32 i = 0; i < pitemParent->m_pmenuitema->get_size(); i++)
       {
 
          ::menu::item * pitem = pitemParent->m_pmenuitema->element_at(i);
 
-         prectangle->bottom = (int) (prectangle->top + m_dItemHeight * 1.2 - 2);
+         prectangle->bottom = (::i32) (prectangle->top + m_dItemHeight * 1.2 - 2);
 
          if(prectangle->bottom > rectangleBound.bottom)
          {
@@ -185,14 +186,14 @@ namespace user
 
             prectangle->top = rectangleBound.top;
 
-            prectangle->bottom = (int) (prectangle->top + m_dItemHeight - 2);
+            prectangle->bottom = (::i32) (prectangle->top + m_dItemHeight - 2);
 
          }
 
          if (pitem->id() != "separator" && pitem->m_puserinteraction != nullptr)
          {
             
-            auto rPlacement = ::int_rectangle_dimension(
+            auto rPlacement = ::i32_rectangle_dimension(
                                                         prectangle->left + pitem->m_iLevel * g_base_menu_indent,
                                                         prectangle->top,
                                                         iMaxWidth - pitem->m_iLevel * g_base_menu_indent,
@@ -213,18 +214,18 @@ namespace user
    }
 
 
-   void menu_list_window::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void menu_list_window::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::user::interaction::_001OnDraw(pgraphics);
+      ::user::interaction::_001OnDraw(pdraw2dgraphics);
 
    }
 
 
-   void menu_list_window::on_perform_top_down_layout(::draw2d::graphics_pointer & pgraphics)
+   void menu_list_window::on_perform_top_down_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
       
-      ::user::interaction::on_perform_top_down_layout(pgraphics);
+      ::user::interaction::on_perform_top_down_layout(pdraw2dgraphics);
 
       if (!m_bMenuOk)
       {
@@ -249,32 +250,32 @@ namespace user
 
       }
 
-      ::int_rectangle rectangleX;
+      ::i32_rectangle rectangleX;
       
       ::string strType = ::platform::type(get_parent()).name();
 
 //      auto rectangleParentX = get_parent()->rectangle(e_layout_layout);
       rectangleX = this->rectangle(e_layout_layout);
 
-      pgraphics->set_font(this, ::e_element_none);
+      pdraw2dgraphics->set_font(this, ::e_element_none);
 
-      const ::int_size & size = pgraphics->get_text_extent("XXXMMMgggppp");
+      const ::i32_size & size = pdraw2dgraphics->get_text_extent("XXXMMMgggppp");
 
-      int iMaxHeight = size.cy;
+      ::i32 iMaxHeight = size.cy;
 
-      int iMaxWidth = size.cx;
+      ::i32 iMaxWidth = size.cx;
 
       m_dHeaderHeight = size.cy;
 
-      calc_size(m_pmenuitem, pgraphics, iMaxWidth, iMaxHeight);
+      calc_size(m_pmenuitem, pdraw2dgraphics, iMaxWidth, iMaxHeight);
 
       m_dItemHeight = iMaxHeight * 3 / 2;
 
       m_size.cx = iMaxWidth * 7 / 4;
 
-      m_size.cy = (int) (m_dHeaderHeight + pitem->get_separator_item_count() * 3 + pitem->get_full_height_item_count() * m_dItemHeight + 4);
+      m_size.cy = (::i32) (m_dHeaderHeight + pitem->get_separator_item_count() * 3 + pitem->get_full_height_item_count() * m_dItemHeight + 4);
 
-      ::int_rectangle rectangle(4, (int) m_dHeaderHeight + 4, m_size.cx - 8, 4);
+      ::i32_rectangle rectangle(4, (::i32) m_dHeaderHeight + 4, m_size.cx - 8, 4);
 
       string str;
 
@@ -288,7 +289,7 @@ namespace user
          if (puiClose->is_window())
          {
 
-            puiClose->resize_to_fit(pgraphics);
+            puiClose->resize_to_fit(pdraw2dgraphics);
 
             puiClose->set_position({ m_size.cx - puiClose->width() - 2, 2 });
 

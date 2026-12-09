@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "application.h"
 #include "acme/filesystem/filesystem/directory_system.h"
 #include "acme/filesystem/filesystem/file_system.h"
@@ -63,7 +63,7 @@ namespace console_hello
 
       //   }
 
-      //   //char szBomCandidate;
+      //   //::i8 szBomCandidate;
 
       //   //pfile->read(szBomCandidate, 3);
 

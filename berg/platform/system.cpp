@@ -1,10 +1,10 @@
-#include "framework.h"
+#include "platform.h"
 #include "application.h"
 #include "session.h"
 #include "system.h"
 #include "acme/platform/system_setup.h"
 #include "aura/user/user/interaction.h"
-#include "berg/constant/idpool.h"
+//#include "berg/constant/idpool.h"
 #include "berg/user/user/user.h"
 
 

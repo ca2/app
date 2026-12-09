@@ -3,9 +3,10 @@
 
 #include "acme/prototype/data/tree.h"
 #include "acme/prototype/geometry2d/rectangle.h"
-#include "aura/graphics/draw2d/draw2d.h"
 #include "acme/prototype/data/listener.h"
 #include "acme/user/user/element.h"
+#include "aura/graphics/draw2d/domain_consumer.h"
+#include "aura/graphics/draw2d/draw2d.h"
 
 
 namespace user
@@ -19,16 +20,17 @@ namespace user
    {
    public:
       ::pointer<::data::tree_item_base>                 m_pitem;
-      ::pointer < ::draw2d::graphics >             m_pdc;
+      ::draw2d::graphics_pointer             m_pdc;
       ::collection::index                          m_iItem;
       ::collection::index                          m_iIndentation;
-      double                                       m_dItemHeight;
-      ::double_rectangle                           m_rectangleX;
-      ::double_rectangle                           m_rectangle;
+      ::f64                                       m_dItemHeight;
+      ::f64_rectangle                           m_rectangleX;
+      ::f64_rectangle                           m_rectangle;
    };
 
    class CLASS_DECL_CORE tree_data_base :
-      virtual public ::data::tree_base
+      virtual public ::data::tree_base,
+      virtual public ::draw2d::domain_consumer
    {
    public:
 
@@ -39,8 +41,10 @@ namespace user
 
       tree_data_base();
       ~tree_data_base() override;
-
-
+      
+      
+      virtual void on_initialize_tree();
+      
       virtual ::collection::count               get_data_bound_impact_count() const override;
       virtual ::user::element * get_data_bound_impact(::collection::index iImpact) override;
 
@@ -78,7 +82,7 @@ namespace user
       void _001OnItemExpand(::data::tree_item_base * ptreeitembase, const ::action_context & action_context) override;
       void _001OnItemCollapse(::data::tree_item_base * ptreeitembase, const ::action_context & action_context) override;
       void _001OnOpenItem(::data::tree_item_base * ptreeitembase, const ::action_context & action_context) override;
-      virtual void _001OnItemContextMenu(::data::tree_item_base * ptreeitembase, const ::action_context & action_context,::user::tree * ptree,const ::int_point & point);
+      virtual void _001OnItemContextMenu(::data::tree_item_base * ptreeitembase, const ::action_context & action_context,::user::tree * ptree,const ::i32_point & point);
 
 
       void _001ExpandItem(::data::tree_item < ITEM > * pitem, const ::action_context & action_context,bool bExpand = true,bool bRedraw = true,bool bLayout = true) override;

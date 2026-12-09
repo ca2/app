@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include <math.h>
 #include "font_list.h"
 #include "acme/constant/id.h"
@@ -6,11 +6,15 @@
 #include "acme/parallelization/fork.h"
 #include "acme/parallelization/synchronous_lock.h"
 #include "acme/handler/item.h"
+#include "acme/platform/application.h"
 #include "acme/platform/node.h"
 #include "acme/user/user/content.h"
 #include "apex/handler/signal.h"
 #include "apex/platform/application.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
+#include "aura/graphics/draw2d/draw2d.h"
+#include "aura/graphics/draw2d/graphics_lease.h"
 #include "aura/graphics/write_text/fonts.h"
 #include "aura/graphics/write_text/font_enumeration_item.h"
 #include "aura/graphics/image/image.h"
@@ -24,8 +28,13 @@
 #define BOX_SEL 1
 #define BOX_HOVER 2
 
+// Summaries per extent-loading job, not per font or per draw.
+#ifndef FONT_LIST_LOAD_DIAGNOSTICS
+#define FONT_LIST_LOAD_DIAGNOSTICS 1
+#endif
+
 //template < prototype_rectangle RECTANGLE >
-//class tracer & operator << (class tracer&  tracer, const RECTANGLE& r)
+//::platform::tracer & operator << (::platform::tracer&  tracer, const RECTANGLE& r)
 //{
 //
 //   return tracer << r.left << ","<<r.top << ","<<r.right<< "," << r.bottom;
@@ -34,6 +43,106 @@
 
 namespace write_text
 {
+
+
+   struct font_enumeration_performance
+   {
+
+      ::u64 m_uFontsCreated = 0;
+      ::u64 m_uFontCreateMicroseconds = 0;
+      ::u64 m_uExtentQueries = 0;
+      ::u64 m_uExtentMicroseconds = 0;
+
+   };
+
+
+   static thread_local font_enumeration_performance * t_pfontenumerationperformance = nullptr;
+
+
+   class font_enumeration_performance_scope
+   {
+   public:
+
+
+      font_enumeration_performance * m_pprevious;
+
+
+      font_enumeration_performance_scope(font_enumeration_performance * pperformance) :
+         m_pprevious(t_pfontenumerationperformance)
+      {
+
+         t_pfontenumerationperformance = pperformance;
+
+      }
+
+
+      ~font_enumeration_performance_scope()
+      {
+
+         t_pfontenumerationperformance = m_pprevious;
+
+      }
+
+
+   };
+
+
+   static ::f64_size font_enumeration_get_text_extent(
+      ::draw2d::graphics * pdraw2dgraphics,
+      const ::scoped_string & scopedstr)
+   {
+
+      try
+      {
+         auto pperformance = t_pfontenumerationperformance;
+
+         if (!pperformance)
+         {
+
+            return pdraw2dgraphics->get_text_extent(scopedstr);
+
+         }
+
+         auto timeStart = ::std::chrono::steady_clock::now();
+         auto size = pdraw2dgraphics->get_text_extent(scopedstr);
+         auto uMicroseconds = (::u64)::std::chrono::duration_cast<
+            ::std::chrono::microseconds>(
+               ::std::chrono::steady_clock::now() - timeStart).count();
+
+         pperformance->m_uExtentQueries++;
+         pperformance->m_uExtentMicroseconds += uMicroseconds;
+
+         return size;
+
+      }
+      catch (const ::exception & exception)
+      {
+
+         error() << "[font.extent] failed family="
+            << (pdraw2dgraphics->m_pwritetextfont
+               ? pdraw2dgraphics->m_pwritetextfont->family_name() : ::string("<null>"))
+            << " text=" << scopedstr << " message=" << exception.get_message();
+         throw;
+
+      }
+      catch (...)
+      {
+
+         error() << "[font.extent] unknown failure while measuring text=" << scopedstr;
+         throw;
+
+      }
+
+   }
+
+
+   static ::i64 font_list_performance_steady_nanoseconds()
+   {
+
+      return ::std::chrono::duration_cast<::std::chrono::nanoseconds>(
+         ::std::chrono::steady_clock::now().time_since_epoch()).count();
+
+   }
 
 
    font_list_item::font_list_item()
@@ -59,7 +168,7 @@ namespace write_text
 
       m_puserinteraction = nullptr;
 
-      m_rectangleMargin = int_rectangle(5, 5, 5, 5);
+      m_rectangleMargin = i32_rectangle(5, 5, 5, 5);
 
       //m_iSel = -1;
 
@@ -95,6 +204,195 @@ namespace write_text
    }
 
 
+   void font_list::reset_font_list_performance_diagnostics()
+   {
+
+      auto bEnabled = m_papplication
+         && m_papplication->m_gpu.m_bPerformanceDiagnostics.load(
+            ::std::memory_order_relaxed);
+      auto iIntervalMilliseconds = m_papplication
+         ? m_papplication->m_gpu.m_iPerformanceDiagnosticsIntervalMilliseconds.load(
+            ::std::memory_order_relaxed)
+         : 1'000;
+
+      iIntervalMilliseconds = maximum(
+         100,
+         minimum(60'000, iIntervalMilliseconds));
+
+      m_uPerformanceDrawPasses.store(0, ::std::memory_order_relaxed);
+      m_uPerformanceItemsExamined.store(0, ::std::memory_order_relaxed);
+      m_uPerformanceVisibleItems.store(0, ::std::memory_order_relaxed);
+      m_uPerformancePreviewUpdates.store(0, ::std::memory_order_relaxed);
+      m_uPerformanceCachedDraws.store(0, ::std::memory_order_relaxed);
+      m_uPerformancePreviewUpdateMicroseconds.store(
+         0,
+         ::std::memory_order_relaxed);
+      m_uPerformanceCachedDrawMicroseconds.store(
+         0,
+         ::std::memory_order_relaxed);
+      m_iPerformanceNextReportNanoseconds.store(
+         font_list_performance_steady_nanoseconds()
+            + (::i64)iIntervalMilliseconds * 1'000'000,
+         ::std::memory_order_relaxed);
+      m_bPerformanceDiagnosticsEnabledLast.store(
+         bEnabled,
+         ::std::memory_order_relaxed);
+      m_uPerformanceDiagnosticsGenerationLast.store(
+         m_papplication
+            ? m_papplication->m_gpu.m_uPerformanceDiagnosticsGeneration.load(
+               ::std::memory_order_relaxed)
+            : 0,
+         ::std::memory_order_relaxed);
+
+   }
+
+
+   bool font_list::begin_font_list_performance_diagnostics()
+   {
+
+      if (!m_papplication
+         || !m_papplication->m_gpu.m_bPerformanceDiagnostics.load(
+            ::std::memory_order_relaxed))
+      {
+
+         return false;
+
+      }
+
+      auto uGeneration =
+         m_papplication->m_gpu.m_uPerformanceDiagnosticsGeneration.load(
+            ::std::memory_order_relaxed);
+
+      if (uGeneration != m_uPerformanceDiagnosticsGenerationLast.load(
+         ::std::memory_order_relaxed))
+      {
+
+         reset_font_list_performance_diagnostics();
+
+      }
+
+      m_uPerformanceDrawPasses.fetch_add(1, ::std::memory_order_relaxed);
+
+      return true;
+
+   }
+
+
+   void font_list::record_font_item_examined()
+   {
+
+      m_uPerformanceItemsExamined.fetch_add(1, ::std::memory_order_relaxed);
+
+   }
+
+
+   void font_list::record_visible_font_item()
+   {
+
+      m_uPerformanceVisibleItems.fetch_add(1, ::std::memory_order_relaxed);
+
+   }
+
+
+   void font_list::record_font_preview_update(::u64 uMicroseconds)
+   {
+
+      m_uPerformancePreviewUpdates.fetch_add(1, ::std::memory_order_relaxed);
+      m_uPerformancePreviewUpdateMicroseconds.fetch_add(
+         uMicroseconds,
+         ::std::memory_order_relaxed);
+
+   }
+
+
+   void font_list::record_cached_font_preview_draw(::u64 uMicroseconds)
+   {
+
+      m_uPerformanceCachedDraws.fetch_add(1, ::std::memory_order_relaxed);
+      m_uPerformanceCachedDrawMicroseconds.fetch_add(
+         uMicroseconds,
+         ::std::memory_order_relaxed);
+
+   }
+
+
+   void font_list::report_font_list_performance_diagnostics_if_due()
+   {
+
+      if (!m_papplication
+         || !m_papplication->m_gpu.m_bPerformanceDiagnostics.load(
+            ::std::memory_order_relaxed))
+      {
+
+         return;
+
+      }
+
+      auto iNowNanoseconds = font_list_performance_steady_nanoseconds();
+      auto iDeadlineNanoseconds = m_iPerformanceNextReportNanoseconds.load(
+         ::std::memory_order_relaxed);
+
+      if (iNowNanoseconds < iDeadlineNanoseconds)
+      {
+
+         return;
+
+      }
+
+      auto iIntervalMilliseconds = maximum(
+         100,
+         minimum(
+            60'000,
+            m_papplication->m_gpu.m_iPerformanceDiagnosticsIntervalMilliseconds.load(
+               ::std::memory_order_relaxed)));
+      auto iNextNanoseconds = iNowNanoseconds
+         + (::i64)iIntervalMilliseconds * 1'000'000;
+
+      if (!m_iPerformanceNextReportNanoseconds.compare_exchange_strong(
+         iDeadlineNanoseconds,
+         iNextNanoseconds,
+         ::std::memory_order_relaxed))
+      {
+
+         return;
+
+      }
+
+      auto uDrawPasses = m_uPerformanceDrawPasses.exchange(
+         0,
+         ::std::memory_order_relaxed);
+      auto uItemsExamined = m_uPerformanceItemsExamined.exchange(
+         0,
+         ::std::memory_order_relaxed);
+      auto uVisibleItems = m_uPerformanceVisibleItems.exchange(
+         0,
+         ::std::memory_order_relaxed);
+      auto uPreviewUpdates = m_uPerformancePreviewUpdates.exchange(
+         0,
+         ::std::memory_order_relaxed);
+      auto uCachedDraws = m_uPerformanceCachedDraws.exchange(
+         0,
+         ::std::memory_order_relaxed);
+      auto uPreviewUpdateMicroseconds =
+         m_uPerformancePreviewUpdateMicroseconds.exchange(
+            0,
+            ::std::memory_order_relaxed);
+      auto uCachedDrawMicroseconds =
+         m_uPerformanceCachedDrawMicroseconds.exchange(
+            0,
+            ::std::memory_order_relaxed);
+
+      information() << "[gpu.performance.font_list] draw_passes=" << uDrawPasses
+         << " items_examined=" << uItemsExamined
+         << " visible_items=" << uVisibleItems
+         << " preview_updates=" << uPreviewUpdates
+         << " cached_draws=" << uCachedDraws
+         << " preview_update_us=" << uPreviewUpdateMicroseconds
+         << " cached_draw_us=" << uCachedDrawMicroseconds;
+
+   }
+
+
    bool font_list::set_sel_by_name(const ::scoped_string & scopedstr)
    {
 
@@ -122,14 +420,16 @@ namespace write_text
    }
 
 
-   void font_list::_001OnDrawWide(::draw2d::graphics_pointer & pgraphics)
+   void font_list::_001OnDrawWide(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      //pgraphics->reset_clip();
+      auto bPerformanceDiagnostics = begin_font_list_performance_diagnostics();
 
-      ::double_rectangle rectangleClipBox;
+      //pdraw2dgraphics->reset_clip();
+
+      ::f64_rectangle rectangleClipBox;
       
-      pgraphics->get_clip_box(rectangleClipBox);
+      pdraw2dgraphics->get_clip_box(rectangleClipBox);
 
       //return;
 
@@ -139,9 +439,15 @@ namespace write_text
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-      auto rectangleWindow = m_puserinteraction->rectangle();
+      ::i32_rectangle rectangleWindow(m_puserinteraction->size());
+
+      // Font item rectangles are in scrollable content coordinates. Build the
+      // viewport from the local client size, then translate it exactly once.
+      // interaction::rectangle() already contains accumulated scrolling, so
+      // adding get_context_offset() to it shifts this visibility gate twice.
+      rectangleWindow.offset(m_puserinteraction->get_context_offset());
 
       auto pfontlistdata = m_pfontlistdata;
 
@@ -155,6 +461,13 @@ namespace write_text
          m_puserinteraction->set_need_redraw();
 
          m_puserinteraction->post_redraw();
+
+         if (bPerformanceDiagnostics)
+         {
+
+            report_font_list_performance_diagnostics_if_due();
+
+         }
 
          return;
 
@@ -179,28 +492,35 @@ namespace write_text
          if (pstyle->is_dark_mode())
          {
 
-            pgraphics->set_text_color(::color::white);
+            pdraw2dgraphics->set_solid_color(::color::white);
 
          }
          else
          {
 
-            pgraphics->set_text_color(::color::black);
+            pdraw2dgraphics->set_solid_color(::color::black);
          }
 
-         pgraphics->set_text_color(::color::white);
+         pdraw2dgraphics->set_solid_color(::color::white);
 
          if (m_pfontenumeration->m_pathaLoading.get_count())
          {
 
-            ::double_point point{10.0,10.0};
+            ::f64_point point{10.0,10.0};
 
             for (::collection::index i = 0; i < m_pfontenumeration->m_pathaLoading.get_count(); i++)
             {
 
-               pgraphics->text_out(point, "Loading " + m_pfontenumeration->m_pathaLoading[i].title());
+               pdraw2dgraphics->text_out(point, "Loading " + m_pfontenumeration->m_pathaLoading[i].title());
 
-               point.y += (int)pgraphics->m_pfont->get_height(pgraphics);
+               point.y += (::i32)pdraw2dgraphics->m_pwritetextfont->text_metric(pdraw2dgraphics).get_line_height();
+
+            }
+
+            if (bPerformanceDiagnostics)
+            {
+
+               report_font_list_performance_diagnostics_if_due();
 
             }
 
@@ -212,8 +532,15 @@ namespace write_text
 
       auto cListDataCount = pfontlistdata->item_count();
 
-      for (int i = 0; i < cListDataCount; i++)
+      for (::i32 i = 0; i < cListDataCount; i++)
       {
+
+         if (bPerformanceDiagnostics)
+         {
+
+            record_font_item_examined();
+
+         }
 
          ::pointer < font_list_item > pitem = pfontlistdata->item_at(i);
 
@@ -225,14 +552,6 @@ namespace write_text
             continue;
 
          }
-
-         if (pitem == m_puserinteraction->main_content().m_pitemCurrent || pitem == m_puserinteraction->m_pitemHover)
-         {
-
-            continue;
-
-         }
-
 
          text_box * pbox = &pitem->m_box[BOX];
 
@@ -266,14 +585,42 @@ namespace write_text
 
          }
 
-         if (!pbox->is_drawing_ok(this))
+         if (bPerformanceDiagnostics)
          {
 
-            pbox->update(this, BOX, pitem->m_strSample);
+            record_visible_font_item();
 
          }
 
-         pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+         auto bCachedPreview = pbox->is_drawing_ok(this);
+
+         if (!bCachedPreview)
+         {
+
+            auto timePreviewUpdate = ::std::chrono::steady_clock::time_point{};
+
+            if (bPerformanceDiagnostics)
+            {
+
+               timePreviewUpdate = ::std::chrono::steady_clock::now();
+
+            }
+
+            pbox->update(this, BOX, pitem->m_strSample);
+
+            if (bPerformanceDiagnostics)
+            {
+
+               auto uMicroseconds = (::u64)::std::chrono::duration_cast<
+                  ::std::chrono::microseconds>(
+                     ::std::chrono::steady_clock::now() - timePreviewUpdate).count();
+               record_font_preview_update(uMicroseconds);
+
+            }
+
+         }
+
+         pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
          ::image::image_source imagesource(pbox->m_pimage);
 
@@ -285,7 +632,26 @@ namespace write_text
 
          ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-         pgraphics->draw(imagedrawing);
+         auto timeCachedDraw = ::std::chrono::steady_clock::time_point{};
+
+         if (bPerformanceDiagnostics && bCachedPreview)
+         {
+
+            timeCachedDraw = ::std::chrono::steady_clock::now();
+
+         }
+
+         pdraw2dgraphics->draw(imagedrawing);
+
+         if (bPerformanceDiagnostics && bCachedPreview)
+         {
+
+            auto uMicroseconds = (::u64)::std::chrono::duration_cast<
+               ::std::chrono::microseconds>(
+                  ::std::chrono::steady_clock::now() - timeCachedDraw).count();
+            record_cached_font_preview_draw(uMicroseconds);
+
+         }
 
       }
 
@@ -302,7 +668,7 @@ namespace write_text
             if (!pbox->is_layout_ok(this))
             {
 
-               update_extents(pfontlistdata, pitem, pgraphics, BOX_SEL);
+               update_extents(pfontlistdata, pitem, pdraw2dgraphics, BOX_SEL);
 
             }
 
@@ -313,17 +679,24 @@ namespace write_text
 
             }
 
-            pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+            // Keep the regular preview underneath until the larger cache has
+            // completed all of its glyph uploads.
+            if (pbox->is_drawing_ok(this))
+            {
 
-            ::image::image_source imagesource(pbox->m_pimage);
+               pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-            auto rectangle = pbox->m_rectangle;
+               ::image::image_source imagesource(pbox->m_pimage);
 
-            ::image::image_drawing_options imagedrawingoptions(rectangle);
+               auto rectangle = pbox->m_rectangle;
 
-            ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
+               ::image::image_drawing_options imagedrawingoptions(rectangle);
 
-            pgraphics->draw(imagedrawing);
+               ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
+
+               pdraw2dgraphics->draw(imagedrawing);
+
+            }
 
          }
 
@@ -343,7 +716,7 @@ namespace write_text
             if (!pbox->is_layout_ok(this))
             {
 
-               update_extents(pfontlistdata, pitem, pgraphics, BOX_HOVER);
+               update_extents(pfontlistdata, pitem, pdraw2dgraphics, BOX_HOVER);
 
             }
 
@@ -354,37 +727,51 @@ namespace write_text
 
             }
 
-            pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+            if (pbox->is_drawing_ok(this))
+            {
 
-            ::image::image_source imagesource(pbox->m_pimage);
+               pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-            double_rectangle rectangle(pbox->m_rectangle);
+               ::image::image_source imagesource(pbox->m_pimage);
 
-            ::image::image_drawing_options imagedrawingoptions(rectangle);
+               ::f64_rectangle rectangle(pbox->m_rectangle);
 
-            ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
+               ::image::image_drawing_options imagedrawingoptions(rectangle);
 
-            pgraphics->draw(imagedrawing);
+               ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
+
+               pdraw2dgraphics->draw(imagedrawing);
+
+            }
 
          }
+
+      }
+
+      if (bPerformanceDiagnostics)
+      {
+
+         report_font_list_performance_diagnostics_if_due();
 
       }
 
    }
 
 
-   void font_list::_001OnDrawSingleColumn(::draw2d::graphics_pointer & pgraphics, ::user::interaction * puserinteraction)
+   void font_list::_001OnDrawSingleColumn(::draw2d::graphics_pointer & pdraw2dgraphics, ::user::interaction * puserinteraction)
    {
+
+      auto bPerformanceDiagnostics = begin_font_list_performance_diagnostics();
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
       auto pfontlistdata = m_pfontlistdata;
 
-      int_rectangle rectangleClient = puserinteraction->rectangle();
+      i32_rectangle rectangleClient(puserinteraction->size());
 
-      //rectangleX += m_puserinteraction->get_context_offset();
+      rectangleClient.offset(puserinteraction->get_context_offset());
 
       //auto pwindowing = m_puserinteraction->windowing();
 
@@ -396,8 +783,15 @@ namespace write_text
 
       bool bIntersected = false;
 
-      for (int i = 0; i < pfontlistdata->item_count(); i++)
+      for (::i32 i = 0; i < pfontlistdata->item_count(); i++)
       {
+
+         if (bPerformanceDiagnostics)
+         {
+
+            record_font_item_examined();
+
+         }
 
          if (pfontlistdata->item_at(i) == nullptr)
          {
@@ -406,7 +800,7 @@ namespace write_text
 
          }
 
-         int iBox;
+         ::i32 iBox;
 
          iBox = BOX;
 
@@ -416,16 +810,9 @@ namespace write_text
 
          text_box * pbox = &pfontlistitem->m_box[iBox];
 
-         int_rectangle rectangle = pbox->m_rectangle;
+         i32_rectangle rectangle = pbox->m_rectangle;
 
          rectangle.right = rectangle.left + m_size.cx;
-
-         if (!pbox->is_drawing_ok(this))
-         {
-
-            pbox->update(this, iBox, pfontlistitem->m_strSample);
-
-         }
 
          if (!rectangleClient.intersects(rectangle))
          {
@@ -438,6 +825,41 @@ namespace write_text
             }
 
             continue;
+
+         }
+
+         auto bCachedPreview = pbox->is_drawing_ok(this);
+
+         if (!bCachedPreview)
+         {
+
+            auto timePreviewUpdate = ::std::chrono::steady_clock::time_point{};
+
+            if (bPerformanceDiagnostics)
+            {
+
+               timePreviewUpdate = ::std::chrono::steady_clock::now();
+
+            }
+
+            pbox->update(this, iBox, pfontlistitem->m_strSample);
+
+            if (bPerformanceDiagnostics)
+            {
+
+               auto uMicroseconds = (::u64)::std::chrono::duration_cast<
+                  ::std::chrono::microseconds>(
+                     ::std::chrono::steady_clock::now() - timePreviewUpdate).count();
+               record_font_preview_update(uMicroseconds);
+
+            }
+
+         }
+
+         if (bPerformanceDiagnostics)
+         {
+
+            record_visible_font_item();
 
          }
 
@@ -464,13 +886,13 @@ namespace write_text
             if (pfontlistitem == puserinteraction->m_pitemHover)
             {
 
-               pgraphics->fill_rectangle(rectangle, puserinteraction->get_color(pgraphics->m_puserstyleGraphics, ::e_element_background, ::user::e_state_selected | ::user::e_state_hover));
+               pdraw2dgraphics->fill_rectangle(rectangle, puserinteraction->get_color(pdraw2dgraphics->m_puserstyleGraphics, ::e_element_background, ::user::e_state_selected | ::user::e_state_hover));
 
             }
             else
             {
 
-               pgraphics->fill_rectangle(rectangle, puserinteraction->get_color(pgraphics->m_puserstyleGraphics, ::e_element_background, ::user::e_state_selected));
+               pdraw2dgraphics->fill_rectangle(rectangle, puserinteraction->get_color(pdraw2dgraphics->m_puserstyleGraphics, ::e_element_background, ::user::e_state_selected));
 
             }
 
@@ -478,36 +900,62 @@ namespace write_text
          else if (pfontlistitem == puserinteraction->m_pitemHover)
          {
 
-            auto color = puserinteraction->get_color(pgraphics->m_puserstyleGraphics, ::e_element_background, ::user::e_state_hover);
+            auto color = puserinteraction->get_color(pdraw2dgraphics->m_puserstyleGraphics, ::e_element_background, ::user::e_state_hover);
 
-            //auto u8Opacity = color.m_uchOpacity;
+            //auto u8Opacity = color.m_u8Opacity;
 
-            pgraphics->fill_rectangle(rectangle, color);
+            pdraw2dgraphics->fill_rectangle(rectangle, color);
 
          }
 
          {
 
-            pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+            pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
             ::image::image_source imagesource(pbox->m_pimage);
 
-            double_rectangle rectangle(pbox->m_rectangle);
+            ::f64_rectangle rectangle(pbox->m_rectangle);
 
             ::image::image_drawing_options imagedrawingoptions(rectangle);
 
             ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-            pgraphics->draw(imagedrawing);
+            auto timeCachedDraw = ::std::chrono::steady_clock::time_point{};
+
+            if (bPerformanceDiagnostics && bCachedPreview)
+            {
+
+               timeCachedDraw = ::std::chrono::steady_clock::now();
+
+            }
+
+            pdraw2dgraphics->draw(imagedrawing);
+
+            if (bPerformanceDiagnostics && bCachedPreview)
+            {
+
+               auto uMicroseconds = (::u64)::std::chrono::duration_cast<
+                  ::std::chrono::microseconds>(
+                     ::std::chrono::steady_clock::now() - timeCachedDraw).count();
+               record_cached_font_preview_draw(uMicroseconds);
+
+            }
 
          }
+
+      }
+
+      if (bPerformanceDiagnostics)
+      {
+
+         report_font_list_performance_diagnostics_if_due();
 
       }
 
    }
 
 
-   void font_list::_001OnDraw(::draw2d::graphics_pointer & pgraphics, ::user::interaction * puserinteraction)
+   void font_list::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics, ::user::interaction * puserinteraction)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -515,20 +963,20 @@ namespace write_text
       if (m_efontlist == e_font_list_wide)
       {
 
-         _001OnDrawWide(pgraphics);
+         _001OnDrawWide(pdraw2dgraphics);
 
       }
       else
       {
 
-         _001OnDrawSingleColumn(pgraphics, puserinteraction);
+         _001OnDrawSingleColumn(pdraw2dgraphics, puserinteraction);
 
       }
 
    }
 
 
-   void font_list::update_extents(font_list_data * pfontlistdata, font_list_item * pitem, ::draw2d::graphics_pointer & pgraphics, ::collection::index iBox)
+   void font_list::update_extents(font_list_data * pfontlistdata, font_list_item * pitem, ::draw2d::graphics * pdraw2dgraphics, ::collection::index iBox)
    {
 
       text_box* pbox = &pitem->m_box[iBox];
@@ -547,13 +995,13 @@ namespace write_text
 
          synchronouslock.unlock();
 
-         ::double_size s;
+         ::f64_size s;
 
          string strText = m_strTextLayout;
 
          string str = pitem->m_strName;
 
-         constructø(pbox->m_pfont);
+         constructø(pbox->m_pwritetextfont);
 
          if (str.case_insensitive_order("GOUDY STOUT") == 0)
          {
@@ -562,26 +1010,39 @@ namespace write_text
 
          }
 
-         pbox->m_pfont->create_font({ str, pitem->m_strBranch }, font_size(pfontlistdata->m_iaSize[iBox], e_unit_pixel));
+         auto pperformance = t_pfontenumerationperformance;
+         auto timeFontCreateStart = pperformance
+            ? ::std::chrono::steady_clock::now()
+            : ::std::chrono::steady_clock::time_point{};
 
-         pbox->m_pfont->m_path = pitem->m_path;
+         pbox->m_pwritetextfont->create_font({ str, pitem->m_strBranch }, font_size(pfontlistdata->m_iaSize[iBox], e_unit_pixel));
 
-         ::draw2d::lock draw2dlock(this);
-
-         if (!pgraphics)
+         if (pperformance)
          {
 
-            auto psystem = system();
+            auto uMicroseconds = (::u64)::std::chrono::duration_cast<
+               ::std::chrono::microseconds>(
+                  ::std::chrono::steady_clock::now() - timeFontCreateStart).count();
 
-            auto pdraw2d = psystem->draw2d();
-
-            pgraphics = pdraw2d->create_memory_graphics(m_puserinteraction);
+            pperformance->m_uFontsCreated++;
+            pperformance->m_uFontCreateMicroseconds += uMicroseconds;
 
          }
 
-         pgraphics->set(pbox->m_pfont);
+         pbox->m_pwritetextfont->m_pathFontFile = pitem->m_pathFontFile;
 
-         pbox->m_pfont->m_echaracterseta = pitem->m_echaracterseta;
+         //::draw2d::lock draw2dlock(this);
+
+         if (!pdraw2dgraphics)
+         {
+
+            throw ::exception(error_wrong_state, "font extent measurement requires a graphics lease");
+
+         }
+
+         pdraw2dgraphics->set(pbox->m_pwritetextfont);
+
+         pbox->m_pwritetextfont->m_echaracterseta = pitem->m_echaracterseta;
 
          if (iBox == 0)
          {
@@ -589,11 +1050,11 @@ namespace write_text
             strText = m_strTextLayout;
 
             if (strText.is_empty() ||
-               (pbox->m_pfont->get_character_set(pgraphics) != ::e_character_set_ansi
-                  && pbox->m_pfont->get_character_set(pgraphics) != ::e_character_set_default))
+               (pbox->m_pwritetextfont->get_character_set(pdraw2dgraphics) != ::e_character_set_ansi
+                  && pbox->m_pwritetextfont->get_character_set(pdraw2dgraphics) != ::e_character_set_default))
             {
 
-               strText = node()->get_character_set_default_sample_text(pbox->m_pfont->m_echaracterset);
+               strText = node()->get_character_set_default_sample_text(pbox->m_pwritetextfont->m_echaracterset);
 
                if (strText.is_empty())
                {
@@ -607,7 +1068,7 @@ namespace write_text
             if (strText.has_character())
             {
 
-               s = pgraphics->get_text_extent(strText);
+               s = font_enumeration_get_text_extent(pdraw2dgraphics, strText);
 
             }
 
@@ -616,11 +1077,11 @@ namespace write_text
 
                string strSample;
 
-               int maxarea = 0;
+               ::i32 maxarea = 0;
 
-               ::enum_character_set echarsetFound = pbox->m_pfont->get_character_set(pgraphics);
+               ::enum_character_set echarsetFound = pbox->m_pwritetextfont->get_character_set(pdraw2dgraphics);
 
-               int_size sSample;
+               i32_size sSample;
 
                if (maxarea <= 0)
                {
@@ -630,12 +1091,12 @@ namespace write_text
                   if (strSample.has_character())
                   {
 
-                     sSample = pgraphics->get_text_extent(strSample);
+                     sSample = font_enumeration_get_text_extent(pdraw2dgraphics, strSample);
 
                      if (sSample.area() > maxarea)
                      {
 
-                        maxarea = (int)(sSample.area());
+                        maxarea = (::i32)(sSample.area());
 
                         strText = strSample;
 
@@ -655,12 +1116,12 @@ namespace write_text
                   if (strSample.has_character())
                   {
 
-                     sSample = pgraphics->get_text_extent(strSample);
+                     sSample = font_enumeration_get_text_extent(pdraw2dgraphics, strSample);
 
                      if (sSample.area() > maxarea)
                      {
 
-                        maxarea = (int)(sSample.area());
+                        maxarea = (::i32)(sSample.area());
 
                         strText = strSample;
 
@@ -672,7 +1133,7 @@ namespace write_text
 
                }
 
-               pbox->m_pfont->m_echaracterset = echarsetFound;
+               pbox->m_pwritetextfont->m_echaracterset = echarsetFound;
 
             }
 
@@ -682,9 +1143,9 @@ namespace write_text
          else
          {
 
-            pbox->m_pfont->m_echaracterset = pitem->m_box[0].m_pfont->m_echaracterset;
+            pbox->m_pwritetextfont->m_echaracterset = pitem->m_box[0].m_pwritetextfont->m_echaracterset;
 
-            s = pgraphics->get_text_extent(pitem->m_strSample);
+            s = font_enumeration_get_text_extent(pdraw2dgraphics, pitem->m_strSample);
 
          }
 
@@ -698,7 +1159,7 @@ namespace write_text
 
          pbox->set_text_box_init();
 
-         m_size.cx = (int) maximum(m_size.cx, s.cx);
+         m_size.cx = (::i32) maximum(m_size.cx, s.cx);
 
       }
 
@@ -755,7 +1216,7 @@ namespace write_text
    void font_list::handle(::topic * ptopic, ::handler_context * phandlercontext)
    {
 
-      ::enum_id eid = (::enum_id)ptopic->id().as_long_long();
+      ::enum_id eid = (::enum_id)ptopic->id().as_i64();
 
       if (eid == id_font_enumeration)
       {
@@ -849,9 +1310,9 @@ namespace write_text
    void font_list::update_extents()
    {
 
-      ::int_array_base iaSize;
+      ::i32_array_base iaSize;
 
-      int iBaseSize;
+      ::i32 iBaseSize;
 
       auto pfontlistdata = m_pfontlistdata;
 
@@ -910,13 +1371,13 @@ namespace write_text
          if (m_efontlist == e_font_list_wide)
          {
 
-            int iBaseHeight = maximum(250, m_rectangleX.height());
+            ::i32 iBaseHeight = maximum(250, m_rectangleX.height());
 
             iBaseHeight = iBaseHeight + 250;
 
-            int iStep = 200;
+            ::i32 iStep = 200;
 
-            int iDiv = 10;
+            ::i32 iDiv = 10;
 
             iBaseSize = ((iBaseHeight / iStep) * iStep) / iDiv;
 
@@ -1087,182 +1548,256 @@ namespace write_text
 
       pfontlistdata->m_iaSize = iaSize;
 
-      auto iFontCount = pfontlistdata->item_count();
-
-      auto procedure1 = [this, pfontlistdata, bSameSize](::collection::index iOrder, ::collection::index iStart, ::collection::index iCount, ::collection::index iScan)
+      m_papplication->fork([this, pfontlistdata, bSameSize]()
       {
 
-         auto psystem = system();
+#if FONT_LIST_LOAD_DIAGNOSTICS
+         {
+            _synchronous_lock diagnosticlock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+            information() << "[font.list.load] begin enumerated="
+               << (m_pfontenumerationitema ? m_pfontenumerationitema->get_count() : 0)
+               << " slots=" << pfontlistdata->item_count()
+               << " serial=" << pfontlistdata->m_iSerial;
+         }
+#endif
 
-         auto pdraw2d = psystem->draw2d();
+         auto bPerformanceDiagnostics = m_papplication
+            && m_papplication->m_gpu.m_bPerformanceDiagnostics.load(
+               ::std::memory_order_relaxed);
+         ::std::chrono::steady_clock::time_point timeTotalStart;
+         ::std::chrono::steady_clock::time_point timeGraphicsAcquireStart;
 
-         auto pgraphics = pdraw2d->create_memory_graphics(m_puserinteractionGraphicsContext ? m_puserinteractionGraphicsContext : m_puserinteraction);
-
-      restart:
-
-         ::collection::index iSerial = pfontlistdata->m_iSerial;
-
-         string strText = m_strTextLayout;
-
-         int_size s;
-
-         ::int_rectangle rectangle;
-
-         ::pointer<font_list_item>plistitem;
-
-         ::pointer<font_enumeration_item>penumitem;
-
-         //single_lock lock(mutex());
-
-         for (::collection::index iItem = iStart; iItem < pfontlistdata->item_count(); iItem += iScan)
+         if (bPerformanceDiagnostics)
          {
 
+            timeTotalStart = ::std::chrono::steady_clock::now();
+            timeGraphicsAcquireStart = timeTotalStart;
+
+         }
+
+         auto psystem = system();
+         auto pdraw2d = psystem->draw2d();
+         auto pacmeuserinteractionAffinity = m_puserinteractionGraphicsContext
+            ? (::acme::user::interaction *) m_puserinteractionGraphicsContext.m_p
+            : (::acme::user::interaction *) m_puserinteraction.m_p;
+         
+         auto puserinteractionAffinity = pacmeuserinteractionAffinity->user_interaction();
+
+         auto graphicslease = pdraw2d->acquire_memory_graphics(
+            {256, 256},
+            puserinteractionAffinity->draw2d_domain());
+
+         auto pdraw2dgraphics = graphicslease.get();
+
+         ::u64 uGraphicsAcquireMicroseconds = 0;
+
+         if (bPerformanceDiagnostics)
+         {
+
+            uGraphicsAcquireMicroseconds = (::u64)::std::chrono::duration_cast<
+               ::std::chrono::microseconds>(
+                  ::std::chrono::steady_clock::now() - timeGraphicsAcquireStart).count();
+
+         }
+
+         font_enumeration_performance performance;
+         font_enumeration_performance_scope performancescope(
+            bPerformanceDiagnostics ? &performance : nullptr);
+         bool bRestart;
+
+         do
+         {
+
+            bRestart = false;
+            ::collection::index iSerial = pfontlistdata->m_iSerial;
+
+            for (::collection::index iItem = 0;
+               iItem < pfontlistdata->item_count() && ::task_get_run();
+               iItem++)
             {
 
-               _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+               ::pointer<font_list_item> plistitem;
+               ::pointer<font_enumeration_item> penumitem;
 
-               if (pfontlistdata->m_iSerial != iSerial)
                {
 
-                  goto restart;
+                  _synchronous_lock synchronouslock(
+                     this->synchronization(),
+                     DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+                  if (pfontlistdata->m_iSerial != iSerial)
+                  {
+
+                     bRestart = true;
+
+                     break;
+
+                  }
+
+                  if (iItem >= m_pfontenumerationitema->get_count())
+                  {
+
+                     break;
+
+                  }
+
+                  plistitem = pfontlistdata->item_at(iItem);
+                  penumitem = m_pfontenumerationitema->element_at(iItem);
 
                }
 
-               if (iItem >= m_pfontenumerationitema->get_count())
-               {
+               bool bNew = false;
 
-                  break;
-
-               }
-
-               plistitem = pfontlistdata->item_at(iItem);
-
-               penumitem = m_pfontenumerationitema->element_at(iItem);
-
-            }
-
-            bool bNew = false;
-
-            if (!penumitem)
-            {
-
-               continue;
-
-            }
-
-            if (!plistitem || plistitem->m_strFont.is_empty())
-            {
-
-               bNew = true;
-
-               plistitem = allocateø font_list_item();
-
-               plistitem->m_item.m_iItem = iItem;
-
-               plistitem->m_strFont = penumitem->m_strName;
-
-               plistitem->m_strName = penumitem->m_strName;
-
-               plistitem->m_strBranch = penumitem->m_strBranch;
-
-               plistitem->m_path = penumitem->m_mapFileName[0];
-
-               plistitem->m_echaracterseta = penumitem->m_echaracterseta;
-
-            }
-            //else if (plistitem->m_strFont != penumitem->m_mapFileName[0])
-            //{
-//
-               //information() << "what?!?!";
-               //
-               //continue;
-
-            //}
-
-            if (bNew || !bSameSize)
-            {
-
-               update_extents(pfontlistdata, plistitem, pgraphics, 0);
-
-            }
-
-            {
-
-               _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
-
-               if (pfontlistdata->m_iSerial != iSerial)
-               {
-
-                  goto restart;
-
-               }
-
-               pfontlistdata->indexed_set_item_at(iItem, plistitem);
-
-               if (!m_bLayoutWideStillIntersect)
+               if (!penumitem)
                {
 
                   continue;
 
                }
 
-            }
-
-         }
-
-      };
-
-      auto procedure2 = [this, pfontlistdata]()
-      {
-
-         auto procedure3 = [this, pfontlistdata](::collection::index iOrder, ::collection::index iStart, ::collection::index iCount, ::collection::index iScan)
-         {
-
-            auto iSerial = pfontlistdata->m_iSerial;
-
-            ::draw2d::graphics_pointer pgraphics;
-
-            string strText = m_strTextLayout;
-
-            int_size s;
-
-            ::int_rectangle rectangle;
-
-            for (::collection::index i = iStart; i < iCount && ::task_get_run(); i += iScan)
-            {
-
-               ::pointer < font_list_item > pitem = pfontlistdata->item_at(i);
-
-               for (::collection::index iBox = 1; iBox < pfontlistdata->m_iaSize.get_count(); iBox++)
+               if (!plistitem || plistitem->m_strFont.is_empty())
                {
+
+                  bNew = true;
+
+                  ::string strName = penumitem->m_strName;
+
+                  auto strFileName = penumitem->m_mapFileName[0];
+
+                  plistitem = allocateø font_list_item();
+                  plistitem->m_item.m_iItem = iItem;
+                  plistitem->m_strFont = strName;
+                  plistitem->m_strName = strName;
+                  plistitem->m_strBranch = penumitem->m_strBranch;
+                  plistitem->m_pathFontFile = strFileName;
+                  plistitem->m_echaracterseta = penumitem->m_echaracterseta;
+
+               }
+
+               if (bNew || !bSameSize)
+               {
+
+                  update_extents(pfontlistdata, plistitem, pdraw2dgraphics, 0);
+
+               }
+
+               {
+
+                  _synchronous_lock synchronouslock(
+                     this->synchronization(),
+                     DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
                   if (pfontlistdata->m_iSerial != iSerial)
                   {
 
-                     return;
+                     bRestart = true;
+
+                     break;
 
                   }
 
-                  update_extents(pfontlistdata, pitem, pgraphics, iBox);
+                  pfontlistdata->indexed_set_item_at(iItem, plistitem);
 
                }
 
             }
 
-         };
+         } while (bRestart && ::task_get_run());
 
-         auto procedure4 = [this]()
+         auto iSerial = pfontlistdata->m_iSerial;
+
+         for (::collection::index iItem = 0;
+            iItem < pfontlistdata->item_count() && ::task_get_run();
+            iItem++)
          {
 
-            layout();
+            if (pfontlistdata->m_iSerial != iSerial)
+            {
 
-         };
+               break;
 
-         m_papplication->fork_count(pfontlistdata->item_count(), procedure3, procedure4);
+            }
 
-      };
+            ::pointer<font_list_item> plistitem = pfontlistdata->item_at(iItem);
 
-      m_papplication->fork_count(pfontlistdata->item_count(), procedure1, procedure2);
+            if (!plistitem)
+            {
+
+               continue;
+
+            }
+
+            for (::collection::index iBox = 1;
+               iBox < pfontlistdata->m_iaSize.get_count();
+               iBox++)
+            {
+
+               if (pfontlistdata->m_iSerial != iSerial)
+               {
+
+                  break;
+
+               }
+
+               update_extents(pfontlistdata, plistitem, pdraw2dgraphics, iBox);
+
+            }
+
+         }
+
+         graphicslease.close();
+
+#if FONT_LIST_LOAD_DIAGNOSTICS
+         {
+            _synchronous_lock diagnosticlock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+            ::collection::count populated = 0;
+            ::collection::index firstMissing = -1;
+            for (::collection::index i = 0; i < pfontlistdata->item_count(); ++i)
+            {
+               if (pfontlistdata->item_at(i))
+                  ++populated;
+               else if (firstMissing < 0)
+                  firstMissing = i;
+            }
+            information() << "[font.list.load] measured slots=" << pfontlistdata->item_count()
+               << " populated=" << populated << " first_missing=" << firstMissing
+               << " task_run=" << ::task_get_run()
+               << " serial=" << pfontlistdata->m_iSerial;
+         }
+#endif
+
+         if (bPerformanceDiagnostics)
+         {
+
+            auto uTotalMicroseconds = (::u64)::std::chrono::duration_cast<
+               ::std::chrono::microseconds>(
+                  ::std::chrono::steady_clock::now() - timeTotalStart).count();
+
+            information() << "[gpu.performance.font_enumeration] total_us="
+               << uTotalMicroseconds
+               << " graphics_acquire_us=" << uGraphicsAcquireMicroseconds
+               << " fonts_created=" << performance.m_uFontsCreated
+               << " font_create_us=" << performance.m_uFontCreateMicroseconds
+               << " extent_queries=" << performance.m_uExtentQueries
+               << " extent_us=" << performance.m_uExtentMicroseconds
+               << " measurement_graphics=1 contexts_expected=1";
+
+         }
+
+         layout();
+
+#if FONT_LIST_LOAD_DIAGNOSTICS
+         {
+            _synchronous_lock diagnosticlock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+            information() << "[font.list.load] layout_finished total_width=" << m_size.cx
+               << " total_height=" << m_size.cy
+               << " viewport_width=" << m_rectangleX.width()
+               << " viewport_height=" << m_rectangleX.height();
+         }
+#endif
+
+      });
+
    }
 
 
@@ -1271,7 +1806,7 @@ namespace write_text
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      ::int_size sizeTotal;
+      ::i32_size sizeTotal;
 
       if (m_efontlist == e_font_list_wide)
       {
@@ -1317,13 +1852,13 @@ namespace write_text
    }
 
 
-   ::int_size font_list::layout_wide()
+   ::i32_size font_list::layout_wide()
    {
 
       if (::is_null(m_puserinteraction))
       {
 
-         return ::int_size();
+         return ::i32_size();
 
       }
 
@@ -1331,7 +1866,7 @@ namespace write_text
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      ::int_size sizeTotal;
+      ::i32_size sizeTotal;
 
       bool bIntersected = false;
 
@@ -1339,27 +1874,27 @@ namespace write_text
 
       string strText = m_strTextLayout;
 
-      int_size s;
+      i32_size s;
 
-      int iMargin = 40;
+      ::i32 iMargin = 40;
 
-      int w = m_rectangleX.width() - iMargin * 2;
+      ::i32 w = m_rectangleX.width() - iMargin * 2;
 
-      int iPadding = 15;
+      ::i32 iPadding = 15;
 
-      int x = iMargin;
+      ::i32 x = iMargin;
 
-      int y = iMargin + iPadding;
+      ::i32 y = iMargin + iPadding;
 
-      int h = 0;
+      ::i32 h = 0;
 
-      int hExtra = 0;
+      ::i32 hExtra = 0;
 
-      int nextx;
+      ::i32 nextx;
 
       sizeTotal.cx = m_rectangleX.width();
 
-      int_rectangle rectangleX = m_puserinteraction->raw_rectangle();
+      i32_rectangle rectangleX = m_puserinteraction->raw_rectangle();
 
       //rectangleX += m_puserinteraction->get_context_offset();
 
@@ -1372,11 +1907,11 @@ namespace write_text
 
       }
 
-      int iLineStart = 0;
+      ::i32 iLineStart = 0;
 
       auto iFontCount = pfontlistdata->item_count();
 
-      for (int i = 0; i < iFontCount; i++)
+      for (::i32 i = 0; i < iFontCount; i++)
       {
 
          ::pointer < font_list_item > pitem = pfontlistdata->item_at(i);
@@ -1405,7 +1940,7 @@ namespace write_text
 
          }
 
-         int_size & s = pitem->m_box[0].m_size;
+         i32_size & s = pitem->m_box[0].m_size;
 
          auto & rectangle = pitem->m_box[0].m_rectangle;
 
@@ -1416,16 +1951,16 @@ namespace write_text
          if (nextx > w )
          {
 
-            int iDen = (i - iLineStart - 1);
+            ::i32 iDen = (i - iLineStart - 1);
 
             if (iDen >= 1)
             {
 
-               int iInc = (w - x + iPadding * 4) / (i - iLineStart - 1);
+               ::i32 iInc = (w - x + iPadding * 4) / (i - iLineStart - 1);
 
-               int iOffset = iInc;
+               ::i32 iOffset = iInc;
 
-               for (int j = iLineStart + 1; j < i; j++)
+               for (::i32 j = iLineStart + 1; j < i; j++)
                {
 
                   ::pointer < font_list_item > pitem2 = pfontlistdata->item_at(j);
@@ -1454,7 +1989,7 @@ namespace write_text
 
          }
 
-         //pgraphics->text_out(x + m_rectangleMargin.left,y + m_rectangleMargin.top,strText);
+         //pdraw2dgraphics->text_out(x + m_rectangleMargin.left,y + m_rectangleMargin.top,strText);
 
          rectangle.left = x;
 
@@ -1492,12 +2027,12 @@ namespace write_text
 
       }
 
-      for (int i = 0; i < iFontCount; i++)
+      for (::i32 i = 0; i < iFontCount; i++)
       {
 
          ::pointer < font_list_item > pitem = pfontlistdata->item_at(i);
 
-         int_size & s = pitem->m_box[0].m_size;
+         i32_size & s = pitem->m_box[0].m_size;
 
          auto & rectangle = pitem->m_box[0].m_rectangle;
 
@@ -1507,10 +2042,10 @@ namespace write_text
             auto & size2 = pitem->m_box[j].m_size;
             auto & rect2 = pitem->m_box[j].m_rectangle;
 
-            int dw = (size2.cx - s.cx) / 2;
-            int dh = (size2.cy - s.cy) / 2;
+            ::i32 dw = (size2.cx - s.cx) / 2;
+            ::i32 dh = (size2.cy - s.cy) / 2;
 
-            int x = m_rectangleX.center_x() - rectangle.center_x();
+            ::i32 x = m_rectangleX.center_x() - rectangle.center_x();
 
             if (x > 0)
             {
@@ -1553,27 +2088,27 @@ namespace write_text
    }
 
 
-   ::int_size font_list::layout_single_column()
+   ::i32_size font_list::layout_single_column()
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      ::int_size sizeTotal;
+      ::i32_size sizeTotal;
 
       string strText = m_strTextLayout;
 
-      int_size s;
+      i32_size s;
 
-      int h = 0;
+      ::i32 h = 0;
 
       sizeTotal.cx = 0;
 
-      int xSingleColumn = 0;
-      int ySingleColumn = 0;
+      ::i32 xSingleColumn = 0;
+      ::i32 ySingleColumn = 0;
 
       auto pfontlistdata = m_pfontlistdata;
 
-      for (int i = 0; i < pfontlistdata->item_count(); i++)
+      for (::i32 i = 0; i < pfontlistdata->item_count(); i++)
       {
 
          ::pointer < font_list_item > pitem = pfontlistdata->item_at(i);
@@ -1587,7 +2122,7 @@ namespace write_text
 
          }
 
-         int_size & s = pitem->m_box[0].m_size;
+         i32_size & s = pitem->m_box[0].m_size;
 
          auto & rectangle = pitem->m_box[0].m_rectangle;
 
@@ -1611,7 +2146,7 @@ namespace write_text
    }
 
 
-   ::item_pointer font_list::hit_test(const ::int_point & point, ::user::e_zorder ezorder)
+   ::item_pointer font_list::hit_test(const ::i32_point & point, ::user::e_zorder ezorder)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -1632,7 +2167,7 @@ namespace write_text
    }
 
 
-   ::item_pointer font_list::hit_test_wide(const ::int_point & point)
+   ::item_pointer font_list::hit_test_wide(const ::i32_point & point)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -1693,7 +2228,7 @@ namespace write_text
    }
 
 
-   ::item_pointer font_list::hit_test_single_column(const ::int_point & point)
+   ::item_pointer font_list::hit_test_single_column(const ::i32_point & point)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -1721,7 +2256,7 @@ namespace write_text
 
          }
 
-         int_rectangle rectangle(pfontlistitem->m_box[BOX].m_rectangle);
+         i32_rectangle rectangle(pfontlistitem->m_box[BOX].m_rectangle);
 
          rectangle.right = rectangle.left + m_size.cx;
 
@@ -1743,10 +2278,10 @@ namespace write_text
    }
 
 
-   ::status < int_rectangle >font_list::item_rectangle(::item * pitem)
+   ::status < i32_rectangle >font_list::item_rectangle(::item * pitem)
    {
 
-      ::int_rectangle r;
+      ::i32_rectangle r;
 
       if (!get_box_rect(&r, ::item_index(pitem)))
       {
@@ -1760,7 +2295,7 @@ namespace write_text
    }
 
 
-   bool font_list::get_box_rect(::int_rectangle * lprect, ::collection::index i)
+   bool font_list::get_box_rect(::i32_rectangle * lprect, ::collection::index i)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -1781,7 +2316,7 @@ namespace write_text
    }
 
 
-   bool font_list::get_box_rect_wide(::int_rectangle * lprect, ::collection::index i)
+   bool font_list::get_box_rect_wide(::i32_rectangle * lprect, ::collection::index i)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -1818,7 +2353,7 @@ namespace write_text
    }
 
 
-   bool font_list::get_box_rect_single_column(::int_rectangle * lprect, ::collection::index i)
+   bool font_list::get_box_rect_single_column(::i32_rectangle * lprect, ::collection::index i)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -1857,17 +2392,17 @@ namespace write_text
    }
 
 
-   void font_list::set_client_rectangle(const ::int_rectangle &rectangleParam)
+   void font_list::set_client_rectangle(const ::i32_rectangle &rectangleParam)
    {
 
-      ::int_rectangle rectangle(rectangleParam);
+      ::i32_rectangle rectangle(rectangleParam);
 
       if (rectangle != m_rectangleX)
       {
 
-         ::int_size sizeOld(m_rectangleX.size());
+         ::i32_size sizeOld(m_rectangleX.size());
 
-         ::int_size sizeNew(rectangle.size());
+         ::i32_size sizeNew(rectangle.size());
 
          m_rectangleX = rectangle;
 

@@ -1,12 +1,18 @@
-#include "framework.h"
+#include "platform.h"
 #include "list.h"
 #include "context.h"
 #include "image.h"
 ////#include "acme/exception/exception.h"
 #include "acme/parallelization/synchronous_lock.h"
+//#include "aura/graphics/draw2d/draw_scope.h"
+#include "aura/graphics/draw2d/domain.h"
+#include "aura/graphics/draw2d/draw2d.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_lease.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/graphics/draw2d/lock.h"
 #include "aura/graphics/image/drawing.h"
+#include "aura/user/user/interaction.h"
 
 /*
 
@@ -55,15 +61,15 @@ namespace image
    }
 
 
-   bool image_list::create(int cx, int cy)
+   bool image_list::create(::i32 cx, ::i32 cy, ::draw2d::domain * pdraw2ddomain)
    {
 
-      return create(cx, cy, 0, 0, 0);
+      return create(cx, cy, pdraw2ddomain, 0, 0, 0);
 
    }
 
 
-   bool image_list::create(int cx, int cy, unsigned int nFlags, int nInitial, int nGrow)
+   bool image_list::create(::i32 cx, ::i32 cy, ::draw2d::domain * pdraw2domain, ::u32 nFlags, ::i32 nInitial, ::i32 nGrow)
    {
 
       __UNREFERENCED_PARAMETER(nFlags);
@@ -90,14 +96,22 @@ namespace image
       m_size.cx = cx;
       m_size.cy = cy;
 
-      system()->draw2d();
+      auto pdraw2d = system()->draw2d();
+      if (!pdraw2domain)
+      {
+
+         pdraw2domain = pdraw2d->main_draw2d_domain();
+
+      }
 
       defer_constructø(m_pimage);
+      
+      m_pimage->set_draw2d_domain(pdraw2domain);
 
       if (m_iSize > 0)
       {
 
-         m_pimage->create(::int_size(m_size.cx * m_iSize, m_size.cy));
+         m_pimage->create_as_descriptor(::i32_size(m_size.cx * m_iSize, m_size.cy), pdraw2domain);
 
       }
 
@@ -106,12 +120,46 @@ namespace image
    }
 
 
-   void image_list::realize(::draw2d::graphics * pgraphics) const
+   void image_list::create_color_blend(image_list *pimagelistSource, const ::color::color &color,
+                                       const class ::opacity &opacity)
    {
 
-      _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      //::draw2d::lock draw2dlock(this);
 
-      m_pimage->realize(pgraphics);
+      _synchronous_lock synchronouslockSource(
+         pimagelistSource->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+      _synchronous_lock synchronouslock(
+         this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+      copy_from(pimagelistSource);
+
+      if (m_pimage.ok())
+      {
+
+         auto pdraw2dgraphicsImage = m_pimage->acquire_graphics();
+
+         pdraw2dgraphicsImage->fill_rectangle(m_pimage->rectangle(), color & opacity);
+
+      }
+
+   }
+
+
+   void image_list::realize(::draw2d::graphics * pdraw2dgraphics) const
+   {
+
+      ::image::image_pointer pimage;
+
+      //{
+
+         _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+         pimage = m_pimage;
+
+      //}
+
+      pimage->realize(pdraw2dgraphics);
 
    }
 
@@ -133,7 +181,7 @@ namespace image
    }
 
 
-   int image_list::get_image_count() const
+   ::i32 image_list::get_image_count() const
    {
 
       return m_iSize;
@@ -141,58 +189,89 @@ namespace image
    }
 
 
-   void image_list::draw(::draw2d::graphics * pgraphics, int iImage, const ::double_point & point, int iFlag)
+   void image_list::draw(::draw2d::graphics * pdraw2dgraphics, ::i32 iImage, const ::f64_point & point, ::i32 iFlag)
    {
 
-      _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      ::image::image_pointer pimage;
+
+      ::i32_size size;
+
+//      {
+
+         _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+         if (iImage < 0 || iImage >= m_iSize || m_pimage.nok())
+         {
+
+            return;
+
+         }
+
+         pimage = m_pimage;
+
+         size = m_size;
+
+  //    }
 
       __UNREFERENCED_PARAMETER(iFlag);
 
-      double_point pointSource((double)(iImage * m_size.cx), 0.);
+      ::f64_point pointSource((::f64)(iImage * size.cx), 0.);
 
-      double_rectangle rectangleSource(pointSource, m_size);
+      ::f64_rectangle rectangleSource(pointSource, size);
 
-      ::image::image_source imagesource(m_pimage, rectangleSource);
+      ::image::image_source imagesource(pimage, rectangleSource);
 
-      double_rectangle rectangleTarget(point, m_size);
+      ::f64_rectangle rectangleTarget(point, size);
 
       ::image::image_drawing_options imagedrawingoptions(rectangleTarget);
 
       ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-      pgraphics->draw(imagedrawing);
+      pdraw2dgraphics->draw(imagedrawing);
 
    }
 
 
-   void image_list::draw(::draw2d::graphics * pgraphics, int iImage, const ::double_point & point, int iFlag, const class ::opacity & opacity)
+   void image_list::draw(::draw2d::graphics * pdraw2dgraphics, ::i32 iImage, const ::f64_point & point, ::i32 iFlag, const class ::opacity & opacity)
    {
-
-      _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
-
-      if (m_pimage->nok())
-      {
-
-         return;
-
-      }
-
-      __UNREFERENCED_PARAMETER(iFlag);
 
       if (opacity.is_opaque())
       {
 
-         return draw(pgraphics, iImage, point, iFlag);
+         return draw(pdraw2dgraphics, iImage, point, iFlag);
 
       }
 
-      double_point pointSource((double)(iImage * m_size.cx), 0.);
+      ::image::image_pointer pimage;
 
-      double_rectangle rectangleSource(pointSource, m_size);
+      ::i32_size size;
 
-      ::image::image_source imagesource(m_pimage, rectangleSource);
+      //{
 
-      double_rectangle rectangleTarget(point, m_size);
+         _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+         if (iImage < 0 || iImage >= m_iSize || m_pimage.nok())
+         {
+
+            return;
+
+         }
+
+         pimage = m_pimage;
+
+         size = m_size;
+
+      //}
+
+      __UNREFERENCED_PARAMETER(iFlag);
+
+      ::f64_point pointSource((::f64)(iImage * size.cx), 0.);
+
+      ::f64_rectangle rectangleSource(pointSource, size);
+
+      ::image::image_source imagesource(pimage, rectangleSource);
+
+      ::f64_rectangle rectangleTarget(point, size);
 
       ::image::image_drawing_options imagedrawingoptions(rectangleTarget);
 
@@ -200,27 +279,12 @@ namespace image
 
       imagedrawing.opacity(opacity);
 
-      pgraphics->draw(imagedrawing);
+      pdraw2dgraphics->draw(imagedrawing);
 
    }
 
 
-   void image_list::color_blend(image_list * pimagelistSource, const ::color::color & color, const class ::opacity & opacity)
-   {
-
-      copy_from(pimagelistSource);
-
-      if (m_pimage.ok())
-      {
-
-         m_pimage->g()->fill_rectangle(m_pimage->rectangle(), color & opacity);
-
-      }
-
-   }
-
-
-   void image_list::draw(::draw2d::graphics * pgraphics, int iImage, const ::double_point & point, ::double_size sz, const ::double_point & pointOffsetParam, int iFlag)
+   void image_list::draw(::draw2d::graphics * pdraw2dgraphics, ::i32 iImage, const ::f64_point & point, ::f64_size sz, const ::f64_point & pointOffsetParam, ::i32 iFlag)
    {
 
       if (iImage < 0)
@@ -230,50 +294,62 @@ namespace image
 
       }
 
-      _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
-
-      if (iImage >= get_image_count())
-      {
-
-         return;
-
-      }
-
-      _draw(pgraphics, iImage, point, sz, pointOffsetParam, iFlag);
+      _draw(pdraw2dgraphics, iImage, point, sz, pointOffsetParam, iFlag);
 
    }
 
 
-   void image_list::_draw(::draw2d::graphics * pgraphics, int iImage, const ::double_point & point, ::double_size sz, const ::double_point & pointOffsetParam, int iFlag)
+   void image_list::_draw(::draw2d::graphics * pdraw2dgraphics, ::i32 iImage, const ::f64_point & point, ::f64_size sz, const ::f64_point & pointOffsetParam, ::i32 iFlag)
    {
 
-      ::double_point pointOffset(pointOffsetParam);
+      ::image::image_pointer pimage;
+
+      ::i32_size size;
+
+      //{
+
+         _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+         if (iImage < 0 || iImage >= m_iSize || m_pimage.nok())
+         {
+
+            return;
+
+         }
+
+         pimage = m_pimage;
+
+         size = m_size;
+
+      //}
+
+      ::f64_point pointOffset(pointOffsetParam);
 
       __UNREFERENCED_PARAMETER(iFlag);
 
-      pointOffset.x = minimum(m_size.cx, pointOffset.x);
-      pointOffset.y = minimum(m_size.cy, pointOffset.y);
-      sz.cx = maximum(0, minimum(m_size.cx - pointOffset.x, sz.cx));
-      sz.cy = maximum(0, minimum(m_size.cy - pointOffset.y, sz.cy));
+      pointOffset.x = minimum(size.cx, pointOffset.x);
+      pointOffset.y = minimum(size.cy, pointOffset.y);
+      sz.cx = maximum(0, minimum(size.cx - pointOffset.x, sz.cx));
+      sz.cy = maximum(0, minimum(size.cy - pointOffset.y, sz.cy));
 
-      double_point pointSource((double)(iImage * m_size.cx), 0.);
+      ::f64_point pointSource((::f64)(iImage * size.cx), 0.);
 
-      double_rectangle rectangleSource(pointSource, sz);
+      ::f64_rectangle rectangleSource(pointSource, sz);
 
-      ::image::image_source imagesource(m_pimage, rectangleSource);
+      ::image::image_source imagesource(pimage, rectangleSource);
 
-      double_rectangle rectangleTarget(point, sz);
+      ::f64_rectangle rectangleTarget(point, sz);
 
       ::image::image_drawing_options imagedrawingoptions(rectangleTarget);
 
       ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-      pgraphics->draw(imagedrawing);
+      pdraw2dgraphics->draw(imagedrawing);
 
    }
 
 
-   //int image_list::add_icon_os_data(void * p, int iItem)
+   //::i32 image_list::add_icon_os_data(void * p, ::i32 iItem)
    //{
    //
    //   ::image::icon icon;
@@ -295,10 +371,10 @@ namespace image
    }
 
 
-   int image_list::reserve_image(int iItem)
+   ::i32 image_list::reserve_image(::i32 iItem)
    {
 
-      ::draw2d::lock draw2dlock(this);
+      //::draw2d::lock draw2dlock(this);
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
@@ -324,7 +400,7 @@ namespace image
    }
 
 
-   //int image_list::set(int iItem, ::image::icon * picon)
+   //::i32 image_list::set(::i32 iItem, ::image::icon * picon)
    //{
    //
    //   if (is_null(picon))
@@ -338,11 +414,11 @@ namespace image
    //
    //   iItem = reserve_image(iItem);
    //
-   //   auto rectangle = ::double_rectangle_dimension(iItem * m_size.cx, 0, m_size.cx, m_size.cy);
+   //   auto rectangle = ::f64_rectangle_dimension(iItem * m_size.cx, 0, m_size.cx, m_size.cy);
    //   
-   //   m_pimage->g()->set_alpha_mode(::draw2d::e_alpha_mode_set);
+   //   m_pgraphicsImage->set_alpha_mode(::draw2d::e_alpha_mode_set);
    //
-   //   m_pimage->g()->fill_rectangle(rectangle, 0);
+   //   m_pgraphicsImage->fill_rectangle(rectangle, 0);
    //
    //
    ////#ifdef UNIVERSAL_WINDOWS
@@ -351,11 +427,11 @@ namespace image
    ////
    ////#else
    //
-   //   auto pointDst = ::double_point((iItem * m_size.cx), 0.);
+   //   auto pointDst = ::f64_point((iItem * m_size.cx), 0.);
    //
    //   auto sizeDst = m_size;
    //
-   //   auto rectangleTarget = ::double_rectangle(pointDst, sizeDst);
+   //   auto rectangleTarget = ::f64_rectangle(pointDst, sizeDst);
    //
    //   m_pimage->get_graphics()->draw(rectangleTarget, picon);
    //
@@ -366,7 +442,7 @@ namespace image
    //}
 
    //
-   //int image_list::set(int iItem, ::windowing::icon * picon)
+   //::i32 image_list::set(::i32 iItem, ::windowing::icon * picon)
    //{
    //
    //   if (is_null(picon))
@@ -380,17 +456,17 @@ namespace image
    //
    //   iItem = reserve_image(iItem);
    //
-   //   auto rectangle = ::double_rectangle_dimension(iItem * m_size.cx, 0, m_size.cx, m_size.cy);
+   //   auto rectangle = ::f64_rectangle_dimension(iItem * m_size.cx, 0, m_size.cx, m_size.cy);
    //
-   //   m_pimage->g()->set_alpha_mode(::draw2d::e_alpha_mode_set);
+   //   m_pgraphicsImage->set_alpha_mode(::draw2d::e_alpha_mode_set);
    //
-   //   m_pimage->g()->fill_rectangle(rectangle, 0);
+   //   m_pgraphicsImage->fill_rectangle(rectangle, 0);
    //
-   //   auto pointDst = ::double_point((iItem * m_size.cx), 0.);
+   //   auto pointDst = ::f64_point((iItem * m_size.cx), 0.);
    //
    //   auto sizeDst = m_size;
    //
-   //   auto rectangleTarget = ::double_rectangle(pointDst, sizeDst);
+   //   auto rectangleTarget = ::f64_rectangle(pointDst, sizeDst);
    //
    //   auto pdraw2dicon = createø < ::image::icon >();
    //
@@ -403,7 +479,7 @@ namespace image
    //}
 
 
-   //int image_list::add_icon(::payload payloadFile, int iItem)
+   //::i32 image_list::add_icon(::payload payloadFile, ::i32 iItem)
    //{
    //
    //   auto picon = createø < ::windowing::icon >();
@@ -424,7 +500,7 @@ namespace image
    //
    ////#ifdef WINDOWS_DESKTOP
    ////
-   ////   int iSize = minimum(m_size.cx, m_size.cy);
+   ////   ::i32 iSize = minimum(m_size.cx, m_size.cy);
    ////
    ////   ::file::path path = payloadFile.get_file_path();
    ////
@@ -450,7 +526,7 @@ namespace image
    //}
    //
 
-   //int image_list::add_matter_icon(const ::scoped_string & scopedstrMatter, int iItem)
+   //::i32 image_list::add_matter_icon(const ::scoped_string & scopedstrMatter, ::i32 iItem)
    //{
    //
    //   // auto pcontext = get_context();
@@ -460,7 +536,7 @@ namespace image
    //}
    //
 
-   //int image_list::add_file(::payload payloadFile, int iItem)
+   //::i32 image_list::add_file(::payload payloadFile, ::i32 iItem)
    //{
    //
    //   _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -486,7 +562,7 @@ namespace image
    //         m_pimage->get_graphics()->set_alpha_mode(::draw2d::e_alpha_mode_set);
    //
    //         m_pimage->draw(
-   //            ::double_rectangle(::int_point(iItem * m_size.cx, 0),  m_size ),
+   //            ::f64_rectangle(::i32_point(iItem * m_size.cx, 0),  m_size ),
    //            pimage);
    //
    //      });
@@ -496,14 +572,12 @@ namespace image
    //}
 
 
-   int image_list::set(int iItem, const ::image::image_drawing & imagedrawing)
+   ::i32 image_list::set(::i32 iItemParam, const ::image::image_drawing & imagedrawing)
    {
-
-      ::draw2d::lock draw2dlock(this);
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      iItem = reserve_image(iItem);
+      auto iItem = reserve_image(iItemParam);
 
       if (!::is_ok(m_pimage))
       {
@@ -515,17 +589,26 @@ namespace image
       try
       {
 
-         m_pimage->get_graphics()->set_alpha_mode(::draw2d::e_alpha_mode_set);
+         //::draw2d::lock draw2dlock(this);
+
+         auto pdraw2dgraphics = m_pimage->acquire_graphics();
+
+         //::draw2d::draw_scope drawscope(pdraw2dgraphics);
+
+         pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_set);
 
          ::image::image_drawing imagedrawingTarget(imagedrawing);
 
-         imagedrawingTarget.m_rectangleTarget.set(::double_point(iItem * m_size.cx, 0), m_size);
+         imagedrawingTarget.m_rectangleTarget.set(::f64_point(iItem * m_size.cx, 0), m_size);
 
-         m_pimage->get_graphics()->draw(imagedrawingTarget);
+         pdraw2dgraphics->draw(imagedrawingTarget);
 
       }
       catch (...)
       {
+
+         error() << "image_list::set: failed to render image " << iItem;
+         return -1;
 
       }
 
@@ -534,7 +617,7 @@ namespace image
    }
 
 
-   //int image_list::set_file(int iItem, ::file::file * pfile)
+   //::i32 image_list::set_file(::i32 iItem, ::file::file * pfile)
    //{
    //
    //   auto pimagecontext = pobjectContext->image();
@@ -550,20 +633,20 @@ namespace image
    //
    //   ::image::image_source imagesource(pimage);
    //
-   //   double_rectangle rectangle(m_size);
+   //   ::f64_rectangle rectangle(m_size);
    //
    //   ::image::image_drawing_options imagedrawingoptions(rectangle);
    //
    //   ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
    //
-   //   int iImage = this->set(iItem, imagedrawing);
+   //   ::i32 iImage = this->set(iItem, imagedrawing);
    //
    //   return iImage;
    //
    //}
    //
    //
-   //int image_list::set_icon(int iItem, ::object * pobjectContext, const ::payload & payload)
+   //::i32 image_list::set_icon(::i32 iItem, ::object * pobjectContext, const ::payload & payload)
    //{
    //
    //   auto pimagecontext = pobjectContext->image();
@@ -572,20 +655,20 @@ namespace image
    //
    //   ::image::image_source imagesource(pimage);
    //
-   //   double_rectangle rectangle(m_size);
+   //   ::f64_rectangle rectangle(m_size);
    //
    //   ::image::image_drawing_options imagedrawingoptions(rectangle);
    //
    //   ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
    //
-   //   int iImage = this->set(iItem, imagedrawing);
+   //   ::i32 iImage = this->set(iItem, imagedrawing);
    //
    //   return iImage;
    //
    //}
 
 
-   //int image_list::add_matter(const ::scoped_string & scopedstr, ::particle * pparticle, int iItem)
+   //::i32 image_list::add_matter(const ::scoped_string & scopedstr, ::particle * pparticle, ::i32 iItem)
    //{
    //
    //   ::file::path path;
@@ -611,7 +694,7 @@ namespace image
    //
    //}
 
-   //int image_list::add_image(image_list * pil, int iImage, int iItem)
+   //::i32 image_list::add_image(image_list * pil, ::i32 iImage, ::i32 iItem)
    //{
    //
    //   _synchronous_lock synchronouslock(pil->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -621,10 +704,10 @@ namespace image
    //}
 
 
-   ::image::image_pointer image_list::get_image(int iImage)
+   ::image::image_pointer image_list::get_image(::i32 iImage, ::draw2d::domain * pdraw2ddomain)
    {
 
-      ::image::image_pointer pimage = image()->create_image(m_size);
+      ::image::image_pointer pimage = image()->create_image(m_size, pdraw2ddomain);
 
       if (!pimage)
       {
@@ -633,14 +716,16 @@ namespace image
 
       }
 
-      draw(pimage->get_graphics(), iImage, {}, 0);
+      auto pdraw2dgraphicsImage = pimage->acquire_graphics();
+
+      draw(pdraw2dgraphicsImage, iImage, {}, 0);
 
       return pimage;
 
    }
 
 
-   //int image_list::add_std_matter(const ::scoped_string & scopedstr, int iItem)
+   //::i32 image_list::add_std_matter(const ::scoped_string & scopedstr, ::i32 iItem)
    //{
    //
    //   // auto pcontext = get_context();
@@ -650,7 +735,7 @@ namespace image
    //}
 
 
-   int image_list::_get_alloc_count()
+   ::i32 image_list::_get_alloc_count()
    {
 
       if (m_size.cx <= 0)
@@ -665,16 +750,16 @@ namespace image
    }
 
 
-   bool image_list::_grow(int iAddUpHint)
+   bool image_list::_grow(::i32 iAddUpHint)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      int cx = m_size.cx;
+      ::i32 cx = m_size.cx;
 
-      int cy = m_size.cy;
+      ::i32 cy = m_size.cy;
 
-      int iGrow = m_iGrow;
+      ::i32 iGrow = m_iGrow;
 
       if (iAddUpHint > 0)
       {
@@ -683,9 +768,9 @@ namespace image
 
       }
 
-      int iAllocSize = _get_alloc_count() + iGrow;
+      ::i32 iAllocSize = _get_alloc_count() + iGrow;
 
-      m_pimage->preserve(::int_size(cx * iAllocSize, cy));
+      m_pimage->preserve(::i32_size(cx * iAllocSize, cy));
 
       return true;
 
@@ -695,7 +780,19 @@ namespace image
    void image_list::copy_from(const ::image::image_list * plist)
    {
 
-      m_pimage = plist->m_pimage->clone();
+      if (plist->m_pimage.ok())
+      {
+         
+         m_pimage = plist->m_pimage->clone();
+
+      }
+      else
+      {
+
+         m_pimage.release();
+
+      }
+
       m_size = plist->m_size;
       m_iSize = plist->m_iSize;
       m_iGrow = plist->m_iGrow;
@@ -704,7 +801,7 @@ namespace image
    }
 
 
-   void image_list::get_image_info(int nImage, info * pinfo) const
+   void image_list::get_image_info(::i32 nImage, info * pinfo) const
    {
 
       ASSERT(pinfo != nullptr);

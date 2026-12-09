@@ -1,8 +1,10 @@
 // Created by camilo on 2025-06-23 00:16 <3ThomasBorregaardSørensen!!
-#include "framework.h"
+#include "platform.h"
 #include "command_buffer.h"
 #include "context.h"
+#include "fence.h"
 #include "frame.h"
+#include "layer.h"
 #include "queue.h"
 #include "renderer.h"
 #include "render_target.h"
@@ -16,23 +18,40 @@ namespace gpu
 
    scoped_command_buffer::scoped_command_buffer(::gpu::command_buffer* pcommandbufferIn)
    {
+      auto pgpulayer = ::gpu::current_layer();
 
-      m_pcommandbufferOut = ::gpu::current_frame()->m_pgpucommandbuffer;
+      if (pgpulayer)
+      {
+         m_pcommandbufferOut = pgpulayer->m_pcommandbufferScoped;
+      }
+      else
+      {
+
+         m_pcommandbufferOut = nullptr;
+      }
       m_pcommandbufferIn = pcommandbufferIn;
-      ::gpu::current_frame()->m_pgpucommandbuffer = m_pcommandbufferIn;
-
+      if (pgpulayer)
+      {
+         pgpulayer->m_pcommandbufferScoped = m_pcommandbufferIn;
+      }
 
    }
+
 
    scoped_command_buffer::~scoped_command_buffer()
    {
+      auto pgpulayer = ::gpu::current_layer();
 
-      ::gpu::current_frame()->m_pgpucommandbuffer = m_pcommandbufferOut;
+      if (pgpulayer)
+      {
+         pgpulayer->m_pcommandbufferScoped = m_pcommandbufferOut;
+
+      }
 
    }
 
 
-   ::interlocked_long_long g_iGpuCommandBufferSerialSeed;
+   ::interlocked_count g_iGpuCommandBufferSerialSeed;
 
 
    command_buffer::command_buffer()
@@ -46,6 +65,7 @@ namespace gpu
       }
       m_ecommandbuffer = e_command_buffer_none;
       m_bLoadingCommandBuffer = false;
+      m_iCommandBufferFrameIndex2 = -1;
       m_iCommandBufferImageIndex = -1;
    }
 
@@ -57,14 +77,14 @@ namespace gpu
    }
 
 
-   void command_buffer::begin_render(::gpu::shader * pgpushader, ::gpu::texture * pgputextureTarget)
+   void command_buffer::begin_render(::gpu::shader * pgpushader, ::gpu::texture_site * pgputexturesiteTarget)
    {
 
       auto pgpucontext = m_pgpurendertarget.m_p->m_pgpurenderer.m_p->m_pgpucontext.m_p;
 
-      pgpucontext->begin_render(this, pgputextureTarget);
+      pgpucontext->begin_render(this, pgputexturesiteTarget);
 
-      pgpucontext->defer_bind2(this, pgpushader, pgputextureTarget);
+      pgpucontext->defer_bind2(this, pgpushader, pgputexturesiteTarget);
 
    }
 
@@ -91,7 +111,7 @@ namespace gpu
    }
 
 
-   void command_buffer::bind_slot_set(int iSet, ::gpu::binding_slot_set * pgpubindingslotset)
+   void command_buffer::bind_slot_set(::i32 iSet, ::gpu::binding_slot_set * pgpubindingslotset)
    {
 
       auto pgpucontext = m_pgpurendertarget->m_pgpurenderer->m_pgpucontext;
@@ -104,14 +124,14 @@ namespace gpu
    }
 
 
-   void command_buffer::set_source(::gpu::texture * pgputexture)
+   void command_buffer::set_source(::gpu::texture_site * pgputexturesite)
    {
 
       auto pgpucontext = m_pgpurendertarget->m_pgpurenderer->m_pgpucontext;
 
       auto pgpushader = pgpucontext->m_pshaderBound;
 
-      pgpushader->bind_source(this, pgputexture);
+      pgpushader->bind_source(this, pgputexturesite);
 
    }
 
@@ -169,7 +189,7 @@ namespace gpu
    void command_buffer::end_render()
    {
 
-
+      m_pgpurendertarget->m_pgpurenderer->m_pgpucontext->end_render(this);
    }
 
 
@@ -230,21 +250,37 @@ namespace gpu
    }
 
 
-   void command_buffer::set_viewport(const ::int_rectangle& rectangle)
+   void command_buffer::clear_rectangle(::gpu::texture * pgputexture, const ::i32_rectangle & rectangle, const ::color::color & color)
    {
 
-      m_pgpurendertarget->m_pgpurenderer->m_pgpucontext->set_viewport(this, rectangle);
+      throw ::interface_only();
+
    }
 
 
-   void command_buffer::set_scissor(const ::int_rectangle& rectangle)
+   void command_buffer::clear(::gpu::texture * pgputexture, const ::color::color & color)
    {
 
-      m_pgpurendertarget->m_pgpurenderer->m_pgpucontext->set_scissor(this, rectangle);
+      m_pgpurendertarget->m_pgpurenderer->m_pgpucontext->clear(pgputexture, color);
 
    }
 
-   
+
+   void command_buffer::set_viewport(const ::i32_rectangle& rectangle, const ::i32_size & sizeRaw)
+   {
+
+      m_pgpurendertarget->m_pgpurenderer->m_pgpucontext->set_viewport(this, rectangle, sizeRaw);
+   }
+
+
+   void command_buffer::set_scissor(const ::i32_rectangle& rectangle, const ::i32_size & sizeRaw)
+   {
+
+      m_pgpurendertarget->m_pgpurenderer->m_pgpucontext->set_scissor(this, rectangle, sizeRaw);
+
+   }
+
+
    void command_buffer::reset()
    {
 
@@ -282,21 +318,21 @@ namespace gpu
    //}
 
 
-   void command_buffer::draw_int_a_count(int a)
+   void command_buffer::draw_int_a_count(::i32 a)
    {
 
 
    }
 
 
-   void command_buffer::draw_vertexes(int iVertexCount)
+   void command_buffer::draw_vertexes(::i32 iVertexCount)
    {
 
 
    }
 
 
-   void command_buffer::draw_indexes(int iIndexCount)
+   void command_buffer::draw_indexes(::i32 iIndexCount)
    {
 
 
@@ -357,16 +393,16 @@ namespace gpu
    CLASS_DECL_BRED::gpu::command_buffer * current_command_buffer()
    {
 
-      auto pframe = ::gpu::current_frame();
+      auto pgpulayer = ::gpu::current_layer();
 
-      if (::is_null(pframe))
+      if (::is_null(pgpulayer))
       {
 
          return nullptr;
 
       }
 
-      auto pgpucommandbuffer = pframe->m_pgpucommandbuffer;
+      auto pgpucommandbuffer = pgpulayer->getCurrentCommandBuffer4();
 
       if (::is_null(pgpucommandbuffer))
       {

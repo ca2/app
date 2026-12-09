@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 //#include "property_object.h"
 //#include "payload.h"
 #include "acme/constant/user_message.h"
@@ -9,8 +9,50 @@
 //#include "acme/prototype/mathematics/c_number.h"
 
 
+property_object::property_object()
+{
+
+
+}
+
+
+property_object::property_object(const property_object& propertyobject)  :
+   MATTER_COPY_CONSTRUCT(propertyobject),
+   m_ppropertyset(((property_object &) propertyobject).clone())
+{
+
+}
+
+
+// property_object::property_object(property_object&& propertyobject) :
+//    MATTER_TRANSFER(propertyobject),
+//    m_ppropertyset(::transfer(m_ppropertyset))
+// {
+//
+//
+// }
+
 property_object::~property_object()
 {
+
+}
+
+
+
+property_object& property_object::operator =(const ::property_object& propertyobject)
+{
+
+   if (this != &propertyobject)
+   {
+
+      ::matter::operator = (propertyobject);
+
+      m_ppropertyset = propertyobject.m_ppropertyset->clone();
+
+   }
+
+
+   return *this;
 
 }
 
@@ -185,7 +227,7 @@ CLASS_DECL_ACME void debug_debug_reference()
    informationf("-");
 
 }
-//void property_object::add_trait(long long i)
+//void property_object::add_trait(::i64 i)
 //{
 //
 //   if (!m_ptraits)
@@ -265,7 +307,7 @@ bool property_object::is_pinging() const
 //}
 
 
-//void property_object::notify(unsigned long long uId)
+//void property_object::notify(::u64 uId)
 //{
 //
 //   m_uid |= uId;
@@ -362,7 +404,7 @@ void property_object::on_catch_all_exception()
 
    ::file::path path;
 
-   path = "dropbox-app://";
+   path = "cloud-app://";
 
    if (include_hostname_in_configuration_path())
    {
@@ -805,7 +847,7 @@ void property_object::defer_run_property(const ::atom& atom)
 //}
 //
 //
-//void property_object::to_sz(char * sz, character_count len) const
+//void property_object::to_sz(char_pointer sz, character_count len) const
 //{
 //
 //   string str;
@@ -905,7 +947,7 @@ string property_object::get_string(const ::atom & atom, const ::scoped_string & 
 }
 
 
-int property_object::get_int(const ::atom & atom, int iDefault) const
+::i32 property_object::get_int(const ::atom & atom, ::i32 iDefault) const
 {
 
    if (!m_ppropertyset)
@@ -920,7 +962,7 @@ int property_object::get_int(const ::atom & atom, int iDefault) const
 }
 
 
-unsigned int property_object::get_unsigned_int(const ::atom & atom, unsigned int uDefault) const
+::u32 property_object::get_u32(const ::atom & atom, ::u32 uDefault) const
 {
 
    if (!m_ppropertyset)
@@ -930,7 +972,7 @@ unsigned int property_object::get_unsigned_int(const ::atom & atom, unsigned int
 
    }
 
-   return m_ppropertyset->get_unsigned_int(atom, uDefault);
+   return m_ppropertyset->get_u32(atom, uDefault);
 
 }
 

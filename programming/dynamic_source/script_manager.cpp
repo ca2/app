@@ -1,5 +1,6 @@
-#include "framework.h"
+#include "platform.h"
 #include "script_manager.h"
+#include "browser_build_error.h"
 #include "script_cache.h"
 #include "script_compiler.h"
 #include "script_instance.h"
@@ -8,6 +9,7 @@
 #include "session.h"
 #include "httpd_socket.h"
 #include "acme/exception/exit.h"
+#include "acme/exception/parsing.h"
 #include "acme/filesystem/file/memory_file.h"
 #include "acme/filesystem/filesystem/directory_system.h"
 #include "acme/filesystem/filesystem/file_system.h"
@@ -35,11 +37,13 @@
 #include "programming/heating_up_exception.h"
 
 
-int get_processor_count();
+::i32 get_processor_count();
 
 
 namespace dynamic_source
 {
+   static string escape_diagnostics(string text);
+
 
 
 
@@ -142,21 +146,23 @@ namespace dynamic_source
 //#ifdef LINUX
 //
 //      //m_pathNetnodePath = "/netnodenet/";
-//      //m_pathNetseedPath = "/netnodenet/net/";
-//      //m_pathNetseedDsCa2Path = "/netnodenet/net/";
+//      //m_pathNetnodenetNet = "/netnodenet/net/";
+//      //m_pathNetnodenetNet = "/netnodenet/net/";
 //
 //#else
 
-      m_pathBase = directory_system()->module() - 4;
+      m_pathBase = directory_system()->home() / "netnode";
 
 
 //#endif
 
-      m_pathNetnodePath = path_system()->logical_path(m_pathBase / "netnodenet");
-      m_pathNetseedPath = path_system()->logical_path(m_pathBase / "netnodenet/net");
-      m_pathNetseedDsCa2Path = path_system()->logical_path(m_pathBase / "netnodenet/net");
+      m_pathNetnodeBase = path_system()->logical_path(m_pathBase / "netnode");
+      m_pathNetnodenet = path_system()->logical_path(m_pathBase / "netnodenet");
+      m_pathNetnodenetNet = path_system()->logical_path(m_pathBase / "netnodenet/net");
+      //m_pathNetnodenetNet = path_system()->logical_path(m_pathBase / "netnodenet/net");
 
       m_pmutexShouldBuild = node()->create_mutex();
+      m_pmutexBrowserPreparation = node()->create_mutex();
       m_pmutexSession = node()->create_mutex();
       m_pmutexOutLink = node()->create_mutex();
       m_pmutexInLink = node()->create_mutex();
@@ -177,6 +183,9 @@ namespace dynamic_source
       //estatus = 
 
       init1();
+
+      m_bPrepareBrowserCpp = get_app()->is_true("prepare_browser_cpp");
+      if (m_bPrepareBrowserCpp) start_browser_preparation();
 
       //if (!estatus)
       //{
@@ -228,12 +237,210 @@ namespace dynamic_source
    void script_manager::destroy()
    {
 
-      m_pcache.defer_destroy();
+      {
+         synchronous_lock lock(m_pmutexBrowserPreparation);
+         if (m_pprocessBrowserBuilder)
+            m_pprocessBrowserBuilder->kill();
+         m_pprocessBrowserBuilder.release();
+      }
 
-      m_pcompiler.defer_destroy();
+      m_pcache.defer_destroy_and_release();
+
+      m_pcompiler.defer_destroy_and_release();
 
       ::channel::destroy();
 
+   }
+
+
+   // Call with the manager lock held.
+   void script_manager::expire_debug_access_requests()
+   {
+      for (auto index = m_debugAccessRequests.get_count(); index > 0; --index)
+      {
+         auto & request = m_debugAccessRequests[index - 1];
+         if (request.approved ? request.approved_at.elapsed() >= 15_minutes
+                              : request.requested.elapsed() >= 5_minutes)
+            m_debugAccessRequests.erase_at(index - 1);
+      }
+   }
+
+   ::i64 script_manager::request_debug_access(const string & session, const string & address)
+   {
+      if (session.is_empty() || address.is_empty()) return 0;
+      synchronous_lock lock(synchronization());
+      expire_debug_access_requests();
+      for (const auto & request : m_debugAccessRequests)
+      {
+         if (request.session == session && request.address == address) return request.id;
+      }
+      if (m_debugAccessRequests.get_count() >= 16) return 0;
+      debug_access_request request;
+      request.id = ++m_nextDebugAccessRequest;
+      request.session = session;
+      request.address = address;
+      request.requested.Now();
+      m_debugAccessRequests.add(request);
+      return request.id;
+   }
+
+   bool script_manager::debug_access_approved(const string & session, const string & address)
+   {
+      if (session.is_empty() || address.is_empty()) return false;
+      synchronous_lock lock(synchronization());
+      expire_debug_access_requests();
+      for (const auto & request : m_debugAccessRequests)
+      {
+         if (request.approved && request.session == session && request.address == address) return true;
+      }
+      return false;
+   }
+
+   bool script_manager::approve_debug_access(::i64 id)
+   {
+      synchronous_lock lock(synchronization());
+      expire_debug_access_requests();
+      for (auto & request : m_debugAccessRequests)
+      {
+         if (request.id != id || request.approved) continue;
+         request.approved = true;
+         request.approved_at.Now();
+         return true;
+      }
+      return false;
+   }
+
+   bool script_manager::delete_pending_debug_access(::i64 id)
+   {
+      synchronous_lock lock(synchronization());
+      expire_debug_access_requests();
+      for (::collection::index index = 0; index < m_debugAccessRequests.get_count(); ++index)
+      {
+         const auto & request = m_debugAccessRequests[index];
+         if (request.id == id && !request.approved)
+         {
+            m_debugAccessRequests.erase_at(index);
+            return true;
+         }
+      }
+      return false;
+   }
+
+   void script_manager::pending_debug_access(::array < debug_access_request > & requests)
+   {
+      synchronous_lock lock(synchronization());
+      expire_debug_access_requests();
+      requests.erase_all();
+      for (const auto & request : m_debugAccessRequests)
+      {
+         if (!request.approved)
+         {
+            auto entry = request;
+            entry.session.empty();
+            requests.add(entry);
+         }
+      }
+   }
+
+
+   string script_manager::browser_build_command()
+   {
+      auto pathRoot = m_pathNetnodenet / "net";
+      auto pathBuilder = pathRoot / "tools/front-end/build.py";
+      if (!file()->exists(pathBuilder))
+         throw ::parsing_exception("Browser builder missing: tools/front-end/build.py");
+
+      string strPython = node()->get_environment_variable("NETNODE_BROWSER_PYTHON");
+      auto pathConfiguration = pathRoot / "tools/front-end/toolchain.local.json";
+      if (strPython.is_empty() && file()->exists(pathConfiguration))
+         strPython = file()->as_network_payload(pathConfiguration)["python"].as_string();
+      if (strPython.is_empty()) strPython = "python";
+      if (strPython.contains("\""))
+         throw ::parsing_exception("Browser Python setting must be an executable path, without arguments");
+      return "\"" + strPython + "\" -u \"" + pathBuilder + "\" --automatic --parent-pid "
+         + ::as_string(node()->current_process_identifier());
+   }
+
+
+   void script_manager::start_browser_preparation()
+   {
+      try
+      {
+         ::operating_system::process_pointer process(e_create, this);
+         if (!process->create_child_process(browser_build_command() + " --watch", true, m_pathNetnodenet / "net"))
+            throw ::parsing_exception("Unable to start automatic browser preparation; configure NETNODE_BROWSER_PYTHON");
+         {
+            synchronous_lock lock(m_pmutexBrowserPreparation);
+            m_pprocessBrowserBuilder = process;
+         }
+         fork([this, process]()
+         {
+            while (::task_get_run())
+            {
+               auto strOutput = process->read();
+               if (strOutput.has_character()) informationf("Browser preparation: %s", strOutput.c_str());
+               if (process->has_exited())
+               {
+                  auto strRemaining = process->read();
+                  if (strRemaining.has_character()) informationf("Browser preparation: %s", strRemaining.c_str());
+                  break;
+               }
+               preempt(100_ms);
+            }
+            if (!process->has_exited()) process->kill();
+         });
+      }
+      catch (...)
+      {
+         // Regular pages remain usable even if the optional toolchain is absent.
+         warningf("Automatic browser preparation unavailable; check Python and Emscripten configuration");
+      }
+   }
+
+
+   void script_manager::prepare_browser_page(const ::file::path & pathPage)
+   {
+      if (!m_bPrepareBrowserCpp) return;
+      synchronous_lock lock(m_pmutexBrowserPreparation);
+      string command;
+      try
+      {
+         command = browser_build_command();
+      }
+      catch (const ::parsing_exception & error)
+      {
+         throw browser_build_error(error.get_message());
+      }
+
+      ::operating_system::process_pointer process(e_create, this);
+      if (!process->create_child_process(command + " \"" + pathPage + "\"", true, m_pathNetnodenet / "net"))
+         throw browser_build_error("Unable to start the browser compiler. Check the Python configuration.");
+
+      string diagnostics;
+      auto collect = [&](const string & output)
+      {
+         if (output.is_empty()) return;
+         informationf("Browser compilation: %s", output.c_str());
+         constexpr character_count maximum = 64 * 1024;
+         if (diagnostics.length() < maximum)
+            diagnostics += output.left(maximum - diagnostics.length());
+      };
+
+      auto start = ::time::now();
+      while (::task_get_run())
+      {
+         collect(process->read());
+         if (process->has_exited())
+         {
+            collect(process->read());
+            if (process->m_exitstatus.m_iExitCode == 0) return;
+            throw browser_build_error("Browser build failed.\n\n" + diagnostics);
+         }
+         if (start.elapsed() > 180_s) break;
+         preempt(100_ms);
+      }
+      process->kill();
+      throw browser_build_error("Browser compilation cancelled or timed out.\n\n" + diagnostics);
    }
 
 
@@ -282,6 +489,8 @@ namespace dynamic_source
 
          //}
 
+         file_watcher()->add_watch(m_pathNetnodenetNet, m_pcompiler, true);
+
       }
 
 #ifdef WINDOWS
@@ -296,7 +505,7 @@ namespace dynamic_source
 
          // auto pcontext = get_context();
 
-         file_watcher()->add_watch(m_pathNetseedDsCa2Path, pwatcher, true);
+         file_watcher()->add_watch(m_pathNetnodenetNet, pwatcher, true);
 
       }
 
@@ -304,7 +513,7 @@ namespace dynamic_source
 
       auto papp = get_app();
 
-      listing.set_listing(m_pathNetnodePath);
+      listing.set_listing(m_pathNetnodenet);
 
       directory()->enumerate(listing);
 
@@ -526,7 +735,7 @@ namespace dynamic_source
       if (pinstance->m_iDebug > 0)
       {
 
-         pinstance->print(pinstance->m_pscript1->m_strError);
+         pinstance->print("<pre>" + escape_diagnostics(pinstance->m_pscript1->m_strError) + "</pre>");
 
       }
 
@@ -606,6 +815,12 @@ namespace dynamic_source
          try
          {
 
+            if (pinstance->m_pscriptmain1->m_iDebug > 0)
+            {
+               pinstance->outheader("Cache-Control") = "private, no-store";
+               pinstance->outheader("Pragma") = "no-cache";
+               pinstance->outheader("Referrer-Policy") = "no-referrer";
+            }
             pinformation->m_itema.add(pinstance->m_itemN40585);
 
          }
@@ -714,6 +929,15 @@ namespace dynamic_source
    }
 
 
+   static string escape_diagnostics(string text)
+   {
+      text.find_replace("&", "&amp;");
+      text.find_replace("<", "&lt;");
+      text.find_replace(">", "&gt;");
+      return text;
+   }
+
+
    ::payload script_manager::get_output_internal(::dynamic_source::script_interface* pinstanceParent, const ::file_system_cache_item & pfilesystemcacheitem)
    {
 
@@ -766,7 +990,23 @@ namespace dynamic_source
 
                timeGetHereStart.Now();
 
-               pinstance = get(pfilesystemcacheitem, pscript);
+               try
+               {
+                  pinstance = get(pfilesystemcacheitem, pscript);
+               }
+               catch (const browser_build_error & error)
+               {
+                  if (pscriptmain1->m_iDebug > 0)
+                  {
+                     pinstanceParent->outheader("Cache-Control") = "private, no-store";
+                     pinstanceParent->outheader("Referrer-Policy") = "no-referrer";
+                     pinstanceParent->output_file()->print(
+                        "<section aria-label=\"WebAssembly build diagnostics\"><h2>WebAssembly build diagnostics</h2>"
+                        "<p>Compilation or linking failed. Compiler output follows.</p><pre>"
+                        + escape_diagnostics(error.get_message()) + "</pre></section>");
+                  }
+                  return false;
+               }
 
                timeGetHereEnd.Now();
 
@@ -791,7 +1031,7 @@ namespace dynamic_source
 
                   ::string strName = pfilesystemcacheitem->path();
 
-                  if (strName.begins_eat(m_pathNetnodePath))
+                  if (strName.begins_eat(m_pathNetnodenet))
                   {
 
                      strName.begins_eat("/net/");
@@ -879,7 +1119,7 @@ namespace dynamic_source
                            if (pdsscript->m_strError.has_character())
                            {
 
-                              pinstanceParent->output_file()->print(pscript->m_strError);
+                              pinstanceParent->output_file()->print("<pre>" + escape_diagnostics(pscript->m_strError) + "</pre>");
 
                            }
 
@@ -918,6 +1158,14 @@ namespace dynamic_source
                pinstance->dinit();
 
                auto timeRun = ::time::now();
+
+               if (pinstance->m_pscriptmain1
+                  && pinstance->m_pscriptmain1->netnodesocket()->m_request.m_strRequestUri.contains(".env"))
+               {
+
+                  information(".env");
+
+               }
 
                payload = pinstance->run_script();
 
@@ -990,9 +1238,9 @@ namespace dynamic_source
 
    void script_manager::LoadEnv()
    {
-      /*char * buf;
-      unsigned int dwSize = GetDllDirectory(nullptr, nullptr);
-      buf = ___new char[dwSize + 1024];
+      /*char_pointer buf;
+      ::u32 dwSize = GetDllDirectory(nullptr, nullptr);
+      buf = ___new ::i8[dwSize + 1024];
       GetDllDirectory(dwSize + 1024, buf);
       information(buf);
       //SetDllDirectory(buf);
@@ -1004,20 +1252,16 @@ namespace dynamic_source
 
 
       ::file::path str;
-      str = directory()->module();
-      str.ascend(2);
-      str = str / "stage\\basis";
+      str = m_pathNetnodeBase / "stage\\basis";
       str = ";" + str;
       ::file::path str2;
-      str2 = directory()->module();
-      str2.ascend(2);
-      str2 = str2 / "netnode\\library\\include";
+      str2 = m_pathNetnodeBase / "netnode\\library\\include";
       str2 = ";" + str2;
       str = str + str2;
 
       string strNew;
 #ifdef WINDOWS_DESKTOP
-      unsigned int dwSize = GetEnvironmentVariableW(L"PATH", nullptr, 0);
+      ::u32 dwSize = GetEnvironmentVariableW(L"PATH", nullptr, 0);
       LPWSTR lpsz = øraw_new wchar_t[dwSize + 1024];
       dwSize = GetEnvironmentVariableW(L"PATH", lpsz, dwSize + 1024);
       strNew = lpsz;
@@ -1209,7 +1453,7 @@ namespace dynamic_source
       //      }
       //      else
       //      {
-      //         return real_path(m_pathNetseedDsCa2Path, str);
+      //         return real_path(m_pathNetnodenetNet, str);
       //      }
       //#else
 
@@ -1229,7 +1473,7 @@ namespace dynamic_source
 
       }
 
-      auto pathLogical = m_pathNetseedDsCa2Path / scopedstrName;
+      auto pathLogical = m_pathNetnodenetNet / scopedstrName;
 
       path = path_system()->real_path(pathLogical);
 
@@ -1325,7 +1569,7 @@ namespace dynamic_source
    }
 
 
-   //   unsigned int ThreadProcRsa(LPVOID lp)
+   //   ::u32 ThreadProcRsa(LPVOID lp)
    //   {
    //      script_manager * pmanager = (script_manager *) lp;
    //      pmanager->calc_rsa_key();
@@ -1577,14 +1821,14 @@ namespace dynamic_source
    }
 
 
-   int_size script_manager::get_image_size(const ::file::path& strFile)
+   i32_size script_manager::get_image_size(const ::file::path& strFile)
    {
 
       _single_lock synchronouslock(m_pmutexImageSize);
 
       synchronouslock._lock();
 
-      ::int_size size;
+      ::i32_size size;
 
       if (m_mapImageSize.find(strFile, size))
          return size;
@@ -1611,7 +1855,7 @@ namespace dynamic_source
    }
 
 
-   bool script_manager::extract_image_size(const ::file::path& strFile, ::int_size* psize)
+   bool script_manager::extract_image_size(const ::file::path& strFile, ::i32_size* psize)
    {
 
       // auto pcontext = get_context();
@@ -1643,7 +1887,7 @@ namespace dynamic_source
       // reading PNG dimensions requires the first 24 bytes of the file
       // reading JPEG dimensions requires scanning through jpeg chunks
       // In all formats, the file is at least 24 bytes big, so we'hi read that always
-      unsigned char buf[24];
+      ::u8 buf[24];
 
       if (pfile->read({ buf, 24 }) < 24)
       {
@@ -1653,8 +1897,8 @@ namespace dynamic_source
       // http://www.64lines.com/jpeg-width-height
       if (buf[0] == 0xFF && buf[1] == 0xD8 && buf[2] == 0xFF && buf[3] == 0xE0 && buf[6] == 'J' && buf[7] == 'F' && buf[8] == 'I' && buf[9] == 'F' && buf[10] == '\0')
       {
-         unsigned short block_length = buf[4] * 256 + buf[5];
-         int i = 4;
+         ::u16 block_length = buf[4] * 256 + buf[5];
+         ::i32 i = 4;
          while (i < len)
          {
 
@@ -1673,7 +1917,7 @@ namespace dynamic_source
 
             if (buf[i + 1] == 0xC0)
             {
-               //0xFFC0 is the "Start of frame" marker which contains the file int_size
+               //0xFFC0 is the "Start of frame" marker which contains the file i32_size
                //The structure of the 0xFFC0 block is quite simple [0xFFC0][ushort length][uchar precision][ushort x][ushort y]
 
                if (pfile->read({ buf, 5 }) < 5)
@@ -1774,15 +2018,15 @@ namespace dynamic_source
 
       //// auto pcontext = get_context();
 
-      auto pathBuildFolder = path_system()->logical_path(m_pcompiler->m_pintegrationcontext->m_pathBuildFolder);
+      auto pathProjectRoot = path_system()->logical_path(m_pcompiler->m_pintegrationcontext->m_pathProjectRoot);
 
 #ifdef WINDOWS
 
-      return pathBuildFolder / m_pcompiler->m_strDynamicSourceStage / m_pcompiler->m_pintegrationcontext->m_strPlatform / m_pcompiler->m_strDynamicSourceConfiguration / "dynamic_source" / strTransformName.folder() / strScript + scopedstrModifier + ".dll";
+      return pathProjectRoot / m_pcompiler->m_strDynamicSourceStage / m_pcompiler->m_pintegrationcontext->m_strPlatform / m_pcompiler->m_strDynamicSourceConfiguration / "dynamic_source" / strTransformName.folder() / strScript + scopedstrModifier + ".dll";
 
 #else
 
-      return pathBuildFolder / m_pcompiler->m_strDynamicSourceStage / m_pcompiler->m_pintegrationcontext->m_strStagePlatform / m_pcompiler->m_strDynamicSourceConfiguration / "dynamic_source" / strTransformName.folder() / strScript + scopedstrModifier + ".so";
+      return pathProjectRoot / m_pcompiler->m_strDynamicSourceStage / m_pcompiler->m_pintegrationcontext->m_strStagePlatform / m_pcompiler->m_strDynamicSourceConfiguration / "dynamic_source" / strTransformName.folder() / strScript + scopedstrModifier + ".so";
 
 #endif
 

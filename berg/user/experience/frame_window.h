@@ -2,6 +2,7 @@
 
 
 #include "berg/user/user/frame_window.h"
+#include "berg/user/user/auto_hide.h"
 
 
 namespace experience
@@ -12,6 +13,10 @@ namespace experience
       virtual public ::user::frame_window
    {
    public:
+      ::pointer<::user::auto_hide> m_pAutoHide;
+      ::user::auto_hide * full_screen_auto_hide();
+      void route_as_parent_mouse_message(::message::mouse * pmouse) override;
+      bool on_window_mouse_move(const ::i32_point & point, const ::i32_point & pointAbsolute) override;
 
 
       bool                                         m_bHoverModeOn;
@@ -28,7 +33,7 @@ namespace experience
       ::logic::boolean                                   m_bitMinimizeToTray;
       bool                                         m_bFullScreenOnMaximize;
       
-      unsigned int                                        m_uiSWPFlags;
+      ::u32                                        m_uiSWPFlags;
 
       ::pointer<class move_manager>                m_pmovemanager;
       ::pointer<class size_manager>                m_psizemanager;
@@ -45,7 +50,7 @@ namespace experience
       bool                                         m_bUseNc;
 
       comparable_array < enum_button >             m_ebuttonaHide;
-      int                                          m_iIndex;
+      ::i32                                          m_iIndex;
       bool                                         m_bFullScreenOnZoom;
       bool                                         m_bInitialFramePosition;
          
@@ -58,8 +63,8 @@ namespace experience
 
 #ifdef _DEBUG
 
-      long long increment_reference_count() override;
-      long long decrement_reference_count() override;
+      ::i64 increment_reference_count() override;
+      ::i64 decrement_reference_count() override;
 
 #endif
 
@@ -70,7 +75,7 @@ namespace experience
 
 
 
-      void _001OnDraw(::draw2d::graphics_pointer & pgraphics) override;
+      void _001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
 
       void defer_save_window_placement() override;
@@ -79,7 +84,7 @@ namespace experience
       bool is_full_screen_enabled() override;
 
 
-      ::int_rectangle outer_frame() override;
+      ::i32_rectangle outer_frame() override;
 
 
       ::item_pointer hit_test(::user::mouse * pmouse, ::user::e_zorder ezorder) override;
@@ -129,12 +134,12 @@ namespace experience
       virtual void frame_Detach();
 
 
-      virtual void on_timer(::timer * ptimer) override;
+      void operator()(::timer * ptimer) override;
 
 
 
 
-      void OnNcCalcSize(::int_rectangle * prectangle);
+      void OnNcCalcSize(::i32_rectangle * prectangle);
 
       class dock_manager * dock_manager();
       class move_manager * move_manager();
@@ -173,30 +178,30 @@ namespace experience
       bool window_is_notify_icon_enabled() override;
 
 
-      virtual ::collection::index get_best_zoneing(::e_display & edisplay, ::int_rectangle * prectangle, const ::int_rectangle & rectangleRequest = ::int_rectangle(), bool bPreserveSize = false) override;
+      virtual ::collection::index get_best_zoneing(::e_display & edisplay, ::i32_rectangle * prectangle, const ::i32_rectangle & rectangleRequest = ::i32_rectangle(), bool bPreserveSize = false) override;
 
       
-      ::item_pointer on_hit_test(const ::int_point & point, ::user::e_zorder ezorder) override;
+      ::item_pointer on_hit_test(const ::i32_point & point, ::user::e_zorder ezorder) override;
 
 
       bool IsHoverModeOn();
       bool IsHoverActive();
       void set_dock_mask(e_dock emask);
 
-      void on_perform_top_down_layout(::draw2d::graphics_pointer & pgraphics) override;
+      void on_perform_top_down_layout(::draw2d::graphics_pointer & pdraw2dgraphics) override;
       void on_reposition() override;
       void ChildWnd(::user::interaction * pframewindow, ::user::interaction * puserinteractionParent);
       void FrameWnd(::user::interaction * pframewindow);
       bool Start();
 
-      void Setframe_Style(int nStyle);
+      void Setframe_Style(::i32 nStyle);
       void SetActiveFlag(bool fActive);
-      void SetSWPFlags(unsigned int uFlags);
+      void SetSWPFlags(::u32 uFlags);
 
-      //void GetRegionClientRectangle(::int_rectangle * prectangle);
+      //void GetRegionClientRectangle(::i32_rectangle * prectangle);
 
       
-      //::int_rectangle client_rectangle2(::user::enum_layout elayout = ::user::e_layout_design) override;
+      //::i32_rectangle client_rectangle2(::user::enum_layout elayout = ::user::e_layout_design) override;
 
 
       void relay_event(::message::message * pmessage);
@@ -218,9 +223,9 @@ namespace experience
       bool is_sysmenu_enabled();
 
 
-      ::experience::enum_frame experience_frame_hit_test(const ::int_point & point, ::user::e_zorder ezorder);
+      ::experience::enum_frame experience_frame_hit_test(const ::i32_point & point, ::user::e_zorder ezorder);
 
-      //::item_pointer experience_frame_hit_test(const ::int_point & point, ::user::e_zorder ezorder);
+      //::item_pointer experience_frame_hit_test(const ::i32_point & point, ::user::e_zorder ezorder);
 
       
       virtual button * get_box_button(enum_button ebutton);
@@ -231,7 +236,7 @@ namespace experience
 
       //virtual void on_visual_applied() override;
 
-      void place_set_need_redraw(const ::int_rectangle & rectangleAfter, const ::int_rectangle & rectangleBefore, ::draw2d::graphics * pgraphics) override;
+      void place_set_need_redraw(const ::i32_rectangle & rectangleAfter, const ::i32_rectangle & rectangleBefore, ::draw2d::graphics * pdraw2dgraphics) override;
 
 
       void _001OnAfterEnterZoomed() override;

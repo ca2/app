@@ -1,11 +1,11 @@
-#include "framework.h"
+#include "platform.h"
 
 
 
 void trim001(string & str)
 {
 
-   char uch;
+   ::i8 uch;
 
    while (str.length() > 0)
    {

@@ -26,7 +26,7 @@ namespace interprocess
       string                                                   m_strApp;
       ::atom                                                   m_atomApp;
       string_map_base < ::pointer<::interprocess::caller > >        m_callermap;
-      string_map_base < ::pointer< ::mutex > >                      m_mapAppMutex;
+      string_map_base < ::pointer< ::parallelization::mutex > >                      m_mapAppMutex;
       ::pointer<::interprocess::target>                        m_ptarget;
       string_array_base                                             m_straModule;
       ::pointer<::interprocess::handler>                       m_phandler;
@@ -55,7 +55,7 @@ namespace interprocess
 
       virtual ::pointer<::interprocess::task>create_task(::interprocess::call * pcall, const ::atom & atomPid);
 
-      virtual ::pointer<::interprocess::task>get_task(long long iTask);
+      virtual ::pointer<::interprocess::task>get_task(::i64 iTask);
 
       virtual ::pointer<::interprocess::call>create_call(const ::scoped_string & scopedstrApp, const ::scoped_string & scopedstrObject, const ::scoped_string & scopedstrMember);
 

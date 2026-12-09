@@ -27,7 +27,7 @@ You should have received a copy of the GNU General Public License
 along with this program; if not, write to the Free Software
 Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
-#include "framework.h"
+#include "platform.h"
 #include "event.h"
 //#include "axis/networking/_networking.h"
 
@@ -36,7 +36,7 @@ namespace sockets
 {
 
    // statics
-   int Event::m_unique_id = 0;
+   ::i32 Event::m_unique_id = 0;
 
 
    Event::Event(IEventOwner *from,long sec,long usec) : m_from(from), m_time(sec, usec), m_iId(++m_unique_id)
@@ -59,7 +59,7 @@ namespace sockets
    }
 
 
-   int Event::GetID()
+   ::i32 Event::GetID()
    {
 
       return m_iId;

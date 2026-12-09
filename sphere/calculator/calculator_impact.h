@@ -21,7 +21,7 @@ namespace calculator
 
       virtual ::pointer<::user::interaction>backimpact_GetWnd();
 
-      virtual void _001OnDraw(::draw2d::graphics_pointer & pgraphics) override;
+      virtual void _001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
 
       void install_message_routing(::channel * pchannel) override;
@@ -40,7 +40,7 @@ namespace calculator
       DECLARE_MESSAGE_HANDLER(_001OnShowEncoding);
       DECLARE_MESSAGE_HANDLER(_001OnWavePlayerEvent);
 
-      virtual void _001OnTabClick(int iTab);
+      virtual void _001OnTabClick(::i32 iTab);
 
    };
 

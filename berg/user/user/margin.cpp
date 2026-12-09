@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "margin.h"
 
 
@@ -23,7 +23,7 @@ namespace user
    }
 
 
-   void margin_base::get_margin_rect(::int_rectangle * prectMargin)
+   void margin_base::get_margin_rect(::i32_rectangle * prectMargin)
 
    {
 

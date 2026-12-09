@@ -1,8 +1,9 @@
-#include "framework.h"
+#include "platform.h"
 #include "frame_002.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/graphics/draw2d/path.h"
-#include "acme/graphics/image/image32.h"
+#include "acme/graphics/image/image32_t.h"
 #include "berg/user/experience/frame_window.h"
 #include "berg/user/experience/size_manager.h"
 #include "berg/user/experience/dock_manager.h"
@@ -46,17 +47,17 @@ namespace experience_tranquillum
    }
 
 
-//   ::experience::enum_frame frame_002::experience_frame_hit_test(const ::int_point & point, ::user::e_zorder ezorder)
+//   ::experience::enum_frame frame_002::experience_frame_hit_test(const ::i32_point & point, ::user::e_zorder ezorder)
 //   {
 //
 //       ::experience::enum_frame etest =  ::experience::e_frame_client;
 //      {
 //         //      m_pframewindow->GetEventWindow()->screen_to_client()(point);
-//         ::int_rectangle rectangleEvent;
+//         ::i32_rectangle rectangleEvent;
 //         m_pframewindow->window_rectangle(rectangleEvent);
-//         ::int_rectangle rectangle;
-//         ::int_point pointCenter = rectangleEvent.center();
-//         enum_grip egrip = m_pframewindow->size_manager()->GetGripMask();
+//         ::i32_rectangle rectangle;
+//         ::i32_point pointCenter = rectangleEvent.center();
+//         auto egrip = m_pframewindow->size_manager()->GetGripMask();
 //
 //         if(egrip & e_grip_top_left)
 //         {
@@ -193,7 +194,7 @@ namespace experience_tranquillum
 
 
 
-   void frame_002::draw_border_side(::draw2d::graphics_pointer & pgraphics, const ::int_rectangle & rectangleXParam, enum_border eside)
+   void frame_002::draw_border_side(::draw2d::graphics_pointer & pdraw2dgraphics, const ::i32_rectangle & rectangleXParam, enum_border eside)
    {
 
       //
@@ -217,7 +218,7 @@ namespace experience_tranquillum
 
          //
 
-         auto pstyle = pframewindow->get_style(pgraphics);
+         auto pstyle = pframewindow->get_style(pdraw2dgraphics);
 
          crMoveableBorder = pframewindow->get_color(pstyle, ::e_element_button_background);
 
@@ -227,8 +228,8 @@ namespace experience_tranquillum
 
       }
 
-      enum_dock edock = m_pframewindow->dock_manager()->get_dock_mask();
-      ::int_rectangle rectangleA(rectangleXParam);
+      auto edock = m_pframewindow->dock_manager()->get_dock_mask();
+      ::i32_rectangle rectangleA(rectangleXParam);
 
       auto estyle = pframewindow->m_estyle;
 
@@ -236,11 +237,11 @@ namespace experience_tranquillum
             || estyle == ::user::StyleTranslucidLightBlue
             || estyle == ::user::StyleTranslucidLightGreen)
       {
-         ::int_rectangle rectangle;
+         ::i32_rectangle rectangle;
          GetBorderRectangle(rectangleX, &rectangle, eside);
 
 
-         pgraphics->fill_rectangle(
+         pdraw2dgraphics->fill_rectangle(
                               rectangle,
                               crMoveableBorder &
                               127_opacity);
@@ -248,37 +249,37 @@ namespace experience_tranquillum
       else if(estyle == ::user::StyleLightBlue)
       {
          rectangleA.deflate(1, 1, 1, 1);
-         Draw3dRectSide(pgraphics, rectangleA, eside, crMoveableBorder, {});//m_colorMoveableBorderDkShadow);
+         Draw3dRectSide(pdraw2dgraphics, rectangleA, eside, crMoveableBorder, {});//m_colorMoveableBorderDkShadow);
 
          rectangleA.deflate(1, 1, 1, 1);
-         Draw3dRectSide(pgraphics, rectangleA, eside, crMoveableBorderHilight, crMoveableBorderShadow);
+         Draw3dRectSide(pdraw2dgraphics, rectangleA, eside, crMoveableBorderHilight, crMoveableBorderShadow);
 
          rectangleA.deflate(1, 1, 1, 1);
-         Draw3dRectSide(pgraphics, rectangleA, eside, crMoveableBorder, crMoveableBorder);
+         Draw3dRectSide(pdraw2dgraphics, rectangleA, eside, crMoveableBorder, crMoveableBorder);
 
          rectangleA.deflate(1, 1, 1, 1);
-         Draw3dRectSide(pgraphics, rectangleA, eside, crMoveableBorder, crMoveableBorder);
+         Draw3dRectSide(pdraw2dgraphics, rectangleA, eside, crMoveableBorder, crMoveableBorder);
 
-         ::int_rectangle rectangle;
+         ::i32_rectangle rectangle;
          GetBorderRectangle(rectangleX, &rectangle, eside);
 
          //class imaging & imaging = psystem->imaging();
          //imaging.color_blend(
-            pgraphics->fill_rectangle(
+            pdraw2dgraphics->fill_rectangle(
                               rectangle,
                               crMoveableBorder &
                               127_opacity);
       }
       else
       {
-         ::int_rectangle rectangle;
-         ::int_rectangle rectangleX = rectangleXParam;
+         ::i32_rectangle rectangle;
+         ::i32_rectangle rectangleX = rectangleXParam;
 
          rectangleX.deflate(1, 1);
          GetBorderRectangle(rectangleX, &rectangle, eside);
          //class imaging & imaging = psystem->imaging();
          //imaging.color_blend(
-         pgraphics->fill_rectangle(
+         pdraw2dgraphics->fill_rectangle(
                               rectangle,
                               crMoveableBorder &
                               200_opacity);
@@ -286,7 +287,7 @@ namespace experience_tranquillum
          GetBorderRectangle(rectangleX, &rectangle, eside);
 
 
-         ::int_rectangle rectangleXB = rectangleA;
+         ::i32_rectangle rectangleXB = rectangleA;
 
          rectangleXB.bottom--;
          rectangleXB.right--;
@@ -297,14 +298,14 @@ namespace experience_tranquillum
          rectangleA.right--;
          if(edock == e_dock_none)
          {
-            Draw3dRectSide(pgraphics, rectangleA, eside, m_colorDkShadow.opaque(), m_colorDkShadow.opaque());
+            Draw3dRectSide(pdraw2dgraphics, rectangleA, eside, m_colorDkShadow.opaque(), m_colorDkShadow.opaque());
          }
 
          rectangleA.top++;
          rectangleA.bottom--;
          rectangleA.left++;
          rectangleA.right--;
-         Draw3dRectSide(pgraphics, rectangleA, eside, m_colorDkShadow.opaque(), m_colorDkShadow.opaque());
+         Draw3dRectSide(pdraw2dgraphics, rectangleA, eside, m_colorDkShadow.opaque(), m_colorDkShadow.opaque());
 
          rectangleA.top++;
          rectangleA.bottom--;
@@ -312,14 +313,14 @@ namespace experience_tranquillum
          rectangleA.right--;
          if(edock == e_dock_none)
          {
-            Draw3dRectSide(pgraphics, rectangleA, eside, m_colorDkShadow.opaque(), m_colorDkShadow.opaque());
+            Draw3dRectSide(pdraw2dgraphics, rectangleA, eside, m_colorDkShadow.opaque(), m_colorDkShadow.opaque());
          }
 
       }
 
    }
 
-   void frame_002::on_draw_frame(::draw2d::graphics_pointer & pgraphics)
+   void frame_002::on_draw_frame(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       auto pframewindow = m_pframewindow;
@@ -336,13 +337,13 @@ namespace experience_tranquillum
       //::aura::savings & savings = session()->savings();
 
 
-      ::int_rectangle rectangleX;
+      ::i32_rectangle rectangleX;
       rectangleX = pframewindow->rectangle();
 
       string str;
 
 
-      ::int_rectangle rectangleNClient;
+      ::i32_rectangle rectangleNClient;
 
       pframewindow->window_rectangle(rectangleNClient);
 
@@ -358,7 +359,7 @@ namespace experience_tranquillum
 
       if(!pframewindow->layout().is_full_screen())
       {
-         DrawBorder(pgraphics, rectangleNClient);
+         DrawBorder(pdraw2dgraphics, rectangleNClient);
       }
 
       ///////////////////////
@@ -370,27 +371,27 @@ namespace experience_tranquillum
 
       if(!bZoomed && !pframewindow->layout().is_full_screen())
       {
-         DrawGripSet(pgraphics, rectangleNClient);
+         DrawGripSet(pdraw2dgraphics, rectangleNClient);
       }
 
-      //          pgraphics->SetBkMode(iOriginalBkMode);
-      //            pgraphics->set_text_color(crOriginalTextColor);
+      //          pdraw2dgraphics->SetBkMode(iOriginalBkMode);
+      //            pdraw2dgraphics->set_solid_color(crOriginalTextColor);
 
    }
 
 
-   void frame_002::DrawBorder(::draw2d::graphics_pointer & pgraphics, const ::int_rectangle & rectangleX)
+   void frame_002::DrawBorder(::draw2d::graphics_pointer & pdraw2dgraphics, const ::i32_rectangle & rectangleX)
 
    {
 
 
       auto pmovemanager = m_pframewindow->move_manager();
 
-      enum_border eborder = pmovemanager->GetBorderMask();
+      auto eborder = pmovemanager->GetBorderMask();
 
       if(m_pframewindow->layout().is_zoomed())
       {
-         eborder = (enum_border)
+         eborder = 
                      (eborder &
                      ~(e_border_right
                         | e_border_bottom
@@ -399,22 +400,22 @@ namespace experience_tranquillum
 
       if(eborder & e_border_top)
       {
-         draw_border_side(pgraphics, rectangleX, e_border_top);
+         draw_border_side(pdraw2dgraphics, rectangleX, e_border_top);
 
       }
       if(eborder & e_border_right)
       {
-         draw_border_side(pgraphics, rectangleX, e_border_right);
+         draw_border_side(pdraw2dgraphics, rectangleX, e_border_right);
 
       }
       if(eborder & e_border_bottom)
       {
-         draw_border_side(pgraphics, rectangleX, e_border_bottom);
+         draw_border_side(pdraw2dgraphics, rectangleX, e_border_bottom);
 
       }
       if(eborder & e_border_left)
       {
-         draw_border_side(pgraphics, rectangleX, e_border_left);
+         draw_border_side(pdraw2dgraphics, rectangleX, e_border_left);
 
       }
 
@@ -423,10 +424,10 @@ namespace experience_tranquillum
 
 
 
-   void frame_002::_on_style_change(::draw2d::graphics_pointer & pgraphics)
+   void frame_002::_on_style_change(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      on_style_change_001_and_002(pgraphics);
+      on_style_change_001_and_002(pdraw2dgraphics);
 
    }
 
@@ -436,22 +437,22 @@ namespace experience_tranquillum
 #define GRIP_LARGE 30
 
    void frame_002::DrawGrip(
-   ::draw2d::graphics_pointer & pgraphics,
-   const ::int_rectangle & rectangleXParam,
+   ::draw2d::graphics_pointer & pdraw2dgraphics,
+   const ::i32_rectangle & rectangleXParam,
 
    enum_grip egrip)
    {
-      //            const int size1 = 14;
-      //      const int size2 = 15;
+      //            const ::i32 size1 = 14;
+      //      const ::i32 size2 = 15;
 
-      ::int_rectangle rectangleX(rectangleXParam);
+      ::i32_rectangle rectangleX(rectangleXParam);
 
-      //            ::int_rectangle rectangleXB(rectangleX);
-      ::int_rectangle rectangleA;
-      ::int_point pointA;
-      ::int_point pointB;
-      ::int_point pointC;
-      ::int_rectangle rectangle(rectangleX);
+      //            ::i32_rectangle rectangleXB(rectangleX);
+      ::i32_rectangle rectangleA;
+      ::i32_point pointA;
+      ::i32_point pointB;
+      ::i32_point pointC;
+      ::i32_rectangle rectangle(rectangleX);
 
 
 
@@ -465,34 +466,34 @@ namespace experience_tranquillum
 
          rectangleA = rectangleX;
 
-         pgraphics->set(m_ppenHilight1);
+         pdraw2dgraphics->set(m_ppenHilight1);
 
          pointA = rectangleA.top_left();
          pointB = pointA;
          pointB.x += 16;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
 
          pointA = rectangleA.top_left();
          pointB = pointA;
          pointB.y += 16;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
-         pgraphics->set(m_ppenFace1);
+         pdraw2dgraphics->set(m_ppenFace1);
 
          pointA = rectangleA.top_left();
          pointA.x++;
          pointA.y++;
          pointB = pointA;
          pointB.x += 15;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
          pointA = rectangleA.top_left();
          pointA.x += 2;
          pointA.y += 2;
          pointB = pointA;
          pointB.x += 14;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
 
          pointA = rectangleA.top_left();
@@ -500,23 +501,23 @@ namespace experience_tranquillum
          pointA.y++;
          pointB = pointA;
          pointB.y += 15;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
          pointA = rectangleA.top_left();
          pointA.x += 2;
          pointA.y += 2;
          pointB = pointA;
          pointB.y += 14;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
-         pgraphics->set(m_ppenShadow1);
+         pdraw2dgraphics->set(m_ppenShadow1);
 
          pointA = rectangleA.top_left();
          pointA.x += 3;
          pointA.y += 3;
          pointB = pointA;
          pointB.x += 13;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
 
          pointA = rectangleA.top_left();
@@ -524,9 +525,9 @@ namespace experience_tranquillum
          pointA.y += 3;
          pointB = pointA;
          pointB.y += 13;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
-         pgraphics->set(m_ppenDkShadow1);
+         pdraw2dgraphics->set(m_ppenDkShadow1);
 
          pointA = rectangleA.top_left();
          pointA.x += 4;
@@ -538,13 +539,13 @@ namespace experience_tranquillum
 
          {
 
-            auto ppath = pgraphics->create_path();
+            auto ppath = pdraw2dgraphics->create_path();
 
             ppath->set_current_point(pointA);
             ppath->add_line(pointB);
             ppath->add_line(pointC);
 
-            pgraphics->draw(ppath);
+            pdraw2dgraphics->draw(ppath);
 
          }
 
@@ -559,13 +560,13 @@ namespace experience_tranquillum
 
          {
 
-            auto ppath = pgraphics->create_path();
+            auto ppath = pdraw2dgraphics->create_path();
 
             ppath->set_current_point(pointA);
             ppath->add_line(pointB);
             ppath->add_line(pointC);
 
-            pgraphics->draw(ppath);
+            pdraw2dgraphics->draw(ppath);
 
          }
 
@@ -579,7 +580,7 @@ namespace experience_tranquillum
 
          rectangleA = rectangleX;
 
-         pgraphics->set(m_ppenHilight1);
+         pdraw2dgraphics->set(m_ppenHilight1);
 
          pointA = rectangleA.top_right();
          pointB = pointA;
@@ -589,13 +590,13 @@ namespace experience_tranquillum
 
          {
 
-            auto ppath = pgraphics->create_path();
+            auto ppath = pdraw2dgraphics->create_path();
 
             ppath->set_current_point(pointA);
             ppath->add_line(pointB);
             ppath->add_line(pointC);
 
-            pgraphics->draw(ppath);
+            pdraw2dgraphics->draw(ppath);
 
          }
 
@@ -605,62 +606,62 @@ namespace experience_tranquillum
          pointB.y += 4;
          pointC = pointB;
          pointC.y += 12;
-         pgraphics->line(pointB, pointC);
+         pdraw2dgraphics->line(pointB, pointC);
 
-         pgraphics->set(m_ppenFace1);
+         pdraw2dgraphics->set(m_ppenFace1);
 
          pointA = rectangleA.top_right();
          pointA.x--;
          pointA.y++;
          pointB = pointA;
          pointB.x -= 14;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
          pointA = rectangleA.top_right();
          pointA.x -= 2;
          pointA.y += 2;
          pointB = pointA;
          pointB.x -= 13;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
          pointA = rectangleA.top_right();
          pointA.x -= 2;
          pointA.y += 2;
          pointB = pointA;
          pointB.y += 13;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
          pointA = rectangleA.top_right();
          pointA.x -= 3;
          pointA.y += 3;
          pointB = pointA;
          pointB.y += 12;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
-         pgraphics->set(m_ppenShadow1);
+         pdraw2dgraphics->set(m_ppenShadow1);
 
          pointA = rectangleA.top_right();
          pointA.x -= 3;
          pointA.y += 3;
          pointB = pointA;
          pointB.x -= 12;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
          pointA = rectangleA.top_right();
          pointA.x--;
          pointA.y++;
          pointB = pointA;
          pointB.y += 14;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
-         pgraphics->set(m_ppenDkShadow1);
+         pdraw2dgraphics->set(m_ppenDkShadow1);
 
          pointB = rectangleA.top_right();
          pointB.x -= 4;
          pointB.y += 4;
          pointC = pointB;
          pointC.x -= 12;
-         pgraphics->line(pointB, pointC);
+         pdraw2dgraphics->line(pointB, pointC);
 
 
          pointA = rectangleA.top_right();
@@ -671,13 +672,13 @@ namespace experience_tranquillum
 
          {
 
-            auto ppath = pgraphics->create_path();
+            auto ppath = pdraw2dgraphics->create_path();
 
             ppath->set_current_point(pointA);
             ppath->add_line(pointB);
             ppath->add_line(pointC);
 
-            pgraphics->draw(ppath);
+            pdraw2dgraphics->draw(ppath);
 
          }
 
@@ -686,7 +687,7 @@ namespace experience_tranquillum
       break;
       case e_grip_bottom_left:
       {
-         pgraphics->set(m_ppenHilight1);
+         pdraw2dgraphics->set(m_ppenHilight1);
 
          rectangleX.bottom--;
          rectangleX.right--;
@@ -702,13 +703,13 @@ namespace experience_tranquillum
 
          {
 
-            auto ppath = pgraphics->create_path();
+            auto ppath = pdraw2dgraphics->create_path();
 
             ppath->set_current_point(pointA); // vertical left hilite
             ppath->add_line(pointB); // horizontal top hilite
             ppath->add_line(pointC);
 
-            pgraphics->draw(ppath);
+            pdraw2dgraphics->draw(ppath);
 
          }
 
@@ -719,62 +720,62 @@ namespace experience_tranquillum
          pointB.x += 4;
          pointC = pointB;
          pointC.x += 12;
-         pgraphics->line(pointB, pointC);  // horizontal bottom hillite
+         pdraw2dgraphics->line(pointB, pointC);  // horizontal bottom hillite
 
-         pgraphics->set(m_ppenFace1);
+         pdraw2dgraphics->set(m_ppenFace1);
 
          pointA = rectangleA.bottom_left();
          pointA.y--;
          pointA.x++;
          pointB = pointA;
          pointB.y -= 14;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
          pointA = rectangleA.bottom_left();
          pointA.y -= 2;
          pointA.x += 2;
          pointB = pointA;
          pointB.y -= 13;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
          pointA = rectangleA.bottom_left();
          pointA.y -= 2;
          pointA.x += 2;
          pointB = pointA;
          pointB.x += 13;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
          pointA = rectangleA.bottom_left();
          pointA.y -= 3;
          pointA.x += 3;
          pointB = pointA;
          pointB.x += 12;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
-         pgraphics->set(m_ppenShadow1);
+         pdraw2dgraphics->set(m_ppenShadow1);
 
          pointA = rectangleA.bottom_left();
          pointA.y -= 3;
          pointA.x += 3;
          pointB = pointA;
          pointB.y -= 12;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
          pointA = rectangleA.bottom_left();
          pointA.y--;
          pointA.x++;
          pointB = pointA;
          pointB.x += 14;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
-         pgraphics->set(m_ppenDkShadow1);
+         pdraw2dgraphics->set(m_ppenDkShadow1);
 
          pointB = rectangleA.bottom_left();
          pointB.y -= 4;
          pointB.x += 4;
          pointC = pointB;
          pointC.y -= 12;
-         pgraphics->line(pointB, pointC);
+         pdraw2dgraphics->line(pointB, pointC);
 
          pointA = rectangleA.bottom_left();
          pointB = pointA;
@@ -784,13 +785,13 @@ namespace experience_tranquillum
 
          {
 
-            auto ppath = pgraphics->create_path();
+            auto ppath = pdraw2dgraphics->create_path();
 
             ppath->set_current_point(pointA);
             ppath->add_line(pointB);
             ppath->add_line(pointC);
 
-            pgraphics->draw(ppath);
+            pdraw2dgraphics->draw(ppath);
 
          }
 
@@ -805,67 +806,67 @@ namespace experience_tranquillum
          rectangleA = rectangleX;
 
 
-         pgraphics->set(m_ppenDkShadow1);
+         pdraw2dgraphics->set(m_ppenDkShadow1);
 
          pointA = rectangleA.bottom_right();
          pointB = pointA;
          pointB.x -= 16;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
          pointA = rectangleA.bottom_right();
          pointB = pointA;
          pointB.y -= 16;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
-         pgraphics->set(m_ppenShadow1);
+         pdraw2dgraphics->set(m_ppenShadow1);
 
          pointA = rectangleA.bottom_right();
          pointA.y--;
          pointA.x--;
          pointB = pointA;
          pointB.x -= 15;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
          pointA = rectangleA.bottom_right();
          pointA.y--;
          pointA.x--;
          pointB = pointA;
          pointB.y -= 15;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
 
-         pgraphics->set(m_ppenFace1);
+         pdraw2dgraphics->set(m_ppenFace1);
 
          pointA = rectangleA.bottom_right();
          pointA.y -= 3;
          pointA.x -= 3;
          pointB = pointA;
          pointB.x -= 13;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
          pointA = rectangleA.bottom_right();
          pointA.y -= 2;
          pointA.x -= 2;
          pointB = pointA;
          pointB.x -= 14;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
          pointA = rectangleA.bottom_right();
          pointA.y -= 3;
          pointA.x -= 3;
          pointB = pointA;
          pointB.y -= 13;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
          pointA = rectangleA.bottom_right();
          pointA.y -= 2;
          pointA.x -= 2;
          pointB = pointA;
          pointB.y -= 14;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
 
-         pgraphics->set(m_ppenHilight1);
+         pdraw2dgraphics->set(m_ppenHilight1);
 
          pointA = rectangleA.bottom_right();
          pointA.x -= 4;
@@ -878,13 +879,13 @@ namespace experience_tranquillum
 
          {
 
-            auto ppath = pgraphics->create_path();
+            auto ppath = pdraw2dgraphics->create_path();
 
             ppath->set_current_point(pointA);
             ppath->add_line(pointB);
             ppath->add_line(pointC);
 
-            pgraphics->draw(ppath);
+            pdraw2dgraphics->draw(ppath);
 
          }
 
@@ -900,13 +901,13 @@ namespace experience_tranquillum
 
          {
 
-            auto ppath = pgraphics->create_path();
+            auto ppath = pdraw2dgraphics->create_path();
 
             ppath->set_current_point(pointA);
             ppath->add_line(pointB);
             ppath->add_line(pointC);
 
-            pgraphics->draw(ppath);
+            pdraw2dgraphics->draw(ppath);
 
          }
 
@@ -915,58 +916,58 @@ namespace experience_tranquillum
       break;
       case e_grip_top:
       {
-         ::int_point pointCenter = rectangle.center();
+         ::i32_point pointCenter = rectangle.center();
 
-         ::int_rectangle rectangleB;
+         ::i32_rectangle rectangleB;
 
          rectangleB.top = rectangleX.top;
          rectangleB.left = pointCenter.x - GRIP_CENTER_LARGE_CX / 2;
          rectangleB.right = pointCenter.x + GRIP_CENTER_LARGE_CX / 2;
          rectangleB.bottom = rectangleB.top + GRIP_CENTER_SMALL_CY;
 
-         DrawRectGrip(pgraphics, rectangleB);
+         DrawRectGrip(pdraw2dgraphics, rectangleB);
       }
       break;
       case e_grip_bottom:
       {
-         ::int_point pointCenter = rectangle.center();
+         ::i32_point pointCenter = rectangle.center();
 
-         ::int_rectangle rectangleB;
+         ::i32_rectangle rectangleB;
 
          rectangleB.bottom = rectangleX.bottom;
          rectangleB.left = pointCenter.x - GRIP_CENTER_LARGE_CX / 2;
          rectangleB.right = pointCenter.x + GRIP_CENTER_LARGE_CX / 2;
          rectangleB.top = rectangleB.bottom - GRIP_CENTER_SMALL_CY;
 
-         DrawRectGrip(pgraphics, rectangleB);
+         DrawRectGrip(pdraw2dgraphics, rectangleB);
       }
       break;
       case e_grip_left:
       {
-         ::int_point pointCenter = rectangle.center();
+         ::i32_point pointCenter = rectangle.center();
 
-         ::int_rectangle rectangleB;
+         ::i32_rectangle rectangleB;
 
          rectangleB.top = pointCenter.y - GRIP_CENTER_LARGE_CY / 2;
          rectangleB.left = rectangleX.left;
          rectangleB.right = rectangleX.left + GRIP_CENTER_SMALL_CX;
          rectangleB.bottom = pointCenter.y + GRIP_CENTER_LARGE_CY / 2;
 
-         DrawRectGrip(pgraphics, rectangleB);
+         DrawRectGrip(pdraw2dgraphics, rectangleB);
       }
       break;
       case e_grip_right:
       {
-         ::int_point pointCenter = rectangle.center();
+         ::i32_point pointCenter = rectangle.center();
 
-         ::int_rectangle rectangleB;
+         ::i32_rectangle rectangleB;
 
          rectangleB.top = pointCenter.y - GRIP_CENTER_LARGE_CY / 2;
          rectangleB.right = rectangleX.right;
          rectangleB.left = rectangleX.right - GRIP_CENTER_SMALL_CX;
          rectangleB.bottom = pointCenter.y + GRIP_CENTER_LARGE_CY / 2;
 
-         DrawRectGrip(pgraphics, rectangleB);
+         DrawRectGrip(pdraw2dgraphics, rectangleB);
       }
       break;
       default:
@@ -976,14 +977,14 @@ namespace experience_tranquillum
 
    }
 
-   void frame_002::DrawRectGrip(::draw2d::graphics_pointer & pgraphics,const int_rectangle & rectangleParam)
+   void frame_002::DrawRectGrip(::draw2d::graphics_pointer & pdraw2dgraphics,const i32_rectangle & rectangleParam)
    {
 
       //
 
       auto pframewindow = m_pframewindow;
 
-      auto pstyle = pframewindow->get_style(pgraphics);
+      auto pstyle = pframewindow->get_style(pdraw2dgraphics);
 
       auto crButtonHilite = pframewindow->get_color(pstyle, ::e_element_button_hilite);
 
@@ -993,79 +994,79 @@ namespace experience_tranquillum
 
       auto crButtonShadow = pframewindow->get_color(pstyle, ::e_element_button_shadow);
 
-      ::int_rectangle rectangle(rectangleParam);
+      ::i32_rectangle rectangle(rectangleParam);
 
-      pgraphics->draw_inset_3d_rectangle(rectangle, crButtonHilite, crButtonDarkShadow, 1.0);
-
-      rectangle.top++;
-      rectangle.bottom--;
-      rectangle.left++;
-      rectangle.right--;
-
-      pgraphics->draw_inset_3d_rectangle(rectangle, crButtonFace, crButtonShadow, 1.0);
+      pdraw2dgraphics->draw_inset_3d_rectangle(rectangle, crButtonHilite, crButtonDarkShadow, 1.0);
 
       rectangle.top++;
       rectangle.bottom--;
       rectangle.left++;
       rectangle.right--;
 
-      pgraphics->fill_rectangle(rectangle, crButtonFace);
+      pdraw2dgraphics->draw_inset_3d_rectangle(rectangle, crButtonFace, crButtonShadow, 1.0);
+
+      rectangle.top++;
+      rectangle.bottom--;
+      rectangle.left++;
+      rectangle.right--;
+
+      pdraw2dgraphics->fill_rectangle(rectangle, crButtonFace);
 
    }
 
 
-   void frame_002::DrawGripSet(::draw2d::graphics_pointer & pgraphics, const ::int_rectangle & rectangleX)
+   void frame_002::DrawGripSet(::draw2d::graphics_pointer & pdraw2dgraphics, const ::i32_rectangle & rectangleX)
    {
 
       ::experience::size_manager * psizenager = m_pframewindow->size_manager();
 
-      enum_grip egrip = psizenager->GetGripMask();
+      auto egrip = psizenager->GetGripMask();
 
       if(egrip & e_grip_top)
       {
-         DrawGrip(pgraphics, rectangleX, e_grip_top);
+         DrawGrip(pdraw2dgraphics, rectangleX, e_grip_top);
 
       }
 
       if(egrip & e_grip_top_right)
       {
-         DrawGrip(pgraphics, rectangleX, e_grip_top_right);
+         DrawGrip(pdraw2dgraphics, rectangleX, e_grip_top_right);
 
       }
 
       if(egrip & e_grip_right)
       {
-         DrawGrip(pgraphics, rectangleX, e_grip_right);
+         DrawGrip(pdraw2dgraphics, rectangleX, e_grip_right);
 
       }
 
       if(egrip & e_grip_bottom_right)
       {
-         DrawGrip(pgraphics, rectangleX, e_grip_bottom_right);
+         DrawGrip(pdraw2dgraphics, rectangleX, e_grip_bottom_right);
 
       }
 
       if(egrip & e_grip_bottom)
       {
-         DrawGrip(pgraphics, rectangleX, e_grip_bottom);
+         DrawGrip(pdraw2dgraphics, rectangleX, e_grip_bottom);
 
       }
 
       if(egrip & e_grip_bottom_left)
       {
-         DrawGrip(pgraphics, rectangleX, e_grip_bottom_left);
+         DrawGrip(pdraw2dgraphics, rectangleX, e_grip_bottom_left);
 
       }
 
       if(egrip & e_grip_left)
       {
-         DrawGrip(pgraphics, rectangleX, e_grip_left);
+         DrawGrip(pdraw2dgraphics, rectangleX, e_grip_left);
 
       }
 
       if(egrip & e_grip_top_left)
       {
-         DrawGrip(pgraphics, rectangleX, e_grip_top_left);
+         DrawGrip(pdraw2dgraphics, rectangleX, e_grip_top_left);
 
       }
 

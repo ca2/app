@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "style_sheet_array.h"
 #include "style.h"
 //#include "acme/prototype/prototype/payload.h"
@@ -38,7 +38,7 @@ namespace html
    }
 
 
-   style * style_sheet_array::rfind_border_width(e_tag etag, const ::scoped_string & scopedstrClass, const ::scoped_string & scopedstrSubClass, const atom & idName, float & f)
+   style * style_sheet_array::rfind_border_width(e_tag etag, const ::scoped_string & scopedstrClass, const ::scoped_string & scopedstrSubClass, const atom & idName, ::f32 & f)
    {
 
       style * pstyle = nullptr;

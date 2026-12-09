@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "font_list.h"
 #include "acme/constant/id.h"
 #include "acme/constant/user_message.h"
@@ -7,7 +7,9 @@
 #include "acme/parallelization/synchronous_lock.h"
 #include "acme/user/user/content.h"
 #include "aura/user/user/scroll_state.h"
+#include "aura/graphics/draw2d/domain.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/graphics/write_text/font_enumeration_item.h"
 #include "aura/graphics/write_text/font_list.h"
 #include "aura/message/user.h"
@@ -34,12 +36,12 @@ namespace user
 
       m_econtroltype = ::user::e_control_type_list;
 
-      m_flagNonClient += e_non_client_hover_rect;
+      m_enonclient += e_non_client_hover_rect;
 
-      m_flagNonClient -= e_non_client_focus_rect;
+      m_enonclient -= ::user::e_non_client_focus_rect;
 
       m_bFirstShown = false;
-      m_atomImpact = FONTSEL_IMPACT;
+      m_atomImpact = "font_selection_impact";
       m_pscrolllayoutY->m_scrollstatea[::user::e_layout_sketch].m_bScrollEnable = true;
       m_bEnsureVisible = false;
       m_bDefaultClickHandling = true;
@@ -104,6 +106,8 @@ namespace user
          {
 
             defer_construct_newø(m_pfontlist);
+            
+            m_pfontlist->set_draw2d_domain(draw2d_domain());
 
             m_pfontlist->m_puserinteraction = this;
 
@@ -158,10 +162,10 @@ namespace user
    }
 
 
-   void font_list::on_timer(::timer * ptimer)
+   void font_list::operator()(::timer * ptimer)
    {
 
-      ::user::list_box::on_timer(ptimer);
+      ::user::list_box::operator()(ptimer);
 
    }
 
@@ -205,7 +209,7 @@ namespace user
 
             ptopic->m_puserelement = this;
 
-            ptopic->m_actioncontext = ::e_source_user;
+            ptopic->m_actioncontext = ::e_source_user;   
 
             ptopic->m_pitem = pitem;
 
@@ -308,31 +312,31 @@ namespace user
 
 
 
-   void font_list::_001OnNcClip(::draw2d::graphics_pointer & pgraphics)
+   void font_list::_001OnNcClip(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::user::list_box::_001OnNcClip(pgraphics);
+      ::user::list_box::_001OnNcClip(pdraw2dgraphics);
 
    }
 
 
-   void font_list::_001OnNcDraw(::draw2d::graphics_pointer & pgraphics)
+   void font_list::_001OnNcDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::user::interaction::_001OnNcDraw(pgraphics);
+      ::user::interaction::_001OnNcDraw(pdraw2dgraphics);
 
    }
 
 
-   void font_list::_001OnClip(::draw2d::graphics_pointer & pgraphics)
+   void font_list::_001OnClip(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::user::list_box::_001OnClip(pgraphics);
+      ::user::list_box::_001OnClip(pdraw2dgraphics);
 
    }
 
 
-   void font_list::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void font_list::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       if (m_pfontlist == nullptr)
@@ -351,14 +355,14 @@ namespace user
 
       }
 
-      //m_pgraphics = pgraphics;
+      //m_pgraphics = pdraw2dgraphics;
 
       if (m_pfontlist->m_strText != m_pfontlist->m_strTextLayout)
       {
 
          m_pfontlist->m_strTextLayout = m_pfontlist->m_strText;
 
-         on_layout(pgraphics);
+         on_layout(pdraw2dgraphics);
 
       }
 
@@ -367,7 +371,7 @@ namespace user
       if (m_pfontlist->get_font_list_type() != ::write_text::e_font_list_wide)
       {
 
-         auto pstyle = get_style(pgraphics);
+         auto pstyle = get_style(pdraw2dgraphics);
 
          ::color::color colorBackground = get_color(pstyle, ::e_element_background);
 
@@ -375,7 +379,7 @@ namespace user
 
          //rectangleBackground += m_pointScroll;
 
-         pgraphics->fill_rectangle(rectangleBackground, colorBackground);
+         pdraw2dgraphics->fill_rectangle(rectangleBackground, colorBackground);
 
       }
 
@@ -385,14 +389,16 @@ namespace user
 
       //auto rectangle = client_rectangle();
 
-      m_pfontlist->_001OnDraw(pgraphics, this);
+      m_pfontlist->_001OnDraw(pdraw2dgraphics, this);
+
+      pdraw2dgraphics->fill_solid_rectangle({ 100.0, 100.0, 200.0, 200.0 }, color::yellow);
 
       //m_pfontlist->m_puserstyle = pstyle;
 
    }
 
 
-   void font_list::query_full_size(::draw2d::graphics_pointer & pgraphics, ::int_size * psize)
+   void font_list::query_full_size(::draw2d::graphics_pointer & pdraw2dgraphics, ::i32_size * psize)
    {
 
       *psize = m_pfontlist->m_size;
@@ -413,14 +419,14 @@ namespace user
 
       auto pitemCurrent = main_content().m_pitemCurrent;
 
-      ::int_rectangle rectangle;
+      ::i32_rectangle rectangle;
 
       ::collection::index iCurrent = ::item_index(pitemCurrent);
 
       if (m_pfontlist->get_box_rect(&rectangle, iCurrent) && rectangle.area() > 0)
       {
 
-         ::int_rectangle rectangleImpact;
+         ::i32_rectangle rectangleImpact;
 
          rectangleImpact = this->rectangle();
 
@@ -442,7 +448,7 @@ namespace user
    }
 
 
-   void font_list::on_layout(::draw2d::graphics_pointer & pgraphics)
+   void font_list::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       auto rectangleFontList = this->rectangle();
@@ -463,9 +469,9 @@ namespace user
 
       _synchronous_lock synchronouslock(m_pfontlist->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      auto pstyle = get_style(pgraphics);
+      auto pstyle = get_style(pdraw2dgraphics);
 
-      int iScrollBarWidth = get_int(pstyle, e_int_scroll_bar_thickness);
+      ::i32 iScrollBarWidth = get_int(pstyle, e_int_scroll_bar_thickness);
 
       //if (m_pfontlist->get_font_list_type() != ::write_text::e_font_list_wide)
       //{
@@ -498,7 +504,7 @@ namespace user
 
       //on_change_sketch_scroll_state();
 
-      ::user::scroll_base::on_layout(pgraphics);
+      ::user::scroll_base::on_layout(pdraw2dgraphics);
 
    }
 
@@ -623,7 +629,7 @@ namespace user
    }
 
 
-   status < int_rectangle > font_list::item_rectangle(::item * pitem, ::user::enum_layout elayout)
+   status < i32_rectangle > font_list::item_rectangle(::item * pitem, ::user::enum_layout elayout)
    {
 
       return m_pfontlist->item_rectangle(pitem);
@@ -631,7 +637,7 @@ namespace user
    }
 
 
-   ::item_pointer font_list::on_hit_test(const ::int_point &point, ::user::e_zorder ezorder)
+   ::item_pointer font_list::on_hit_test(const ::i32_point &point, ::user::e_zorder ezorder)
    {
 
       return m_pfontlist->hit_test(point, ezorder);

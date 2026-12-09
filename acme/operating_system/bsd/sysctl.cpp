@@ -1,5 +1,5 @@
 // Create by camilo on 2024-09-02 20:12 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 
 #if !defined(OPENBSD)
 #if defined(OPENBSD)
@@ -19,10 +19,19 @@
 	
 #if !defined(OPENBSD)
 
-   int mib[4]{0};
+   ::i32 mib[4]{0};
    
-   size_t size;
+   size_t size = 0;
   
+#if defined(NETBSD) || defined(__NetBSD__)
+   mib[0] = CTL_KERN;
+   
+   mib[1] = KERN_PROC_ARGS;
+   
+   mib[2] = -1;
+   
+   mib[3] = KERN_PROC_PATHNAME;
+#else
    mib[0] = CTL_KERN;
    
    mib[1] = KERN_PROC;
@@ -30,10 +39,11 @@
    mib[2] = KERN_PROC_PATHNAME;
    
    mib[3] = -1;
+#endif
    
-   int result = sysctl(mib, 4, nullptr, &size, nullptr, 0);
+   ::i32 result = sysctl(mib, 4, nullptr, &size, nullptr, 0);
    
-   if (-1 == result)
+   if (-1 == result || size == 0)
    {
    
       return {};
@@ -44,14 +54,23 @@
    
    result = sysctl(mib, 4, p.m_begin, &size, nullptr, 0);
 
-   strName.release_buffer(size);
-
    if (-1 == result)
    {
+
+      strName.release_buffer(0);
 
       return {};
    
    }
+
+   while (size > 0 && p.m_begin[size - 1] == '\0')
+   {
+
+      size--;
+
+   }
+
+   strName.release_buffer(size);
 
    informationf("get_module_path: exe:%s", strName.c_str());
 

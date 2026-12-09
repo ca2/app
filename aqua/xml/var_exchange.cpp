@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "var_exchange.h"
 #include "output_tree.h"
 #include "document.h"
@@ -53,9 +53,9 @@ namespace xml
          return;
       }
       
-      int i;
+      ::i32 i;
 
-      i = pnode->attribute("type").as_int();
+      i = pnode->attribute("type").as_i32();
       
       m_ppayload->m_etype = (::enum_type) i;
 

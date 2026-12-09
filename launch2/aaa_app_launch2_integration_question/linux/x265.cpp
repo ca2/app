@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "x265.h"
 #include "application.h"
 #include "acme/constant/id.h"
@@ -196,7 +196,7 @@ namespace console_integration
       }
       
       
-      void x265::configure(int iBits)
+      void x265::configure(::i32 iBits)
       {
          
          ::string strBits;

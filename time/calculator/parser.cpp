@@ -1,7 +1,7 @@
 /* (C) Copyright 2008 Nick Mudge <mudgen@gmail.com>
  * This code can be freely copied and modified.
  */
-#include "framework.h"
+#include "platform.h"
 #include "parser.h"
 #include "scanner.h"
 #include "element.h"
@@ -255,10 +255,10 @@ element * parser::expr(::datetime::element * pelement1)
    }
 
 
-   void parser::expect(char value)
+   void parser::expect(::i8 value)
    {
 
-      char error_msg[11] = "expected ";
+      ::i8 error_msg[11] = "expected ";
       error_msg[9] = value;
       error_msg[10] = '\0';
       m_pscanner->peek();

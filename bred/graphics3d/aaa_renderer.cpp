@@ -1,5 +1,5 @@
 // Created by camilo on 2025-05-19 22:05 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 //#include "bred/gpu/context.h"
 //#include "renderer.h"
 //
@@ -34,12 +34,12 @@
 //   }
 //
 //
-//   void renderer::on_begin_render(frame* pframe)
+//   void renderer::on_begin_render(::gpu::layer * pgpulayer)
 //   {
 //
 //   }
 //
-//   void renderer::on_end_render(frame* pframe)
+//   void renderer::on_end_render(::gpu::layer * pgpulayer)
 //   {
 //
 //   }

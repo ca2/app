@@ -1,5 +1,5 @@
 // Created by camilo on 2025-12-11 15:46 <3ThomasBorregaardSørensen!!
-#include "framework.h"
+#include "platform.h"
 #include "binding.h"
 #include "block.h"
 #include "context.h"
@@ -66,8 +66,8 @@ namespace gpu
 
             m_pbindingslotset->m_pbindingset = pbindingset;
 
-            m_pbindingslotset->ø(0).m_pbinding = pbindingset->first();
-            m_pbindingslotset->ø(0).m_pblock = this;
+            m_pbindingslotset->atø(0).m_pbinding = pbindingset->first();
+            m_pbindingslotset->atø(0).m_pblock = this;
 
          }
 

@@ -1,16 +1,18 @@
-#include "framework.h"
+#include "platform.h"
 #include "progress.h"
 //#include "user.h"
 #include "acme/constant/user_message.h"
 #include "acme/constant/timer.h"
-#include "acme/platform/timer.h"
+//#include "acme/platform/timer.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/message/user.h"
 #include "aura/platform/session.h"
 #include "aura/user/user/frame_interaction.h"
 #include "aura/user/user/progress.h"
 #include "aura/windowing/display.h"
 #include "aura/windowing/windowing.h"
+#include "berg/platform/application.h"
 #include "berg/user/user/multiple_document_template.h"
 #include "berg/user/user/document.h"
 #include "core/user/user/user.h"
@@ -49,10 +51,10 @@ namespace userex
 
 
 #ifdef _DEBUG
-   long long progress_control::decrement_reference_count()
+   ::i64 progress_control::decrement_reference_count()
    {
 
-      long long i = ::progress::real::decrement_reference_count();
+      ::i64 i = ::progress::real::decrement_reference_count();
 
       //if (i == 1 && m_pthread.is_set())
       //{
@@ -79,7 +81,9 @@ namespace userex
 
          //auto puser = psession->m_puser;
 
-         m_pdocument = user()->impact_system("progress_impact")->open_document_file(get_app(), ::e_type_null, __visible(false).is_true());
+         ::cast<::berg::application> pbergapplication = m_papplication;
+
+         m_pdocument = pbergapplication->impact_system("progress_impact")->open_document_file(get_app(), ::e_type_null, __visible(false).is_true());
 
          m_pimpact = m_pdocument->get_typed_impact<::userex::progress_impact>();
 
@@ -271,15 +275,15 @@ namespace userex
    }
 
 
-   void progress_impact::on_timer(::timer * ptimer)
+   void progress_impact::operator()(::timer * ptimer)
    {
 
-            if (ptimer->m_uTimer == e_timer_update_current_area)
+            if (ptimer->m_etimer == e_timer_update_current_area)
             {
       
-               kill_timer(ptimer->m_uTimer);
+               kill_timer(ptimer->m_etimer);
       
-               ::int_rectangle rectangle;
+               ::i32_rectangle rectangle;
       
                auto pwindowing = windowing();
       
@@ -318,7 +322,7 @@ namespace userex
    }
 
 
-   void progress_impact::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void progress_impact::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       if (m_pprogress == nullptr)
@@ -328,16 +332,16 @@ namespace userex
 
       }
 
-      pgraphics->set_text_color(argb(255, 80, 80, 80));
+      pdraw2dgraphics->set_solid_color(argb(255, 80, 80, 80));
 
-      pgraphics->set_font(this);
+      pdraw2dgraphics->set_font(this);
 
-      pgraphics->draw_text(m_pprogressreal->m_strStatus, m_rectangleStatus, e_align_center);
+      pdraw2dgraphics->draw_text(m_pprogressreal->m_strStatus, m_rectangleStatus, e_align_center);
 
    }
 
 
-   void progress_impact::on_layout(::draw2d::graphics_pointer & pgraphics)
+   void progress_impact::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       auto rectangleX = this->rectangle();
@@ -349,10 +353,10 @@ namespace userex
 
       }
 
-      int cxBorder = rectangleX.width() / 16;
-      int h = rectangleX.height() / 4;
+      ::i32 cxBorder = rectangleX.width() / 16;
+      ::i32 h = rectangleX.height() / 4;
 
-      ::int_rectangle rectangleIndicator(rectangleX);
+      ::i32_rectangle rectangleIndicator(rectangleX);
 
       rectangleIndicator.deflate(cxBorder, h, cxBorder, h * 2);
 

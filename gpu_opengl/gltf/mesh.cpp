@@ -1,11 +1,14 @@
 // From github:/tristancalderbank/OpenGL-PBR-Renderer/mesh.h by
 // camilo on 2025-09-26 18:28 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
+#include "_gpu_opengl.h"
 #include "mesh.h"
+#include "gpu_opengl/shader.h"
 #include "bred/gltf/vertex.h"
 #include "gpu_opengl/texture.h"
 #include "bred/gpu/command_buffer.h"
 #include "bred/gpu/context.h"
+#include "gpu/model/model.h"
 #include "bred/gpu/model_buffer.h"
 #include "bred/gpu/render_target.h"
 #include "bred/gpu/renderer.h"
@@ -39,7 +42,7 @@ namespace gpu_opengl
 
 
       //void mesh::initialize_gpu_gltf_mesh(const ::array_base<::gpu::gltf::vertex> &vertexa,
-      //                             const ::unsigned_int_array &indexa, ::gpu::model::material *pmaterial)
+      //                             const ::u32_array &indexa, ::gpu::model::material *pmaterial)
       //{
 
       //   m_vertexa = vertexa;
@@ -108,14 +111,109 @@ namespace gpu_opengl
 
          auto pgpucontext1 = pcommandbuffer->m_pgpurendertarget->m_pgpurenderer->m_pgpucontext.m_p;
 
-         auto pshader = pgpucontext1->m_pshaderBound;
+         ::cast<::gpu_opengl::shader> pshader = pgpucontext1->m_pshaderBound;
+
+         ::gpu::enum_model emodel = ::gpu::e_model_none;
+
+         if (m_prenderableParent)
+         {
+
+            if (m_prenderableParent->m_prenderableParent)
+            {
+
+               emodel = m_prenderableParent->m_prenderableParent->m_egpumodel;
+
+            }
+
+         }
+
+         if (emodel == ::gpu::e_model_wavefront_for_texture)
+         {
+
+            GLint activeTexture = 0;
+            GLint boundTexture = 0;
+            GLint samplerUnit = -1;
+
+            glGetIntegerv(GL_ACTIVE_TEXTURE, &activeTexture);
+
+            glGetIntegerv(GL_TEXTURE_BINDING_2D, &boundTexture);
+
+            glGetUniformiv(pshader->m_ProgramID, 1, &samplerUnit);
+
+            informationf("active unit=%d, bound texture=%d, sampler unit=%d", activeTexture - GL_TEXTURE0, boundTexture,
+                         samplerUnit);
+
+            GLint textureWidth = 0;
+            GLint textureHeight = 0;
+            GLint internalFormat = 0;
+
+            glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &textureWidth);
+
+            glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT, &textureHeight);
+
+            glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_INTERNAL_FORMAT, &internalFormat);
+
+            informationf("texture=%d, size=%dx%d, internalFormat=0x%x", boundTexture, textureWidth, textureHeight,
+                         internalFormat);
+            
+
+            GLint drawFramebuffer = 0;
+            GLint attachedTexture = 0;
+
+            glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &drawFramebuffer);
+
+            glGetFramebufferAttachmentParameteriv(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
+                                                  GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME, &attachedTexture);
+
+            informationf("drawFramebuffer=%d, attachedTexture=%d, sampledTexture=%d", drawFramebuffer, attachedTexture,
+                         boundTexture);
+
+
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
+
+
+            GLint minFilter = 0;
+            GLint magFilter = 0;
+            GLint baseLevel = 0;
+            GLint maxLevel = 0;
+
+            glGetTexParameteriv(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, &minFilter);
+
+            glGetTexParameteriv(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, &magFilter);
+
+            glGetTexParameteriv(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, &baseLevel);
+
+            glGetTexParameteriv(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, &maxLevel);
+
+            informationf("minFilter=0x%x magFilter=0x%x baseLevel=%d maxLevel=%d", minFilter, magFilter, baseLevel,
+                         maxLevel);
+
+            informationf("");
+
+         }
+
+         if (!pcommandbuffer->m_prendersystem)
+         {
+            throw ::exception(error_wrong_state, "OpenGL mesh draw requires an active render system.");
+         }
 
          auto erendersystem = pcommandbuffer->m_prendersystem->m_erendersystem;
 
-         if (erendersystem == ::graphics3d::e_render_system_skybox_ibl)
+         if (erendersystem == ::graphics3d::e_render_system_wavefront_obj)
+         {
+            // The OBJ renderer has already bound its shader, scene uniforms,
+            // and model/normal matrices. Submit this mesh with those bindings.
+         }
+         else if (erendersystem == ::graphics3d::e_render_system_texture)
          {
 
+         }
+         else if (erendersystem == ::graphics3d::e_render_system_skybox_ibl)
+         {
 
+            //glActiveTexture(GL_TEXTURE0);
          }
          else  if (erendersystem == ::graphics3d::e_render_system_gltf_ibl)
          {
@@ -140,7 +238,7 @@ namespace gpu_opengl
             //pshader->set_sequence3("albedo", seq3Albedo);
             //if (bAlbedo)
             //{
-            //   int iTextureIndex = ::gpu::e_gltf_texture_albedo;
+            //   ::i32 iTextureIndex = ::gpu::e_gltf_texture_albedo;
             //   GLenum textureIndex = GL_TEXTURE0 + iTextureIndex;
             //   glActiveTexture(textureIndex);
             //   pshader->set_int("textureAlbedo", iTextureIndex);
@@ -153,7 +251,7 @@ namespace gpu_opengl
             //   !prendersystem->m_bDisableMetallicRoughness && m_pmaterial->useTextureMetallicRoughness;
 
             //pshader->set_int("useTextureMetallicRoughness", bMetallicRoughness);
-            //float fMetallic = 0.0f;
+            //::f32 fMetallic = 0.0f;
             //if (prendersystem->m_bForceDefaultMetallicFactor)
             //{
 
@@ -166,7 +264,7 @@ namespace gpu_opengl
             //   fMetallic = m_pmaterial->m_fMetallic;
 
             //}
-            //float fRoughness = 0.0f;
+            //::f32 fRoughness = 0.0f;
             //if (prendersystem->m_bForceDefaultRoughnessFactor)
             //{
 
@@ -177,11 +275,11 @@ namespace gpu_opengl
 
             //   fRoughness = m_pmaterial->m_fRoughness;
             //}
-            //pshader->set_float("metallic", fMetallic);
-            //pshader->set_float("roughness", fRoughness);
+            //pshader->set_f32("metallic", fMetallic);
+            //pshader->set_f32("roughness", fRoughness);
             //if (bMetallicRoughness)
             //{
-            //   int iTextureIndex = ::gpu::e_gltf_texture_metallic_roughness;
+            //   ::i32 iTextureIndex = ::gpu::e_gltf_texture_metallic_roughness;
             //   GLenum textureIndex = GL_TEXTURE0 + iTextureIndex;
             //   glActiveTexture(textureIndex);
             //   pshader->set_int("textureMetallicRoughness", iTextureIndex);
@@ -203,7 +301,7 @@ namespace gpu_opengl
             //bool bAmbientOcclusion =
             //   !prendersystem->m_bDisableAmbientOcclusion && m_pmaterial->useTextureAmbientOcclusion;
             //pshader->set_int("useTextureAmbientOcclusion", bAmbientOcclusion);
-            //float fAmbientOcclusion = 0.0f;
+            //::f32 fAmbientOcclusion = 0.0f;
             //if (prendersystem->m_bForceDefaultAmbientOcclusionFactor)
             //{
 
@@ -214,7 +312,7 @@ namespace gpu_opengl
 
             //   fAmbientOcclusion = m_pmaterial->m_fAmbientOcclusion;
             //}
-            //pshader->set_float("ambientOcclusion", fAmbientOcclusion);
+            //pshader->set_f32("ambientOcclusion", fAmbientOcclusion);
             //if (bAmbientOcclusion)
             //{
             //   glActiveTexture(GL_TEXTURE0 + ::gpu::e_gltf_texture_ambient_occlusion);
@@ -257,7 +355,7 @@ namespace gpu_opengl
 
             //   auto alphaMaskCutoff = m_pmaterial->alphaCutoff;
 
-            //   pshader->set_float("alphaMaskCutoff", alphaMaskCutoff);
+            //   pshader->set_f32("alphaMaskCutoff", alphaMaskCutoff);
 
 
             //}
@@ -272,7 +370,7 @@ namespace gpu_opengl
             //pshader->set_sequence3("albedo", m_pmaterial->m_seq3Albedo);
             //if (bUseTextureAlbedo)
             //{
-            //   int iTextureIndex = ::gpu::e_gltf_texture_albedo;
+            //   ::i32 iTextureIndex = ::gpu::e_gltf_texture_albedo;
             //   GLenum textureIndex = GL_TEXTURE0 + iTextureIndex;
             //   glActiveTexture(textureIndex);
             //   pshader->set_int("textureAlbedo", iTextureIndex);
@@ -288,11 +386,11 @@ namespace gpu_opengl
             //}
 
             ////pshader->set_int("material.useTextureMetallicRoughness", m_pmaterial->useTextureMetallicRoughness);
-            //pshader->set_float("metallic", m_pmaterial->m_fMetallic);
-            //pshader->set_float("roughness", m_pmaterial->m_fRoughness);
+            //pshader->set_f32("metallic", m_pmaterial->m_fMetallic);
+            //pshader->set_f32("roughness", m_pmaterial->m_fRoughness);
             ////if (m_pmaterial->useTextureMetallicRoughness)
             ////{
-            ////   int iTextureIndex = ::gpu::e_gltf_texture_metallic_roughness;
+            ////   ::i32 iTextureIndex = ::gpu::e_gltf_texture_metallic_roughness;
             ////   GLenum textureIndex = GL_TEXTURE0 + iTextureIndex;
             ////   glActiveTexture(textureIndex);
             ////   pshader->set_int("material.textureMetallicRoughness", iTextureIndex);
@@ -316,7 +414,7 @@ namespace gpu_opengl
             //}
 
             ////pshader->set_int("material.useTextureAmbientOcclusion", m_pmaterial->useTextureAmbientOcclusion);
-            //pshader->set_float("ambientOcclusion", m_pmaterial->m_fAmbientOcclusion);
+            //pshader->set_f32("ambientOcclusion", m_pmaterial->m_fAmbientOcclusion);
             ////if (m_pmaterial->useTextureAmbientOcclusion)
             ////{
             ////   glActiveTexture(GL_TEXTURE0 + ::gpu::e_gltf_texture_ambient_occlusion);
@@ -377,7 +475,7 @@ namespace gpu_opengl
       //    ////              GL_STATIC_DRAW); // copy over the vertex data
       //    ////
       //    //// glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mEBO); // use this EBO for subsequent calls
-      //    //// glBufferData(GL_ELEMENT_ARRAY_BUFFER, m_indexa.size() * sizeof(unsigned int), &m_indexa[0],
+      //    //// glBufferData(GL_ELEMENT_ARRAY_BUFFER, m_indexa.size() * sizeof(::u32), &m_indexa[0],
       //    ////              GL_STATIC_DRAW); // copy over the index data
       //    ////
       //    //// // setup the locations of vertex data
@@ -438,7 +536,7 @@ namespace gpu_opengl
       //
       //
       //    ////   glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_uEBO); // use this EBO for subsequent calls
-      //    ////   glBufferData(GL_ELEMENT_ARRAY_BUFFER, indexSize * sizeof(unsigned int), indexData,
+      //    ////   glBufferData(GL_ELEMENT_ARRAY_BUFFER, indexSize * sizeof(::u32), indexData,
       //    ////                GL_STATIC_DRAW); // copy over the index data
       //
       //    ////   // setup the locations of vertex data

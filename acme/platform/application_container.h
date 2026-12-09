@@ -1,8 +1,8 @@
 #pragma once
 
 
-#include "application_exit.h"
-#include "application_array.h"
+#include "acme/platform/application_exit.h"
+#include "acme/platform/application_array.h"
 
 
 namespace platform
@@ -30,7 +30,10 @@ namespace platform
       ~application_container() override;
 
 
-      virtual ::platform::application * get_application(const ::scoped_string & scopedstrAppId, bool bCreate = true, ::request * prequest = nullptr);
+      virtual ::platform::application *find_application(const ::scoped_string &scopedstrAppId);
+      virtual ::platform::application *get_application(const ::scoped_string &scopedstrAppId);
+      // ::request * prequest = nullptr);
+      //virtual ::platform::application * get_application(const ::scoped_string & scopedstrAppId, bool bCreate = true, ::request * prequest = nullptr);
 
 
       //virtual ::pointer<::apex::application>create_application(const ::scoped_string & scopedstrAppId, bool bSynch, ::request * prequest);

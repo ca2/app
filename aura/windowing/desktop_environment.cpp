@@ -1,7 +1,7 @@
 //
 // Created by camilo on 8/16/22.  <3ThomasBorregaardSorensen!!
 //
-#include "framework.h"
+#include "platform.h"
 #include "acme/prototype/geometry2d/_text_stream.h"
 #include "aura/windowing/desktop_environment.h"
 #include "aura/graphics/graphics/graphics.h"
@@ -27,7 +27,7 @@ namespace windowing
    }
 
 
-//    bool desktop_environment::get_monitor_rectangle(::collection::index iMonitor, ::int_rectangle & rectangle)
+//    bool desktop_environment::get_monitor_rectangle(::collection::index iMonitor, ::i32_rectangle & rectangle)
 //    {
 //
 //       return false;
@@ -35,7 +35,7 @@ namespace windowing
 //    }
 //
 //
-//    bool desktop_environment::get_workspace_rectangle(::collection::index iMonitor, ::int_rectangle & rectangle)
+//    bool desktop_environment::get_workspace_rectangle(::collection::index iMonitor, ::i32_rectangle & rectangle)
 //    {
 //
 //       return false;

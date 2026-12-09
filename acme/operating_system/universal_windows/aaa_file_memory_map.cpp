@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "acme/operating_system.h"
 
 
@@ -12,7 +12,7 @@ namespace universal_windows
 
       close();
 
-      int iOpen;
+      ::i32 iOpen;
 
       if (m_bCreate)
       {

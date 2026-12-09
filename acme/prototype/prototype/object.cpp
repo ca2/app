@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "object_meta.h"
 #include "acme/constant/id.h"
 #include "acme/constant/user_message.h"
@@ -11,8 +11,7 @@
 //#include "acme/prototype/text/_.h"
 #include "acme/prototype/prototype/set_bit.h"
 //#include "acme/prototype/string/hex.h"
-#include "acme/prototype/text/text.h"
-#include "acme/prototype/collection/atom_map.h"
+#include "../../user/interface/message_box.h"
 #include "acme/parallelization/manual_reset_happening.h"
 #include "acme/parallelization/queue.h"
 #include "acme/parallelization/synchronously_keep_bit.h"
@@ -20,6 +19,8 @@
 #include "acme/platform/application.h"
 #include "acme/platform/referencing_debugging.h"
 #include "acme/platform/system.h"
+#include "acme/prototype/collection/atom_map.h"
+#include "acme/prototype/text/text.h"
 
 
 object::~object()
@@ -44,7 +45,7 @@ object::~object()
 }
 
 
-long long object::increment_reference_count()
+::i64 object::increment_reference_count()
 {
 
    return ::subparticle::increment_reference_count();
@@ -61,7 +62,7 @@ long long object::increment_reference_count()
 }
 
 
-long long object::decrement_reference_count()
+::i64 object::decrement_reference_count()
 {
 
    return ::subparticle::decrement_reference_count();
@@ -83,10 +84,10 @@ long long object::decrement_reference_count()
 }
 
 
-long long object::release()
+::i64 object::release()
 {
 
-   long long i = decrement_reference_count();
+   ::i64 i = decrement_reference_count();
 
    if (i == 0)
    {
@@ -570,6 +571,25 @@ void object::send_procedures(const ::atom& atom)
 //
 
 
+::pointer_array < ::task > object::get_task_array()
+{
+
+   ::pointer_array < ::task > taska;
+
+   auto pobject = m_pobjectParentTask;
+
+   if (::is_set(pobject))
+   {
+
+      taska.append_unique(pobject->get_task_array());
+
+   }
+
+   return taska;
+
+}
+
+
 void object::add_procedure(const ::atom& atom, const ::procedure & procedure)
 {
 
@@ -702,7 +722,7 @@ bool object::is_thread_class() const
 }
 
 
-bool object::task_get_run() const
+bool object::should_run() const
 {
 
     return !has_finishing_flag();
@@ -1310,21 +1330,28 @@ bool object::has_child_task() const
 void object::set_child_tasks_to_finish()
 {
 
-   if (::is_null(m_pparticleaChildrenTask))
-   {
+   //if (::is_null(m_pparticleaChildrenTask))
+   //{
 
-      return;
+   //   return;
 
-   }
+   //}
 
-   if (has_flag(e_flag_checking_children_task))
-   {
+   //if (has_flag(e_flag_checking_children_task))
+   //{
 
-      return;
+   //   return;
 
-   }
+   //}
 
    _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+    if (::is_null(m_pparticleaChildrenTask))
+   {
+
+      return;
+
+   }
 
    if (has_flag(e_flag_checking_children_task))
    {
@@ -1338,7 +1365,7 @@ void object::set_child_tasks_to_finish()
    try
    {
 
-      //for (int iChildTask = 0; iChildTask < m_pparticleaChildrenTask->get_size(); iChildTask++)
+      //for (::i32 iChildTask = 0; iChildTask < m_pparticleaChildrenTask->get_size(); iChildTask++)
       //{
 
       //   auto & ptaskChild = m_pparticleaChildrenTask->element_at(iChildTask);
@@ -1374,12 +1401,12 @@ void object::set_child_tasks_to_finish()
 
       //}
 
-      for (int iChildTask = 0; iChildTask < m_pparticleaChildrenTask->get_size(); )
+      for (::i32 iChildTask = 0; iChildTask < m_pparticleaChildrenTask->get_size(); )
       {
 
           auto ptaskChild = m_pparticleaChildrenTask->element_at(iChildTask);
 
-          if (!ptaskChild || !ptaskChild->task_get_run())
+          if (!ptaskChild || !ptaskChild->should_run())
           {
 
              m_pparticleaChildrenTask->erase_at(iChildTask);
@@ -1435,14 +1462,66 @@ void object::set_child_tasks_to_finish()
 void object::destroy_tasks()
 {
 
-   set_finishing_flag();
+   //set_finishing_flag();
 
-   while (task_get_run())
+   set_finish();
+
+   auto ptaskThis = dynamic_cast<::task *>(this);
+
+   while (should_run())
    {
 
       set_child_tasks_to_finish();
 
-      task_run(100_ms);
+      if (ptaskThis && (ptaskThis->is_current_task() || !ptaskThis->is_task_set2()))
+      {
+
+         while (auto procedure = ptaskThis->pick_next_posted_procedure())
+         {
+
+            try
+            {
+
+               procedure();
+
+            }
+            catch (...)
+            {
+
+            }
+
+            {
+
+               _synchronous_lock synchronouslock(ptaskThis->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+               if (procedure == ptaskThis->m_procedureHandling)
+               {
+
+                  ptaskThis->m_procedureHandling.release();
+
+               }
+
+            }
+
+         }
+
+      }
+
+      if (!should_run())
+      {
+
+         break;
+
+      }
+
+      auto ptaskCurrent = ::get_task();
+
+      if (!ptaskCurrent || !ptaskCurrent->task_run(100_ms))
+      {
+
+         preempt(10_ms);
+
+      }
 
    }
 
@@ -1602,7 +1681,7 @@ void object::delete_this()
 //}
 //
 
-CLASS_DECL_ACME::pointer < ::mutex >* get_children_mutex();
+CLASS_DECL_ACME::pointer < ::parallelization::mutex >* get_children_mutex();
 
 
 ///// tells if pparticle is dependant of this object or of any dependant objects
@@ -1714,11 +1793,11 @@ bool object::__is_child_task(::particle * pparticleTask) const
 // "ask" to close object, not cancellable
 
 //
-// ->at simple objects (from finish int_point of impact)...
+// ->at simple objects (from finish i32_point of impact)...
 // ->for objects that doesn't have custom finalization
 // finish calls set_finish and destroy.
 //
-// ->for complex objects (from finish int_point of impact)...
+// ->for complex objects (from finish i32_point of impact)...
 // ->for objects that have custom finalization
 // finish wouldn't call *destroy*,
 // but only set_finish or custom set_finish.
@@ -1861,7 +1940,7 @@ void object::branch_each(const ::procedure_array& routinea)
 
    auto ptask2 = propertyTask.cast < ::task>();
 
-   ptask->branch();
+   ptask->branch_asynchronously();
 
    return ptask;
 
@@ -1925,7 +2004,18 @@ void object::branch_each(const ::procedure_array& routinea)
 
    ptask->id() = typeid(*pbase).name();
 
-   ptask->branch(eparallelization, createtaskattributes);
+   if (eparallelization == e_parallelization_synchronous)
+   {
+
+      ptask->branch_synchronously(createtaskattributes);
+
+   }
+   else
+   {
+
+      ptask->branch_asynchronously(createtaskattributes);
+
+   }
 
    return ptask;
 
@@ -2019,9 +2109,12 @@ void object::handle_exception(const ::exception& e)
    else if (e.estatus() == error_library_not_found)
    {
 
-      auto pmessageboxpayload = __initialize_new ::message_box_payload(e.m_strMessage);
+      auto pmessagebox = createø < ::user_interface::message_box >();
+      pmessagebox->initialize_message_box(e.m_strMessage);
 
-      send(pmessageboxpayload);
+      pmessagebox->display(e_display_normal, {});
+      
+      pmessagebox->wait_for_dialog_response();
 
    }
 
@@ -2400,8 +2493,8 @@ void object::sleep(const class time & time)
 //::pointer<thread>object::start(
 //   ::particle * pparticle,
 //   ::enum_priority epriority = e_priority_normal,
-//   unsigned int nStackSize = 0,
-//   unsigned int dwCreateFlags = 0)
+//   ::u32 nStackSize = 0,
+//   ::u32 dwCreateFlags = 0)
 //{
 //
 //   auto pthread = create_newø< ::thread >();
@@ -2573,7 +2666,7 @@ struct context_object_test_struct :
 
    }
 
-   unsigned char m_ucha[1024];
+   ::u8 m_u8a[1024];
 
 };
 
@@ -2815,7 +2908,7 @@ void call_sync(const ::procedure_array& methoda)
 //#ifdef _DEBUG
 //
 //
-//long long object::increment_reference_count()
+//::i64 object::increment_reference_count()
 //{
 //
 //   return property_object::increment_reference_count();
@@ -2823,7 +2916,7 @@ void call_sync(const ::procedure_array& methoda)
 //}
 //
 //
-//long long object::decrement_reference_count()
+//::i64 object::decrement_reference_count()
 //{
 //
 //   return property_object::decrement_reference_count();
@@ -2831,7 +2924,7 @@ void call_sync(const ::procedure_array& methoda)
 //}
 //
 //
-//long long object::release()
+//::i64 object::release()
 //{
 //
 //   return property_object::release();
@@ -2842,7 +2935,7 @@ void call_sync(const ::procedure_array& methoda)
 //#else
 //
 //
-//long long object::increment_reference_count()
+//::i64 object::increment_reference_count()
 //{
 //
 //   return property_object::increment_reference_count();
@@ -2850,7 +2943,7 @@ void call_sync(const ::procedure_array& methoda)
 //}
 //
 //
-//long long object::decrement_reference_count()
+//::i64 object::decrement_reference_count()
 //{
 //
 //   return property_object::decrement_reference_count();
@@ -2858,7 +2951,7 @@ void call_sync(const ::procedure_array& methoda)
 //}
 //
 //
-//long long object::release()
+//::i64 object::release()
 //{
 //
 //   return property_object::release();
@@ -3187,7 +3280,7 @@ void object::initialize(::particle * pparticle)
 //}
 
 
-//inline long long get_ref_count()
+//inline ::i64 get_ref_count()
 //{
 
 //   return m_countReference;
@@ -3216,13 +3309,13 @@ void object::initialize(::particle * pparticle)
 
 
 
-//static unsigned int s_thread_proc(void* p);
+//static ::u32 s_thread_proc(void* p);
 
 
 // void to_string(const string_exchange & str) const 
 
 //::image::image_pointer create_image();
-//::image::image_pointer create_image(const ::int_size & size, ::eobject eobjectCreate = OK, int iGoodStride = -1, bool bPreserve = false);
+//::image::image_pointer create_image(const ::i32_size & size, ::eobject eobjectCreate = OK, ::i32 iGoodStride = -1, bool bPreserve = false);
 
 //::image::image_pointer get_image(const ::payload & payloadFile, bool bCache = true, bool bSync = true);
 //::image::image_pointer matter_image(const ::scoped_string & scopedstrMatter, bool bCache = true, bool bSync = true);
@@ -3666,12 +3759,12 @@ void object::initialize(::particle * pparticle)
 
 
 //template < typename PRED >
-//::image::image_pointer get_image(const ::payload & payloadFile, unsigned long long uTrait, PRED pred);
+//::image::image_pointer get_image(const ::payload & payloadFile, ::u64 uTrait, PRED pred);
 
 // ::image::image_pointer load_image(const ::payload & payloadFile, bool bSync = true, bool bCache = true, bool bCreateHelperMaps = false);
 // ::image::image_pointer load_matter_image(const ::scoped_string & scopedstrMatter, bool bSync = true, bool bCache = true, bool bCreateHelperMaps = false);
 // ::image::image_pointer load_matter_icon(string_array_base & straMatter, const ::scoped_string & scopedstrIcon);
-// ::image::image_pointer load_thumbnail(const ::payload & payloadFile, int w, int h);
+// ::image::image_pointer load_thumbnail(const ::payload & payloadFile, ::i32 w, ::i32 h);
 // ::image::image_pointer load_thumbnail(const ::file::path & path);
 // ::image::image_pointer load_dib(const ::file::path & pathDib);
 
@@ -3811,7 +3904,7 @@ bool object::IsSerializable() const
    //template < typename PRED >
    //inline ::thread_pointer predicate_run(bool bSync, PRED pred);
 
-   //::thread_pointer object::begin(::enum_priority epriority, unsigned int nStackSize, unsigned int dwCreateFlags)
+   //::thread_pointer object::begin(::enum_priority epriority, ::u32 nStackSize, ::u32 dwCreateFlags)
    //{
 
    //   return nullptr;
@@ -3981,7 +4074,7 @@ void object::defer_branch(::task_pointer & ptask, const ::procedure & procedure)
 
       };
 
-      ptask->branch();
+      ptask->branch_asynchronously();
 
    }
 

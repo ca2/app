@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "multiple_option.h"
 #include "list_box.h"
 #include "acme/constant/id.h"
@@ -11,6 +11,7 @@
 #include "acme/user/user/_constant.h"
 #include "acme/user/user/content.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/graphics/draw2d/brush.h"
 #include "aura/graphics/draw2d/draw2d.h"
 #include "aura/graphics/draw2d/path.h"
@@ -110,7 +111,7 @@ namespace user
    }
 
 
-   ::write_text::font_pointer multiple_option::get_font(style * pstyle, enum_element eelement, ::user::enum_state estate)
+   ::write_text::font_pointer multiple_option::get_font(style * pstyle, const ::e_element & eelement, const ::user::e_state & estate)
    {
 
 
@@ -120,20 +121,20 @@ namespace user
 
 
 
-   void multiple_option::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void multiple_option::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::user::interaction::_001OnDraw(pgraphics);
+      ::user::interaction::_001OnDraw(pdraw2dgraphics);
 
-      ::int_rectangle r = client2_rectangle();
+      ::i32_rectangle r = client2_rectangle();
 
-      pgraphics->draw_rectangle(r);
+      pdraw2dgraphics->draw_rectangle(r);
 
       auto iIndex = selected_index();
 
-      pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-      pgraphics->set_font(this, ::e_element_none);
+      pdraw2dgraphics->set_font(this, ::e_element_none);
 
       for (::collection::index i = 0; i < main_content().item_count(); i++)
       {
@@ -147,18 +148,18 @@ namespace user
          if (i == iIndex)
          {
 
-            pgraphics->fill_rectangle(rItem, ::argb(255, 10, 77, 189));
+            pdraw2dgraphics->fill_rectangle(rItem, ::argb(255, 10, 77, 189));
 
-            pgraphics->set_text_color(::color::white);
+            pdraw2dgraphics->set_solid_color(::color::white);
 
 
          }
          else
          {
 
-            pgraphics->fill_rectangle(rItem, ::argb(80, 127, 127, 127));
+            pdraw2dgraphics->fill_rectangle(rItem, ::argb(80, 127, 127, 127));
 
-            pgraphics->set_text_color(::argb(255, 189, 189, 189));
+            pdraw2dgraphics->set_solid_color(::argb(255, 189, 189, 189));
 
          }
 
@@ -175,7 +176,7 @@ namespace user
          if (strName.has_character())
          {
 
-            pgraphics->draw_text(strName, rItem, e_align_center);
+            pdraw2dgraphics->draw_text(strName, rItem, e_align_center);
 
          }
 
@@ -194,9 +195,11 @@ namespace user
    }
 
 
-   bool multiple_option::get_element_rectangle(::int_rectangle & rectangle, enum_element eelement)
+   bool multiple_option::get_element_rectangle(::i32_rectangle & rectangle, const ::e_element & eelementParameter)
 
    {
+
+      auto eelement = eelementParameter;
 
       if(eelement == e_element_text)
       {
@@ -210,10 +213,10 @@ namespace user
    }
 
 
-   ::item_pointer multiple_option::on_hit_test(const ::int_point& point, ::user::e_zorder ezorder)
+   ::item_pointer multiple_option::on_hit_test(const ::i32_point& point, ::user::e_zorder ezorder)
    {
 
-      //::int_rectangle rectangleElement;
+      //::i32_rectangle rectangleElement;
 
       return ::user::interaction::on_hit_test(point, ezorder);
 
@@ -299,7 +302,7 @@ namespace user
       //if (is_drop_down())
       //{
 
-      //   ::int_rectangle rectangleWindow;
+      //   ::i32_rectangle rectangleWindow;
 
       //   window_rectangle(rectangleWindow, ::user::e_layout_sketch);
 
@@ -534,13 +537,13 @@ namespace user
    }
 
 
-   void multiple_option::on_layout(::draw2d::graphics_pointer & pgraphics)
+   void multiple_option::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       //if(m_bEdit)
       //{
 
-      //   ::user::interaction::on_layout(pgraphics);
+      //   ::user::interaction::on_layout(pdraw2dgraphics);
 
       //}
 
@@ -555,17 +558,17 @@ namespace user
 
             SetFont(fontxyz);*/
 
-      ::int_rectangle r = client2_rectangle();
+      ::i32_rectangle r = client2_rectangle();
 
-      pgraphics->draw_rectangle(r);
+      pdraw2dgraphics->draw_rectangle(r);
 
-      int iPad = 5;
+      ::i32 iPad = 5;
 
       r.deflate(iPad);
 
-      int iW = (int) ( r.width() / m_atomaOptions.size()) ;
+      ::i32 iW = (::i32) ( r.width() / m_atomaOptions.size()) ;
 
-      int x = iPad;
+      ::i32 x = iPad;
 
       auto iIndex = selected_index();
 
@@ -574,7 +577,7 @@ namespace user
       for (::collection::index i = 0; i < m_atomaOptions.size(); i++)
       {
 
-         ::int_rectangle rItem(r);
+         ::i32_rectangle rItem(r);
 
          rItem.left = x;
          rItem.right = rItem.left + iW;
@@ -582,13 +585,13 @@ namespace user
          if (i == iIndex)
          {
 
-            pgraphics->fill_rectangle(rItem, ::argb(255, 10, 77, 189));
+            pdraw2dgraphics->fill_rectangle(rItem, ::argb(255, 10, 77, 189));
 
          }
          else
          {
 
-            pgraphics->fill_rectangle(rItem, ::argb(127, 127, 127, 127));
+            pdraw2dgraphics->fill_rectangle(rItem, ::argb(127, 127, 127, 127));
 
          }
          
@@ -618,7 +621,7 @@ namespace user
    }
 
 
-   //void multiple_option::plain_edit_on_after_change_text(::draw2d::graphics_pointer & pgraphics, const ::action_context & actioncontext)
+   //void multiple_option::plain_edit_on_after_change_text(::draw2d::graphics_pointer & pdraw2dgraphics, const ::action_context & actioncontext)
    //{
 
    //   if(actioncontext.is_user_source())
@@ -710,7 +713,7 @@ namespace user
 //   { ASSERT(false); }
 //   void multiple_option::MeasureItem(LPMEASUREITEMSTRUCT)
 //   { ASSERT(false); }
-//   int multiple_option::CompareItem(LPCOMPAREITEMSTRUCT)
+//   ::i32 multiple_option::CompareItem(LPCOMPAREITEMSTRUCT)
 //   { ASSERT(false); return 0; }
 //   void multiple_option::DeleteItem(LPDELETEITEMSTRUCT)
 //   { /* default to nothing */ }
@@ -777,7 +780,7 @@ namespace user
 
       //ASSERT(is_window());
 
-      //return (int)send_message( CB_INSERTSTRING, nIndex, (LPARAM)pszString);
+      //return (::i32)send_message( CB_INSERTSTRING, nIndex, (LPARAM)pszString);
 
       //auto iIndex= m_plistbox->insert_item_at(nIndex, pszString);
       //return iIndex;

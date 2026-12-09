@@ -1,5 +1,5 @@
 // From activation.h by camilo on 2024-12-27 05:57 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "activation.h"
 #include "activation_token.h"
 
@@ -15,13 +15,13 @@ namespace user
 
    }
 
-
-   activation::activation(::user::enum_activation euseractivation) :
-      m_eactivation(euseractivation)
-   {
-
-
-   }
+   //
+   // activation::activation(::user::enum_activation euseractivation) :
+   //    m_eactivation(euseractivation)
+   // {
+   //
+   //
+   // }
 
 
    activation::activation(const ::user::e_activation & euseractivation) :
@@ -138,15 +138,15 @@ namespace user
    }
 
 
-   bool activation::is_change_request() const
+   bool activation::is_activation_request() const
    {
 
-      return m_eactivation != ::user::e_activation_default;
+      return m_eactivation != ::user::e_activation_no_activate;
 
    }
 
 
-   bool activation::operator & (const ::user::e_activation & useractivation) const
+   ::i32_boolean activation::operator & (const ::user::e_activation & useractivation) const
    {
 
       return m_eactivation & useractivation;
@@ -157,7 +157,7 @@ namespace user
    void activation::clear()
    {
 
-      m_eactivation = ::user::e_activation_default;
+      m_eactivation = ::user::e_activation_no_activate;
       m_pactivationtoken = nullptr;
 
    }

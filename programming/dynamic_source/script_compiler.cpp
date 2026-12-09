@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "script_compiler.h"
 #include "script_manager.h"
 #include "ds_script.h"
@@ -8,15 +8,17 @@
 #include "script_instance.h"
 ////#include "acme/exception/exception.h"
 #include "acme/exception/parsing.h"
+#include "browser_source.h"
 #include "acme/parallelization/synchronous_lock.h"
 #include "acme/filesystem/file/memory_file.h"
 //#include "acme/filesystem/file/text_stream.h"
 #include "acme/filesystem/filesystem/file_system.h"
 #include "acme/filesystem/filesystem/path_system.h"
-#include "acme/operating_system/process.h"
+#include "acme/operating_system/process_process.h"
 #include "acme/platform/node.h"
 #include "acme/prototype/prototype/url.h"
 #include "acme/prototype/datetime/datetime.h"
+#include "acme/prototype/mathematics/mathematics.h"
 #include "acme/prototype/string/str.h"
 #include "acme/prototype/string/utf8_character.h"
 #include "acme/prototype/text/context.h"
@@ -43,7 +45,7 @@
 #include <ctype.h>
 #endif
 
-//unsigned int RunSilent(const ::scoped_string & scopedstrFunct, const ::scoped_string & scopedstrstrParams);
+//::u32 RunSilent(const ::scoped_string & scopedstrFunct, const ::scoped_string & scopedstrstrParams);
 
 
 
@@ -72,7 +74,7 @@ namespace dynamic_source
 
       //auto estatus = 
 
-      initialize_programming_compiler(pscriptmanager2, pscriptmanager2->m_pathNetnodePath);
+      initialize_programming_compiler(pscriptmanager2, pscriptmanager2->m_pathNetnodeBase);
 
       //if (!estatus)
       //{
@@ -113,14 +115,7 @@ namespace dynamic_source
    void script_compiler::destroy()
    {
 
-      for (auto& plibrary : m_mapLib.payloads())
-      {
-
-         plibrary.defer_destroy();
-
-      }
-
-      m_mapLib.clear();
+      m_mapLib.defer_destroy_and_release();
 
       ::programming::compiler::destroy();
 
@@ -206,13 +201,13 @@ namespace dynamic_source
       //      catch (const ::e_status & estatus)
       //      {
       //
-      //         informationf("failed to setup visual studio environment " + as_string((long long)estatus.m_estatus));
+      //         informationf("failed to setup visual studio environment " + as_string((::i64)estatus.m_estatus));
       //
       //      }
       //
       //#endif
 
-      m_pathTime = m_pintegrationcontext->m_pathBuildFolder / "time-" OPERATING_SYSTEM_NAME;
+      m_pathTime = m_pintegrationcontext->m_pathProjectRoot / "time-" OPERATING_SYSTEM_NAME;
 
       //#ifdef WINDOWS_DESKTOP
 //
@@ -287,23 +282,23 @@ namespace dynamic_source
 //
 //#endif
 
-      directory()->create(m_pintegrationcontext->m_pathBuildFolder / m_strDynamicSourceStage / "front");
+      directory()->create(m_pintegrationcontext->m_pathProjectRoot / m_strDynamicSourceStage / "front");
 
       string str;
 
       string strItem;
 
-      strItem = m_pintegrationcontext->m_pathBuildFolder / m_strDynamicSourceStage / m_pintegrationcontext->m_strStagePlatform;
+      strItem = m_pintegrationcontext->m_pathProjectRoot / m_strDynamicSourceStage / m_pintegrationcontext->m_strStagePlatform;
 
       str = str + strItem + ";";
 
-      strItem = m_pintegrationcontext->m_pathBuildFolder / m_strDynamicSourceStage / m_pintegrationcontext->m_strStagePlatform / "dynamic_source\\library";
+      strItem = m_pintegrationcontext->m_pathProjectRoot / m_strDynamicSourceStage / m_pintegrationcontext->m_strStagePlatform / "dynamic_source\\library";
 
       str = str + strItem + ";";
 
 #ifdef WINDOWS_DESKTOP
 
-      unsigned int dwSize = GetEnvironmentVariableW(L"PATH", nullptr, 0);
+      ::u32 dwSize = GetEnvironmentVariableW(L"PATH", nullptr, 0);
       LPWSTR lpsz = øraw_new wchar_t[dwSize + 1];
       dwSize = GetEnvironmentVariableW(L"PATH", lpsz, dwSize + 1);
       str += lpsz;
@@ -328,12 +323,12 @@ namespace dynamic_source
 
       information("Compiling script {}", pscript->m_pfilesystemcacheitem->path());
 
-      if (pscript->m_pfilesystemcacheitem->path().case_insensitive_contains("monitor"))
-      {
+      //if (pscript->m_pfilesystemcacheitem->path().case_insensitive_contains("monitor"))
+      //{
 
-         information() << "monitor";
+      //   information() << "monitor";
 
-      }
+      //}
 
       auto& ostreamError = pscript->m_textstreamError;
 
@@ -356,7 +351,7 @@ namespace dynamic_source
 
             //strName.replace("/", "\\");
             //string strFolder;
-            //strFolder = m_pintegrationcontext->m_pathBuildFolder ;
+            //strFolder = m_pintegrationcontext->m_pathProjectRoot ;
       string str;
       //::file::path strB;
       ::file::path strO;
@@ -400,7 +395,7 @@ namespace dynamic_source
       else
       {
 
-         pscript->m_strSourcePath.formatf(m_pscriptmanager2->m_pathNetnodePath / "net/%s", strName.c_str());
+         pscript->m_strSourcePath.formatf(m_pscriptmanager2->m_pathNetnodenet / "net/%s", strName.c_str());
 
       }
 
@@ -421,7 +416,7 @@ namespace dynamic_source
 
       string strMillis;
 
-      strMillis = ::as_string(::long_long_millisecond() % 1000);
+      strMillis = ::as_string(::i64_millisecond() % 1000);
 
       auto pszBufferMillis = strMillis.get_buffer(3);
 
@@ -439,9 +434,9 @@ namespace dynamic_source
 
       pscript->m_strCppPath.formatf(pathTime / "dynamic_source/%s.cpp", strTransformName.c_str());
 
-      //auto pathCa2Root = m_pintegrationcontext->m_pathBuildFolder ;
+      //auto pathCa2Root = m_pintegrationcontext->m_pathProjectRoot ;
 
-      auto pathBuildFolder = path_system()->logical_path(m_pintegrationcontext->m_pathBuildFolder);
+      auto pathProjectRoot = path_system()->logical_path(m_pintegrationcontext->m_pathProjectRoot);
 
       //string strCompileLogUnique;
 
@@ -471,7 +466,7 @@ namespace dynamic_source
 
       //#ifdef _DEBUG
 #ifdef LINUX
-      //strB = m_pintegrationcontext->m_pathBuildFolder  / m_strDynamicSourceStage / "front\\dynamic_source\\BuildBat" / strTransformName.name() / strTransformName + ".bat";
+      //strB = m_pintegrationcontext->m_pathProjectRoot  / m_strDynamicSourceStage / "front\\dynamic_source\\BuildBat" / strTransformName.name() / strTransformName + ".bat";
       strO = ::file::path(pathTime) / "intermediate" / m_pintegrationcontext->m_strPlatform / m_pscriptmanager2->m_strNamespace + "_dynamic_source_script" / strTransformName / strTransformName.name() + ".o";
 #else
 
@@ -491,7 +486,7 @@ namespace dynamic_source
 
       //::file::path pathSourceDVP = strDynamicSourceScriptFolder / strTransformName / m_strSdk1 + ".pdb";
 
-      ::file::path pathSourceNetnodeDSS = pathBuildFolder / "time-" OPERATING_SYSTEM_NAME "/intermediate/x64" / m_strDynamicSourceConfiguration / "app-core/netnode_dynamic_source_script";
+      ::file::path pathSourceNetnodeDSS = pathProjectRoot / "time-" OPERATING_SYSTEM_NAME "/intermediate/x64" / m_strDynamicSourceConfiguration / "app-core/netnode_dynamic_source_script";
 
       ::string strSDK1 = m_pintegrationcontext->payload("sdk1").as_string();
 
@@ -503,7 +498,10 @@ namespace dynamic_source
 
          ::file::path pathHelper1 = strTransformName.sibling(strScript.name());
 
-         string strHelper1 = pathHelper1 + "-" + m_pintegrationcontext->payload("sdk1").as_string() + ".pdb";
+         // A debugger or another build may still hold a previous compiler PDB.
+         // Keep each compilation independent, and append the script folder once.
+         string strHelper1 = pathHelper1.name() + "-" + strSDK1 + "-" +
+            mathematics()->random_alphanumeric(24) + ".pdb";
 
          auto pathDVP0 = pathDynamicSourceStageFolder / m_pintegrationcontext->m_strPlatform / "dynamic_source" / pathHelper1.folder() / strHelper1;
 
@@ -782,14 +780,14 @@ namespace dynamic_source
 
       cppize(pscript);
 
-      //auto pathCa2Root = m_pintegrationcontext->m_pathBuildFolder ;
+      //auto pathCa2Root = m_pintegrationcontext->m_pathProjectRoot ;
 
-      string strV(pathBuildFolder);
+      string strV(pathProjectRoot);
       strV.find_replace("\\", "/");
       if (!string_ends(strV, "/") && !string_ends(strV, "\\"))
          strV += "/";
 
-      string strN = path_system()->logical_path(m_pscriptmanager2->m_pathNetnodePath);
+      string strN = path_system()->logical_path(m_pscriptmanager2->m_pathNetnodenet);
       strN.find_replace("\\", "/");
       if (!string_ends(strN, "/") && !string_ends(strN, "\\"))
          strN += "/";
@@ -826,9 +824,9 @@ namespace dynamic_source
       string strBuildCmd;
 
 #if defined(LINUX) || defined(MACOS) || defined(FREEBSD) || defined(OPENBSD)
-      strBuildCmd = pathBuildFolder / "operating_system" / "operating_system-" OPERATING_SYSTEM_NAME "\\_stage\\dynamic_source" / m_strDynamicSourceConfiguration + "_cl_" + m_pintegrationcontext->m_strPlatform + ".bash";
+      strBuildCmd = pathProjectRoot / "operating_system" / "operating_system-" OPERATING_SYSTEM_NAME "\\_stage\\dynamic_source" / m_strDynamicSourceConfiguration + "_cl_" + m_pintegrationcontext->m_strPlatform + ".bash";
 #else
-      strBuildCmd = pathBuildFolder / "operating_system" / "operating_system-" OPERATING_SYSTEM_NAME "\\_stage\\dynamic_source" / m_pintegrationcontext->payload("vstools").as_string() / m_strDynamicSourceConfiguration + "_c_" + m_pintegrationcontext->m_strPlatform + ".bat";
+      strBuildCmd = pathProjectRoot / "operating_system" / "operating_system-" OPERATING_SYSTEM_NAME "\\_stage\\dynamic_source" / m_pintegrationcontext->payload("vstools").as_string() / m_strDynamicSourceConfiguration + "_c_" + m_pintegrationcontext->m_strPlatform + ".bat";
 #endif
 
       str = file()->as_string(strBuildCmd);
@@ -878,9 +876,9 @@ namespace dynamic_source
       file()->put_text_utf8(pathCompiler, strCompiler);
 
 #ifdef WINDOWS
-      process->create_child_process(strCompiler, true, m_pintegrationcontext->m_pathBuildFolder / "source/app-core/netnode_dynamic_source_script", ::e_priority_highest);
+      process->create_child_process(strCompiler, true, m_pintegrationcontext->m_pathProjectRoot / "source/app-core/netnode_dynamic_source_script", ::e_priority_highest);
 #else
-      process->create_child_process(strCompiler, true, m_pintegrationcontext->m_pathBuildFolder, ::e_priority_highest);
+      process->create_child_process(strCompiler, true, m_pintegrationcontext->m_pathProjectRoot, ::e_priority_highest);
 #endif
 
       //::system(str + " > " + "\"" + strClog + "\"");
@@ -955,7 +953,7 @@ namespace dynamic_source
 
          }
 
-         int iObjFileMinimumByteCount = 1024;
+         ::i32 iObjFileMinimumByteCount = 1024;
 
          if (process->m_exitstatus.m_iExitCode != 0 || file()->length(pathObjFile) < iObjFileMinimumByteCount)
          {
@@ -967,7 +965,7 @@ namespace dynamic_source
             //straLog.add_lines(strLog);
             //for(auto & strLine : straLog)
             //{
-            //   int iColCount = 80;
+            //   ::i32 iColCount = 80;
             //   for (::collection::index i = 0; i < strLine.length(); i += iColCount)
             //   {
             //      if (strLine.length() < i + iColCount + 10)
@@ -992,9 +990,9 @@ namespace dynamic_source
          //strBuildCmd;
 
 #if defined(LINUX) || defined(MACOS) || defined(FREEBSD) || defined(OPENBSD)
-         strBuildCmd = pathBuildFolder / "operating_system" / "operating_system-" OPERATING_SYSTEM_NAME"\\_stage\\dynamic_source" / m_strDynamicSourceConfiguration + "_cl_" + m_pintegrationcontext->m_strPlatform + ".bash";
+         strBuildCmd = pathProjectRoot / "operating_system" / "operating_system-" OPERATING_SYSTEM_NAME"\\_stage\\dynamic_source" / m_strDynamicSourceConfiguration + "_cl_" + m_pintegrationcontext->m_strPlatform + ".bash";
 #else
-         strBuildCmd = pathBuildFolder / "operating_system" / "operating_system-" OPERATING_SYSTEM_NAME "\\_stage\\dynamic_source" / m_pintegrationcontext->payload("vstools").as_string() / m_strDynamicSourceConfiguration + "_l_" + m_pintegrationcontext->m_strPlatform + ".bat";
+         strBuildCmd = pathProjectRoot / "operating_system" / "operating_system-" OPERATING_SYSTEM_NAME "\\_stage\\dynamic_source" / m_pintegrationcontext->payload("vstools").as_string() / m_strDynamicSourceConfiguration + "_l_" + m_pintegrationcontext->m_strPlatform + ".bat";
 #endif
 
          str = file()->as_string(strBuildCmd);
@@ -1211,7 +1209,7 @@ namespace dynamic_source
 
       string strSource;
 
-      int iTry = 0;
+      ::i32 iTry = 0;
 
       while ((strSource = file()->as_string(pscript->m_strSourcePath)).trimmed().is_empty() && ::task_get_run())
       {
@@ -1226,6 +1224,32 @@ namespace dynamic_source
          }
 
       }
+      string strBrowserSource;
+      string strBrowserLoader;
+      if (strSource.substr(0, 5) == "<?cpp")
+      {
+         m_pscriptmanager2->prepare_browser_page(pscript->m_strSourcePath);
+         strSource = file()->as_string(pscript->m_strSourcePath);
+      }
+      if (extract_browser_source(strSource, strBrowserSource))
+      {
+         string strRelative = pscript->m_strSourcePath;
+         string strRoot = m_pscriptmanager2->m_pathNetnodenet / "net";
+         strRelative.find_replace("\\", "/");
+         strRoot.find_replace("\\", "/");
+         strRoot += "/";
+         if (!strRelative.case_insensitive_begins_eat(strRoot)
+            || strRelative.contains("..") || !strRelative.ends_eat(".ds"))
+            throw ::parsing_exception("Browser page must be a .ds file within the net root");
+
+         auto pathAsset = m_pscriptmanager2->m_pathNetnodenet / "net/js/front_end_ca2" / strRelative;
+         if (!file()->exists(pathAsset + ".source") || !file()->exists(pathAsset + ".loader")
+            || file()->as_string(pathAsset + ".source") != strBrowserSource)
+            throw ::parsing_exception("Browser C++ assets missing or stale; run tools/front-end/build.py");
+
+         strBrowserLoader = "js/front_end_ca2/" + strRelative + ".loader";
+      }
+
       pscript->m_strClassNamePrefix = pscript->m_strSourcePath;
       pscript->m_strClassNamePrefix.find_replace("/", "_");
       pscript->m_strClassNamePrefix.find_replace("\\", "_");
@@ -1241,9 +1265,9 @@ namespace dynamic_source
       string_array_base straId;
       string strDest;
       strDest = "";
-      strDest += "#include \"netnode_dynamic_source_script_framework.h\"\r\n";
+      strDest += "#include \"netnode_dynamic_source_script_platform.h\"\r\n";
       //strDest += "#include \"11ca2_account.h\"\r\n";
-      //for(int i = 0; i < m_straLibIncludePath.get_count(); i++)
+      //for(::i32 i = 0; i < m_straLibIncludePath.get_count(); i++)
       //{
       //   string str;
       //   str = m_straLibIncludePath[i].relative();
@@ -1345,7 +1369,7 @@ namespace dynamic_source
          if (iLastEnd < 0)
             break;
          iLastEnd += 2;
-         int iShift = 0;
+         ::i32 iShift = 0;
          if (strSource.substr(iPos, 5).case_insensitive_order("<?php") == 0)
             iShift = 3;
          strDest += cppize2(strSource.substr(iPos + 2 + iShift, iLastEnd - iPos - 4 - iShift), true, straId);
@@ -1353,12 +1377,16 @@ namespace dynamic_source
       }
       strDest += get_ds_print(strSource.substr(iStart));
 
+      if (strBrowserLoader.has_character())
+         strDest += "print(file()->as_string(manager()->m_pathNetnodenet / \"net\" / \""
+            + escape(strBrowserLoader) + "\"));\r\n";
+
       strDest += "//End parsed user script\r\n";
       //strDest += "return ::success;\r\n";
       strDest += "}\r\n";
 
       //string strId;
-      //for(int i = 0; i < straId.get_size(); i++)
+      //for(::i32 i = 0; i < straId.get_size(); i++)
       //{
       //   strId += "static ::atom lscript_id" + ::as_string(i) + "(\"" + straId[i] + "\");\r\n";
       //}
@@ -1371,8 +1399,8 @@ namespace dynamic_source
       strCppPath.find_replace("\\", "\\\\");
 
       //      strDest += " \r\n \
-      //         extern \"C\" int APIENTRY \r\n \
-      //         DllMain(HINSTANCE hInstance,unsigned int dwReason,LPVOID lpReserved) \r\n \
+      //         extern \"C\" ::i32 APIENTRY \r\n \
+      //         DllMain(HINSTANCE hInstance,::u32 dwReason,LPVOID lpReserved) \r\n \
       //      { \r\n \
       //\r\n  \
       // \r\n \r\n \
@@ -1413,6 +1441,16 @@ namespace dynamic_source
 
       ::file::path path = paction->m_pathFolder / paction->m_pathFile;
 
+      // Git creates and removes temporary objects while the watcher is running.
+      // They are not dynamic sources and must not invalidate scripts or sync.
+      if (path.case_insensitive_contains("\\.git\\") || path.case_insensitive_contains("/.git/")
+         || path.case_insensitive_ends("\\.git") || path.case_insensitive_ends("/.git"))
+      {
+
+         return;
+
+      }
+
       string strTransfer = path;
 
       // does not transfer
@@ -1423,7 +1461,7 @@ namespace dynamic_source
 
       if (m_straSync.get_count() > 1)
       {
-         for (int i = 1; i < m_straSync.get_count(); i++)
+         for (::i32 i = 1; i < m_straSync.get_count(); i++)
          {
 
             ::property_set set;
@@ -1436,13 +1474,13 @@ namespace dynamic_source
 
       }
 
-      if (string_begins(path, m_pscriptmanager2->m_pathNetseedDsCa2Path / "library/include"))
+      if (string_begins(path, m_pscriptmanager2->m_pathNetnodenetNet / "library/include"))
       {
 
          m_pscriptmanager2->m_pcache->set_all_out_of_date();
 
       }
-      else if (string_begins(path, m_pscriptmanager2->m_pathNetseedDsCa2Path / "library/source"))
+      else if (string_begins(path, m_pscriptmanager2->m_pathNetnodenetNet / "library/source"))
       {
 
       }
@@ -1452,6 +1490,8 @@ namespace dynamic_source
       else
       {
 
+         // The changed file may already have been renamed or deleted. Cache
+         // invalidation only needs its reported path, not an open file handle.
          m_pscriptmanager2->m_pcache->set_out_of_date(path);
 
       }
@@ -1462,7 +1502,7 @@ namespace dynamic_source
    void script_compiler::folder_watch()
    {
 
-      //xxx:folder_watch m_filewatcherid = file_watcher()->add_watch(m_pscriptmanager2->m_pathNetseedDsCa2Path, this, true);
+      //xxx:folder_watch m_filewatcherid = file_watcher()->add_watch(m_pscriptmanager2->m_pathNetnodenetNet, this, true);
 
    }
 
@@ -1483,14 +1523,14 @@ namespace dynamic_source
 
       library& l = *m_mapLib[scopedstrLibrary];
 
-      auto pathCa2Root = m_pintegrationcontext->m_pathBuildFolder;
+      auto pathCa2Root = m_pintegrationcontext->m_pathProjectRoot;
 
       string strV(pathCa2Root);
       strV.find_replace("\\", "/");
       if (!string_ends(strV, "/") && !string_ends(strV, "\\"))
          strV += "/";
 
-      string strN = m_pscriptmanager2->m_pathNetnodePath;
+      string strN = m_pscriptmanager2->m_pathNetnodenet;
       strN.find_replace("\\", "/");
       if (!string_ends(strN, "/") && !string_ends(strN, "\\"))
          strN += "/";
@@ -1502,11 +1542,11 @@ namespace dynamic_source
 
       ::file::path strName = strLibrary;
 
-      m_strLibsLibs = m_pintegrationcontext->m_pathBuildFolder / "time-" OPERATING_SYSTEM_NAME"/library" / m_pintegrationcontext->m_strStagePlatform / "/library/" + strLibrary + ".lib";
+      m_strLibsLibs = m_pintegrationcontext->m_pathProjectRoot / "time-" OPERATING_SYSTEM_NAME"/library" / m_pintegrationcontext->m_strStagePlatform / "/library/" + strLibrary + ".lib";
 
       //m_memfileLibError.set_length(0);
       string strFolder;
-      strFolder = m_pintegrationcontext->m_pathBuildFolder;
+      strFolder = m_pintegrationcontext->m_pathProjectRoot;
 
       //auto papp = get_app();
 
@@ -1516,11 +1556,11 @@ namespace dynamic_source
 
       //auto pcontext = m_papplication;
 
-      l.m_straLibSourcePath.set_listing(m_pscriptmanager2->m_pathNetseedDsCa2Path / "library" / strName, ::e_depth_recursively);
+      l.m_straLibSourcePath.set_listing(m_pscriptmanager2->m_pathNetnodenetNet / "library" / strName, ::e_depth_recursively);
 
       directory()->enumerate(l.m_straLibSourcePath);
 
-      for (int i = 0; i < l.m_straLibSourcePath.get_size();)
+      for (::i32 i = 0; i < l.m_straLibSourcePath.get_size();)
       {
          if (l.m_straLibSourcePath[i].final_extension() != "ds" && l.m_straLibSourcePath[i].final_extension() != "cpp")
          {
@@ -1533,7 +1573,7 @@ namespace dynamic_source
       }
       l.m_straLibCppPath.erase_all();
       ::file::path strLibRel = ::file::path("dynamic_source/library") / strName;
-      for (int i = 0; i < l.m_straLibSourcePath.get_size(); i++)
+      for (::i32 i = 0; i < l.m_straLibSourcePath.get_size(); i++)
       {
          string str = l.m_straLibSourcePath[i].relative();
          str.case_insensitive_ends_eat(".ds");
@@ -1542,9 +1582,9 @@ namespace dynamic_source
       }
       //l.m_straLibIncludePath.m_pprovider = papp;
       l.m_straLibIncludePath.clear_results();
-      l.m_straLibIncludePath.set_listing(m_pscriptmanager2->m_pathNetseedDsCa2Path / "library" / strName, e_depth_recursively);
+      l.m_straLibIncludePath.set_listing(m_pscriptmanager2->m_pathNetnodenetNet / "library" / strName, e_depth_recursively);
       directory()->enumerate(l.m_straLibIncludePath);
-      for (int i = 0; i < l.m_straLibIncludePath.get_size();)
+      for (::i32 i = 0; i < l.m_straLibIncludePath.get_size();)
       {
          if (l.m_straLibIncludePath[i].final_extension() != "h"
             || ::str::case_insensitive_find(l.m_straLibIncludePath[i], "\\.svn\\") >= 0
@@ -1558,7 +1598,7 @@ namespace dynamic_source
          }
       }
       l.m_straLibHppPath.erase_all();
-      for (int i = 0; i < l.m_straLibIncludePath.get_size(); i++)
+      for (::i32 i = 0; i < l.m_straLibIncludePath.get_size(); i++)
       {
          string str = l.m_straLibIncludePath[i].relative();
          str.case_insensitive_ends_eat(".ds");
@@ -1573,7 +1613,7 @@ namespace dynamic_source
 #ifdef LINUX
       l.m_strLibraryPath = "/aura/" / m_strDynamicSourceStage / "x86/libnetnodelibrary.so";
 #else
-      l.m_strLibraryPath = m_pintegrationcontext->m_pathBuildFolder / m_strDynamicSourceStage / m_pintegrationcontext->m_strPlatform / "dynamic_source/" / strName / strLib + ".dll";
+      l.m_strLibraryPath = m_pintegrationcontext->m_pathProjectRoot / m_strDynamicSourceStage / m_pintegrationcontext->m_strPlatform / "dynamic_source/" / strName / strLib + ".dll";
 #endif
       //#else
       // plib->m_strLibraryPath.formatf(strFolder, "app/_stage/aura/account/app/main/front/Release/%s.dll", false), strName);
@@ -1582,7 +1622,7 @@ namespace dynamic_source
       directory()->create(l.m_strLibraryPath.folder());
       directory()->create(m_pathTime / "intermediate" / m_pintegrationcontext->m_strPlatform / m_strDynamicSourceConfiguration / m_pscriptmanager2->m_strRepos / m_pscriptmanager2->m_strNamespace + "_dynamic_source_library/library");
 
-      for (int i = 0; i < l.m_straLibIncludePath.get_size(); i++)
+      for (::i32 i = 0; i < l.m_straLibIncludePath.get_size(); i++)
       {
          cppize(l.m_straLibIncludePath[i], l.m_straLibHppPath[i], cpptype_include);
       }
@@ -1599,10 +1639,10 @@ namespace dynamic_source
       string vars2batSrc;
       string vars1batDst;
       string vars2batDst;
-      vars1batSrc = m_pintegrationcontext->m_pathBuildFolder / "operating_system" / "operating_system-" OPERATING_SYSTEM_NAME "/_stage/dynamic_source/vc_vars.bat";
-      vars2batSrc = m_pintegrationcontext->m_pathBuildFolder / "operating_system" / "operating_system-" OPERATING_SYSTEM_NAME "/_stage/dynamic_source/vc_vars_query_registry.bat";
-      vars1batDst = m_pintegrationcontext->m_pathBuildFolder / m_strDynamicSourceStage / "front/vc_vars.bat";
-      vars2batDst = m_pintegrationcontext->m_pathBuildFolder / m_strDynamicSourceStage / "front/vc_vars_query_registry.bat";
+      vars1batSrc = m_pintegrationcontext->m_pathProjectRoot / "operating_system" / "operating_system-" OPERATING_SYSTEM_NAME "/_stage/dynamic_source/vc_vars.bat";
+      vars2batSrc = m_pintegrationcontext->m_pathProjectRoot / "operating_system" / "operating_system-" OPERATING_SYSTEM_NAME "/_stage/dynamic_source/vc_vars_query_registry.bat";
+      vars1batDst = m_pintegrationcontext->m_pathProjectRoot / m_strDynamicSourceStage / "front/vc_vars.bat";
+      vars2batDst = m_pintegrationcontext->m_pathProjectRoot / m_strDynamicSourceStage / "front/vc_vars_query_registry.bat";
       try
       {
          file()->copy(vars1batDst, vars1batSrc, false);
@@ -1620,7 +1660,7 @@ namespace dynamic_source
 
 #endif
 
-      for (int i = 0; i < l.m_straLibSourcePath.get_size(); i++)
+      for (::i32 i = 0; i < l.m_straLibSourcePath.get_size(); i++)
       {
          if (l.m_straLibSourcePath[i].final_extension() == "cpp")
          {
@@ -1640,14 +1680,14 @@ namespace dynamic_source
          string strCmd;
          //#ifdef _DEBUG
 //#ifdef LINUX
-//         strCmd = m_pintegrationcontext->m_pathBuildFolder / m_strDynamicSourceStage / "front"/ m_strDynamicSourceConfiguration + "_libc" + m_strPlat1 + ".bash";
+//         strCmd = m_pintegrationcontext->m_pathProjectRoot / m_strDynamicSourceStage / "front"/ m_strDynamicSourceConfiguration + "_libc" + m_strPlat1 + ".bash";
 //#else
-//         strCmd = m_pintegrationcontext->m_pathBuildFolder  / m_strDynamicSourceStage / "front" / m_strDynamicSourceConfiguration + "_libc" + m_strPlat1 + ".bat";
+//         strCmd = m_pintegrationcontext->m_pathProjectRoot  / m_strDynamicSourceStage / "front" / m_strDynamicSourceConfiguration + "_libc" + m_strPlat1 + ".bat";
 //#endif
 #ifdef LINUX
-         strCmd = m_pintegrationcontext->m_pathBuildFolder / "operating_system" / "operating_system-" OPERATING_SYSTEM_NAME "\\_stage\\dynamic_source" / m_strDynamicSourceConfiguration + "_libc_" + m_pintegrationcontext->m_strPlatform + ".bash";
+         strCmd = m_pintegrationcontext->m_pathProjectRoot / "operating_system" / "operating_system-" OPERATING_SYSTEM_NAME "\\_stage\\dynamic_source" / m_strDynamicSourceConfiguration + "_libc_" + m_pintegrationcontext->m_strPlatform + ".bash";
 #else
-         strCmd = m_pintegrationcontext->m_pathBuildFolder / "operating_system" / "operating_system-" OPERATING_SYSTEM_NAME "\\_stage\\dynamic_source" / m_strDynamicSourceConfiguration + ::file::path("_libc") + m_pintegrationcontext->m_strPlatform + ".bat";
+         strCmd = m_pintegrationcontext->m_pathProjectRoot / "operating_system" / "operating_system-" OPERATING_SYSTEM_NAME "\\_stage\\dynamic_source" / m_strDynamicSourceConfiguration + ::file::path("_libc") + m_pintegrationcontext->m_strPlatform + ".bat";
 #endif
 
          //#else
@@ -1689,7 +1729,7 @@ namespace dynamic_source
 #else
          strFormat += ".bat";
 #endif
-         strCmd = m_pintegrationcontext->m_pathBuildFolder / m_strDynamicSourceStage / "front" / strFormat;
+         strCmd = m_pintegrationcontext->m_pathProjectRoot / m_strDynamicSourceStage / "front" / strFormat;
 
          bool bTimeout = false;
 
@@ -1701,7 +1741,7 @@ namespace dynamic_source
 
          auto tickStart = ::time::now();
 
-         //unsigned int dwExitCode;
+         //::u32 dwExitCode;
 
          string strLog;
 
@@ -1786,7 +1826,7 @@ namespace dynamic_source
       }
 
       string strObjs;
-      for (int i = 0; i < l.m_straLibSourcePath.get_size(); i++)
+      for (::i32 i = 0; i < l.m_straLibSourcePath.get_size(); i++)
       {
          strObjs += " ";
          ::file::path strRel = l.m_straLibSourcePath[i].relative();
@@ -1804,16 +1844,16 @@ namespace dynamic_source
       }
       ::file::path strCmd;
       //#ifdef _DEBUG
-//      strCmd = m_pintegrationcontext->m_pathBuildFolder  / m_strDynamicSourceStage / "front" / m_strDynamicSourceConfiguration + "_libl" + m_strPlat1 +
+//      strCmd = m_pintegrationcontext->m_pathProjectRoot  / m_strDynamicSourceStage / "front" / m_strDynamicSourceConfiguration + "_libl" + m_strPlat1 +
 //#ifdef LINUX
 //         ".bash";
 //#else
 //         ".bat";
 //#endif
 #ifdef LINUX
-      strCmd = m_pintegrationcontext->m_pathBuildFolder / "operating_system" / "operating_system-" OPERATING_SYSTEM_NAME "\\_stage\\dynamic_source" / m_strDynamicSourceConfiguration + "_libl_" + m_pintegrationcontext->m_strPlatform + ".bash";
+      strCmd = m_pintegrationcontext->m_pathProjectRoot / "operating_system" / "operating_system-" OPERATING_SYSTEM_NAME "\\_stage\\dynamic_source" / m_strDynamicSourceConfiguration + "_libl_" + m_pintegrationcontext->m_strPlatform + ".bash";
 #else
-      strCmd = m_pintegrationcontext->m_pathBuildFolder / "operating_system" / "operating_system-" OPERATING_SYSTEM_NAME "\\_stage\\dynamic_source" / m_strDynamicSourceConfiguration + "_libl" + m_pintegrationcontext->m_strPlatform + ".bat";
+      strCmd = m_pintegrationcontext->m_pathProjectRoot / "operating_system" / "operating_system-" OPERATING_SYSTEM_NAME "\\_stage\\dynamic_source" / m_strDynamicSourceConfiguration + "_libl" + m_pintegrationcontext->m_strPlatform + ".bat";
 #endif
       //#else
       // strCmd.formatf(strFolder, "app\\_stage\\aura\\account\\app\\main\\front\\dynamic_source_libl.bat", false));
@@ -1830,12 +1870,12 @@ namespace dynamic_source
       string strTargetName = l.m_strLibraryPath;
       strTargetName.case_insensitive_ends_eat(".dll");
       str.find_replace("%TARGET_NAME%", strTargetName);
-      directory()->create(m_pintegrationcontext->m_pathBuildFolder / m_strDynamicSourceStage / m_pintegrationcontext->m_strStagePlatform / "library");
+      directory()->create(m_pintegrationcontext->m_pathProjectRoot / m_strDynamicSourceStage / m_pintegrationcontext->m_strStagePlatform / "library");
       //#ifdef LINUX
       //      //sleep(2000_ms);
-      //      strCmd = m_pintegrationcontext->m_pathBuildFolder /m_strDynamicSourceStage/ "front\\libl1.bash";
+      //      strCmd = m_pintegrationcontext->m_pathProjectRoot /m_strDynamicSourceStage/ "front\\libl1.bash";
       //#else
-      //      strCmd = m_pintegrationcontext->m_pathBuildFolder / m_strDynamicSourceStage / "front\\libl1.bat";
+      //      strCmd = m_pintegrationcontext->m_pathProjectRoot / m_strDynamicSourceStage / "front\\libl1.bat";
       //#endif
 
             //file()->put_text_utf8(strCmd, str);
@@ -1949,7 +1989,7 @@ namespace dynamic_source
       {
          strDest += "#include \"netnode_dynamic_source_script.h\"\r\n";
          //strDest += "#include \"11ca2_account.h\"\r\n";
-         //for(int i = 0; i < m_straLibIncludePath.get_count(); i++)
+         //for(::i32 i = 0; i < m_straLibIncludePath.get_count(); i++)
          //{
          //   string str;
          //   str = m_straLibIncludePath[i].relative();
@@ -1978,7 +2018,7 @@ namespace dynamic_source
          if (iLastEnd < 0)
             break;
          iLastEnd += 2;
-         int iShift = 0;
+         ::i32 iShift = 0;
          if (strSource.substr(iPos, 5).case_insensitive_order("<?php") == 0)
             iShift = 3;
          bCode = true;
@@ -1992,7 +2032,7 @@ namespace dynamic_source
       strDest += "}\r\n";*/
 
       //string strId;
-      //for(int i = 0; i < straId.get_size(); i++)
+      //for(::i32 i = 0; i < straId.get_size(); i++)
       //{
       //   strId += "static ::atom lscript_id" + ::as_string(i) + "(\"" + straId[i] + "\");\r\n";
       //}
@@ -2061,14 +2101,14 @@ namespace dynamic_source
       bool bInserted = false;
       bool bNewLine = true;
       bool bLow = false;
-      while (ch2.m_i < iLen)
+      while (ch2.m_i32 < iLen)
       {
          bInserted = false;
          //iNext2 = i2;
          //iNext3 = iNext2;
-         //ch2.next().m_i = ch2.m_iNext;
+         //ch2.next().m_i32 = ch2.m_iNext;
          //ch2.next().get();
-         if (string_begins(str.substr(ch2.m_i), "bk_filter_active1"))
+         if (string_begins(str.substr(ch2.m_i32), "bk_filter_active1"))
          {
             //debug_break();
          }
@@ -2157,7 +2197,7 @@ namespace dynamic_source
                bServer = false;
                add_var_id(strResult, iServer, straId);
                strResult += "]";
-               while (ch2.m_i < iLen)
+               while (ch2.m_i32 < iLen)
                {
                   if (ch2.is_ansi_space())
                      ch2++;
@@ -2261,7 +2301,7 @@ namespace dynamic_source
             {
                if (bLow)
                {
-                  strResult += (char)ch2.ansi_lower();
+                  strResult += (::i8)ch2.ansi_lower();
                }
                else
                {
@@ -2305,7 +2345,7 @@ namespace dynamic_source
                }
                else
                {
-                  while (ch2.is_ansi_space() && ch2.m_i < iLen)
+                  while (ch2.is_ansi_space() && ch2.m_i32 < iLen)
                   {
                      ch2++;
                   }
@@ -2320,7 +2360,7 @@ namespace dynamic_source
                   else if (ch2 == '-' && ch2.next() == '>')
                   {
                      ch2.ansi_add(2);
-                     while (ch2.is_ansi_space() && ch2.m_i < iLen)
+                     while (ch2.is_ansi_space() && ch2.m_i32 < iLen)
                      {
                         ch2++;
                      }
@@ -2456,15 +2496,15 @@ namespace dynamic_source
          {
             iArroba = strResult.length();
          }
-         else if (ch2 == '_' && ch2.next() == '_' && is_id(&str[ch2.m_i], str.length() - ch2.m_i, "__ch", 4, iIdLen))
+         else if (ch2 == '_' && ch2.next() == '_' && is_id(&str[ch2.m_i32], str.length() - ch2.m_i32, "__ch", 4, iIdLen))
          {
             strResult += "'";
             bInVar = false;
             ch2.ansi_add(iIdLen);
-            while (ch2 != '(' && ch2.m_i < iLen)
+            while (ch2 != '(' && ch2.m_i32 < iLen)
                ch2++;
             ch2++;
-            while (ch2 != ')' && ch2.m_i < iLen)
+            while (ch2 != ')' && ch2.m_i32 < iLen)
             {
                strResult += ch2;
                ch2++;
@@ -2501,35 +2541,35 @@ namespace dynamic_source
                }
                else
                {
-                  if (is_id(&str[ch2.m_i + 1], str.length() - ch2.m_i - 1, "_GET", 4, iIdLen))
+                  if (is_id(&str[ch2.m_i32 + 1], str.length() - ch2.m_i32 - 1, "_GET", 4, iIdLen))
                   {
                      strResult += "geta()[";
                      bInVar = false;
                      bServer = true;
                      ch2.ansi_add(iIdLen + 1);
                   }
-                  else if (is_id(&str[ch2.m_i + 1], str.length() - ch2.m_i - 1, "_POST", 5, iIdLen))
+                  else if (is_id(&str[ch2.m_i32 + 1], str.length() - ch2.m_i32 - 1, "_POST", 5, iIdLen))
                   {
                      strResult += "posta()[";
                      bInVar = false;
                      bServer = true;
                      ch2.ansi_add(iIdLen + 1);
                   }
-                  else if (is_id(&str[ch2.m_i + 1], str.length() - ch2.m_i - 1, "_REQUEST", 8, iIdLen))
+                  else if (is_id(&str[ch2.m_i32 + 1], str.length() - ch2.m_i32 - 1, "_REQUEST", 8, iIdLen))
                   {
                      strResult += "requesta()[";
                      bInVar = false;
                      bServer = true;
                      ch2.ansi_add(iIdLen + 1);
                   }
-                  else if (is_id(&str[ch2.m_i + 1], str.length() - ch2.m_i - 1, "_SERVER", 7, iIdLen))
+                  else if (is_id(&str[ch2.m_i32 + 1], str.length() - ch2.m_i32 - 1, "_SERVER", 7, iIdLen))
                   {
                      strResult += "inattra()[";
                      bInVar = false;
                      bServer = true;
                      ch2 += iIdLen + 1;
                   }
-                  else if (is_id(&str[ch2.m_i + 1], str.length() - ch2.m_i - 1, "_COOKIE", 7, iIdLen))
+                  else if (is_id(&str[ch2.m_i32 + 1], str.length() - ch2.m_i32 - 1, "_COOKIE", 7, iIdLen))
                   {
                      strResult += "cookies()[";
                      bInVar = false;
@@ -2589,7 +2629,7 @@ namespace dynamic_source
             {
                strResult += ch2;
                ch2++;
-               while (ch2.m_i < iLen)
+               while (ch2.m_i32 < iLen)
                {
                   //ch = str[i];
                   strResult += ch2;
@@ -2604,34 +2644,34 @@ namespace dynamic_source
          else
          {
          ch_else:
-            if (bScript && str[ch2.m_i - 1] != '_' && is_id(&str[ch2.m_i], str.length() - ch2.m_i, "return", 6, iIdLen) && next_nonspace(str.substr(ch2.m_i + iIdLen))[0] != ';')
+            if (bScript && str[ch2.m_i32 - 1] != '_' && is_id(&str[ch2.m_i32], str.length() - ch2.m_i32, "return", 6, iIdLen) && next_nonspace(str.substr(ch2.m_i32 + iIdLen))[0] != ';')
             {
                bInRet = true;
                strResult += "\r\n{\r\nm_varRet = ";
                ch2.ansi_add(iIdLen - 1);
             }
-            else if (is_id(&str[ch2.m_i], str.length() - ch2.m_i, "include", 7, iIdLen))
+            else if (is_id(&str[ch2.m_i32], str.length() - ch2.m_i32, "include", 7, iIdLen))
             {
                bInSpec1 = true;
                strSpec1 = "include";
                strSpec1Macro = "ds_include";
                ch2.ansi_add(iIdLen - 1);
             }
-            else if (is_id(&str[ch2.m_i], str.length() - ch2.m_i, "print", 5, iIdLen))
+            else if (is_id(&str[ch2.m_i32], str.length() - ch2.m_i32, "print", 5, iIdLen))
             {
                bInSpec1 = true;
                strSpec1 = "print";
                strSpec1Macro = "";
                ch2.ansi_add(iIdLen - 1);
             }
-            else if (is_id(&str[ch2.m_i], str.length() - ch2.m_i, "echo", 4, iIdLen))
+            else if (is_id(&str[ch2.m_i32], str.length() - ch2.m_i32, "echo", 4, iIdLen))
             {
                bInSpec1 = true;
                strSpec1 = "echo";
                strSpec1Macro = "";
                ch2.ansi_add(iIdLen - 1);
             }
-            else if (str.substr(ch2.m_i, 2) == "[]")
+            else if (str.substr(ch2.m_i32, 2) == "[]")
             {
                bInSpec2 = true;
                ch2.ansi_add(2 - 1);
@@ -2659,7 +2699,7 @@ namespace dynamic_source
                }
                if (bLow)
                {
-                  strResult += (char) ch2.ansi_lower();
+                  strResult += (::i8) ch2.ansi_lower();
                }
                else
                {
@@ -2718,7 +2758,7 @@ namespace dynamic_source
    void script_compiler::run_persistent()
    {
 
-      string strPath = m_pscriptmanager2->m_pathNetseedDsCa2Path / "core/persistent";
+      string strPath = m_pscriptmanager2->m_pathNetnodenetNet / "core/persistent";
 
       ::file::listing_base stra;
 
@@ -2731,7 +2771,7 @@ namespace dynamic_source
       directory()->enumerate(stra);
 
       string strCat;
-      strCat = m_pscriptmanager2->m_pathNetseedDsCa2Path / "core/netnode_persistent_ui_str.ds";
+      strCat = m_pscriptmanager2->m_pathNetnodenetNet / "core/netnode_persistent_ui_str.ds";
       string strBody;
       strBody = "<?\r\n";
       strBody += "// ATTENTION!\r\n";
@@ -2741,10 +2781,10 @@ namespace dynamic_source
       strBody += "// folder and subfolders!\r\n";
       strBody += "\r\n";
       strBody += "?>\r\n\r\n\r\n";
-      for (int i = 0; i < stra.get_size(); i++)
+      for (::i32 i = 0; i < stra.get_size(); i++)
       {
          string str = stra[i];
-         if (case_insensitive_string_begins(str, m_pscriptmanager2->m_pathNetseedDsCa2Path / "core/persistent")
+         if (case_insensitive_string_begins(str, m_pscriptmanager2->m_pathNetnodenetNet / "core/persistent")
             && case_insensitive_string_ends(str, ".ds"))
          {
             strBody += file()->as_string(str);
@@ -2755,7 +2795,7 @@ namespace dynamic_source
 
       string strInclude = strCat;
 
-      strInclude.case_insensitive_begins_eat(m_pscriptmanager2->m_pathNetseedDsCa2Path);
+      strInclude.case_insensitive_begins_eat(m_pscriptmanager2->m_pathNetnodenetNet);
 
       strInclude.case_insensitive_ends_eat(".ds");
 
@@ -2830,9 +2870,9 @@ namespace dynamic_source
          parse_pstr_set();
 
          //string strCat;
-         //strCat = m_pscriptmanager2->m_pathNetseedDsCa2Path/ "aura\\netnode_persistent_ui_str.ds";
+         //strCat = m_pscriptmanager2->m_pathNetnodenetNet/ "aura\\netnode_persistent_ui_str.ds";
          //string strInclude = strCat;
-         //strInclude.case_insensitive_begins_eat(m_pscriptmanager2->m_pathNetseedDsCa2Path);
+         //strInclude.case_insensitive_begins_eat(m_pscriptmanager2->m_pathNetnodenetNet);
          //strInclude.case_insensitive_ends_eat(".ds");
          //script_instance * pinstance = m_pscriptmanager2->get(strInclude);
          //if(pinstance != nullptr)
@@ -2868,7 +2908,7 @@ namespace dynamic_source
          //   }
          //}
       }
-      else if (str.case_insensitive_begins_eat(m_pscriptmanager2->m_pathNetseedDsCa2Path / "aura\\persistent")
+      else if (str.case_insensitive_begins_eat(m_pscriptmanager2->m_pathNetnodenetNet / "aura\\persistent")
          && str.case_insensitive_ends_eat(".ds")
          && str.case_insensitive_order("netnode_persistent_ui_str") != 0)
       {
@@ -2889,7 +2929,7 @@ namespace dynamic_source
 
    //   single_lock slLibrary(m_pmutexLibrary, true);
 
-   //   for(int i = 0; i < m_straLibSourcePath.get_size(); i++)
+   //   for(::i32 i = 0; i < m_straLibSourcePath.get_size(); i++)
    //   {
 
    //      //FILETIME ftCreation;
@@ -2937,7 +2977,7 @@ namespace dynamic_source
       m_ftaLibAccess.set_size(m_straLibSourcePath.get_size());
       m_ftaLibModified.set_size(m_straLibSourcePath.get_size());
 
-      for (int i = 0; i < m_straLibSourcePath.get_size(); i++)
+      for (::i32 i = 0; i < m_straLibSourcePath.get_size(); i++)
       {
 
          struct stat st;
@@ -3013,7 +3053,7 @@ namespace dynamic_source
 
       //auto pcontext = m_papplication;
 
-      ::file::path pathPstrSet = m_pscriptmanager2->m_pathNetnodePath / "net/aura/pstr_set";
+      ::file::path pathPstrSet = m_pscriptmanager2->m_pathNetnodenet / "net/aura/pstr_set";
 
       if (directory()->is(pathPstrSet))
       {
@@ -3024,7 +3064,7 @@ namespace dynamic_source
 
       }
 
-      for (int i = 0; i < straFile.get_count(); i++)
+      for (::i32 i = 0; i < straFile.get_count(); i++)
       {
          string strFile = straFile[i];
          if (::str::case_insensitive_find(".svn", strFile) >= 0 || !case_insensitive_string_ends(strFile, ".txt"))
@@ -3033,7 +3073,7 @@ namespace dynamic_source
          string_array_base straLine;
          straLine.explode("\r\n", strFile);
          string strExtra;
-         for (int j = 0; j < straLine.get_count(); j++)
+         for (::i32 j = 0; j < straLine.get_count(); j++)
          {
             string strLine = straLine[j];
             auto range = strLine();

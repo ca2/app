@@ -29,7 +29,7 @@ struct place_t {};
 #define TEMPLATE_ARG __TEMPLATE_TYPE__ t = nullptr
 
 template < class c_derived >
-inline long long increment_reference_count(c_derived * pca);
+inline ::i64 increment_reference_count(c_derived * pca);
 
 class subparticle;
 
@@ -37,12 +37,16 @@ class subparticle;
 // operational system nullptr/void itself to a windowing service
 //
 // Curitiba, inha-metro-win-ubuntu-mountain-lion-macos 4 de novembro de 2012
+/// TYPE should be a subparticle, otherwise the code will not work.
+/// Don't use concept to constrain TYPE to subparticle, because it would require the
+/// type to be complete when the pointer is declared. 
+/// The pointer is designed to be used with forward declarations of subparticle types.
 template < typename T >
 class pointer
 {
 public:
 
-   using POINTER_TYPE_TAG = pointer_type_t;
+   using POINTER_TYPE_TAG = polymorphic_pointer_type_t;
    using TYPE = T;
 
    using RAW_POINTER = TYPE *;
@@ -56,8 +60,17 @@ public:
 
 
    inline pointer();
-   inline pointer(no_initialize_t){}
+#if REFERENCING_DEBUGGING
+   inline pointer(T *p, ::subparticle * psubparticle, ::enum_status estatus, reference_referer *preferer) : 
+      m_p(p), m_psubparticle(psubparticle), m_estatus(estatus), m_preferer(preferer)
+   {}
+#else
+   inline pointer(T *p, ::subparticle *psubparticle, ::enum_status estatus) :
+      m_p(p), m_psubparticle(psubparticle), m_estatus(estatus)
+   {}
+#endif
    inline pointer( nullptr_t);
+   inline pointer(wparam& wparam);
    inline pointer(lparam& lparam);
 
    template < typename ...Args >
@@ -203,7 +216,7 @@ public:
    }
 
 
-   //inline operator int() const
+   //inline operator ::i32() const
    //{
 
    //   return is_set() ? 1 : 0;
@@ -480,11 +493,11 @@ public:
 
    //}
 
-   inline bool defer_destroy();
+   inline bool defer_destroy_and_release();
 
-   inline long long release();
+   inline ::i64 release();
 
-   //inline long long global_release();
+   //inline ::i64 global_release();
 
    inline ::pointer < T > detach() { return ::transfer(*this); }
    //inline ::subparticle * detach_particle();

@@ -8,8 +8,15 @@ add_subdirectory(aqua)
 add_subdirectory(aura)
 
 
-if(${LINUX} OR ${__BSD__})
+if(LINUX OR __BSD__ OR __ANDROID__ OR __SUNOS__ OR __HAIKU__ OR __REACTOS__)
     add_subdirectory(nano_idn_libidn)
+endif()
+
+
+if(${ENABLE_SUBSYSTEM})
+add_subdirectory(subsystem)
+add_subdirectory(subsystem_bsd_sockets)
+add_subdirectory(innate_subsystem)
 endif()
 
 
@@ -27,20 +34,21 @@ if(${LINUX})
 endif()
 
 add_subdirectory(fs_raw_folder_protocol_dropbox)
+add_subdirectory(folder_google_drive)
 add_subdirectory(regular_expression_pcre2)
 
 #add_subdirectory(launch)
 #add_subdirectory(store)
 
 
-if(INCLUDE_DRAW2D_CAIRO)
+if(${INCLUDE_DRAW2D_CAIRO})
 
     add_subdirectory(draw2d_cairo)
 
 endif()
 
 
-if(INCLUDE_IMAGING_FREEIMAGE)
+if(${INCLUDE_IMAGING_FREEIMAGE})
 
     add_subdirectory(imaging_freeimage)
 

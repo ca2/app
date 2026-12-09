@@ -1,18 +1,21 @@
-#include "framework.h"
+#include "platform.h"
+#include "buffer_item.h"
 #include "double_buffer.h"
 #include "acme/parallelization/mutex.h"
 #include "acme/parallelization/synchronous_lock.h"
 #include "acme/platform/application.h"
 #include "acme/prototype/geometry2d/_text_stream.h"
 #include "aura/graphics/image/image.h"
+#include "aura/graphics/image/image_pixmap_lease.h"
 #include "aura/windowing/window.h"
+#include "aura/windowing/window_buffer.h"
 
 
 namespace graphics
 {
 
 
-   double_buffer::double_buffer()
+   double_buffer_graphics::double_buffer_graphics()
    {
 
       m_iCurrentBuffer = 0;
@@ -22,13 +25,13 @@ namespace graphics
    }
 
 
-   double_buffer::~double_buffer()
+   double_buffer_graphics::~double_buffer_graphics()
    {
 
    }
 
 
-   void double_buffer::initialize_graphics_graphics(::windowing::window * pwindow)
+   void double_buffer_graphics::initialize_graphics_graphics(::windowing::window * pwindow)
    {
 
       //auto estatus = 
@@ -44,21 +47,21 @@ namespace graphics
       m_bufferitema.set_size(2);
 
       construct_newø(m_bufferitema[0]);
-      constructø(m_bufferitema[0]->m_pimage2);
-      constructø(m_bufferitema[0]->m_pmutex);
-      m_bufferitema[0]->m_pimage2->id() = 0;
+      constructø(m_bufferitema[0]->m_pimageBufferItem);
+      m_bufferitema[0]->m_pmutex = create_newø<::parallelization::mutex>();
+      m_bufferitema[0]->m_pimageBufferItem->id() = 0;
 
       construct_newø(m_bufferitema[1]);
-      constructø(m_bufferitema[1]->m_pimage2);
-      constructø(m_bufferitema[1]->m_pmutex);
-      m_bufferitema[1]->m_pimage2->id() = 1;
+      constructø(m_bufferitema[1]->m_pimageBufferItem);
+      m_bufferitema[1]->m_pmutex = create_newø<::parallelization::mutex>();
+      m_bufferitema[1]->m_pimageBufferItem->id() = 1;
 
       //return estatus;
 
    }
 
 
-   bool double_buffer::is_single_buffer_mode() const
+   bool double_buffer_graphics::is_single_buffer_mode() const
    {
 
       return true;
@@ -66,7 +69,7 @@ namespace graphics
    }
 
 
-   //::particle * double_buffer::get_draw_lock()
+   //::particle * double_buffer_graphics::get_draw_lock()
    //{
 
    //   return get_buffer_item()->m_pmutex;
@@ -74,26 +77,28 @@ namespace graphics
    //}
 
 
-   void double_buffer::_on_configure_window(buffer_item * pbufferitem)
+   void double_buffer_graphics::_on_configure_window(buffer_item * pbufferitem)
    {
 
 
    }
 
-   bool double_buffer::_on_begin_draw(buffer_item * pitem)
+
+   bool double_buffer_graphics::_on_begin(buffer_item * pbufferitem)
    {
 
-      //auto pitem = get_buffer_item();
+      return ::graphics::graphics::_on_begin(pbufferitem);
+      //auto pbufferitem = get_buffer_item();
 
-      //buffer_size_and_position(pitem);
+      //buffer_size_and_position(pbufferitem);
 
-      //if (pitem->m_size.is_empty())
+      //if (pbufferitem->m_size.is_empty())
       //{
 
       //   if (egraphics & e_graphics_layout)
       //   {
 
-      //      pitem->m_size = { 512, 256 };
+      //      pbufferitem->m_size = { 512, 256 };
 
       //   }
       //   else
@@ -107,79 +112,79 @@ namespace graphics
 
       //}
 
-      if (!m_bDibIsHostingBuffer)
-      {
+      //if (!m_bDibIsHostingBuffer)
+      //{
 
-         auto & pimage = pitem->m_pimage2;
+      //   auto & pimageBufferItem = pbufferitem->m_pimageBufferItem;
 
-         auto sizeImage = pimage->is_ok() ? pimage->get_size() : ::int_size(0, 0);
+      //   auto sizeImage = pimageBufferItem->is_ok() ? pimageBufferItem->get_size() : ::i32_size(0, 0);
 
-         auto sizeReserved = ::int_size(1920, 1080);
+      //   auto sizeReserved = ::i32_size(1920, 1080);
 
-         if (pitem->m_sizeBufferItemDraw.cx > sizeImage.cx)
-         {
+      //   if (pbufferitem->m_sizeBufferItem.cx > sizeImage.cx)
+      //   {
 
-            sizeImage.cx = pitem->m_sizeBufferItemDraw.cx;
+      //      sizeImage.cx = pbufferitem->m_sizeBufferItem.cx;
 
-         }
+      //   }
 
-         if (pitem->m_sizeBufferItemDraw.cy > sizeImage.cy)
-         {
+      //   if (pbufferitem->m_sizeBufferItem.cy > sizeImage.cy)
+      //   {
 
-            sizeImage.cy = pitem->m_sizeBufferItemDraw.cy;
+      //      sizeImage.cy = pbufferitem->m_sizeBufferItem.cy;
 
-         }
+      //   }
 
-         if (sizeReserved.cx > sizeImage.cx)
-         {
+      //   if (sizeReserved.cx > sizeImage.cx)
+      //   {
 
-            sizeImage.cx = sizeReserved.cx;
+      //      sizeImage.cx = sizeReserved.cx;
 
-         }
+      //   }
 
-         if (sizeReserved.cy > sizeImage.cy)
-         {
+      //   if (sizeReserved.cy > sizeImage.cy)
+      //   {
 
-            sizeImage.cy = sizeReserved.cy;
+      //      sizeImage.cy = sizeReserved.cy;
 
-         }
+      //   }
 
-         debug() << "double_buffer::_on_begin_draw Going to create image : " << sizeImage;
+      //   debug() << "double_buffer_graphics::_on_begin_draw Going to create image : " << sizeImage;
 
-         pimage->create(sizeImage);
+      //   //pimageBufferItem->create_as_descriptor(sizeImage);
 
-         if (pimage.nok())
-         {
+      //   if (pimageBufferItem.nok())
+      //   {
 
-            information() << "double_buffer::_on_begin_draw Image Nok : " << sizeImage;
+      //      information() << "double_buffer_graphics::_on_begin_draw Image Nok : " << sizeImage;
 
-            return false;
+      //      return false;
 
-         }
+      //   }
 
-         debug() << "double_buffer::_on_begin_draw Deferred image Creation/Update : " << sizeImage;
+      //   debug() << "double_buffer_graphics::_on_begin_draw Deferred image Creation/Update : " << sizeImage;
 
-         auto pgraphics = pimage->g();
-         
-         if (pgraphics)
-         {
+      //   auto pgraphicsBufferItem = pimageBufferItem->acquire_graphics();
+      //   
+      //   if (pgraphicsBufferItem)
+      //   {
 
-            //pitem->m_pgraphics = pgraphics;
-            
-            pgraphics->resize(pitem->m_sizeBufferItemDraw);
+      //      //pbufferitem->m_pgraphics = pdraw2dgraphics;
+      //      
+      //      pgraphicsBufferItem->resize(pbufferitem->m_sizeBufferItem);
 
-         }
-         
-      }
+      //   }
+      //   
+      //}
 
-      //return pitem;
+      //return pbufferitem;
 
-      return true;
+      //return true;
 
    }
 
 
-   buffer_item * double_buffer::get_buffer_item()
+   buffer_item * double_buffer_graphics::get_buffer_item()
    {
 
       return m_bufferitema[get_buffer_index()];
@@ -187,7 +192,7 @@ namespace graphics
    }
 
 
-   //::image::image_pointer & double_buffer::get_buffer_image()
+   //::image::image_pointer & double_buffer_graphics::get_buffer_image()
    //{
 
    //   return get_buffer_item()->m_pimage;
@@ -195,7 +200,7 @@ namespace graphics
    //}
 
 
-   //::particle * double_buffer::get_buffer_sync()
+   //::particle * double_buffer_graphics::get_buffer_sync()
    //{
 
    //   return get_buffer_item()->m_pparticleSynchronization;
@@ -203,7 +208,7 @@ namespace graphics
    //}
 
 
-   buffer_item * double_buffer::get_screen_item()
+   buffer_item * double_buffer_graphics::get_screen_item()
    {
 
       return m_bufferitema[get_screen_index()];
@@ -211,7 +216,7 @@ namespace graphics
    }
 
 
-   //::image::image_pointer & double_buffer::get_screen_image()
+   //::image::image_pointer & double_buffer_graphics::get_screen_image()
    //{
 
    //   return get_screen_item()->m_pimage;
@@ -219,7 +224,7 @@ namespace graphics
    //}
 
 
-   //::particle * double_buffer::get_screen_sync()
+   //::particle * double_buffer_graphics::get_screen_sync()
    //{
 
    //   return get_screen_item()->m_pmutex;
@@ -227,7 +232,7 @@ namespace graphics
    //}
 
 
-   ::collection::index double_buffer::get_buffer_index() const
+   ::collection::index double_buffer_graphics::get_buffer_index() const
    {
 
       if (is_single_buffer_mode())
@@ -252,7 +257,7 @@ namespace graphics
    }
 
 
-   ::collection::index double_buffer::get_screen_index() const
+   ::collection::index double_buffer_graphics::get_screen_index() const
    {
 
       if (is_single_buffer_mode())
@@ -278,8 +283,15 @@ namespace graphics
 
 
 
-   bool double_buffer::buffer_lock_round_swap_key_buffers()
+   bool double_buffer_graphics::buffer_lock_round_swap_key_buffers()
    {
+
+      if (m_pwindowbuffer)
+      {
+
+         m_pwindowbuffer->buffer_lock_round_swap_key_buffers();
+
+      }
 
       if (is_single_buffer_mode())
       {
@@ -289,19 +301,12 @@ namespace graphics
          if (pbufferitem)
          {
 
-            if (pbufferitem->m_pimage2)
+            if (pbufferitem->m_pimageBufferItem)
             {
 
-               if (pbufferitem->m_pimage2->m_pgraphics)
-               {
+               pbufferitem->m_pointBufferItemWindow = pbufferitem->m_pointBufferItem;
 
-                  pbufferitem->m_pimage2->m_pgraphics->on_end_draw(m_pwindow);
-
-               }
-
-               pbufferitem->m_pointBufferItemWindow = pbufferitem->m_pointBufferItemDraw;
-
-               pbufferitem->m_sizeBufferItemWindow = pbufferitem->m_sizeBufferItemDraw;
+               pbufferitem->m_sizeBufferItemWindow = pbufferitem->m_sizeBufferItem;
 
             }
 
@@ -341,20 +346,24 @@ namespace graphics
 
          auto pscreenitem = get_screen_item();
 
-         auto pimageNewScreen = pscreenitem->m_pimage2;
+         auto pimageNewScreen = pscreenitem->m_pimageBufferItem;
 
-         auto pimageNewBuffer = get_buffer_item()->m_pimage2;
+         auto pimageNewBuffer = get_buffer_item()->m_pimageBufferItem;
 
          if (pimageNewBuffer->size() == pimageNewScreen->size())
          {
 
-            pimageNewBuffer->copy_from_no_create(pimageNewScreen);
+            auto ppixmapImageNewBuffer = pimageNewBuffer->map();
+
+            auto ppixmapImageNewScreen = pimageNewScreen->map();
+
+            ppixmapImageNewBuffer->copy(ppixmapImageNewScreen);
 
          }
 
-         pscreenitem->m_pointBufferItemWindow = pscreenitem->m_pointBufferItemDraw;
+         pscreenitem->m_pointBufferItemWindow = pscreenitem->m_pointBufferItem;
 
-         pscreenitem->m_sizeBufferItemWindow = pscreenitem->m_sizeBufferItemDraw;
+         pscreenitem->m_sizeBufferItemWindow = pscreenitem->m_sizeBufferItem;
 
       }
 
@@ -367,7 +376,7 @@ namespace graphics
 
             //}
 
-      //      int debug = 1;
+      //      ::i32 debug = 1;
       //
       //      if (debug)
       //      {
@@ -385,15 +394,15 @@ namespace graphics
       //
       //         auto pdata = pimageScreen->get_data();
       //
-      //         unsigned char * p = (unsigned char *)pdata;
+      //         ::u8 * p = (::u8 *)pdata;
       //
-      //         unsigned char r = p[0];
+      //         ::u8 r = p[0];
       //
-      //         unsigned char g = p[1];
+      //         ::u8 g = p[1];
       //
-      //         unsigned char b = p[2];
+      //         ::u8 b = p[2];
       //
-      //         unsigned char a = p[3];
+      //         ::u8 a = p[3];
       //
       //         //informationf("argb " +as_string(r) + "," + as_string(g) + "," +as_string(b) + "," + as_string(a));
       //
@@ -404,7 +413,7 @@ namespace graphics
    }
 
 
-   void double_buffer::update_screen()
+   void double_buffer_graphics::update_screen()
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -415,10 +424,10 @@ namespace graphics
 
       synchronouslock.unlock();
 
-      if (!pitemScreen->m_pimage2.ok())
+      if (!pitemScreen->m_pimageBufferItem.ok())
       {
 
-         if (!m_papplication->m_gpu.m_bUseSwapChainWindow)
+         if (!m_papplication->use_gpu_swap_chain())
          {
 
             warning() << "pitemScreen->m_pimage2 not ok!";
@@ -431,12 +440,19 @@ namespace graphics
 
       }
 
-      on_update_screen(pitemScreen);
+      // A GPU swap chain presents the completed frame itself. Calling the
+      // native CPU-image path here can force a full GPU readback only to have
+      // its buffer rejected by the external presentation owner. Bitmap-source
+      // publication remains in the completed-buffer swap path.
+      if (!m_papplication->use_gpu_swap_chain())
+         on_update_screen(pitemScreen);
+
+      m_pwindow->record_output_frame();
 
    }
 
 
-   void double_buffer::destroy_buffer()
+   void double_buffer_graphics::destroy_buffer()
    {
 
       graphics::graphics::destroy_buffer();

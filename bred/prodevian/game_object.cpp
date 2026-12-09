@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 //#include "SceneFoundry/sandbox_game/game_object.h"
 //
 //
@@ -12,14 +12,14 @@
 //   }
 //
 //
-//   void game_object::initialize_game_object(long long llId)
+//   void game_object::initialize_game_object(::i64 llId)
 //   {
 //
 //      m_llId = llId;
 //   }
 //
 //
-//   long long game_object::getId()
+//   ::i64 game_object::getId()
 //   {
 //      return m_llId;
 //   }

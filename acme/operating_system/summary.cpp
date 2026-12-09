@@ -1,7 +1,7 @@
 //
 // Created by camilo on 07/04/23.
 //
-#include "framework.h"
+#include "platform.h"
 #include "summary.h"
 #include "filesystem/filesystem/path_system.h"
 #include "acme/filesystem/filesystem/file_system.h"
@@ -78,12 +78,7 @@ namespace operating_system
 
       ::string strIdPayloadListing;
 
-      for (auto & pproperty : set)
-      {
-
-         strIdPayloadListing.append_formatf("%s=\"%s\"\n", pproperty->name().as_string().c_str(), pproperty->as_string().c_str());
-
-      }
+      strIdPayloadListing = set.id_payload_listing();
 
       return strIdPayloadListing;
 
@@ -427,7 +422,7 @@ namespace operating_system
    //      node()->set_environment_variable("__SYSTEM_DISTRO_FAMILY", m_strDistroFamily);
    //      node()->set_environment_variable("__SYSTEM_DISTRO_BRANCH", m_strDistroBranch);
    //      node()->set_environment_variable("__SYSTEM_DISTRO_RELEASE", m_strDistroRelease);
-   //      node()->set_environment_variable("__SYSTEM_DESKTOP_ENVIRONMENT", m_strDesktopEnvironment);
+   //      node()->set_environment_variable("__SYSTEM_AMBIENT", m_strDesktopEnvironment);
    //      node()->set_environment_variable("__SYSTEM_SLASHED_OPERATING_SYSTEM", m_strSlashedSystem);
    //      node()->set_environment_variable("__SYSTEM_UNDERSCORE_OPERATING_SYSTEM", m_strUnderscoreSystem);
    //      node()->set_environment_variable("__SYSTEM_SUDO_INSTALL", m_strSudoInstall);

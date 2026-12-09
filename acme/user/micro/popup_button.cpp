@@ -1,7 +1,7 @@
 //
 // Created by camilo on 2022-02-16 22:42 <3ThomasBorregaardSorensen!!
 //
-#include "framework.h"
+#include "platform.h"
 #include "popup_button.h"
 #include "button.h"
 #include "acme/windowing/window.h"
@@ -30,13 +30,13 @@ namespace micro
    }
 
 
-   void popup_button::calculate_size_and_position(int x, int y)
+   void popup_button::calculate_size_and_position(::i32 x, ::i32 y)
    {
 
 #if !defined(UNIVERSAL_WINDOWS) && !defined(__ANDROID__)
 
-      //int wScreen = 1280;
-      //int hScreen = 768;
+      //::i32 wScreen = 1280;
+      //::i32 hScreen = 768;
 
       auto sizeScreen = system()->acme_windowing()->acme_display()->get_main_screen_size();
 
@@ -48,8 +48,8 @@ namespace micro
 
       //printf("popup_button::calculate_size_and_position (wScreen,hScreen)=%d,%d\n", wScreen, hScreen);
 
-      int w = 150;
-      int h = 50 * 2;
+      ::i32 w = 150;
+      ::i32 h = 50 * 2;
 
       if (x == INT_MIN || y == INT_MIN)
       {
@@ -62,7 +62,7 @@ namespace micro
 
       m_rectangle.set_dimension(x, y, w, h);
 
-      ::int_rectangle rectangleMainScreen;
+      ::i32_rectangle rectangleMainScreen;
 
       rectangleMainScreen.set_dimension(0, 0, wScreen, hScreen);
 
@@ -75,20 +75,31 @@ namespace micro
    }
 
 
-   void popup_button::create_window()
+   void popup_button::create_window(enum_parallelization eparallelization)
    {
-
-      ::micro::main_window::create_window();
 
       m_bTopMost = true;
 
       m_bArbitraryPositioning = true;
 
+      if (m_pacmewindowingwindow && m_rectangle.width() > 0 && m_rectangle.height() > 0)
+      {
+
+         m_pacmewindowingwindow->m_pointWindow = m_rectangle.origin();
+
+         m_pacmewindowingwindow->m_sizeWindow = m_rectangle.size();
+
+      }
+
+      ::micro::main_window::create_window(eparallelization);
+
    }
 
 
-   void popup_button::initialize_popup_button(const ::scoped_string & scopedstrText, int x, int y, ::acme::user::interaction * pacmeuserinteractionOwner)
+   void popup_button::initialize_popup_button(const ::scoped_string & scopedstrText, ::i32 x, ::i32 y, ::acme::user::interaction * pacmeuserinteractionOwner)
    {
+
+//      m_pdialog = message_box(scopedstrText);
 
       m_pacmeuserinteractionOwner = pacmeuserinteractionOwner;
 
@@ -98,15 +109,15 @@ namespace micro
 
       add_button("Cancel", e_dialog_result_cancel, 'c');
 
-      int wButton = 150;
+      ::i32 wButton = 150;
 
-      int hButton = 50;
+      ::i32 hButton = 50;
 
-      int iRight = m_rectangle.width();
+      ::i32 iRight = m_rectangle.width();
 
-      int iBottom = m_rectangle.height();
+      ::i32 iBottom = m_rectangle.height();
 
-      int wSpacing = 25;
+      ::i32 wSpacing = 25;
 
       auto countButton = micro_button_count();
 
@@ -146,10 +157,10 @@ namespace micro
    }
 
 
-   void popup_button::on_draw(::nano::graphics::device * pmicrodevice)
+   void popup_button::on_draw(::nano::graphics::context * pgraphicscontext)
    {
 
-      /*int_rectangle rectangleText;
+      /*i32_rectangle rectangleText;
 
       get_client_rectangle(rectangleText);
 
@@ -157,25 +168,24 @@ namespace micro
 
       rectangleText.deflate(25);
 
-      pmicrodevice->draw_text123(
+      pgraphicscontext->draw_text123(
          m_strMessage,
          rectangleText,
          e_align_top_left,
          e_draw_text_word_break,
          m_pbrushWindow,
          m_pbrushText,
-         m_pfont);*/
+         m_pwritetextfont);*/
 
    }
 
 
-   void popup_button::set_dialog_result(const ::payload & payloadResult)
+   void popup_button::set_dialog_response(const ::payload & payloadResult)
    {
 
-      ::dialog_reifier::set_dialog_result(payloadResult);
-      //m_payloadPopupButtonResult = payloadResult;
+      destroy_window();
 
-      //on_dialog_result_set();
+      ::user_interface::dialog_implementation::set_dialog_response(payloadResult);
 
    }
 
@@ -188,7 +198,7 @@ namespace micro
 
       //destroy();
 
-      set_dialog_result(payload);
+      set_dialog_response(payload);
       
       pmouse->m_bRet = true;
       

@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "parsing.h"
 
 
@@ -6,6 +6,7 @@ parsing_exception::parsing_exception(const ::scoped_string & scopedstrMessage) :
    ::exception(error_parsing, scopedstrMessage)
 {
 
+   log_constructor("parsing_exception");
    informationf("parsing_exception");
 
 }
@@ -77,6 +78,7 @@ network_payload_parsing_exception::network_payload_parsing_exception(const ::sco
    parsing_exception(scopedstrMessage)
 {
 
+   log_constructor("network_payload_parsing_exception");
    informationf("parsing_exception");
 
 }

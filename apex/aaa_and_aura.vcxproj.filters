@@ -234,7 +234,7 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="framework.h">
+    <ClInclude Include="platform.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="framework_c.h">
@@ -1947,7 +1947,7 @@
     <ClInclude Include="apex\apex_policy\apex_policy_winrt.h">
       <Filter>Header Files\apex\apex_policy</Filter>
     </ClInclude>
-    <ClInclude Include="apex\process\process.h">
+    <ClInclude Include="apex\process\process_process.h">
       <Filter>Header Files\apex\process</Filter>
     </ClInclude>
     <ClInclude Include="apex\process\process_bidi_pipe.h">
@@ -2014,7 +2014,7 @@
     </None>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="framework.cpp">
+    <ClCompile Include="platform.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="teste.cpp">

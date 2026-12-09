@@ -1,5 +1,6 @@
-#include "framework.h"
+#include "platform.h"
 #include "script_cache.h"
+#include "browser_build_error.h"
 #include "script_manager.h"
 #include "script_instance.h"
 #include "ds_script.h"
@@ -58,7 +59,7 @@ namespace dynamic_source
       for (auto& pscript : m_mapScript.payloads())
       {
 
-         pscript.defer_destroy();
+         pscript.defer_destroy_and_release();
 
       }
 
@@ -222,9 +223,9 @@ namespace dynamic_source
       if (!pscript)
       {
 
-         auto pathNetnode = m_pmanager->m_pathNetnodePath;
+         auto pathNetnodenet = m_pmanager->m_pathNetnodenet;
 
-         if (itemN40585.m_strPath.case_insensitive_begins_eat(pathNetnode))
+         if (itemN40585.m_strPath.case_insensitive_begins_eat(pathNetnodenet))
          {
 
             itemN40585.m_strPath.case_insensitive_begins_eat("/net/");
@@ -324,11 +325,18 @@ namespace dynamic_source
 
       critical_section_lock criticalsectionlock(&file_system()->m_criticalsectionaFileSystemItemSlot[m_pmanager->m_iFileSystemScriptSlotIndex]);
 
-      const char* pszReal = pfilesystemcacheitem->m_pathReal1.c_str();
+      const_char_pointer pszReal = pfilesystemcacheitem->m_pathReal1.c_str();
 
-      const char* pszLogical = pfilesystemcacheitem->m_pathLogical1.c_str();
+      const_char_pointer pszLogical = pfilesystemcacheitem->m_pathLogical1.c_str();
 
-      auto & pparticleFileSystemItem = pfilesystemcacheitem->m_particlea[m_pmanager->m_iFileSystemScriptSlotIndex];
+      if (pfilesystemcacheitem->m_pathReal1 == "H:/Users/camilo/netnode/netnodenet/net/front/ca2/_std/_std/doc/cpp/index.ds")
+      {
+         information() << "cpp/index.ds";
+      }
+
+      auto iSlot = m_pmanager->m_iFileSystemScriptSlotIndex;
+
+      auto & pparticleFileSystemItem = pfilesystemcacheitem->m_particlea[iSlot];
 
       pscript = pparticleFileSystemItem;
 
@@ -355,24 +363,31 @@ namespace dynamic_source
 
       itemN40585.m_strPath = pfilesystemcacheitem.m_strName2;
 
-      auto pathNetnode = m_pmanager->m_pathNetnodePath;
+      auto pathNetnodenet = m_pmanager->m_pathNetnodenet;
 
-      if (itemN40585.m_strPath.case_insensitive_begins_eat(pathNetnode))
+      if (itemN40585.m_strPath.case_insensitive_begins_eat(pathNetnodenet))
       {
 
          itemN40585.m_strPath.case_insensitive_begins_eat("/net/");
 
       }
 
-      if (itemN40585.m_strPath.case_insensitive_contains("monitor"))
-      {
+      //if (itemN40585.m_strPath.case_insensitive_contains("monitor"))
+      //{
 
-         information() << "monitor";
+      //   information() << "monitor";
 
-      }
+      //}
 
       if (!pscript)
       {
+
+         if (pfilesystemcacheitem->m_pathReal1 == "H:/Users/camilo/netnode/netnodenet/net/front/ca2/_std/_std/doc/cpp/index.ds")
+         {
+
+            information() << "index.ds";
+         }
+
 
          auto pscriptNew = get(pfilesystemcacheitem, itemN40585.m_timeLockElapsed, itemN40585.m_timeLookUpElapsed);
 
@@ -392,6 +407,15 @@ namespace dynamic_source
          criticalsectionlock.unlock();
 
       }
+
+      auto pszReal1 = pscript->m_pfilesystemcacheitem->m_pathReal1.c_str();
+
+      if (pscript->m_pfilesystemcacheitem->m_pathReal1 == "H:/Users/camilo/netnode/netnodenet/net/front/ca2/_std/_std/doc/cpp/index.ds")
+      {
+
+         information() << "index.ds";
+      }
+
 
 
       //class ::time timeStart;
@@ -434,9 +458,34 @@ namespace dynamic_source
          if (pscript->m_bBuilding)
          {
 
-            throw ::heating_up_exception("script is building");
+            slScript.unlock();
 
-            return nullptr;
+            auto timeWaitStart = ::time::now();
+
+            while (true)
+            {
+
+               if (timeWaitStart.elapsed() > 30_s)
+               {
+
+                  throw ::heating_up_exception("script is still building " + pfilesystemcacheitem->path());
+
+               }
+
+               preempt(10_ms);
+
+               slScript._lock();
+
+               if (!pscript->m_bBuilding)
+               {
+
+                  break;
+
+               }
+
+               slScript.unlock();
+
+            }
 
          }
 
@@ -447,13 +496,14 @@ namespace dynamic_source
          try
          {
 
-            if (pfilesystemcacheitem.m_strName2.case_insensitive_contains("monitor"))
-            {
+            //if (pfilesystemcacheitem.m_strName2.case_insensitive_contains("monitor"))
+            //{
 
-               information() << "monitor";
+            //   information() << "monitor";
 
-            }
-            else if (pfilesystemcacheitem.m_strName2.case_insensitive_contains("cc/ca2"))
+            //}
+            //else
+            if (pfilesystemcacheitem.m_strName2.case_insensitive_contains("cc/ca2"))
             {
 
                information() << "cc/ca2";
@@ -461,6 +511,8 @@ namespace dynamic_source
             }
 
             pscript->defer_build();
+
+            slScript._lock();
 
             pscript->m_bBuilding = false;
 
@@ -476,6 +528,13 @@ namespace dynamic_source
 
             throw exception;
 
+         }
+         catch (const browser_build_error &)
+         {
+            slScript._lock();
+            pscript->m_bBuilding = false;
+            pscript->m_bShouldBuild = true;
+            throw;
          }
          catch (const ::exception& exception)
          {
@@ -649,6 +708,17 @@ namespace dynamic_source
             {
 
                pdsscript->m_bShouldBuild = true;
+
+               if (pdsscript->m_pfilesystemcacheitem)
+               {
+                  auto pszReal = pdsscript->m_pfilesystemcacheitem->m_pathReal1.c_str();
+                  if (pdsscript->m_pfilesystemcacheitem->m_pathReal1 == "H:/Users/camilo/netnode/netnodenet/net/front/ca2/_std/_std/doc/cpp/index.ds")
+                  {
+
+                     information() << "cpp/index.ds";
+                  }
+
+               }
 
             }
 

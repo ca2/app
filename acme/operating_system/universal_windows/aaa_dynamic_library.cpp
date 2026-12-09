@@ -6,7 +6,7 @@
 // camilo on 2024-06-02 21:27 <3ThomasBorregaardSorensen!!
 // Merged from acme/operating_system/universal_windows/library.cpp by
 // camilo on 2024-06-10 07:32 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "dynamic_library.h"
 #include "acme/exception/interface_only.h"
 #include "acme/exception/library_not_loaded.h"
@@ -197,7 +197,7 @@ namespace universal_windows
 
          //   string strPath(pathParam);
 
-         //   unsigned int uiError;
+         //   ::u32 uiError;
 
          //   void* plibrary = nullptr;
 
@@ -429,9 +429,9 @@ namespace universal_windows
 
                plibrary = (::library_t *)(void *)::LoadPackagedLibrary(wstr, 0);
 
-               DWORD dwLastError = ::GetLastError();
+               auto lasterror = ::windows::get_last_error();
 
-               string strLastError = ::windows::last_error_message(dwLastError);
+               string strLastError = ::windows::last_error_message(lasterror);
 
                informationf(strLastError);
 

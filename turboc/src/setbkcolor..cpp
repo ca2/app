@@ -23,7 +23,7 @@
   		for porting to *nix.
   Mod history:	05/01/02 RSB	Created.
 */
-#include "framework.h"
+#include "platform.h"
 #ifdef WITH_X
 
 //#include "graphics.h"
@@ -31,7 +31,7 @@
 //----------------------------------------------------------------------------
 
 void
-setbkcolor (int color)
+setbkcolor (::i32 color)
 {
  // XColor Color;
  // if (color < 0)
@@ -98,7 +98,7 @@ setbkcolor (int color)
 
 //----------------------------------------------------------------
 
-int
+::i32
 getbkcolor (void)
 {
   return (TcBackgroundColor);

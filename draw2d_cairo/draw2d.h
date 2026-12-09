@@ -26,9 +26,9 @@ namespace draw2d_cairo
 
       string_map_base < ::pointer<private_font >>m_mapPrivateFont;
 
-      ::pointer< ::mutex > m_pmutex;
+      ::pointer< ::parallelization::mutex > m_pmutex;
 
-      string_map_base < int_map < FT_Face > >  m_mapFontFace;
+      string_map_base < i32_map < FT_Face > >  m_mapFontFace;
 
       string_to_int_base m_mapFontError;
 
@@ -37,11 +37,12 @@ namespace draw2d_cairo
       string_map_base < cairo_font_face_t * > * m_mapCairoFontFace;
 
 
+
 //extern CLASS_DECL_AURA array < matter * > * g_paAura;
 
 #if defined(LINUX) || defined(FREEBSD) || defined(OPENBSD)
 
-      ::pointer< ::mutex > m_pmutexFc;
+      ::pointer< ::parallelization::mutex > m_pmutexFc;
 
       string_to_string_base     g_mapFontPath;
 
@@ -63,6 +64,7 @@ namespace draw2d_cairo
       virtual void destroy() override;
 
 
+      //virtual ::draw2d::graphics * get_thread_path_graphics();
 
 
 
@@ -70,7 +72,7 @@ namespace draw2d_cairo
       cairo_font_face_t * private_ftface_from_file(::platform::context * pcontext, const ::payload & payloadFile);
 
 #if defined(WINDOWS_DESKTOP)
-      void adjust_composited_window_styles(unsigned int& nExStyle, unsigned int& nStyle);
+      void adjust_composited_window_styles(::u32& nExStyle, ::u32& nStyle);
 #endif
 
    };

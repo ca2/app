@@ -28,7 +28,7 @@ You should have received a copy of the GNU General Public License
 along with this program; if not, write to the Free Software
 Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
-#include "framework.h"
+#include "platform.h"
 #include "socket_thread.h"
 #include "socket.h"
 #include "networking_bsd/sockets/basic/socket_handler.h"
@@ -129,7 +129,7 @@ namespace sockets_bsd
 //#ifdef _DEBUG
 //
 //
-//   long long socket_thread::increment_reference_count()
+//   ::i64 socket_thread::increment_reference_count()
 //   {
 //
 //      return ::task::increment_reference_count();
@@ -137,7 +137,7 @@ namespace sockets_bsd
 //   }
 //
 //
-//   long long socket_thread::decrement_reference_count()
+//   ::i64 socket_thread::decrement_reference_count()
 //   {
 //
 //      return ::task::decrement_reference_count();

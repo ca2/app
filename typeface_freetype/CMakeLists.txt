@@ -2,6 +2,8 @@ cmake_minimum_required(VERSION 3.17)
 project(typeface_freetype CXX)
 
 
+message("PROJECT_NAME = ${PROJECT_NAME}")
+
 
 list(APPEND library_source
         _.cpp
@@ -11,8 +13,8 @@ list(APPEND library_source
    allocator.h
         face.cpp
         face.h
-        framework.cpp
-        framework.h
+        platform.cpp
+        platform.h
    typeface_fontconfig.cpp
    typeface_fontconfig.h
 )
@@ -32,19 +34,38 @@ list(APPEND library_references
 
 add_library(${PROJECT_NAME} SHARED ${library_source})
 
-target_precompile_headers(${PROJECT_NAME} PRIVATE framework.h)
+target_precompile_headers(${PROJECT_NAME} PRIVATE platform.h)
 
 set_target_properties(${PROJECT_NAME} PROPERTIES LINKER_LANGUAGE CXX)
 
 if(${WIN32})
-    target_compile_options(${PROJECT_NAME} PRIVATE "/MD$<$<CONFIG:Debug>:d>")
-    target_link_options(${PROJECT_NAME} PRIVATE "/DEFAULTLIB:msvcrt$<$<CONFIG:Debug>:d>")
-    target_link_options(${PROJECT_NAME} PRIVATE "/IMPLIB:${LIBRARY_OUTPUT_PATH}/${PROJECT_NAME}.lib")
-    #target_link_options(${PROJECT_NAME} PRIVATE "/DEF:${CMAKE_CURRENT_SOURCE_DIR}/${PROJECT_NAME}.def")
+
+
+   if(MSVC)
+
+
+      target_compile_options(${PROJECT_NAME} PRIVATE    "/MD$<$<CONFIG:Debug>:d>")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/DEFAULTLIB:msvcrt$<$<CONFIG:Debug>:d>")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/SUBSYSTEM:WINDOWS")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/bigobj")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/IMPLIB:${LIBRARY_OUTPUT_PATH}/${PROJECT_NAME}.lib")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/DEF:${CMAKE_CURRENT_SOURCE_DIR}/${PROJECT_NAME}.def")
+
+
+   else()
+
+
+      target_link_options(${PROJECT_NAME} PRIVATE "-mwindows")
+      target_sources(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/${PROJECT_NAME}.def")
+
+
+   endif()
+
+
     target_link_libraries(${PROJECT_NAME} PRIVATE ${library_references})
 elseif(${LINUX})
 
-    #if(NOT DONT_USE_PKG_CONFIG)
+    #if(${USE_PKGCONFIG})
         #pkg_check_modules(${PROJECT_NAME}_PKGCONFIG glib-2.0 gtk+-3.0 gdk-3.0 appindicator-0.1)
         #pkg_check_modules(${PROJECT_NAME}_PKGCONFIG glib-2.0 freetype2 gtk+-3.0 gdk-3.0)
         pkg_check_modules(${PROJECT_NAME}_PKGCONFIG fontconfig freetype2)

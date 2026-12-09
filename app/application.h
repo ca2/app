@@ -19,12 +19,12 @@ namespace app_app
       
       __DECLARE_APPLICATION_RELEASE_TIME();
 
-
+      void on_before_branch() override;
 
       virtual void on_request(::request * prequest) override;
 
 
-      string draw2d_get_default_implementation_name() override;
+      string draw2d_get_implementation_name() override;
 
 
    };

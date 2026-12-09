@@ -5,8 +5,9 @@
 //  Created by Camilo Sasuke Thomas Borregaard Sørensen on 2024-02-09 09:06
 //  Copyright © 2024 Camilo Sasuke Tsumanuma. All rights reserved. <3ThomasBorregaardSorensen!!
 //
-#include "framework.h"
+#include "platform.h"
 #include "file_system_options.h"
+#include "acme/operating_system/operating_system.h"
 
 
 namespace filesystem
@@ -16,7 +17,7 @@ namespace filesystem
    file_system_options::file_system_options()
    {
       
-      if constexpr(IS_DESKTOP_SYSTEM())
+      if constexpr(::operating_system::is_desktop_system())
       {
          
          m_bOperatingSystemRootOnes = true;
@@ -28,6 +29,7 @@ namespace filesystem
          m_b_iCloudContainer = false;
          m_bOneDrive = true;
          m_bDropbox = true;
+         m_bGoogleDrive = true;
          m_bVideo = true;
          m_bDesktop = true;
 

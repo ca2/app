@@ -6,7 +6,7 @@
 //  14:11
 //  Copyright © 2022 Camilo Sasuke Tsumanuma. All rights reserved.
 //
-#include "framework.h"
+#include "platform.h"
 
 
 #include "acme/_operating_system.h"
@@ -52,10 +52,10 @@ CGRect mm_get_screen_cgrect()
 }
 
 
-::int_rectangle get_main_screen_rectangle()
+::i32_rectangle get_main_screen_rectangle()
 {
    
-   ::int_rectangle rectangle{};
+   ::i32_rectangle rectangle{};
    
    screen_coordinates_aware_copy(rectangle, g_rectScreen);
    

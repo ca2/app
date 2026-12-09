@@ -12,7 +12,8 @@ namespace fs
 
    class CLASS_DECL_APEX set :
       virtual public ::fs::data,
-      virtual public ::file::enumerator
+      virtual public ::file::enumerator,
+      virtual public ::file::image_info_provider
    {
    public:
 
@@ -35,7 +36,7 @@ namespace fs
       //virtual bool _enumerates(::file::listing_base & listing)override;
       virtual bool enumerate(::file::listing_base & listing)override;
       //virtual ::file::listing_base & ls_relative_name(::file::listing_base & listing)override;
-      virtual int is_dir(const ::file::path & path)override;
+      virtual ::i32 is_dir(const ::file::path & path)override;
       virtual ::file::e_type file_type(const ::file::path& path)override;
       virtual bool file_move(const ::file::path & pathTarget,const ::file::path & pathSource)override;
       virtual bool has_subdir(const ::file::path & path)override;
@@ -49,6 +50,9 @@ namespace fs
 
       virtual void destroy() override;
 
+
+      bool get_file_image_info(const ::file::path & path, ::file::image_info & info) override;
+      ::file::path create_folder(const ::file::path & pathParent, const ::scoped_string & scopedstrName) override;
 
    };
 

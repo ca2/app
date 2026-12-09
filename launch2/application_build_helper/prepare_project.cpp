@@ -1,10 +1,10 @@
 // Created by camilo on 2021-12-17 21:01 BRT <3ThomasBorregaardS�rensen!!
-#include "framework.h"
+#include "platform.h"
 #include "application_build_helper.h"
 #include "application.h"
 #include "acme/filesystem/filesystem/directory_system.h"
 #include "acme/filesystem/filesystem/file_system.h"
-#include "acme/operating_system/process.h"
+#include "acme/operating_system/process_process.h"
 #include "acme/platform/node.h"
 #include "acme/prototype/string/str.h"
 //#include "aura/_defer.h"
@@ -60,7 +60,7 @@ namespace application_build_helper
 
          string_array_base straOutput;
 
-         int iExitCode = 0;
+         ::i32 iExitCode = 0;
 
          string_array_base straCommand;
 

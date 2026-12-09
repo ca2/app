@@ -23,19 +23,19 @@
   		for porting to *nix.
   Mod history:	04/29/02 RSB	Created.
 */
-#include "framework.h"
+#include "platform.h"
 #ifdef WITH_X
 
 //#include "graphics.h"
 
-extern volatile int TcShutdownGraphics;
+extern volatile ::i32 TcShutdownGraphics;
 
 //----------------------------------------------------------------------------
 
 void
 closegraph (void)
 {
-  int i;
+  ::i32 i;
   if (TcGraphicsInitialized)
     {
       TcShutdownGraphics = 1;

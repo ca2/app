@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 //#include "pipeline.h"
 #include "skybox_ibl_render_system.h"
 #include "bred/gpu/shader.h"
@@ -93,7 +93,7 @@ namespace graphics3d
 	// 	}
 	// }
 
-	void skybox_ibl_render_system::on_render(::gpu::frame * pframe)
+	void skybox_ibl_render_system::on_render(::gpu::layer * pgpulayer)
 	{
 
 		if (!m_bHasCubemap) return;

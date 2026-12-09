@@ -17,6 +17,9 @@ namespace user
 
 
       //index_map_base < pointer_array < ::user::interaction > > m_mapControl;
+      ::i32                m_iEditStickyCaretX = -1;
+      character_count      m_iEditStickyCaret = -1;
+      bool                 m_bSavingOnExternalFocusLoss = false;
 
 
       form_list();
@@ -28,10 +31,10 @@ namespace user
       // ::core::system* get_system();
 
 
-      void _001DrawSubItem(::draw2d::graphics_pointer & pgraphics, draw_list_subitem * psubitem) override;
+      void _001DrawSubItem(::draw2d::graphics_pointer & pdraw2dgraphics, draw_list_subitem * psubitem) override;
 
       using ::user::list::_001HitTest_;
-      bool _001HitTest_(const ::int_point & point, ::collection::index&iItem, ::collection::index&iSubItem) override;
+      bool _001HitTest_(const ::i32_point & point, ::collection::index&iItem, ::collection::index&iSubItem) override;
 
 
       virtual ::user::interaction* get_control(::user::list_column * pcolumn, ::collection::index iItem);
@@ -39,21 +42,21 @@ namespace user
       virtual void on_check_save(::user::interaction* puserinteraction);
       virtual void on_check_load(::user::interaction* puserinteraction);
 
-      void control_get_client_rect(::user::interaction * pinteraction, ::int_rectangle & prectangle) override;
+      void control_get_client_rect(::user::interaction * pinteraction, ::i32_rectangle & prectangle) override;
 
-      void control_get_window_rect(::user::interaction * pinteraction, ::int_rectangle & rectangle) override;
+      void control_get_window_rect(::user::interaction * pinteraction, ::i32_rectangle & rectangle) override;
 
-      bool control_001DisplayHitTest(const ::int_point & point);
+      bool control_001DisplayHitTest(const ::i32_point & point);
 
       virtual bool _001IsEditing() override;
 
-      bool _001IsPointInside(::user::interaction * pinteraction, const long_long_point & point) override;
+      bool _001IsPointInside(::user::interaction * pinteraction, const i64_point & point) override;
 
       void _001OnAddColumn(list_column * pcolumn) override;
 
       virtual void _001HideEditingControls();
       virtual void _001HideControl(::user::interaction * pinteraction);
-      void _001OnDraw(::draw2d::graphics_pointer & pgraphics) override;
+      void _001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
       //void _001UpdateColumns() override;
       ::user::interaction * _001GetEditControl();
@@ -66,7 +69,7 @@ namespace user
       virtual ::user::interaction * _001GetControl(draw_list_subitem * psubitem);
       bool on_click(::item * pitem, ::user::mouse * pmouse) override;
       bool on_right_click(::item * pitem, ::user::mouse * pmouse) override;
-      void on_timer(::timer * ptimer) override;
+      void operator()(::timer * ptimer) override;
 
       using list::get_selection;
       void get_selection(const ::scoped_string & scopedstrDataKey,::string_array_base & stra) override;
@@ -82,8 +85,9 @@ namespace user
 
       void _001UpdateEdit(::user::interaction * pinteraction) override;
       bool _001SaveEdit(::user::interaction * pinteraction) override;
+      virtual void _001CancelEdit(::user::interaction * pinteraction);
 
-      bool _001OnMouseActivate(::windowing::window * pDesktopWnd,unsigned int nHitTest,const ::atom & atom,lresult & iResult) override;
+      bool _001OnMouseActivate(::windowing::window * pDesktopWnd,::u32 nHitTest,const ::atom & atom,lresult & iResult) override;
 
 
       void install_message_routing(::channel * pchannel) override;
@@ -93,7 +97,7 @@ namespace user
       void on_column_update() override;
 
 
-      void _001DrawChildren(::draw2d::graphics_pointer & pgraphics) override;
+      void _001DrawChildren(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
 
       virtual bool _001UpperEditableControl(::collection::index & iItem, ::collection::index & iSubItem);

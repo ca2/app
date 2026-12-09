@@ -1,4 +1,5 @@
-#include "framework.h"
+#include "platform.h"
+#include "aura/graphics/graphics/frame_trace.h"
 #include "list.h"
 #include "list_column.h"
 #include "list_column_array.h"
@@ -14,7 +15,7 @@
 #include "acme/handler/item.h"
 #include "acme/handler/topic.h"
 #include "acme/platform/keep.h"
-#include "acme/platform/timer.h"
+//#include "acme/platform/timer.h"
 #include "acme/parallelization/synchronous_lock.h"
 #include "acme/prototype/collection/_range.h"
 #include "acme/prototype/data/listener.h"
@@ -191,7 +192,7 @@ namespace user
             //           1023) != 0;
             //if (bOk)
             //{
-            //   m_plistheader->m_pfont = m_pfont;
+            //   m_plistheader->m_pwritetextfont = m_pwritetextfont;
             //}
             return true;
          }
@@ -203,28 +204,28 @@ namespace user
    }
 
 
-   void list::_001OnNcClip(::draw2d::graphics_pointer & pgraphics)
+   void list::_001OnNcClip(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
 //      return;
 
-      ::user::mesh::_001OnNcClip(pgraphics);
+      ::user::mesh::_001OnNcClip(pdraw2dgraphics);
 
    }
 
 
-   void list::_001OnNcDraw(::draw2d::graphics_pointer & pgraphics)
+   void list::_001OnNcDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::user::mesh::_001OnNcDraw(pgraphics);
+      ::user::mesh::_001OnNcDraw(pdraw2dgraphics);
 
       //throw ::exception(todo("scroll"));
-      //defer_draw_scroll_gap(pgraphics);
+      //defer_draw_scroll_gap(pdraw2dgraphics);
 
    }
 
 
-   void list::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void list::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       m_ppenFocused->create_solid(2, argb(255, 0, 255, 255));
@@ -242,7 +243,7 @@ namespace user
 
       }
 
-      pgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias_grid_fit);
+      pdraw2dgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias_grid_fit);
 
       if (m_bLockImpactUpdate)
       {
@@ -251,7 +252,7 @@ namespace user
 
       }
 
-      ::user::interaction::_001OnDraw(pgraphics);
+      ::user::interaction::_001OnDraw(pdraw2dgraphics);
 
       if (!m_pmeshdata)
       {
@@ -262,34 +263,34 @@ namespace user
 
       _synchronous_lock synchronouslock(m_pmeshdata->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      ::int_rectangle rectangleX = this->rectangle();
+      ::i32_rectangle rectangleX = this->rectangle();
 
       auto pointOffset = get_context_offset();
 
-      pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
       if (m_bTopText)
       {
 
          auto pbrushText = createø < ::draw2d::brush > ();
 
-         auto pstyle = get_style(pgraphics);
+         auto pstyle = get_style(pdraw2dgraphics);
 
          pbrushText->create_solid(get_color(pstyle,::e_element_text));
 
-         auto offsetcontext = pgraphics->offset_context();
+         auto targetscope = pdraw2dgraphics->target_scope();
 
-         pgraphics->set(pbrushText);
+         pdraw2dgraphics->set(pbrushText);
 
-         ::double_size_array sizea;
+         ::f64_size_array sizea;
 
-         m_pgraphicsextension->get_text_extent(pgraphics, m_strTopText, sizea);
+         m_pgraphicsextension->get_text_extent(pdraw2dgraphics, m_strTopText, sizea);
 
          ::collection::index x = 0;
 
          ::collection::index right = (::collection::index)rectangleX.right;
 
-         double y = m_dItemHeight;
+         ::f64 y = m_dItemHeight;
 
          ::collection::index iStart = 0;
 
@@ -304,9 +305,9 @@ namespace user
                   || i == sizea.get_upper_bound())
             {
 
-               ::int_rectangle rectangle;
+               ::i32_rectangle rectangle;
 
-               rectangle.top = int(y - pointOffset.y);
+               rectangle.top = ::i32(y - pointOffset.y);
 
                if (i == 0)
                {
@@ -323,16 +324,16 @@ namespace user
                   y += sizea[i - 1].cy;
                   iNewStart = i - 1;
                }
-               rectangle.left = int(-pointOffset.x);
+               rectangle.left = ::i32(-pointOffset.x);
                rectangle.right = rectangleX.right;
-               rectangle.bottom = int(y - pointOffset.y);
+               rectangle.bottom = ::i32(y - pointOffset.y);
 
-               pgraphics->_DrawText(m_strTopText.substr(iStart, i - iStart), rectangle, e_align_left);
+               pdraw2dgraphics->_DrawText(m_strTopText.substr(iStart, i - iStart), rectangle, e_align_left);
                iStart = iNewStart;
             }
          }
 
-         //pgraphics->set_origin(pointContextOrg);
+         //pdraw2dgraphics->set_origin(pointContextOrg);
 
       }
 
@@ -344,16 +345,18 @@ namespace user
       //}
 
 
-      ::int_rectangle rectangleItem;
-      ::int_rectangle rectangleIntersect;
+      ::i32_rectangle rectangleItem;
+      ::i32_rectangle rectangleIntersect;
 
       auto iItemCount = m_nDisplayCount;
 
       auto iItemFirst = m_iTopDisplayIndex;
 
+#if AURA_FRAME_TRACE_LEVEL >= 3
       debug() << "m_nDisplayCount : " << m_nDisplayCount;
 
       debug() << "m_iTopDisplayIndex : " << m_iTopDisplayIndex;
+#endif
 
       decltype(iItemCount) iItemLast;
 
@@ -396,7 +399,7 @@ namespace user
                if (pcolumn->m_pimagelistHover)
                {
 
-                  slaImageList.add(allocateø now_a_particle < _synchronous_lock > (pcolumn->m_pimagelist));
+                  slaImageList.add(allocateø now_a_particle < _synchronous_lock > (pcolumn->m_pimagelistHover));
 
                }
 
@@ -404,7 +407,7 @@ namespace user
 
          }
 
-         _001DrawItems(pgraphics, (::collection::index)iItemFirst, (::collection::index)iItemLast);
+         _001DrawItems(pdraw2dgraphics, (::collection::index)iItemFirst, (::collection::index)iItemLast);
 
       }
 
@@ -427,8 +430,8 @@ namespace user
          }
 
          //_001DrawGroups(m_pdrawlistitem, (::collection::index) iGroupFirst, (::collection::index) iGroupLast, (::collection::index) iItemFirst, (::collection::index) iItemLast);
-         //_001DrawGroups(pgraphics, (::collection::index)iGroupFirst, (::collection::index)iGroupLast, (::collection::index)iItemFirst, (::collection::index)iItemLast);
-         _001DrawGroups(pgraphics, (::collection::index)iGroupFirst, (::collection::index)iGroupLast);
+         //_001DrawGroups(pdraw2dgraphics, (::collection::index)iGroupFirst, (::collection::index)iGroupLast, (::collection::index)iItemFirst, (::collection::index)iItemLast);
+         _001DrawGroups(pdraw2dgraphics, (::collection::index)iGroupFirst, (::collection::index)iGroupLast);
 
       }
 
@@ -438,23 +441,23 @@ namespace user
          if (m_bDrag && m_iItemLButtonDown < 0)
          {
 
-            int x1 = m_pointLButtonDown1.x;
+            ::i32 x1 = m_pointLButtonDown1.x;
 
-            int x2 = m_pointLButtonUp.x;
+            ::i32 x2 = m_pointLButtonUp.x;
 
             __sort(x1, x2);
 
-            int y1 = m_pointLButtonDown1.y;
+            ::i32 y1 = m_pointLButtonDown1.y;
 
-            int y2 = m_pointLButtonUp.y;
+            ::i32 y2 = m_pointLButtonUp.y;
 
             __sort(y1, y2);
 
-            pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+            pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
             
-            pgraphics->fill_rectangle(::double_rectangle(x1, y1, x2, y2), argb(90, 250, 250, 255));
+            pdraw2dgraphics->fill_rectangle(::f64_rectangle(x1, y1, x2, y2), argb(90, 250, 250, 255));
 
-            pgraphics->draw_inset_rectangle(::double_rectangle(x1, y1, x2, y2), argb(192, 192, 192, 208), 1.0);
+            pdraw2dgraphics->draw_inset_rectangle(::f64_rectangle(x1, y1, x2, y2), argb(192, 192, 192, 208), 1.0);
 
          }
 
@@ -481,7 +484,7 @@ namespace user
 
 
    //void list::_001DrawGroups(draw_list_item * pdrawitem, ::collection::index iGroupFirst, ::collection::index iGroupLast, ::collection::index iItemFirst, ::collection::index iItemLast)
-      void list::_001DrawGroups(::draw2d::graphics_pointer & pgraphics, ::collection::index iGroupFirst, ::collection::index iGroupLast)
+      void list::_001DrawGroups(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iGroupFirst, ::collection::index iGroupLast)
    {
 
       //__UNREFERENCED_PARAMETER(iItemFirst);
@@ -489,9 +492,9 @@ namespace user
 
       ::collection::index iGroup;
 
-      ::int_rectangle rectangleX;
+      ::i32_rectangle rectangleX;
 
-      ::int_rectangle rectangleIntersect;
+      ::i32_rectangle rectangleIntersect;
 
       rectangleX = this->rectangle();
 
@@ -515,12 +518,12 @@ namespace user
 
          }
 
-         pgroup->m_pdrawlistgroup->m_pgraphics = pgraphics;
+         pgroup->m_pdrawlistgroup->m_pgraphics = pdraw2dgraphics;
 
          pgroup->m_pdrawlistgroup->m_pgraphics->set_font(this, ::e_element_none);
-         //pdrawitem->m_pgraphics->set(pfont);
+         //pdrawitem->m_pgraphics->set(pwritetextfont);
 
-         pgroup->m_pdrawlistgroup->m_pfont = pgroup->m_pdrawlistgroup->m_pgraphics->m_pfont;
+         pgroup->m_pdrawlistgroup->m_pwritetextfont = pgroup->m_pdrawlistgroup->m_pgraphics->m_pwritetextfont;
 
          _001GetGroupRect(*pgroup);
 
@@ -553,14 +556,14 @@ namespace user
 
          }
 
-         _001DrawGroup(pgraphics, *pgroup);
+         _001DrawGroup(pdraw2dgraphics, *pgroup);
 
       }
 
    }
 
 
-   void list::_001DrawGroup(::draw2d::graphics_pointer & pgraphics, draw_list_group * pdrawgroup)
+   void list::_001DrawGroup(::draw2d::graphics_pointer & pdraw2dgraphics, draw_list_group * pdrawgroup)
    {
 
       /*if(m_bGroupCustomDraw)
@@ -575,7 +578,7 @@ namespace user
       if (pdrawgroup->m_bOk)
       {
 
-         pdrawgroup->draw_group_image(pgraphics);
+         pdrawgroup->draw_group_image(pdraw2dgraphics);
 
       }
 
@@ -600,12 +603,12 @@ namespace user
    }
 
 
-   void list::_001DrawItems(::draw2d::graphics_pointer & pgraphics, ::collection::index iItemFirst, ::collection::index iItemLast)
+   void list::_001DrawItems(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iItemFirst, ::collection::index iItemLast)
    {
 
       auto rectangleX = this->rectangle();
 
-      ::int_rectangle rectangleIntersect;
+      ::i32_rectangle rectangleIntersect;
 
       //rectangleX.offset(get_context_offset());
 
@@ -622,11 +625,11 @@ namespace user
 
          auto & pitem = get_item(iItem);
 
-         pitem->m_pdrawlistitem->m_pgraphics = pgraphics;
+         pitem->m_pdrawlistitem->m_pgraphics = pdraw2dgraphics;
 
          pitem->m_pdrawlistitem->m_pgraphics->set_font(this, ::e_element_none);
 
-         pitem->m_pdrawlistitem->m_pfont = pitem->m_pdrawlistitem->m_pgraphics->m_pfont;
+         pitem->m_pdrawlistitem->m_pwritetextfont = pitem->m_pdrawlistitem->m_pgraphics->m_pwritetextfont;
 
          pitem->m_iDisplayItem = iDisplayItem;
 
@@ -707,7 +710,7 @@ namespace user
 
 #endif
 
-            _001DrawItem(pgraphics, *pitem);
+            _001DrawItem(pdraw2dgraphics, *pitem);
 
 #ifdef _DEBUG
 
@@ -736,7 +739,7 @@ namespace user
    }
 
 
-   void list::_001DrawItem(::draw2d::graphics_pointer & pgraphics, draw_list_item * pdrawitem)
+   void list::_001DrawItem(::draw2d::graphics_pointer & pdraw2dgraphics, draw_list_item * pdrawitem)
    {
 
       pdrawitem->m_iState = 0;
@@ -797,7 +800,7 @@ namespace user
 
       pdrawitem->m_colorItemBackground = ::color::transparent;
 
-      pdrawitem->update_item_color(pgraphics);
+      pdrawitem->update_item_color(pdraw2dgraphics);
 
       if (pdrawitem->m_bListItemSelected)
       {
@@ -885,7 +888,7 @@ namespace user
 
          }
 
-         _001DrawSubItem(pgraphics, *psubitem);
+         _001DrawSubItem(pdraw2dgraphics, *psubitem);
 
       }
 
@@ -894,7 +897,7 @@ namespace user
 
          auto ppenHighlight = _001GetPenHighlight();
 
-         ::int_rectangle rectangleHighlight(pdrawitem->m_rectangleItem);
+         ::i32_rectangle rectangleHighlight(pdrawitem->m_rectangleItem);
 
          rectangleHighlight.inflate(8, 0, 8, -1);
 
@@ -921,7 +924,7 @@ namespace user
 
             pdrawitem->m_pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-            color.m_uchOpacity = 90;
+            color.m_u8Opacity = 90;
 
             pdrawitem->m_pgraphics->fill_rectangle(pdrawitem->m_rectangleItem, color);
 
@@ -932,7 +935,7 @@ namespace user
    }
 
 
-   void list::_001DrawSubItem(::draw2d::graphics_pointer & pgraphics, draw_list_subitem * pdrawlistsubitem)
+   void list::_001DrawSubItem(::draw2d::graphics_pointer & pdraw2dgraphics, draw_list_subitem * pdrawlistsubitem)
    {
 
       if (pdrawlistsubitem->m_pcolumn->m_bCustomDraw)
@@ -981,7 +984,7 @@ namespace user
 
          }
 
-         pdrawlistsubitem->draw_image(pgraphics);
+         pdrawlistsubitem->draw_image(pdraw2dgraphics);
 
       }
 
@@ -1008,7 +1011,7 @@ namespace user
          if (pdrawlistsubitem->m_bOk)
          {
 
-            pdrawlistsubitem->draw_text(pgraphics);
+            pdrawlistsubitem->draw_text(pdraw2dgraphics);
 
          }
 
@@ -1033,14 +1036,14 @@ namespace user
    }
 
 
-   void list::on_layout(::draw2d::graphics_pointer & pgraphics)
+   void list::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       //m_dItemHeight = m_sizeMaximumItem.cy + 1;
 
-      _001CalculateItemHeight(pgraphics);
+      _001CalculateItemHeight(pdraw2dgraphics);
 
       auto rect1 = this->rectangle();
 
@@ -1068,7 +1071,7 @@ namespace user
       if (m_bTopText)
       {
 
-         _001LayoutTopText(pgraphics);
+         _001LayoutTopText(pdraw2dgraphics);
 
       }
 
@@ -1096,9 +1099,9 @@ namespace user
 
       ::collection::count iCount = m_nItemCount;
 
-      int iMaxWidth = 0;
+      ::i32 iMaxWidth = 0;
 
-      int iWidth;
+      ::i32 iWidth;
 
       if (m_bSingleColumnMode)
       {
@@ -1106,7 +1109,7 @@ namespace user
          for (::collection::index i = 0; i < iCount; i++)
          {
 
-            iWidth = _001CalcSubItemWidth(pgraphics, i, 0);
+            iWidth = _001CalcSubItemWidth(pdraw2dgraphics, i, 0);
 
             if (iWidth > iMaxWidth)
             {
@@ -1237,19 +1240,19 @@ namespace user
 
       //set_need_layout();
 
-      //queue_graphics_call([this, pointOffset](::draw2d::graphics_pointer & pgraphics)
+      //queue_graphics_call([this, pointOffset](::draw2d::graphics_pointer & pdraw2dgraphics)
       //   {
 
-      //      set_context_offset(pgraphics, pointOffset.x, pointOffset.y);
+      //      set_context_offset(pdraw2dgraphics, pointOffset.x, pointOffset.y);
 
       //   });
 
-      //queue_graphics_call([this](::draw2d::graphics_pointer & pgraphics)
+      //queue_graphics_call([this](::draw2d::graphics_pointer & pdraw2dgraphics)
       //   {
 
-      //      on_change_impact_size(pgraphics);
+      //      on_change_impact_size(pdraw2dgraphics);
 
-            //set_context_offset(pgraphics, 0, 0);
+            //set_context_offset(pdraw2dgraphics, 0, 0);
 
       //   });
 
@@ -1299,7 +1302,7 @@ namespace user
 
       }
 
-      ::int_rectangle rectangle;
+      ::i32_rectangle rectangle;
 
       if (m_eview == impact_list)
       {
@@ -1307,7 +1310,7 @@ namespace user
          if (m_nItemCount == 0)
          {
 
-            rectangle = ::int_rectangle(0, 0, 0, 0);
+            rectangle = ::i32_rectangle(0, 0, 0, 0);
 
          }
          else
@@ -1340,7 +1343,7 @@ namespace user
             else
             {
 
-               rectangle.right = (int)minimum(
+               rectangle.right = (::i32)minimum(
                             rectangleX.left +
                             m_nItemCount * pitem->m_pdrawlistitem->m_rectangleItem.width() * m_dItemHeight /
                             rectangleX.height()
@@ -1357,7 +1360,7 @@ namespace user
          if (m_nItemCount == 0)
          {
 
-            rectangle = ::int_rectangle(0, 0, 0, 0);
+            rectangle = ::i32_rectangle(0, 0, 0, 0);
 
          }
          else
@@ -1381,7 +1384,7 @@ namespace user
 
             rectangle.top = 0;
 
-            rectangle.bottom = (int) ((_001GetItemCount() + (m_bHeaderCtrl ? 1 : 0)) * m_dItemHeight);
+            rectangle.bottom = (::i32) ((_001GetItemCount() + (m_bHeaderCtrl ? 1 : 0)) * m_dItemHeight);
 
          }
 
@@ -1389,7 +1392,7 @@ namespace user
       else if (m_eview == impact_icon)
       {
 
-         rectangle = ::int_rectangle(0, 0, 0, 0);
+         rectangle = ::i32_rectangle(0, 0, 0, 0);
 
          //auto pitemFirst = get_item(0);
 
@@ -1581,10 +1584,10 @@ namespace user
    }
 
 
-   int list::_001CalcItemHeight(::user::style * pstyle, int iBaseHeight)
+   ::i32 list::_001CalcItemHeight(::user::style * pstyle, ::i32 iBaseHeight)
    {
 
-      return (int) (iBaseHeight * get_double(pstyle, ::user::e_double_list_item_height_rate, ::user::e_state_none, 1.0));
+      return (::i32) (iBaseHeight * get_f64(pstyle, ::user::e_f64_list_item_height_rate, ::user::e_state_none, 1.0));
 
    }
 
@@ -1612,7 +1615,7 @@ namespace user
 
       ::collection::index iItemWidth = 0;
 
-      ::int_rectangle rectangle;
+      ::i32_rectangle rectangle;
 
       string str;
 
@@ -1630,7 +1633,7 @@ namespace user
 
       auto iVisibleColumnCount = m_pcolumna->get_visible_count();
 
-      int iPosition = 0;
+      ::i32 iPosition = 0;
 
       for (::collection::index iColumn = 0; iColumn < iVisibleColumnCount; iColumn++)
       {
@@ -1687,39 +1690,55 @@ namespace user
 
       }
 
-      auto psystem = system();
-
-      auto pdraw2d = psystem->draw2d();
-
-      auto pgraphics = pdraw2d->create_memory_graphics(this);
-
-      //draw_select ds(this, pgraphics);
-
-      pgraphics->set_font(this, ::e_element_none);
-
-      auto pfont = pgraphics->get_current_font();
-
-      auto iFontHeight = pfont->get_height(pgraphics);
-
-      iItemHeight = 1;
-
-      if (iFontHeight > iItemHeight)
-      {
-
-         iItemHeight = (decltype(iItemHeight)) maximum(iFontHeight, iItemHeight);
-
-      }
+//      auto psystem = system();
+//
+//      auto pdraw2d = psystem->draw2d();
+//
+//      //auto pdraw2dgraphics = pdraw2d->create_memory_graphics({}, this);
+//
+//      auto pdraw2dgraphics = pdraw2d->acquire_memory_graphics({256, 256}, draw2d_domain());
+//
+//      //draw_select ds(this, pdraw2dgraphics);
+//
+//      pdraw2dgraphics->set_font(this, ::e_element_none);
+//
+//      auto pwritetextfont = pdraw2dgraphics->get_current_font();
+//      
+//      pwritetextfont->defer_update(pdraw2dgraphics);
+//
+//      auto iFontHeight = pwritetextfont->text_metric(pdraw2dgraphics).get_line_height();
+//
+//      iItemHeight = 1;
+//
+//      if (iFontHeight > iItemHeight)
+//      {
+//
+//         iItemHeight = (decltype(iItemHeight)) maximum(iFontHeight, iItemHeight);
+//
+//      }
 
       //on_ui_event(event_calc_item_height, object_list, this);
 
 //      m_iVScrollOffset = m_dItemHeight;
 
-      m_iItemWidth = (int)iItemWidth;
+      m_iItemWidth = (::i32)iItemWidth;
 
       if (m_bSingleColumnMode)
       {
+         
+         auto psystem = system();
+   
+         auto pdraw2d = psystem->draw2d();
+   
+         //auto pdraw2dgraphics = pdraw2d->create_memory_graphics({}, this);
+   
+         auto pdraw2dgraphics = pdraw2d->acquire_memory_graphics({256, 256}, draw2d_domain());
+   
+         //draw_select ds(this, pdraw2dgraphics);
+   
+         pdraw2dgraphics->set_font(this, ::e_element_none);
 
-         m_iItemWidth = _001CalcColumnWidth(pgraphics, 0);
+         m_iItemWidth = _001CalcColumnWidth(pdraw2dgraphics, 0);
 
       }
 
@@ -1745,7 +1764,7 @@ namespace user
 
             //hditem.mask = HDI_WIDTH | HDI_TEXT | HDI_LPARAM | HDI_ORDER;
             //str.load_string(_001GetColumnText(iColumn));
-            //hditem.pszText = (char *) (const ::string &) str;
+            //hditem.pszText = (char_pointer ) (const ::string &) str;
             //hditem.pszText = LPSTR_TEXTCALLBACK;
             //hditem.cchTextMax = str.length();
 
@@ -1755,7 +1774,7 @@ namespace user
 
             hditem.lParam = (lparam) iColumn;
 
-            hditem.iOrder = (int)iOrder;
+            hditem.iOrder = (::i32)iOrder;
 
          }
 
@@ -1764,7 +1783,7 @@ namespace user
    }
 
 
-   bool list::_001SetColumnWidth(::collection::index iColumn, int iWidth)
+   bool list::_001SetColumnWidth(::collection::index iColumn, ::i32 iWidth)
    {
 
       if (iColumn < 0)
@@ -1796,7 +1815,7 @@ namespace user
    }
 
 
-   //int list::_001GetColumnWidth(::collection::index iColumn)
+   //::i32 list::_001GetColumnWidth(::collection::index iColumn)
    //{
 
    //   auto  * pcolumn = m_pcolumna->get_visible(pitem->m_iColumn);
@@ -1986,8 +2005,8 @@ namespace user
 
       ::collection::index iItem;
 
-      if (_001DisplayHitTest(int_point(0,
-         pointOffset.y + (int) (m_bHeaderCtrl ? m_dItemHeight : 0.)), iItem))
+      if (_001DisplayHitTest(i32_point(m_iLeftMargin,
+         pointOffset.y + (::i32) (m_bHeaderCtrl ? m_dItemHeight : 0.)), iItem))
       {
 
          information() << "_001CalcDisplayTopIndex iItem : " << iItem;
@@ -2023,7 +2042,7 @@ namespace user
       if (m_eview == impact_list)
       {
 
-         ::int_rectangle rectangleImpact;
+         ::i32_rectangle rectangleImpact;
 
          rectangleImpact = this->rectangle();
 
@@ -2031,21 +2050,21 @@ namespace user
 
          ::collection::index iWidth = rectangleImpact.width();
 
-         int iImpactRowCount = 1;
+         ::i32 iImpactRowCount = 1;
 
          if(m_dItemHeight > 0)
          {
 
-            iImpactRowCount = (int) maximum(1, dHeight / m_dItemHeight);
+            iImpactRowCount = (::i32) maximum(1, dHeight / m_dItemHeight);
 
          }
 
-         int iColumnCount = 1;
+         ::i32 iColumnCount = 1;
 
          if(m_iItemWidth > 0)
          {
 
-            iColumnCount = (int) (iWidth / m_iItemWidth);
+            iColumnCount = (::i32) (iWidth / m_iItemWidth);
 
          }
 
@@ -2055,11 +2074,11 @@ namespace user
       else if (m_eview == impact_icon)
       {
 
-         ::int_rectangle rectangleImpact;
+         ::i32_rectangle rectangleImpact;
 
          rectangleImpact = this->rectangle();
 
-         const ::int_size & sizeItem = get_item_size();
+         const ::i32_size & sizeItem = get_item_size();
 
          return maximum((rectangleImpact.width() / sizeItem.cx) * (rectangleImpact.height() / sizeItem.cy),
                     m_piconlayout->m_iaDisplayToStrict.get_max_a() + 1);
@@ -2068,7 +2087,7 @@ namespace user
       else if (m_eview == impact_report)
       {
 
-         ::int_rectangle rectangleImpact;
+         ::i32_rectangle rectangleImpact;
 
          rectangleImpact = this->rectangle();
 
@@ -2081,7 +2100,7 @@ namespace user
          else
          {
 
-            double dHeight = rectangleImpact.height();
+            ::f64 dHeight = rectangleImpact.height();
 
             if (m_bTopText)
             {
@@ -2117,11 +2136,11 @@ namespace user
 
       auto iItemLast = iItemFirst;
 
-      ::int_rectangle rectangleItem;
+      ::i32_rectangle rectangleItem;
 
-      ::int_rectangle rectangleIntersect;
+      ::i32_rectangle rectangleIntersect;
 
-      ::int_rectangle rectangleUpdate;
+      ::i32_rectangle rectangleUpdate;
 
       rectangleUpdate = this->rectangle();
 
@@ -2204,7 +2223,7 @@ namespace user
    }
 
 
-   bool list::_001HitTest_(const ::int_point & point, ::collection::index & iItem, ::collection::index & iSubItem, ::collection::index & iListItem, ::user::mesh::enum_element &eelement)
+   bool list::_001HitTest_(const ::i32_point & point, ::collection::index & iItem, ::collection::index & iSubItem, ::collection::index & iListItem, ::user::mesh::enum_element &eelement)
    {
 
       __UNREFERENCED_PARAMETER(point);
@@ -2218,7 +2237,7 @@ namespace user
    }
 
 
-   bool list::_001HitTest_(const ::int_point & point, ::collection::index & iItem, ::collection::index & iSubItem)
+   bool list::_001HitTest_(const ::i32_point & point, ::collection::index & iItem, ::collection::index & iSubItem)
    {
 
       if (!_001DisplayHitTest(point, iItem, iSubItem))
@@ -2235,7 +2254,7 @@ namespace user
    }
 
 
-   bool list::_001HitTest_(const ::int_point & point, ::collection::index & iItem)
+   bool list::_001HitTest_(const ::i32_point & point, ::collection::index & iItem)
    {
 
       if (!_001DisplayHitTest(point, iItem))
@@ -2252,7 +2271,7 @@ namespace user
    }
 
 
-   bool list::_001DisplayHitTest(const ::int_point & point, ::collection::index & iItem, ::collection::index & iSubItem, ::collection::index & iListItem, ::user::mesh::enum_element &eelement)
+   bool list::_001DisplayHitTest(const ::i32_point & point, ::collection::index & iItem, ::collection::index & iSubItem, ::collection::index & iListItem, ::user::mesh::enum_element &eelement)
    {
 
       __UNREFERENCED_PARAMETER(point);
@@ -2266,7 +2285,7 @@ namespace user
    }
 
 
-   bool list::_001DisplayHitTest(const ::int_point & point, ::collection::index & iItemParam, ::collection::index & iSubItemParam)
+   bool list::_001DisplayHitTest(const ::i32_point & point, ::collection::index & iItemParam, ::collection::index & iSubItemParam)
    {
 
       ::collection::index iItem;
@@ -2304,11 +2323,11 @@ namespace user
 
       auto pointOffset = get_context_offset();
 
-      ::int_rectangle rectangleMargin;
+      ::i32_rectangle rectangleMargin;
 
       get_margin_rect(&rectangleMargin);
 
-      auto iLeft = (::collection::index)-pointOffset.x - (rectangleMargin.left * 2);
+      auto iLeft = (::collection::index)-pointOffset.x - (rectangleMargin.left * 2) + m_iLeftMargin;
 
       if (m_bGroup && m_bLateralGroup)
       {
@@ -2364,7 +2383,7 @@ namespace user
    }
 
 
-   bool list::_001DisplayHitTest(const ::int_point & point, ::collection::index & iItemParam)
+   bool list::_001DisplayHitTest(const ::i32_point & point, ::collection::index & iItemParam)
    {
 
 //      {
@@ -2386,11 +2405,36 @@ namespace user
       if (m_eview == impact_report)
       {
 
+         auto rectangleX = this->rectangle();
+
+         auto pointOffset = get_context_offset();
+
+         if (m_iLeftMargin > 0 && (point.x + pointOffset.x) < m_iLeftMargin)
+         {
+
+            return false;
+
+         }
+
+         if (m_iItemWidth > 0 && (point.x + pointOffset.x) >= (m_iLeftMargin + m_iItemWidth))
+         {
+
+            return false;
+
+         }
+
+         if (m_iRightMargin > 0 && point.x > (rectangleX.right - m_iRightMargin))
+         {
+
+            return false;
+
+         }
+
          //auto pointOffset = get_context_offset();
 
-         //double iy = point.y + pointOffset.y + (m_bHeaderCtrl ? -m_dItemHeight : 0);
+         //::f64 iy = point.y + pointOffset.y + (m_bHeaderCtrl ? -m_dItemHeight : 0);
 
-         double iy = point.y + (m_bHeaderCtrl ? -m_dItemHeight : 0);
+         ::f64 iy = point.y + (m_bHeaderCtrl ? -m_dItemHeight : 0);
 
          ::collection::index iItem = -1;
 
@@ -2466,13 +2510,27 @@ namespace user
          if (m_bHeaderCtrl)
          {
 
-            rectangleX.top += (int) m_dItemHeight;
+            rectangleX.top += (::i32) m_dItemHeight;
 
          }
 
          ::collection::index dHeight = (::collection::index) ((rectangleX.height() / m_dItemHeight) * m_dItemHeight);
 
          auto pointOffset = get_context_offset();
+
+         if (m_iLeftMargin > 0 && (point.x + pointOffset.x) < m_iLeftMargin)
+         {
+
+            return false;
+
+         }
+
+         if (m_iRightMargin > 0 && point.x > (rectangleX.right - m_iRightMargin))
+         {
+
+            return false;
+
+         }
 
          ::collection::index iy;
 
@@ -2491,30 +2549,30 @@ namespace user
 
          ::collection::index iItem = -1;
 
-         int iImpactRowCount = 1;
+         ::i32 iImpactRowCount = 1;
 
          if(m_dItemHeight > 0)
          {
 
-            iImpactRowCount = (int) maximum(1, dHeight / m_dItemHeight);
+            iImpactRowCount = (::i32) maximum(1, dHeight / m_dItemHeight);
 
          }
 
-         int iColumn = 0;
+         ::i32 iColumn = 0;
 
          if(m_iItemWidth > 0)
          {
 
-            iColumn = (int) ((point.x + pointOffset.x) / m_iItemWidth);
+            iColumn = (::i32) ((point.x + pointOffset.x - m_iLeftMargin) / m_iItemWidth);
 
          }
 
-         int iRow = 0;
+         ::i32 iRow = 0;
 
          if (m_dItemHeight != 0)
          {
 
-            iRow = (int) (iy / m_dItemHeight);
+            iRow = (::i32) (iy / m_dItemHeight);
 
          }
 
@@ -2592,29 +2650,51 @@ namespace user
 
          auto pointOffset = get_context_offset();
 
-         auto dx = point.x + pointOffset.x;
+         auto iAvailableWidth = maximum<::i32>(sizeIconItem.cx, rectangleX.width() - m_iLeftMargin - m_iRightMargin);
 
-         dx = maximum(pointOffset.x, dx);
+         auto iCols = maximum<::i32>(1, iAvailableWidth / sizeIconItem.cx);
 
-         dx = minimum(rectangleX.right, dx);
+         auto xContent = point.x + pointOffset.x;
 
-         dx = maximum(rectangleX.left, dx);
+         if (xContent < m_iLeftMargin || xContent >= m_iLeftMargin + iCols * sizeIconItem.cx)
+         {
 
-         dx /= sizeIconItem.cx;
+            return false;
+
+         }
+
+         if (m_iRightMargin > 0 && point.x > (rectangleX.right - m_iRightMargin))
+         {
+
+            return false;
+
+         }
+
+         auto dx = (xContent - m_iLeftMargin) / sizeIconItem.cx;
 
          auto dy = point.y + pointOffset.y;
 
-         dy = maximum(pointOffset.y, dy);
+         if (dy < rectangleX.top)
+         {
 
-         dy = maximum(rectangleX.top, dy);
+            return false;
 
-         dy /= sizeIconItem.cy;
+         }
 
-         int ix = (int) dx;
+         dy = (dy - rectangleX.top) / sizeIconItem.cy;
 
-         int iy = (int) dy;
+         ::i32 ix = (::i32) dx;
 
-         iItemParam =  (::collection::index) (iy * (maximum(1, rectangleX.width() / sizeIconItem.cx)) + ix);
+         ::i32 iy = (::i32) dy;
+
+         iItemParam = (::collection::index) (iy * iCols + ix);
+
+         if (iItemParam < 0 || iItemParam >= m_nItemCount)
+         {
+
+            return false;
+
+         }
 
          return true;
 
@@ -2731,7 +2811,7 @@ namespace user
 
                   pdrawitem->m_rectangleItem.left = m_iLateralGroupWidth;
 
-                  pdrawitem->m_rectangleItem.right = (int)(pdrawitem->m_rectangleItem.left + m_iItemWidth);
+                  pdrawitem->m_rectangleItem.right = (::i32)(pdrawitem->m_rectangleItem.left + m_iItemWidth);
 
                   pdrawitem->m_iRectangleDisplayItem = 0;
 
@@ -2740,7 +2820,7 @@ namespace user
                   if (m_bHeaderCtrl)
                   {
 
-                     pdrawitem->m_rectangleItem.top += (int) (m_dItemHeight);
+                     pdrawitem->m_rectangleItem.top += (::i32) (m_dItemHeight);
 
                   }
 
@@ -2751,7 +2831,7 @@ namespace user
 
                   }
 
-                  pdrawitem->m_rectangleItem.bottom = (int) (pdrawitem->m_rectangleItem.top + m_dItemHeight);
+                  pdrawitem->m_rectangleItem.bottom = (::i32) (pdrawitem->m_rectangleItem.top + m_dItemHeight);
 
               //    pdrawitem->m_rectangleItem.offset(-pointOffset.x, -pointOffset.y);
 
@@ -2760,18 +2840,18 @@ namespace user
                //if (pdrawitem->m_iDisplayItem > pdrawitem->m_iRectangleDisplayItem)
                //{
 
-               //   int iOffset = (int)((pdrawitem->m_iRectangleDisplayItem - pdrawitem->m_iGroupTopDisplayIndex) * m_dItemHeight);
+               //   ::i32 iOffset = (::i32)((pdrawitem->m_iRectangleDisplayItem - pdrawitem->m_iGroupTopDisplayIndex) * m_dItemHeight);
 
                //   pdrawitem->m_rectangleItem.top -= iOffset;
 
-               //   pdrawitem->m_rectangleItem.bottom = (int) (pdrawitem->m_rectangleItem.top + m_dItemHeight);
+               //   pdrawitem->m_rectangleItem.bottom = (::i32) (pdrawitem->m_rectangleItem.top + m_dItemHeight);
 
                //   while (pdrawitem->m_iGroupTopDisplayIndex + pdrawitem->m_iGroupCount < pdrawitem->m_iDisplayItem)
                //   {
 
                //      pdrawitem->m_rectangleItem.top += iOffset;
 
-               //      pdrawitem->m_rectangleItem.bottom = (int) (pdrawitem->m_rectangleItem.top + m_dItemHeight);
+               //      pdrawitem->m_rectangleItem.bottom = (::i32) (pdrawitem->m_rectangleItem.top + m_dItemHeight);
 
                //      if ((pdrawitem->m_iGroup + 1) >= m_nGroupCount)
                //      {
@@ -2794,11 +2874,11 @@ namespace user
                //else
                //{
 
-               //   int iOffset = (int)((pdrawitem->m_iItemRectItem - pdrawitem->m_iGroupTopDisplayIndex) * m_dItemHeight);
+               //   ::i32 iOffset = (::i32)((pdrawitem->m_iItemRectItem - pdrawitem->m_iGroupTopDisplayIndex) * m_dItemHeight);
 
                //   pdrawitem->m_rectangleItem.top -= iOffset;
 
-               //   pdrawitem->m_rectangleItem.bottom = (int)(pdrawitem->m_rectangleItem.top + m_dItemHeight);
+               //   pdrawitem->m_rectangleItem.bottom = (::i32)(pdrawitem->m_rectangleItem.top + m_dItemHeight);
 
                //   while (pdrawitem->m_iGroupTopDisplayIndex + pdrawitem->m_iGroupCount > pdrawitem->m_iDisplayItem)
                //   {
@@ -2812,11 +2892,11 @@ namespace user
 
                //      pdrawitem->m_iGroup--;
 
-               //      int dHeight = _001GetGroupHeight(pdrawitem->m_iGroup);
+               //      ::i32 dHeight = _001GetGroupHeight(pdrawitem->m_iGroup);
 
                //      pdrawitem->m_rectangleItem.top -= dHeight;
 
-               //      pdrawitem->m_rectangleItem.bottom = (int)(pdrawitem->m_rectangleItem.top + m_dItemHeight);
+               //      pdrawitem->m_rectangleItem.bottom = (::i32)(pdrawitem->m_rectangleItem.top + m_dItemHeight);
 
                //      pdrawitem->m_iGroupCount = _001GetGroupItemCount(pdrawitem->m_iGroup);
 
@@ -2833,9 +2913,9 @@ namespace user
 
                //   pdrawitem->m_iItemRectItem = pdrawitem->m_iDisplayItem;
 
-               //   pdrawitem->m_rectangleItem.top += (int)((pdrawitem->m_iItemRectItem - pdrawitem->m_iGroupTopDisplayIndex) * m_dItemHeight);
+               //   pdrawitem->m_rectangleItem.top += (::i32)((pdrawitem->m_iItemRectItem - pdrawitem->m_iGroupTopDisplayIndex) * m_dItemHeight);
 
-               //   pdrawitem->m_rectangleItem.bottom = (int)(pdrawitem->m_rectangleItem.top + m_dItemHeight);
+               //   pdrawitem->m_rectangleItem.bottom = (::i32)(pdrawitem->m_rectangleItem.top + m_dItemHeight);
 
                //}
 
@@ -2851,20 +2931,20 @@ namespace user
          else
          {
 
-            pdrawitem->m_rectangleItem.left = 0;
+            pdrawitem->m_rectangleItem.left = m_iLeftMargin;
 
-            pdrawitem->m_rectangleItem.right = (int)m_iItemWidth;
+            pdrawitem->m_rectangleItem.right = (::i32)(m_iLeftMargin + m_iItemWidth);
 
             pdrawitem->m_rectangleItem.top = 0;
 
             if (m_bHeaderCtrl)
             {
 
-               pdrawitem->m_rectangleItem.top += (int)(m_dItemHeight);
+               pdrawitem->m_rectangleItem.top += (::i32)(m_dItemHeight);
 
             }
 
-            pdrawitem->m_rectangleItem.top += (int)(m_dItemHeight * pdrawitem->m_iDisplayItem);
+            pdrawitem->m_rectangleItem.top += (::i32)(m_dItemHeight * pdrawitem->m_iDisplayItem);
 
             if (m_bTopText)
             {
@@ -2873,7 +2953,7 @@ namespace user
 
             }
 
-            pdrawitem->m_rectangleItem.bottom = (int)(pdrawitem->m_rectangleItem.top + m_dItemHeight);
+            pdrawitem->m_rectangleItem.bottom = (::i32)(pdrawitem->m_rectangleItem.top + m_dItemHeight);
 
             pdrawitem->m_iRectangleDisplayItem = pdrawitem->m_iDisplayItem;
 
@@ -2897,7 +2977,7 @@ namespace user
          if (m_bHeaderCtrl)
          {
 
-            rectangleX.top += (int)(m_dItemHeight);
+            rectangleX.top += (::i32)(m_dItemHeight);
 
          }
 
@@ -2913,15 +2993,15 @@ namespace user
          if (dHeight != 0 && m_dItemHeight != 0)
          {
 
-            int iImpactRowCount = (int) maximum(1, dHeight / m_dItemHeight);
+            ::i32 iImpactRowCount = (::i32) maximum(1, dHeight / m_dItemHeight);
 
-            int iColumn = (int) (pdrawitem->m_iItem / iImpactRowCount);
+            ::i32 iColumn = (::i32) (pdrawitem->m_iItem / iImpactRowCount);
 
-            int iRow = pdrawitem->m_iItem % iImpactRowCount;
+            ::i32 iRow = pdrawitem->m_iItem % iImpactRowCount;
 
-            pdrawitem->m_rectangleItem.left = iColumn * m_iItemWidth;
+            pdrawitem->m_rectangleItem.left = m_iLeftMargin + iColumn * m_iItemWidth;
 
-            pdrawitem->m_rectangleItem.top = (int)(iRow * m_dItemHeight);
+            pdrawitem->m_rectangleItem.top = (::i32)(iRow * m_dItemHeight);
 
          }
 
@@ -2935,13 +3015,13 @@ namespace user
          if (m_bHeaderCtrl)
          {
 
-            pdrawitem->m_rectangleItem.top += (int)(m_dItemHeight);
+            pdrawitem->m_rectangleItem.top += (::i32)(m_dItemHeight);
 
          }
 
-         pdrawitem->m_rectangleItem.bottom = (int)(pdrawitem->m_rectangleItem.top + m_dItemHeight);
+         pdrawitem->m_rectangleItem.bottom = (::i32)(pdrawitem->m_rectangleItem.top + m_dItemHeight);
 
-         pdrawitem->m_rectangleItem.right = (int)(pdrawitem->m_rectangleItem.left + m_iItemWidth);
+         pdrawitem->m_rectangleItem.right = (::i32)(pdrawitem->m_rectangleItem.left + m_iItemWidth);
 
          pdrawitem->m_rectangleItem.offset(-pointOffset.x, -pointOffset.y);
 
@@ -2973,13 +3053,17 @@ namespace user
 
          auto sizeIconItem = get_list_icon_item_size();
 
-         pdrawitem->m_rectangleItem.left = (int)(sizeIconItem.cx * (pdrawitem->m_iDisplayItem % (maximum(1, rectangleX.width() / sizeIconItem.cx))));
+         auto iAvailableWidth = maximum<::i32>(sizeIconItem.cx, rectangleX.width() - m_iLeftMargin - m_iRightMargin);
 
-         pdrawitem->m_rectangleItem.top = (int)(sizeIconItem.cy * (pdrawitem->m_iDisplayItem / (maximum(1, rectangleX.width() / sizeIconItem.cx))));
+         auto iCols = maximum<::i32>(1, iAvailableWidth / sizeIconItem.cx);
 
-         pdrawitem->m_rectangleItem.bottom = (int)(pdrawitem->m_rectangleItem.top + sizeIconItem.cx);
+         pdrawitem->m_rectangleItem.left = m_iLeftMargin + (::i32)(sizeIconItem.cx * (pdrawitem->m_iDisplayItem % iCols));
 
-         pdrawitem->m_rectangleItem.right = (int)(pdrawitem->m_rectangleItem.left + sizeIconItem.cy);
+         pdrawitem->m_rectangleItem.top = rectangleX.top + (::i32)(sizeIconItem.cy * (pdrawitem->m_iDisplayItem / iCols));
+
+         pdrawitem->m_rectangleItem.bottom = (::i32)(pdrawitem->m_rectangleItem.top + sizeIconItem.cy);
+
+         pdrawitem->m_rectangleItem.right = (::i32)(pdrawitem->m_rectangleItem.left + sizeIconItem.cx);
 
          pdrawitem->m_rectangleItem.offset(-pointOffset.x, -pointOffset.y);
 
@@ -2989,9 +3073,9 @@ namespace user
             if (pdrawitem->m_iItem == m_iItemLButtonDown || m_rangeSelection.has_item(pdrawitem->m_iDisplayItem))
             {
 
-               ::int_point point = m_pointLButtonUp;
+               ::i32_point point = m_pointLButtonUp;
 
-               ::int_point point2 = m_pointLButtonDown1;
+               ::i32_point point2 = m_pointLButtonDown1;
 
                point -= point2;
 
@@ -3047,9 +3131,9 @@ namespace user
 
       pdrawlistsubitem->m_rectangleSubItem.bottom = pdrawlistsubitem->m_pitem->m_pdrawlistitem->m_rectangleItem.bottom;
 
-      pdrawlistsubitem->m_rectangleSubItem.left = pdrawlistsubitem->m_pcolumn->m_iPosition;
+      pdrawlistsubitem->m_rectangleSubItem.left = pdrawlistsubitem->m_pitem->m_pdrawlistitem->m_rectangleItem.left + pdrawlistsubitem->m_pcolumn->m_iPosition;
 
-      pdrawlistsubitem->m_rectangleSubItem.right = pdrawlistsubitem->m_pcolumn->m_iPosition + pdrawlistsubitem->m_pcolumn->m_iWidth;
+      pdrawlistsubitem->m_rectangleSubItem.right = pdrawlistsubitem->m_rectangleSubItem.left + pdrawlistsubitem->m_pcolumn->m_iWidth;
 
       //index iLastOrder = _001GetColumnCount() - 1;
 
@@ -3200,7 +3284,7 @@ namespace user
 
       }
 
-      int x = pdrawlistsubitem->m_rectangleSubItem.left;
+      ::i32 x = pdrawlistsubitem->m_rectangleSubItem.left;
 
       //if (pdrawitem->m_iListItem == -1)
       {
@@ -3228,10 +3312,10 @@ namespace user
                   if (eelement == ::user::list::e_element_image)
                   {
 
-                     ::int_rectangle rectangleAlign(pdrawlistsubitem->m_rectangleSubItem);
+                     ::i32_rectangle rectangleAlign(pdrawlistsubitem->m_rectangleSubItem);
 
                      rectangleAlign.left = x;
-                     ::int_rectangle rectangleIcon;
+                     ::i32_rectangle rectangleIcon;
                      rectangleIcon.set(0, 0, pdrawlistsubitem->m_pcolumn->m_sizeIcon.cx, pdrawlistsubitem->m_pcolumn->m_sizeIcon.cy);
                      rectangleIcon.Align(e_align_left_center, rectangleAlign);
                      pdrawlistsubitem->m_rectangleImage = rectangleIcon;
@@ -3273,14 +3357,14 @@ namespace user
 
                   string strText = pdrawlistsubitem->m_strText;
 
-                  pdrawlistsubitem->m_pcolumn->m_pimagelist->get_image_info((int)pdrawlistsubitem->m_iImage, &ii);
+                  pdrawlistsubitem->m_pcolumn->m_pimagelist->get_image_info((::i32)pdrawlistsubitem->m_iImage, &ii);
 
                   if (eelement == ::user::list::e_element_image)
                   {
 
-                     ::int_rectangle rectangleAlign(pdrawlistsubitem->m_rectangleSubItem);
+                     ::i32_rectangle rectangleAlign(pdrawlistsubitem->m_rectangleSubItem);
                      rectangleAlign.left = x;
-                     ::int_rectangle rectangleIcon;
+                     ::i32_rectangle rectangleIcon;
                      rectangleIcon.set(0, 0, ii.m_rectangle.width(), ii.m_rectangle.height());
                      rectangleIcon.Align(e_align_left_center, rectangleAlign);
                      pdrawlistsubitem->m_rectangleImage = rectangleIcon;
@@ -3352,9 +3436,9 @@ namespace user
       if (m_bGroup && m_bLateralGroup && (egroupelement == ::user::list::e_group_element_image || egroupelement == ::user::list::e_group_element_item_text))
       {
 
-         int x = pdrawlistgroup->m_rectangleGroup.left;
+         ::i32 x = pdrawlistgroup->m_rectangleGroup.left;
 
-         int iImageBottom = pdrawlistgroup->m_rectangleGroup.top;
+         ::i32 iImageBottom = pdrawlistgroup->m_rectangleGroup.top;
 
          if (m_pimagelistGroup != nullptr)
          {
@@ -3366,7 +3450,7 @@ namespace user
             if (pdrawlistgroup->m_bOk && pdrawlistgroup->m_iImage >= 0)
             {
 
-               m_pimagelistGroup->get_image_info((int)pdrawlistgroup->m_iImage, &ii);
+               m_pimagelistGroup->get_image_info((::i32)pdrawlistgroup->m_iImage, &ii);
 
                if (egroupelement == ::user::list::e_group_element_image)
                {
@@ -3409,7 +3493,7 @@ namespace user
          if (egroupelement == ::user::list::e_group_element_item_text)
          {
 
-            pdrawlistgroup->m_rectangleText.top = (int)(pdrawlistgroup->m_rectangleGroup.top + m_dItemHeight * pdrawlistgroup->m_iItem);
+            pdrawlistgroup->m_rectangleText.top = (::i32)(pdrawlistgroup->m_rectangleGroup.top + m_dItemHeight * pdrawlistgroup->m_iItem);
 
             if (pdrawlistgroup->m_rectangleText.top >= iImageBottom)
             {
@@ -3426,7 +3510,7 @@ namespace user
 
             pdrawlistgroup->m_rectangleText.right = pdrawlistgroup->m_rectangleGroup.right;
 
-            pdrawlistgroup->m_rectangleText.bottom = (int)(pdrawlistgroup->m_rectangleText.top + m_dItemHeight);
+            pdrawlistgroup->m_rectangleText.bottom = (::i32)(pdrawlistgroup->m_rectangleText.top + m_dItemHeight);
 
             return_(pdrawlistgroup->m_bOk, true);
 
@@ -3454,13 +3538,13 @@ namespace user
       if (m_bHeaderCtrl)
       {
 
-         ::int_rectangle rectangleFocus;
+         ::i32_rectangle rectangleFocus;
 
          GetFocusRect(rectangleFocus);
 
          m_plistheader->order_bottom();
 
-         m_plistheader->place(::int_rectangle_dimension(0, 0, (int)maximum(m_iItemWidth + 10, rectangleFocus.width()), (int)m_dItemHeight));
+         m_plistheader->place(::i32_rectangle_dimension(0, 0, (::i32)maximum(m_iLeftMargin + m_iItemWidth + m_iRightMargin, rectangleFocus.width()), (::i32)m_dItemHeight));
 
          m_plistheader->display();;
 
@@ -3475,6 +3559,15 @@ namespace user
    }
 
 
+   bool list::handle_edit_shortcut(::user::e_key key, bool control, ::user::activation_token * token)
+   {
+      if (!control || (key != ::user::e_key_c && key != ::user::e_key_v)) return false;
+      ::message::command command(key == ::user::e_key_c ? "edit_copy" : "edit_paste", token);
+      _001SendCommand(&command);
+      return command.m_bRet;
+   }
+
+
    void list::on_message_key_down(::message::message * pmessage)
    {
 
@@ -3483,7 +3576,37 @@ namespace user
       if (pkey->previous()) // give chance to child
          return;
 
+      if ((pkey->m_ekey == ::user::e_key_c || pkey->m_ekey == ::user::e_key_v)
+         && handle_edit_shortcut(pkey->m_ekey, session()->is_key_pressed(::user::e_key_control), pkey->user_activation_token()))
+      {
+         pmessage->m_bRet = true;
+         return;
+      }
+
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+      if (m_bMultiSelect && pkey->m_ekey == ::user::e_key_a
+         && session()->is_key_pressed(::user::e_key_control))
+      {
+
+         m_rangeSelection.clear();
+
+         if (m_nItemCount > 0)
+         {
+
+            item_range itemrange;
+            itemrange.set(0, m_nItemCount - 1, 0, m_pcolumna->get_count() - 1, -1, -1);
+            m_rangeSelection.add_item(itemrange);
+
+         }
+
+         on_selection_change();
+         set_need_redraw();
+         post_redraw();
+         pmessage->m_bRet = true;
+         return;
+
+      }
 
       if (pkey->m_ekey == ::user::e_key_down || pkey->m_ekey == ::user::e_key_up ||
             pkey->m_ekey == ::user::e_key_page_down || pkey->m_ekey == ::user::e_key_page_up)
@@ -3607,7 +3730,7 @@ namespace user
             m_bDrag = false;
 
          }
-         else if (pmouse->is_left_button_pressed())
+         else if (session()->is_left_button_pressed())
          {
 
             m_bLButtonDown = false;
@@ -3754,11 +3877,11 @@ namespace user
 
             if (m_bMeshSelect && m_bHoverSelect2 &&
                (m_iSubItemEnter != iSubItemEnter ||
-                  m_iItemEnter != iItemEnter)
-               && !m_rangeSelection.has_item(iItemEnter))
+                  m_iItemEnter != iItemEnter))
+               //&& !m_rangeSelection.has_item(iItemEnter))
             {
 
-               m_iMouseFlagEnter = pmouse->m_ebuttonstate;
+               m_keystateMouseEnter = session();//pmouse->m_ekeystate;
 
                m_iItemEnter = iItemEnter;
 
@@ -3923,18 +4046,18 @@ namespace user
             {
 
                // In "Hover Select"/"Single Click to Open" mode
-               // the "Last Button UP flag" from a double-click
+               // the "Last Button UP flag" from a ::f64-click
                // doesn't exist! So cannot "magically" take a
                // possibly quite old or inexisting "Last Button UP flag" (filled
                // with garbage in this later inexisting case),
                // and use as parameter for on_click.
-               // And if it is actually from a double-click,
+               // And if it is actually from a ::f64-click,
                // because "Hover Select"/"Single Click to Open"
                // mode is active, the "Last Button UP flag"
                // shouldn't be regarded, as it is not directly
                // related with further click other than the
                // current click, i.e., there is no interpretation
-               // for double-click in "Hover Select"/"Single Click to Open"
+               // for ::f64-click in "Hover Select"/"Single Click to Open"
                // mode, and every click must be regarded as single
                // independent click.
                // Action. Remove.
@@ -3942,7 +4065,7 @@ namespace user
 
                // uptr nFlags = 0;
 
-               // const ::int_point & point = point;
+               // const ::i32_point & point = point;
 
                // on_click(item);
 
@@ -4153,7 +4276,7 @@ namespace user
 
       kill_timer(e_timer_drag_start);
 
-      kill_timer(224455);
+      //kill_timer(224455);
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
@@ -4300,7 +4423,11 @@ namespace user
 
                       pmessage->m_eusermessage = ::user::e_message_left_button_double_click;
 
-                      pmessage->m_ebuttonstate = pmouse->m_ebuttonstate;
+                     session()->defer_update_key_state_with_mouse_message(pmouse);
+
+                      //pmessage->m_keystate =session()->key_state_with_wm_mouse_wparam( pmouse->m_wparam);
+                     pmessage->m_keystate = session()->key_state();
+                          //pmouse->m_ekeystate;
 
                       pmessage->m_pointHost = point;
 
@@ -4399,11 +4526,11 @@ namespace user
 
          }
          
-         m_uiRButtonUpFlags = (unsigned int)pmouse->m_ebuttonstate;
+         m_keystateRButtonUp = session(); //(::u32)pmouse->m_ekeystate;
          
          m_pointRButtonUp = pmouse->m_pointHost;
          
-         set_timer(8477, 500_ms, nullptr);
+         //set_timer(8477, 500_ms, nullptr);
 
       }
 
@@ -5254,7 +5381,7 @@ namespace user
 
    //index list_column_array::subitem_visible_index(::collection::index iSubItem)
    //{
-   //   int iVisible = 0;
+   //   ::i32 iVisible = 0;
    //   for (::collection::index iColumn = 0; iColumn < this->get_count(); iColumn++)
    //   {
    //      list_column * pcolumn = element_at(iColumn);
@@ -5275,7 +5402,7 @@ namespace user
 
    //index list_column_array::NonVisibleMapSubItemToColumn(::collection::index iSubItem)
    //{
-   //   int iNonVisible = 0;
+   //   ::i32 iNonVisible = 0;
    //   for (::collection::index iColumn = 0; iColumn < this->get_count(); iColumn++)
    //   {
    //      list_column * pcolumn = element_at(iColumn);
@@ -5679,7 +5806,7 @@ namespace user
 
       }
 
-      if (pcolumn->m_uiSmallBitmap == (unsigned int)-1)
+      if (pcolumn->m_uiSmallBitmap == (::u32)-1)
       {
 
          return;
@@ -5708,10 +5835,10 @@ namespace user
    }
 
 
-   void list::on_timer(::timer * ptimer)
+   void list::operator()(::timer * ptimer)
    {
 
-      ::user::mesh::on_timer(ptimer);
+      ::user::mesh::operator()(ptimer);
 
       ptimer->m_bRet = false;
 
@@ -5775,21 +5902,21 @@ namespace user
 
       auto pdraw2d = psystem->draw2d();
 
-      auto pgraphics = pdraw2d->create_memory_graphics(this);
+      auto pdraw2dgraphics = pdraw2d->create_memory_graphics({}, draw2d_domain());
 
-      _001LayoutTopText(pgraphics);
+      _001LayoutTopText(pdraw2dgraphics);
 
    }
 
 
-   void list::_001LayoutTopText(::draw2d::graphics_pointer& pgraphics)
+   void list::_001LayoutTopText(::draw2d::graphics_pointer& pdraw2dgraphics)
    {
 
-      pgraphics->set_font(this, ::e_element_none);
+      pdraw2dgraphics->set_font(this, ::e_element_none);
 
-      ::double_size_array sizea;
+      ::f64_size_array sizea;
 
-      m_pgraphicsextension->get_text_extent(pgraphics, m_strTopText, sizea);
+      m_pgraphicsextension->get_text_extent(pdraw2dgraphics, m_strTopText, sizea);
       auto rectangleX = this->rectangle();
       ::collection::index x = 0;
       ::collection::index right = rectangleX.right;
@@ -5815,7 +5942,7 @@ namespace user
       m_rectangleTopText.left = 0;
       m_rectangleTopText.top = 0;
       m_rectangleTopText.right = rectangleX.right;
-      m_rectangleTopText.bottom = (int)y;
+      m_rectangleTopText.bottom = (::i32)y;
 
 
    }
@@ -5894,36 +6021,36 @@ namespace user
    }
 
 
-   //int list::_001CalcItemWidth(::draw2d::graphics_pointer & pgraphics, ::collection::index iItem, ::collection::index iSubItem)
+   //::i32 list::_001CalcItemWidth(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iItem, ::collection::index iSubItem)
    //{
 
-   //   pgraphics->set_font(this, ::e_element_none);
+   //   pdraw2dgraphics->set_font(this, ::e_element_none);
 
-   //   index cx = _001CalcItemWidth(pgraphics, iItem, iSubItem);
+   //   index cx = _001CalcItemWidth(pdraw2dgraphics, iItem, iSubItem);
 
-   //   return (int)cx;
+   //   return (::i32)cx;
 
    //}
 
 
-   int list::_001CalcSubItemWidth(::draw2d::graphics_pointer & pgraphics, ::write_text::font * pfont, ::collection::index iItem, ::collection::index iSubItem)
+   ::i32 list::_001CalcSubItemWidth(::draw2d::graphics_pointer & pdraw2dgraphics, ::write_text::font * pwritetextfont, ::collection::index iItem, ::collection::index iSubItem)
    {
 
-      pgraphics->set(pfont);
+      pdraw2dgraphics->set(pwritetextfont);
 
-      return _001CalcSubItemWidth(pgraphics, iItem, iSubItem);
+      return _001CalcSubItemWidth(pdraw2dgraphics, iItem, iSubItem);
 
    }
 
 
-   int list::_001CalcSubItemWidth(::draw2d::graphics_pointer & pgraphics, ::collection::index iItem, ::collection::index iSubItem)
+   ::i32 list::_001CalcSubItemWidth(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iItem, ::collection::index iSubItem)
    {
 
       ::image::image_list::info ii;
 
-      ::int_rectangle rectangle;
+      ::i32_rectangle rectangle;
 
-      ::double_size size;
+      ::f64_size size;
 
       ::collection::index cx = 0;
 
@@ -5943,7 +6070,7 @@ namespace user
          if (psubitem->m_bOk && psubitem->m_iImage >= 0)
          {
 
-            psubitem->m_pcolumn->m_pimagelist->get_image_info((int)psubitem->m_iImage, &ii);
+            psubitem->m_pcolumn->m_pimagelist->get_image_info((::i32)psubitem->m_iImage, &ii);
 
             rectangle = ii.m_rectangle;
 
@@ -5960,17 +6087,17 @@ namespace user
       if (psubitem->m_bOk)
       {
 
-         pgraphics->set_font(this, ::e_element_none);
+         pdraw2dgraphics->set_font(this, ::e_element_none);
 
-         m_pgraphicsextension->get_text_extent(pgraphics, psubitem->m_strText, size);
+         m_pgraphicsextension->get_text_extent(pdraw2dgraphics, psubitem->m_strText, size);
 
          cx += (::collection::index) (size.cx);
 
       }
 
-      auto pstyle = get_style(pgraphics);
+      auto pstyle = get_style(pdraw2dgraphics);
 
-      return (int)(cx * get_double(pstyle, ::user::e_double_width_rate, ::user::e_state_none, 1.2));
+      return (::i32)(cx * get_f64(pstyle, ::user::e_f64_width_rate, ::user::e_state_none, 1.2));
 
    }
 
@@ -6141,12 +6268,12 @@ namespace user
 
          pointOffset.y = iItem * m_dItemHeight;
 
-         //queue_graphics_call([this, pointOffset](::draw2d::graphics_pointer & pgraphics)
+         //queue_graphics_call([this, pointOffset](::draw2d::graphics_pointer & pdraw2dgraphics)
            // {
 
                set_context_offset_y(pointOffset.y);
 
-              // on_change_context_offset(pgraphics);
+              // on_change_context_offset(pdraw2dgraphics);
 
             //});
 
@@ -6172,13 +6299,13 @@ namespace user
 
          pointOffset.y = iItem * m_dItemHeight;
 
-         //queue_graphics_call([this, pointOffset](::draw2d::graphics_pointer & pgraphics)
+         //queue_graphics_call([this, pointOffset](::draw2d::graphics_pointer & pdraw2dgraphics)
            // {
 
          set_context_offset_y(pointOffset.y);
-               //set_context_offset_y(pgraphics, pointOffset.y);
+               //set_context_offset_y(pdraw2dgraphics, pointOffset.y);
 
-              // on_change_context_offset(pgraphics);
+              // on_change_context_offset(pdraw2dgraphics);
 
             //});
 
@@ -6219,12 +6346,12 @@ namespace user
 
          item_range item;
 
-         pointOffset.y = (int)(iyScroll * m_dItemHeight);
+         pointOffset.y = (::i32)(iyScroll * m_dItemHeight);
 
-         //queue_graphics_call([this](::draw2d::graphics_pointer & pgraphics)
+         //queue_graphics_call([this](::draw2d::graphics_pointer & pdraw2dgraphics)
            // {
 
-               //on_change_context_offset(pgraphics);
+               //on_change_context_offset(pdraw2dgraphics);
 
             //});
 
@@ -6412,12 +6539,12 @@ namespace user
 
       m_iFilter1Step = 0;
 
-      set_timer(0xfffffffe, 50_ms, nullptr);
+      set_timer(e_timer_update_filter_step, 50_ms, nullptr);
 
-      //queue_graphics_call([this](::draw2d::graphics_pointer & pgraphics)
+      //queue_graphics_call([this](::draw2d::graphics_pointer & pdraw2dgraphics)
         // {
 
-            //set_context_offset(pgraphics, 0, 0);
+            //set_context_offset(pdraw2dgraphics, 0, 0);
 
       set_context_offset({});
 
@@ -6437,7 +6564,7 @@ namespace user
 
       m_bFilter1 = false;
 
-      kill_timer(0xfffffffe);
+      kill_timer(e_timer_update_filter_step);
 
       ASSERT(m_efilterstate == FilterStateSetup
              || m_efilterstate == FilterStateFilter);
@@ -6502,7 +6629,7 @@ namespace user
       }
    }
 
-   void list::FilterInclude(::int_array_base & array)
+   void list::FilterInclude(::i32_array_base & array)
    {
       ASSERT(m_efilterstate == FilterStateSetup);
       for (::collection::index i = 0; i < array.get_size(); i++)
@@ -6584,7 +6711,7 @@ namespace user
 
       //}
 
-      //m_iFilter1Step = (int)iFilter1Step;
+      //m_iFilter1Step = (::i32)iFilter1Step;
 
       //if (m_eview == impact_icon)
       //{
@@ -6595,10 +6722,10 @@ namespace user
       //   m_pmeshlayout->m_iaDisplayToStrict = (*m_piaFilterMesh);
       //}
 
-      //queue_graphics_call([this](::draw2d::graphics_pointer & pgraphics)
+      //queue_graphics_call([this](::draw2d::graphics_pointer & pdraw2dgraphics)
       //   {
 
-      //      set_context_offset(pgraphics, 0, 0);
+      //      set_context_offset(pdraw2dgraphics, 0, 0);
 
       //   });
 
@@ -6678,9 +6805,9 @@ namespace user
 
       auto pdraw2d = psystem->draw2d();
 
-      auto pgraphics = pdraw2d->create_memory_graphics(this);
+      auto pdraw2dgraphics = pdraw2d->create_memory_graphics({}, draw2d_domain());
 
-      _001MaximizeColumnWidth(pgraphics, iHeaderItem);
+      _001MaximizeColumnWidth(pdraw2dgraphics, iHeaderItem);
 
    }
 
@@ -6824,7 +6951,7 @@ namespace user
    }
 
 
-   int list::_001CalcListWidth(::draw2d::graphics_pointer & pgraphics)
+   ::i32 list::_001CalcListWidth(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       ASSERT(false);
@@ -6834,23 +6961,23 @@ namespace user
    }
 
 
-   int list::_001CalcColumnWidth(::draw2d::graphics_pointer& pgraphics, ::collection::index iColumn)
+   ::i32 list::_001CalcColumnWidth(::draw2d::graphics_pointer& pdraw2dgraphics, ::collection::index iColumn)
    {
 
       __UNREFERENCED_PARAMETER(iColumn);
 
-      pgraphics->set_font(this, ::e_element_none);
+      pdraw2dgraphics->set_font(this, ::e_element_none);
 
-      int iMaxWidth = 0;
+      ::i32 iMaxWidth = 0;
 
       ::collection::count iCount = m_nItemCount;
 
-      int iWidth;
+      ::i32 iWidth;
 
       for (::collection::index i = 0; i < iCount; i++)
       {
 
-         iWidth = _001CalcSubItemWidth(pgraphics, i, 0);
+         iWidth = _001CalcSubItemWidth(pdraw2dgraphics, i, 0);
 
          if (iWidth > iMaxWidth)
          {
@@ -6866,31 +6993,31 @@ namespace user
    }
 
 
-   void list::_001MaximizeColumnWidth(::draw2d::graphics_pointer& pgraphics, ::collection::index iColumn)
+   void list::_001MaximizeColumnWidth(::draw2d::graphics_pointer& pdraw2dgraphics, ::collection::index iColumn)
    {
 
-      _001SetColumnWidth(iColumn, _001CalcColumnWidth(pgraphics, iColumn));
+      _001SetColumnWidth(iColumn, _001CalcColumnWidth(pdraw2dgraphics, iColumn));
 
    }
 
 
-   void list::_OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void list::_OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      __UNREFERENCED_PARAMETER(pgraphics);
+      __UNREFERENCED_PARAMETER(pdraw2dgraphics);
 
    }
 
 
-   int list::get_wheel_scroll_delta()
+   ::i32 list::get_wheel_scroll_delta()
    {
 
-      return (int) (3.* m_dItemHeight);
+      return (::i32) (3.* m_dItemHeight);
 
    }
 
 
-   //void list::on_change_context_offset(::draw2d::graphics_pointer & pgraphics)
+   //void list::on_change_context_offset(::draw2d::graphics_pointer & pdraw2dgraphics)
    //void list::on_change_context_offset()
    void list::on_change_context_offset(::user::enum_layout elayout)
    {
@@ -6920,7 +7047,7 @@ namespace user
       if (m_iTopDisplayIndex < 0 && m_dItemHeight > 0 && m_eview == impact_report && point.y != 0 && m_nDisplayCount > 0)
       {
 
-         ::int_rectangle rectangleScroll;
+         ::i32_rectangle rectangleScroll;
 
          auto pscrollbar = get_scroll_bar_x();
 
@@ -6932,7 +7059,7 @@ namespace user
             if (point.y > (_001GetItemCount() - m_nDisplayCount) * m_dItemHeight + (m_bHeaderCtrl ? m_dItemHeight : 0))
             {
 
-               point.y = (int) ((_001GetItemCount() - m_nDisplayCount) * m_dItemHeight + (m_bHeaderCtrl ? m_dItemHeight : 0));
+               point.y = (::i32) ((_001GetItemCount() - m_nDisplayCount) * m_dItemHeight + (m_bHeaderCtrl ? m_dItemHeight : 0));
 
             }
 
@@ -6987,7 +7114,7 @@ namespace user
 
    //::write_text::font * list::_001GetFont()
    //{
-   //   return m_pfont;
+   //   return m_pwritetextfont;
    //}
 
    //::write_text::font * list::_001GetFontHover()
@@ -7251,7 +7378,7 @@ namespace user
 
             auto sizeIconItem = get_list_icon_item_size();
 
-            int iItemColumnCount = (int)maximum(1, rectangleX.width() / sizeIconItem.cx);
+            ::i32 iItemColumnCount = (::i32)maximum(1, rectangleX.width() / sizeIconItem.cx);
 
             ::collection::index iCol1 = iDisplayDrag % iItemColumnCount;
 
@@ -7392,7 +7519,7 @@ namespace user
    //}
 
 
-   ::int_size list::get_item_size()
+   ::i32_size list::get_item_size()
    {
 
       if (m_eview == impact_icon)
@@ -7401,7 +7528,7 @@ namespace user
          if (m_pcolumna->get_count() == 0)
          {
 
-            return ::int_size(32, 32);
+            return ::i32_size(32, 32);
 
          }
 
@@ -7430,24 +7557,24 @@ namespace user
    }
 
 
-   ::int_size list::get_list_icon_item_size()
+   ::i32_size list::get_list_icon_item_size()
    {
 
-      ::int_size sizeIcon = get_list_icon_size();
+      ::i32_size sizeIcon = get_list_icon_size();
 
-      ::int_size sizeIconItem;
+      ::i32_size sizeIconItem;
 
       auto pwindowing = system()->windowing();
 
-      int cxSpacing = pwindowing->system_metrics_get_cx_icon_spacing();
+      ::i32 cxSpacing = pwindowing->system_metrics_get_cx_icon_spacing();
 
-      int cx = pwindowing->system_metrics_get_cx_icon() / 2 * 3;
+      ::i32 cx = pwindowing->system_metrics_get_cx_icon() / 2 * 3;
 
-      int cxIcon = sizeIcon.cx * cxSpacing / cx;
+      ::i32 cxIcon = sizeIcon.cx * cxSpacing / cx;
 
-      int iColumnCount = get_rectangle().width() / cxIcon;
+      ::i32 iColumnCount = get_rectangle().width() / cxIcon;
 
-      int cxIconSpacing;
+      ::i32 cxIconSpacing;
 
       if (iColumnCount >= 1)
       {
@@ -7464,15 +7591,15 @@ namespace user
    
       sizeIconItem.cx = cxIconSpacing;
 
-      int cySpacing = pwindowing->system_metrics_get_cy_icon_spacing();
+      ::i32 cySpacing = pwindowing->system_metrics_get_cy_icon_spacing();
 
-      int cy = pwindowing->system_metrics_get_cy_icon() /2*3;
+      ::i32 cy = pwindowing->system_metrics_get_cy_icon() /2*3;
 
       sizeIconItem.cy = sizeIcon.cy * cySpacing / cy;
 
-      int cyCaption = pwindowing->system_metrics_get_cy_caption();
+      ::i32 cyCaption = pwindowing->system_metrics_get_cy_caption();
 
-      int cyCaptionScaled = sizeIcon.cy * cyCaption / cy;
+      ::i32 cyCaptionScaled = sizeIcon.cy * cyCaption / cy;
 
       sizeIconItem.cy += cyCaptionScaled;
 
@@ -7481,10 +7608,10 @@ namespace user
    }
 
 
-   ::int_size list::get_list_icon_size()
+   ::i32_size list::get_list_icon_size()
    {
 
-      ::int_size sizeIcon;
+      ::i32_size sizeIcon;
 
       sizeIcon.cx = maximum(32, (*m_pcolumna)[0]->m_sizeIcon.cx);
 
@@ -7690,10 +7817,10 @@ namespace user
    }
 
 
-   int list::_001GetGroupHeight(::collection::index iGroup)
+   ::i32 list::_001GetGroupHeight(::collection::index iGroup)
    {
 
-      int iListHeight = (int)(_001GetGroupItemCount(iGroup) * m_dItemHeight);
+      ::i32 iListHeight = (::i32)(_001GetGroupItemCount(iGroup) * m_dItemHeight);
 
       return maximum(m_iGroupMinHeight, iListHeight);
 
@@ -7779,18 +7906,18 @@ namespace user
    //}
 
 
-   //void list::on_context_offset(::draw2d::graphics_pointer & pgraphics)
+   //void list::on_context_offset(::draw2d::graphics_pointer & pdraw2dgraphics)
    //{
 
    //}
 
 
-   void list::_001OnClip(::draw2d::graphics_pointer & pgraphics)
+   void list::_001OnClip(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       //return;
 
-      mesh::_001OnClip(pgraphics);
+      mesh::_001OnClip(pdraw2dgraphics);
 
       return;
 //      if (m_bHeaderCtrl && m_plistheader != nullptr)
@@ -7799,11 +7926,11 @@ namespace user
 //         try
 //         {
 //
-//            ::int_rectangle rectangleX;
+//            ::i32_rectangle rectangleX;
 //
 //            this->rectangle(rectangleX);
 //
-//            ::int_rectangle rectangleXHeader;
+//            ::i32_rectangle rectangleXHeader;
 //
 //            m_plistheader->rectangle(rectangleXHeader);
 //
@@ -7813,7 +7940,7 @@ namespace user
 //
 //            rectangleX.top = rectangleXHeader.bottom;
 //
-//            pgraphics->IntersectClipRect(rectangleX);
+//            pdraw2dgraphics->IntersectClipRect(rectangleX);
 //
 //         }
 //         catch (...)
@@ -7897,7 +8024,7 @@ namespace user
    }
 
 
-   //bool list::this->rectangle(::int_rectangle * prectangle)
+   //bool list::this->rectangle(::i32_rectangle * prectangle)
 
    //{
 
@@ -7907,7 +8034,7 @@ namespace user
     //  if (m_bHeaderCtrl && m_plistheader != nullptr)
       //{
 
-      //   ::int_rectangle rectangleX;
+      //   ::i32_rectangle rectangleX;
 
       //   m_plistheader->rectangle(rectangleX);
 

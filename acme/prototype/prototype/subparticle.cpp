@@ -1,5 +1,5 @@
 // Created by camilo on 2024-02-07 22:52 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "acme/exception/exit.h"
 #include "acme/exception/interface_only.h"
 #include "acme/handler/sequence.h"
@@ -30,13 +30,23 @@ thread_local bool t_bDefaultEnableObjectReferenceCountDebug = true;
 
 subparticle::subparticle() :
    ::quantum(),
-   m_countReference(1)
+   m_countReference(1),
+   m_referencingdebugging(this)
 {
 
    subparticle_referencing_debugging_construct();
 
 }
 
+
+
+subparticle::subparticle(subparticle&& subparticle) :
+   ::quantum(::transfer(subparticle)),
+   m_countReference(::transfer(subparticle.m_countReference)),
+   m_referencingdebugging(::transfer(subparticle.m_referencingdebugging))
+{
+
+}
 
 // subparticle::subparticle(const ::e_flag & eflag, const ::e_status & estatus) :
 //    ::quantum(eflag, estatus),
@@ -50,7 +60,8 @@ subparticle::subparticle() :
 
 subparticle::subparticle(const ::subparticle & subparticle) :
    ::quantum(subparticle),
-   m_countReference(1)
+   m_countReference(1),
+   m_referencingdebugging(this)
 {
 
    subparticle_referencing_debugging_construct();
@@ -58,16 +69,18 @@ subparticle::subparticle(const ::subparticle & subparticle) :
 }
 
 
-subparticle::subparticle(::subparticle && subparticle) :
-   ::quantum(::transfer(subparticle)),
-   m_countReference(1)
-{
-
-   subparticle_referencing_debugging_construct();
-
-   ::allocator::on_destruct_subparticle(&subparticle);
-
-}
+// subparticle::subparticle(::subparticle && subparticle) :
+//    ::quantum(::transfer(subparticle)),
+//    m_countReference(1),
+//    m_referencingdebugging(this)
+// {
+//
+//    subparticle_referencing_debugging_construct();
+//
+//    ::allocator::on_destruct_subparticle(&subparticle);
+//
+// }
+//
 
 
 
@@ -80,17 +93,39 @@ void subparticle::subparticle_referencing_debugging_construct()
       || !g_bDefaultEnableObjectReferenceCountDebug)
    {
 
-      disable_referencing_debugging();
+      m_referencingdebugging.disable_referencing_debugging();
 
    }
 
-   m_timeAllocation.Now();
+   m_referencingdebugging.m_timeAllocation.Now();
 
    ::allocator::on_construct_subparticle(this);
 
 #endif
 
 }
+
+
+// void subparticle::referencing_debugging::subparticle_referencing_debugging_transfer(transfer&& transfer)
+// {
+//
+// #if REFERENCING_DEBUGGING
+//
+//    //if (!this->is_referencing_debugging_enabled()
+//    //   || !g_bDefaultEnableObjectReferenceCountDebug)
+//    //{
+//
+//    //   disable_referencing_debugging();
+//
+//    //}
+//
+//    m_timeAllocation = transfer(transfer.m_timeAllocation);
+//
+//    ::allocator::on_construct_subparticle(this);
+//
+// #endif
+//
+// }
 
 
 #endif
@@ -131,6 +166,21 @@ void subparticle::on_after_construct(::reference_referer* preferer)
 #endif
 
 
+::subparticle& subparticle::operator = (const ::subparticle& subparticle)
+{
+
+   if (this != &subparticle)
+   {
+
+      ::quantum::operator = (subparticle);
+
+   }
+
+   return *this;
+
+}
+
+
 void subparticle::initialize(::particle* pparticle)
 {
 
@@ -149,7 +199,7 @@ void subparticle::destroy()
 #ifdef _DEBUG
 
 
-long long subparticle::increment_reference_count()
+::i64 subparticle::increment_reference_count()
 {
 
 #if REFERENCING_DEBUGGING
@@ -158,11 +208,11 @@ long long subparticle::increment_reference_count()
 
 #endif
 
-   auto c = ++m_countReference;
+   auto c = _increment_reference_count();
 
 #if REFERENCING_DEBUGGING
 
-   add_reference_item(false, m_bIncludeCallStackTrace);
+   m_referencingdebugging.add_reference_item(false, m_referencingdebugging.m_bIncludeCallStackTrace);
 
 #endif
 
@@ -171,7 +221,7 @@ long long subparticle::increment_reference_count()
 }
 
 
-long long subparticle::decrement_reference_count()
+::i64 subparticle::decrement_reference_count()
 {
 
 #if REFERENCING_DEBUGGING
@@ -180,14 +230,14 @@ long long subparticle::decrement_reference_count()
 
 #endif
 
-   auto c = --m_countReference;
+   auto c = _decrement_reference_count();
 
 #if REFERENCING_DEBUGGING
 
    if (c >= 0)
    {
 
-      erase_reference_item();
+      m_referencingdebugging.erase_reference_item();
 
    }
 
@@ -198,7 +248,7 @@ long long subparticle::decrement_reference_count()
 }
 
 
-long long subparticle::replace_reference()
+::i64 subparticle::replace_reference()
 {
 
    auto c = m_countReference;
@@ -221,10 +271,10 @@ long long subparticle::replace_reference()
 }
 
 
-long long subparticle::release()
+::i64 subparticle::release()
 {
 
-   long long i = decrement_reference_count();
+   ::i64 i = decrement_reference_count();
 
    if (i == 0)
    {
@@ -255,7 +305,7 @@ void subparticle::term_task()
 
 }
 
-int g_iSubparticleCallCount = 0;
+::i32 g_iSubparticleCallCount = 0;
 void subparticle::call()
 {
 
@@ -292,7 +342,7 @@ void subparticle::call()
 }
 
 
-bool subparticle::defer_consume_main_arguments(int argc, char ** argv, int & iArgument)
+bool subparticle::defer_consume_main_arguments(::i32 argc, char_pointer * argv, ::i32 & iArgument)
 {
 
    return false;
@@ -341,7 +391,7 @@ void subparticle::destroy_impl_data()
 }
 
 
-void subparticle::destroy_os_data()
+void subparticle::clear_node_data()
 {
 
 
@@ -378,7 +428,15 @@ void subparticle::destroy_os_data()
 void subparticle::delete_this()
 {
 
-   delete this;
+   // Match particle::delete_this(): reference-owned allocations are deleted
+   // unless explicitly static. The legacy heap flag is no longer populated,
+   // so testing it prevented callbacks and synchronization objects from dying.
+   if (!has_flag(e_flag_statically_allocated))
+   {
+
+      delete this;
+
+   }
 
 }
 
@@ -600,7 +658,7 @@ void subparticle::_wait()
 
       }
 
-      if (!ptask->task_get_run())
+      if (!ptask->should_run())
       {
 
          return error_failed;
@@ -616,7 +674,7 @@ void subparticle::_wait()
 }
 
 
-::e_status subparticle::wait(const continue_predicate_t & predicate)
+::e_status subparticle::wait(const ::function < bool() > & functionShouldContinue)
 {
 
    auto ptask = ::get_task();
@@ -645,7 +703,7 @@ void subparticle::_wait()
       if (::is_set(ptask))
       {
 
-         if (!ptask->task_get_run())
+         if (!ptask->should_run())
          {
 
             return error_discontinued;
@@ -654,7 +712,7 @@ void subparticle::_wait()
 
       }
 
-      if (!predicate())
+      if (functionShouldContinue && !functionShouldContinue())
       {
 
          return error_discontinued;
@@ -739,7 +797,7 @@ void subparticle::_wait()
 
       }
 
-      if (!ptask->task_get_run())
+      if (!ptask->should_run())
       {
 
          return error_failed;
@@ -795,7 +853,7 @@ void subparticle::unlock()
 }
 
 
-void subparticle::unlock(int /* lCount */, int* /* pPrevCount=nullptr */)
+void subparticle::unlock(::i32 /* lCount */, ::i32* /* pPrevCount=nullptr */)
 {
 
    //return false;
@@ -829,14 +887,14 @@ bool subparticle::_wait(const class time& timeWait)
    //
    //   }
    //
-   //   //auto milliseconds = wait.operator unsigned int();
-   //   //unsigned int ui;
-   //   //if (wait.m_d <= 0.)
+   //   //auto milliseconds = wait.operator ::u32();
+   //   //::u32 ui;
+   //   //if (wait.m_f64 <= 0.)
    //   //{
    //   //   ui = 0;
    //
    //   //}
-   //   //else if (wait.m_d >= 0xffffffffu)
+   //   //else if (wait.m_f64 >= 0xffffffffu)
    //   //{
    //
    //   //   ui = 0xffffffffu;
@@ -844,11 +902,11 @@ bool subparticle::_wait(const class time& timeWait)
    //   //else
    //   //{
    //
-   //   //   ui = (unsigned int) (wait.m_d * 1'000.0);
+   //   //   ui = (::u32) (wait.m_f64 * 1'000.0);
    //
    //   //}
    //
-   //   ////return (unsigned int)m_d <= 0. ? 0 : (m_d >= 0xffffffffu ? 0xffffffffu : (unsigned int)(m_d * 1'000.0));
+   //   ////return (::u32)m_f64 <= 0. ? 0 : (m_f64 >= 0xffffffffu ? 0xffffffffu : (::u32)(m_f64 * 1'000.0));
    //   //if (milliseconds < 1'000'000'000)
    //   //{
    //
@@ -871,7 +929,7 @@ bool subparticle::_wait(const class time& timeWait)
    //
    //#ifdef _DEBUG
    //
-   //      auto pmutex = dynamic_cast < ::pointer< ::mutex >> (this);
+   //      auto pmutex = dynamic_cast < ::pointer< ::parallelization::mutex >> (this);
    //
    //      if (::is_set(pmutex))
    //      {
@@ -924,7 +982,7 @@ void subparticle::acquire_ownership()
 }
 
 
-::string subparticle::get_short_debug_text(int i) const
+::string subparticle::get_short_debug_text(::i32 i) const
 {
 
 #if REFERENCING_DEBUGGING
@@ -935,11 +993,11 @@ void subparticle::acquire_ownership()
 
    ::string strTime;
 
-   auto elapsed = m_timeAllocation - ::acme::get()->m_timeStart;
+   auto elapsed = m_referencingdebugging.m_timeAllocation - ::acme::get()->m_timeStart;
 
    ::earth::time_span span(elapsed.m_iSecond);
 
-   auto iHour = (int)span.hours();
+   auto iHour = (::i32)span.hours();
    auto iMinute = span.minute();
    auto iSecond = span.second();
 
@@ -952,13 +1010,13 @@ void subparticle::acquire_ownership()
          if (iSecond <= 0)
          {
 
-            strTime.formatf("%dms", (int)elapsed.integral_millisecond());
+            strTime.formatf("%dms", (::i32)elapsed.integral_millisecond());
 
          }
          else
          {
 
-            strTime.formatf("%ds %03dms", iSecond, (int)elapsed.millisecond());
+            strTime.formatf("%ds %03dms", iSecond, (::i32)elapsed.millisecond());
 
          }
 
@@ -966,7 +1024,7 @@ void subparticle::acquire_ownership()
       else
       {
 
-         strTime.formatf("%dm%02ds %03dms", iMinute, iSecond, (int)elapsed.millisecond());
+         strTime.formatf("%dm%02ds %03dms", iMinute, iSecond, (::i32)elapsed.millisecond());
 
       }
 
@@ -974,7 +1032,7 @@ void subparticle::acquire_ownership()
    else
    {
 
-      strTime.formatf("%dh%02dm%02ds %03dms", iHour, iMinute, iSecond, (int)elapsed.millisecond());
+      strTime.formatf("%dh%02dm%02ds %03dms", iHour, iMinute, iSecond, (::i32)elapsed.millisecond());
 
    }
 
@@ -991,7 +1049,7 @@ void subparticle::acquire_ownership()
 }
 
 
-void subparticle::get_debug_title(char * sz, character_count c) const
+void subparticle::get_debug_title(char_pointer sz, character_count c) const
 {
 
    auto psubparticle = (::subparticle *)this;
@@ -1030,7 +1088,7 @@ void subparticle::get_debug_title(char * sz, character_count c) const
 }
 
 
-void subparticle::to_sz(char * sz, character_count len) const
+void subparticle::to_sz(char_pointer sz, character_count len) const
 {
 
 

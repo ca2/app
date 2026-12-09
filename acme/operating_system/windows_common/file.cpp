@@ -1,5 +1,5 @@
 // Created by camilo on 2023-03-14 09:48 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "acme/_operating_system.h"
 #include "acme/operating_system/console.h"
 #include "acme/prototype/string/adaptor.h"
@@ -58,7 +58,7 @@ namespace windows
       if (m_u == (::uptr)INVALID_HANDLE_VALUE)
       {
 
-         auto dwLastError = ::GetLastError();
+         auto lasterror = ::windows::get_last_error();
 
          debugf("safe_create_file : CreateFileW failed %S %u dwDesiredAccess=%u dwShareMode=%u", m_windowspath.extended_path().c_str(), dwLastError, dwDesiredAccess, dwShareMode);
 
@@ -82,17 +82,17 @@ namespace windows
       if (m_u == (::uptr)INVALID_HANDLE_VALUE)
       {
 
-         auto dwLastError = ::GetLastError();
+         auto lasterror = ::windows::get_last_error();
 
-         auto strLastErrorMessage = ::windows::last_error_message(dwLastError);
+         auto strLastErrorMessage = ::windows::last_error_message(lasterror);
 
-         if (dwLastError == ERROR_FILE_NOT_FOUND)
+         if (lasterror == ERROR_FILE_NOT_FOUND)
          {
             
             //warningf("safe_create_file : CreateFileW failed \"%s\".", strLastErrorMessage.c_str());
 
          }
-         else if (dwLastError == ERROR_PATH_NOT_FOUND)
+         else if (lasterror == ERROR_PATH_NOT_FOUND)
          {
 
             //warningf("safe_create_file : CreateFileW failed \"%s\".", strLastErrorMessage.c_str());
@@ -106,7 +106,7 @@ namespace windows
                "dwCreationDisposition=%u dwFlagsAndAttributes=%u "
                "hTemplateFile=0x%llx \"%s\"",
                wstrPath.c_str(),
-               dwLastError,
+               lasterror.m_uLastError,
                dwDesiredAccess,
                dwShareMode,
                (::uptr)lpSecurityAttributes,
@@ -138,9 +138,9 @@ namespace windows
       ASSERT(::file::e_open_share_compat == 0);
 
       // map_base read/write mode
-      ASSERT((::file::e_open_read | ::file::e_open_write | ::file::e_open_read_write) == 3);
+      ASSERT((::i32) (::file::e_open_read | ::file::e_open_write | ::file::e_open_read_write) == 3);
       DWORD dwDesiredAccess = 0;
-      switch (eopen & 3)
+      switch ((::i32) eopen & 3)
       {
       case ::file::e_open_read:
          dwDesiredAccess = GENERIC_READ;
@@ -296,7 +296,7 @@ namespace windows
 
       memsize totalRead = 0;
 
-      auto data = (unsigned char *)p;
+      auto data = (::u8 *)p;
 
       while (s > 0)
       {
@@ -362,7 +362,7 @@ namespace windows
    }
 
 
-   long long file::get_file_size() const
+   ::i64 file::get_file_size() const
    {
 
       LARGE_INTEGER largeintegerFileSize{};
@@ -379,7 +379,7 @@ namespace windows
    }
 
 
-   void file::ensure_file_size(long long iSize)
+   void file::ensure_file_size(::i64 iSize)
    {
 
       auto iSizeCurrent = get_file_size();
@@ -394,7 +394,7 @@ namespace windows
    }
 
 
-   void file::set_file_size(long long iSize)
+   void file::set_file_size(::i64 iSize)
    {
 
       set_file_pointer_ex(iSize, nullptr, SEEK_SET);
@@ -404,7 +404,7 @@ namespace windows
    }
 
 
-   void file::set_file_pointer_ex(long long iOffset, PLARGE_INTEGER lpNewFilePointer, DWORD dwMoveMethod)
+   void file::set_file_pointer_ex(::i64 iOffset, PLARGE_INTEGER lpNewFilePointer, DWORD dwMoveMethod)
    {
 
       LARGE_INTEGER largeinteger{.QuadPart = iOffset };
@@ -419,7 +419,7 @@ namespace windows
    }
 
 
-   void file::set_file_pointer(long long iOffset, DWORD dwMoveMethod)
+   void file::set_file_pointer(::i64 iOffset, DWORD dwMoveMethod)
    {
 
       set_file_pointer_ex(iOffset, nullptr, dwMoveMethod);
@@ -427,7 +427,7 @@ namespace windows
    }
 
 
-   long long file::get_file_pointer() const
+   ::i64 file::get_file_pointer() const
    {
 
       LARGE_INTEGER largeinteger{};
@@ -452,10 +452,10 @@ namespace windows
    }
 
 
-   void file::lock_file(long long iOffset, long long iCount)
+   void file::lock_file(::i64 iOffset, ::i64 iCount)
    {
 
-      if (!::LockFile((HANDLE)m_u, lower_unsigned_int(iOffset), upper_unsigned_int(iOffset), lower_unsigned_int(iCount), upper_unsigned_int(iCount)))
+      if (!::LockFile((HANDLE)m_u, lower_u32(iOffset), upper_u32(iOffset), lower_u32(iCount), upper_u32(iCount)))
       {
 
          throw_last_error_exception();
@@ -465,10 +465,10 @@ namespace windows
    }
 
 
-   void file::unlock_file(long long iOffset, long long iCount)
+   void file::unlock_file(::i64 iOffset, ::i64 iCount)
    {
 
-      if (!::UnlockFile((HANDLE)m_u, lower_unsigned_int(iOffset), upper_unsigned_int(iOffset), lower_unsigned_int(iCount), upper_unsigned_int(iCount)))
+      if (!::UnlockFile((HANDLE)m_u, lower_u32(iOffset), upper_u32(iOffset), lower_u32(iCount), upper_u32(iCount)))
       {
 
          throw_last_error_exception();
@@ -520,7 +520,7 @@ namespace windows
    [[ noreturn ]] void file::throw_last_error_exception(const ::scoped_string & scopedstrMessage, DWORD lasterror) const
    {
 
-      ::throw_last_error_exception(m_path, m_eopen, lasterror, scopedstrMessage);
+      ::windows::throw_file_last_error_exception(m_path, m_eopen, lasterror, scopedstrMessage);
 
       //if (!lasterror)
       //{
@@ -540,6 +540,62 @@ namespace windows
 
    [[nodiscard]] ::file::path file::get_final_path_by_handle() const
    {
+#ifdef __REACTOS__
+      // Query the open file's object name, rather than its original (possibly renamed) path.
+      using query_object = LONG (WINAPI *)(HANDLE, ULONG, void *, ULONG, ULONG *);
+      auto query = reinterpret_cast<query_object>(
+         GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtQueryObject"));
+      if (!query)
+         return {};
+
+      struct object_name
+      {
+         USHORT length;
+         USHORT maximumLength;
+         PWSTR buffer;
+      };
+
+      ULONG required = 0;
+      query((HANDLE)m_u, 1, nullptr, 0, &required); // ObjectNameInformation
+      if (required < sizeof(object_name) || required > 1024 * 1024)
+         return {};
+      memory storage(required);
+      if (query((HANDLE)m_u, 1, storage.data(), required, &required) < 0)
+         return {};
+
+      const auto name = static_cast<const object_name *>(static_cast<const void *>(storage.data()));
+      if (!name->buffer || !name->length)
+         return {};
+      ::wstring path;
+      auto buffer = path.get_buffer(name->length / sizeof(wchar_t));
+      memcpy(buffer, name->buffer, name->length);
+      path.release_buffer(name->length / sizeof(wchar_t));
+
+      if (path.begins_eat(L"\\Device\\Mup\\"))
+      {
+         ::wstring unc(L"\\\\");
+         unc += path;
+         return unc;
+      }
+
+      for (wchar_t drive = L'A'; drive <= L'Z'; ++drive)
+      {
+         wchar_t driveName[]{drive, L':', 0};
+         wchar_t device[512]{};
+         if (!QueryDosDeviceW(driveName, device, 512))
+            continue;
+         const auto length = wcslen(device);
+         if (path.begins(device) && (path.length() == length || path[length] == L'\\'))
+         {
+            path.begins_eat(device);
+            ::wstring dosPath(driveName);
+            dosPath += path;
+            return dosPath;
+         }
+      }
+      // No DOS drive mapping exists for this object.
+      return {};
+#else
       
       DWORD nCharacterCount = GetFinalPathNameByHandleW((HANDLE)m_u, nullptr, 0, VOLUME_NAME_DOS);
 
@@ -567,6 +623,8 @@ namespace windows
 
       return wstrFinal;
 
+#endif
+
    }
 
 
@@ -581,7 +639,7 @@ void std_out_buffer::write(const void * pdata, memsize nCount)
 
    DWORD dw;
 
-   WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), pdata, (unsigned int)nCount, &dw, nullptr);
+   WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), pdata, (::u32)nCount, &dw, nullptr);
 
 #else
 
@@ -593,7 +651,7 @@ void std_out_buffer::write(const void * pdata, memsize nCount)
 }
 
 
-bool CLASS_DECL_ACME shell_get_special_folder_path(HWND hwnd, ::file::path &str, int csidl, bool fCreate)
+bool CLASS_DECL_ACME shell_get_special_folder_path(HWND hwnd, ::file::path &str, ::i32 csidl, bool fCreate)
 {
 
    return ::SHGetSpecialFolderPathW(hwnd, wstring_adaptor(str, MAX_PATH * 8), csidl, fCreate) != false;
@@ -604,6 +662,12 @@ bool CLASS_DECL_ACME shell_get_special_folder_path(HWND hwnd, ::file::path &str,
 
 ::file::path get_home_folder_path()
 {
+#ifdef __REACTOS__
+   wchar_t profile[MAX_PATH]{};
+   if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_PROFILE, nullptr,
+      SHGFP_TYPE_CURRENT, profile)))
+      return ::file::path(profile);
+#else
    PWSTR widePath = nullptr;
 
    HRESULT hr = SHGetKnownFolderPath(
@@ -619,6 +683,7 @@ bool CLASS_DECL_ACME shell_get_special_folder_path(HWND hwnd, ::file::path &str,
       CoTaskMemFree(widePath);
       return result;
    }
+#endif
 
    // Fallback (rare)
    wchar_t buffer[MAX_PATH];

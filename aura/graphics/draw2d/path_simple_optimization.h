@@ -24,20 +24,20 @@ namespace draw2d
    public:
 
       
-      int                                 m_iTopic;
-      int                                 m_iTopicLines;
-      int                                 m_iClose;
-      ::double_point_array                   m_pointa;
+      ::i32                                 m_iTopic;
+      ::i32                                 m_iTopicLines;
+      ::i32                                 m_iClose;
+      ::f64_point_array                   m_pointa;
       ::pointer < ::geometry2d::item >    m_pitemTopic;
 
       
       path_simple_optimization(::draw2d::path * ppath);
 
-      bool draw(::draw2d::graphics * pgraphics, ::draw2d::pen * ppen);
+      bool draw(::draw2d::graphics * pdraw2dgraphics, ::draw2d::pen * ppen);
 
-      bool fill(::draw2d::graphics * pgraphics, ::draw2d::brush * pbrush);
+      bool fill(::draw2d::graphics * pdraw2dgraphics, ::draw2d::brush * pbrush);
 
-      bool intersect_clip(::draw2d::graphics * pgraphics);
+      bool intersect_clip(::draw2d::graphics * pdraw2dgraphics);
 
    };
 

@@ -1,7 +1,7 @@
-#include "framework.h"
+#include "platform.h"
 #include "cursor.h"
 #include "image.h"
-
+#include "aura/graphics/image/image.h"
 
 //#include "acme/operating_system.h"
 
@@ -62,7 +62,7 @@ namespace image
 
 
 
-   void cursor_alloc(::particle * pparticle,cursor_pointer & pcursor,int xHotspot,int yHotspot)
+   void cursor_alloc(::particle * pparticle,cursor_pointer & pcursor,::i32 xHotspot,::i32 yHotspot)
    {
 
       pparticle->constructø(pcursor);
@@ -82,23 +82,23 @@ namespace image
    }
 
 
-   ::draw2d::graphics *cursor::g() const
+   ::draw2d::graphics_lease cursor::acquire_graphics() const
    {
 
-      return m_pimage->g();
+      return m_pimage->acquire_graphics(::draw2d::e_acquire_load);
 
    }
 
 
-   ::draw2d::graphics *cursor::g(const ::double_size & sizeHint)
+   ::draw2d::graphics_lease cursor::acquire_graphics(const ::f64_size & sizeHint)
    {
 
-      return m_pimage->g(sizeHint);
+      return m_pimage->acquire_graphics(sizeHint);
 
    }
 
 
-   ::image::image_pointer cursor::image_source_image(const ::int_size & size)
+   ::image::image_pointer cursor::image_source_image(const ::i32_size & size)
    {
       
       return m_pimage->get_image(size); 
@@ -106,7 +106,7 @@ namespace image
    }
 
 
-   ::int_size cursor::image_source_size(const ::double_size & sizeDst, enum_image_selection eimageselection) const
+   ::i32_size cursor::image_source_size(const ::f64_size & sizeDst, enum_image_selection eimageselection) const
    { 
       
       return m_pimage->image_source_size(sizeDst, eimageselection); 
@@ -114,7 +114,7 @@ namespace image
    }
 
 
-   ::int_size cursor::image_source_size() const
+   ::i32_size cursor::image_source_size() const
    {
       
       return m_pimage->size(); 

@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "acme/_operating_system.h"
 // #include "file_lock.h"
 // #include <fcntl.h>
@@ -102,7 +102,7 @@ namespace file_lock
 
    //    }
 
-   //    int * pi = ___new int();
+   //    ::i32 * pi = ___new ::i32();
 
    //    *pi = fd;
 
@@ -182,7 +182,7 @@ namespace file_lock
 
    // }
 
-//   string file_lock::_get_file_name(const_char_pointer lpszName)
+//   string file_lock::_get_file_name(const_char_pointer pszName)
 //   {
 //
 //      string str;

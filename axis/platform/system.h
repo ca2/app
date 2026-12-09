@@ -47,7 +47,7 @@ namespace axis
       void inline_term() override;
 
       void init_system() override;
-      void term_system() override;
+      void on_system_termination() override;
 
       void term() override;
 
@@ -81,7 +81,7 @@ namespace axis
 
 
       //virtual ::pointer<regex>create_regular_expression(const ::scoped_string & scopedstrStyle, const ::scoped_string & scopedstr) override;
-      //virtual ::pointer<regex_context>create_regular_expression_context(const ::scoped_string & scopedstrStyle, int iCount) override;
+      //virtual ::pointer<regex_context>create_regular_expression_context(const ::scoped_string & scopedstrStyle, ::i32 iCount) override;
 
 
       //virtual void thread_loop() override;
@@ -94,7 +94,7 @@ namespace axis
 
       //virtual void post_pending_requests() override;
 
-      //virtual void term_system();
+      //virtual void on_system_termination();
 
       void term2() override;
 
@@ -102,7 +102,7 @@ namespace axis
 
       //virtual void term();
 
-      void TermSystem() override;
+      //void on_system_termination() override;
 
 
       void process_term() override;
@@ -115,6 +115,8 @@ namespace axis
       // void assert_ok() const override;
       //void dump(dump_context& action_context) const override;
 
+      // virtual ::pointer<::accessibility::application>
+      //application_predicate(const ::function<bool(::accessibility::application *papplication)> &function);
 
 
  

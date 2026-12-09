@@ -80,11 +80,11 @@ namespace userex
 
       bool on_after_create_impact_data(::user::impact_data * pimpactdata) override;
 
-      void GetTabClientRect(::int_rectangle & rectangle) override;
+      void GetTabClientRect(::i32_rectangle & rectangle) override;
 
       bool on_place_hold(::user::interaction * pinteraction, ::user::place_holder * pholder) override;
 
-      ::user::tab_pane * create_tab_by_id(const ::atom & atom) override;
+      ::user::tab_pane * create_tab_by_id(const ::atom & atom, bool bCreateImpact = true) override;
 
       void on_create_impact(::user::impact_data * pimpactdata) override;
 
@@ -195,16 +195,16 @@ public:
    }
 
 
-   void on_layout(::draw2d::graphics_pointer& pgraphics) override
+   void on_layout(::draw2d::graphics_pointer& pdraw2dgraphics) override
    {
 
-      BASE1::on_layout(pgraphics);
+      BASE1::on_layout(pdraw2dgraphics);
 
-      BASE2::on_layout(pgraphics);
+      BASE2::on_layout(pdraw2dgraphics);
 
-      BASE3::on_layout(pgraphics);
+      BASE3::on_layout(pdraw2dgraphics);
 
-      BASE4::on_layout(pgraphics);
+      BASE4::on_layout(pdraw2dgraphics);
 
    }
 

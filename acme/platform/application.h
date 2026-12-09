@@ -15,23 +15,27 @@ class get_file_extension_mime_type;
 
 namespace acme { class acme; }
 
-#include "application_base.h"
-#include "application_exit.h"
-#include "application_flags.h"
+
+#include "acme/platform/application_berg.h"
+#include "acme/platform/application_exit.h"
+#include "acme/platform/application_flags.h"
 #include "acme/constant/gpu.h"
 #include "acme/handler/command_handler.h"
-#include "context.h"
-#include "release_time_for_project.h"
+#include "acme/platform/context.h"
+#include "acme/platform/release_time_for_project.h"
 #include "acme/prototype/data/client.h"
 #include "acme/prototype/text/text.h"
-#include "application_acme.h"
-#include "application_apex.h"
-#include "application_aqua.h"
-#include "application_aura.h"
-#include "application_axis.h"
-#include "application_base.h"
-#include "application_bred.h"
-#include "application_core.h"
+#include "acme/platform/application_acme.h"
+#include "acme/platform/application_apex.h"
+#include "acme/platform/application_aqua.h"
+#include "acme/platform/application_aura.h"
+#include "acme/platform/application_axis.h"
+#include "acme/platform/application_berg.h"
+#include "acme/platform/application_bred.h"
+#include "acme/platform/application_core.h"
+
+
+#include <atomic>
 
 
 namespace platform
@@ -58,7 +62,7 @@ namespace platform
       virtual public ::platform::aqua_application_layer,
       virtual public ::platform::aura_application_layer,
       virtual public ::platform::axis_application_layer,
-      virtual public ::platform::base_application_layer,
+      virtual public ::platform::berg_application_layer,
       virtual public ::platform::bred_application_layer,
       virtual public ::platform::core_application_layer
    {
@@ -82,11 +86,13 @@ namespace platform
 
          ::e_status m_estatus;
          ::particle_pointer m_pparticle;
-         long long m_hi;
+         ::i64 m_hi;
          void* m_p;
 
       };
 
+      bool                                            m_bUserApplication;
+      bool m_bIsService;
       //bool                                            m_bTransferToContainer;
       //bool                                            m_bTransferredToContainer;
 #if REFERENCING_DEBUGGING
@@ -110,9 +116,14 @@ namespace platform
       struct gpu_t
       {
          
-         bool                                         m_bUseSwapChainWindow;
+         ::logic::boolean                             m_bUseSwapChainWindow2;
+         ::logic::boolean                             m_bMultisample2;
+         int                                          m_iSampleCount;
          ::gpu::enum_output                           m_eoutputDraw2d;
          ::gpu::enum_output                           m_eoutputEngine;
+         ::std::atomic_bool                           m_bPerformanceDiagnostics{false};
+         ::std::atomic<::i32>                         m_iPerformanceDiagnosticsIntervalMilliseconds{1000};
+         ::std::atomic<::u64>                         m_uPerformanceDiagnosticsGeneration{0};
 
       } m_gpu;
 
@@ -120,8 +131,9 @@ namespace platform
 
       string                              m_strProgName;
       string                           m_strStandalone;
-      //int                              m_iExitCode = 0;
-      bool                             m_bApplicationFirstRequest;
+      //::i32                              m_iExitCode = 0;
+      //bool                             m_bApplicationFirstRequest;
+      
       //::pointer < ::request >                         m_prequest;
 
 
@@ -142,9 +154,9 @@ namespace platform
       ::text::text                                    m_textAppTitle;
       ::text::text                                    m_textAppName;
 
-      ::pointer < ::mutex >                                      m_pmutexMatterLocator;
+      ::pointer < ::parallelization::mutex >                                      m_pmutexMatterLocator;
 
-      ::pointer < ::mutex >                                      m_pmutexStr;
+      ::pointer < ::parallelization::mutex >                                      m_pmutexStr;
 
 
       //
@@ -164,7 +176,7 @@ namespace platform
       //
       //          ::e_status m_estatus;
       //          ::particle_pointer m_pparticle;
-      //          long long m_hi;
+      //          ::i64 m_hi;
       //          void * m_p;
       //
       //       };
@@ -191,7 +203,7 @@ namespace platform
       //
       //       string                              m_strProgName;
       //       string                           m_strStandalone;
-      //       int                              m_iExitCode = 0;
+      //       ::i32                              m_iExitCode = 0;
       //       bool                             m_bApplicationFirstRequest;
       //       //::pointer < ::request >                         m_prequest;
       //
@@ -213,14 +225,22 @@ namespace platform
       //       ::text::text                                    m_textAppTitle;
       //       ::text::text                                    m_textAppName;
       //
-      //       ::pointer < ::mutex >                                      m_pmutexMatterLocator;
+      //       ::pointer < ::parallelization::mutex >                                      m_pmutexMatterLocator;
       //
-      //       ::pointer < ::mutex >                                      m_pmutexStr;
+      //       ::pointer < ::parallelization::mutex >                                      m_pmutexStr;
                //struct apex_application_layer_t
                //{
                   //__creatable(application);
 
       void* m_pnativeapp;
+
+
+      //bool m_bPostedCommandLineFileOpen;
+      bool m_bCommandLineProcessed = false;
+      bool m_bPostedApplicationStartRequest = false;
+      ::pointer<::request> m_prequestCommandLine;
+      //::payload_array m_payloadFilesToOpenOnApplicationStart;
+
 
       ::string m_strNetworkingApplicationHostname;
       //class application_impl *                     m_pappimpl;
@@ -256,7 +276,7 @@ namespace platform
       // former ::application_interface // moved on 2015-05-23 Sammstag while listening to RocketBeansTV (a German channel?) at TwitchTV
       string_array_base m_straActivationMessage;
 
-      unsigned int m_dwInstallGoodToCheckAgain;
+      ::u32 m_dwInstallGoodToCheckAgain;
 
       bool m_bAppHasInstallerProtected;
       bool m_bAppHasInstallerChangedProtected;
@@ -272,7 +292,7 @@ namespace platform
 
       bool m_bEnableAutoStartOption;
       bool m_bInterprocessCommunication;
-      ::pointer<::interprocess::communication> m_pinterprocesscommunication;
+      ::pointer<::interprocess::communication> m_pinterprocesscommunication2;
       ::pointer<::interprocess::handler> m_pinterprocesshandler;
       //::pointer<service>                         m_pservice;
 
@@ -280,7 +300,7 @@ namespace platform
 
 
       // apex commented
-      //::pointer < ::mutex >                                         m_pmutexFrame;
+      //::pointer < ::parallelization::mutex >                                         m_pmutexFrame;
       //::pointer<::user::interaction_pointer_array> m_puiptraFrame;
 
       enum_thread_context m_ethreadcontextClose;
@@ -293,15 +313,15 @@ namespace platform
 
       //::user::interaction *                      m_puiMainContainer;
 
-      string_table m_stringtable;
-      string_table m_stringtableStd;
+      ::string_table m_stringtable;
+      ::string_table m_stringtableStd;
       atom_map_base<string> m_stringmap;
 
       atom_map_base<::pointer<::channel>> m_mapNotify;
 
       string m_strLicense;
 
-      int m_iWaitCursorCount; // for wait cursor (>0 => waiting)
+      ::i32 m_iWaitCursorCount; // for wait cursor (>0 => waiting)
 
       bool m_bEnableFsRawFolderProtocols = true;
 
@@ -319,9 +339,9 @@ namespace platform
       //
       //#endif
 
-      unsigned int m_dwPromptContext; // help action_context override for message box
+      ::u32 m_dwPromptContext; // help action_context override for message box
       // LKG
-      unsigned int m_dwPolicies; // block for storing boolean system policies
+      ::u32 m_dwPolicies; // block for storing boolean system policies
 
       // Support for Shift+F1 help mode.
       // true if we're in SHIFT+F1 mode.
@@ -336,11 +356,11 @@ namespace platform
       //      ATOM                                 m_atomSystemTopic;   // for DDE open
       //#endif
 
-      unsigned int m_nNumThumbnailPages; // number of default printed pages
+      ::u32 m_nNumThumbnailPages; // number of default printed pages
 
       string m_strId;
 
-      int m_iResourceId;
+      ::i32 m_iResourceId;
 
       //::pointer<::experience::department>        m_pexperience;
       //::pointer<::apex::theme>                   m_ptheme;
@@ -362,6 +382,9 @@ namespace platform
 
 
       ::pointer<::aqua::game>                      m_paquagame;
+
+
+
       //::pointer<::networking::application>         m_p_networkingapplication;
 
 
@@ -415,7 +438,7 @@ namespace platform
       //semaphore                                       m_semCompiler;
       // former ::aura::application_interface // moved on 2015-05-23 Sammstag while listening to RocketBeansTV (a German channel?) at TwitchTV
 
-      //unsigned int                                           m_dwInstallGoodToCheckAgain;
+      //::u32                                           m_dwInstallGoodToCheckAgain;
 
       //bool                                            m_bAppHasInstallerProtected;
       //bool                                            m_bAppHasInstallerChangedProtected;
@@ -423,7 +446,7 @@ namespace platform
 
       //particle_address_array                         m_particleaddressaEventHook;
 
-      ::pointer < ::mutex >                                           m_pmutexFrame;
+      ::pointer < ::parallelization::mutex >                                           m_pmutexFrame;
       ::pointer<::user::interaction_array>           m_puserinteractiona;
       ::pointer<::user::interaction_array>           m_puserinteractionaFrame;
 
@@ -439,9 +462,9 @@ namespace platform
 
       ::user::interaction* m_puiMainContainer;
 
-      //::pointer < ::mutex >                                           m_pmutexMatterLocator;
+      //::pointer < ::parallelization::mutex >                                           m_pmutexMatterLocator;
 
-      //::pointer < ::mutex >                                         m_pmutexStr;
+      //::pointer < ::parallelization::mutex >                                         m_pmutexStr;
       //string_table_base                                    m_stringtable;
       //string_table_base                                    m_stringtableStd;
       //map_base < atom, atom, string, string >                  m_stringmap;
@@ -454,7 +477,7 @@ namespace platform
 
       //string                                          m_strLicense;
 
-      //int                                             m_iWaitCursorCount;         // for wait cursor (>0 => waiting)
+      //::i32                                             m_iWaitCursorCount;         // for wait cursor (>0 => waiting)
 
       //::pointer<::simpledb::server>                  m_psimpledb;
 
@@ -470,9 +493,9 @@ namespace platform
 //
 //#endif
 //
-//      unsigned int                                             m_dwPromptContext;        // help action_context override for message box
+//      ::u32                                             m_dwPromptContext;        // help action_context override for message box
 //      // LKG
-//      unsigned int                                             m_dwPolicies;            // block for storing boolean system policies
+//      ::u32                                             m_dwPolicies;            // block for storing boolean system policies
 //
 //      // Support for Shift+F1 help mode.
 //      // true if we're in SHIFT+F1 mode.
@@ -484,11 +507,11 @@ namespace platform
 //
 //      ATOM                                            m_atomApp;
 //      ATOM                                            m_atomSystemTopic;   // for DDE open
-//      unsigned int                                            m_nNumThumbnailPages; // number of default printed pages
+//      ::u32                                            m_nNumThumbnailPages; // number of default printed pages
 //
 //      string                                          m_strId;
 
-//      int                                             m_iResourceId;
+//      ::i32                                             m_iResourceId;
 
       //::pointer<::experience::department>          m_pexperience;
       ::pointer<::aura::theme>                       m_ptheme;
@@ -497,7 +520,7 @@ namespace platform
       //string_array_base                                    m_straAppInterest;
       //string_map_base < oswindow, oswindow >               m_mapAppInterest;
 
-      //int                                             m_iGcomBackgroundUpdateMillis;
+      //::i32                                             m_iGcomBackgroundUpdateMillis;
 
 
 
@@ -549,8 +572,8 @@ namespace platform
 
 #ifdef _DEBUG
 
-      long long increment_reference_count() override;
-      long long decrement_reference_count() override;
+      ::i64 increment_reference_count() override;
+      ::i64 decrement_reference_count() override;
 
 #endif
 
@@ -563,21 +586,25 @@ namespace platform
 
 #if REFERENCING_DEBUGGING
 
-      void on_after_construct(::reference_referer* preferer) override;
+      virtual void on_after_construct(::reference_referer* preferer);
 
 #endif
 
       virtual void _001PostTryCloseApplication() override;
 
-      virtual void application_on_status(::e_status estatus, ::particle* pparticle = nullptr, long long hi = 0, void* p = nullptr) override;
+      virtual void application_on_status(::e_status estatus, ::particle* pparticle = nullptr, ::i64 hi = 0, void* p = nullptr) override;
 
 
-      virtual void on_error_icloud_not_available(::particle* pparticle = nullptr, long long hi = 0, void* p = nullptr) override;
+      virtual void on_error_icloud_not_available(::particle* pparticle = nullptr, ::i64 hi = 0, void* p = nullptr) override;
 
+
+      virtual void prepare_application() override;
+      virtual void on_prepare_application() override;
+      virtual void on_after_prepare_application() override;
 
       //virtual void application_main(::platform::system * psystem);
 
-      virtual int application_main() override;
+      virtual ::i32 application_main() override;
 
 
       void on_set_platform() override;
@@ -593,17 +620,45 @@ namespace platform
       virtual ::gpu::approach* gpu_approach();
       virtual void create_gpu_approach();
 
+      //::pointer< ::message_box_payload > send_message_box(const ::scoped_string &scopedstrMessage, const ::scoped_string &scopedstrTitle = {},
+      //                      const ::user::e_message_box &emessagebox = {},
+      //                      const ::scoped_string &scopedstrDetails = {},
+      //                      ::nano::graphics::icon *picon = nullptr) override;
+
+      //::pointer<::message_box_payload>
+      //send_message_box(const ::exception &exception, 
+      //   const ::scoped_string &scopedstrMessage,
+      //                                                  const ::scoped_string &scopedstrTitle = {},
+      //                                                  const ::user::e_message_box &emessagebox = {},
+      //                                                  const ::scoped_string &scopedstrDetails = {},
+      //                                                  ::nano::graphics::icon *picon = nullptr) override;
+
+      //void post_message_box(const ::scoped_string &scopedstrMessage, const ::scoped_string &scopedstrTitle = {},
+      //                      const ::user::e_message_box &emessagebox = {},
+      //                      const ::function<void(::message_box_payload *)> & functionOnResult = {},
+      //                      const ::scoped_string &scopedstrDetails = {},
+      //                      ::nano::graphics::icon *picon = nullptr) override;
+
+
+      /// @brief  please now display it
+      /// @param pmessageboxpayload 
+      //virtual void display_message_box_and_wait_message_box_response(::message_box_payload *pmessageboxpayload);
+
+      //void post_message_box_payload(::message_box_payload * pmessageboxpayload) override;
+
 
       //void initialize(::particle * pparticle) override;
 
 
       //virtual void start_application(::request* prequest) override;
 
-      virtual void start_application() override;
+      //void on_application_default_start() override;
 
       //virtual void on_initialize_application();
 
       virtual class ::application_menu* application_menu() override;
+
+      virtual void on_update_application_menu();
 
       //      using ::platform::context::factory;
 
@@ -644,17 +699,17 @@ namespace platform
       //
       //#else
       //
-      //      void set_args(int argc, char * argv[], char * envpb[]);
+      //      void set_args(::i32 argc, char_pointer argv[], char_pointer envpb[]);
       //
       //#endif
 
-            //virtual int __implement();
+            //virtual ::i32 __implement();
 
-            //virtual int main_loop();
+            //virtual ::i32 main_loop();
 
       void main() override;
 
-      virtual ::enum_id key_command(::user::enum_key ekey, ::user::key_state* pkeystate) override;
+      virtual ::enum_id key_command(const ::user::e_key & ekey) override;
 
       virtual void on_before_launching() override;
       //virtual void os_native_bergedge_start() override;
@@ -671,6 +726,7 @@ namespace platform
       virtual void term2();
       virtual void term1();
 
+      void set_finish() override;
 
       virtual void do_install() override;
       virtual void do_uninstall() override;
@@ -685,6 +741,11 @@ namespace platform
 
       void init_task() override;
       void term_task() override;
+
+
+      virtual void defer_process_command_line();
+      void post_request(::request * prequest) override;
+      //void _post_request(::request * prequest) override;
 
 
       virtual void user_confirm_close_application();
@@ -758,6 +819,7 @@ namespace platform
 
       virtual void add_impact_system(const ::atom& atom, const ::pointer<::user::impact_system>& pimpactsystem) override;
       virtual ::pointer<::user::impact_system> impact_system(const ::atom& atom) override;
+      virtual bool has_impact_system(const ::atom &atom) override;
 
 
       virtual get_file_extension_mime_type* get_get_file_extension_mime_type() override;
@@ -787,6 +849,13 @@ namespace platform
       virtual string application_file_setting_by_operating_system(const ::scoped_string& scopedstrFileName);
       virtual void set_application_file_setting_by_operating_system(const ::scoped_string &scopedstrFileName,
                                                 const ::scoped_string &scopedstr);
+
+      virtual ::string get_http_user_agent();
+      virtual void get_http_user_agent(::property_set & set);
+
+
+      void on_application_activate() override;
+
 
    };
 

@@ -16,10 +16,10 @@ namespace draw2d_gpu
    public:
 
 
-      ::pointer < ::gpu::context >     m_pgpucontext;
+      ::gpu::context_pointer     m_pgpucontext;
       ::gpu::enum_output               m_eoutputOnEndDraw;
-      ::pointer < ::gpu::context >     m_pgpucontextOutput;
-      ::pointer < ::gpu::frame >       m_pgpuframe;
+      ::gpu::context_pointer     m_pgpucontextOutput;
+      ::pointer < ::gpu::frame >       m_pgpulayer;
       ::geometry2d::matrix             m_m1;
 
       graphics();

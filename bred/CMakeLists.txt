@@ -2,6 +2,9 @@ cmake_minimum_required(VERSION 3.16)
 project(bred CXX)
 
 
+message("PROJECT_NAME = ${PROJECT_NAME}")
+
+
 list(APPEND library_source
    const/idpool.cpp
    const/idpool.h
@@ -15,28 +18,42 @@ list(APPEND library_source
    #gpu/aaaa_gpu.h
    gpu/binding.cpp
    gpu/binding.h
+   gpu/bitmap.cpp
+   gpu/bitmap.h
    gpu/block.cpp
    gpu/block.h
    gpu/bred_approach.cpp
    gpu/bred_approach.h
+   gpu/buffer.cpp
+   gpu/buffer.h
    gpu/command_buffer.cpp
    gpu/command_buffer.h
+   gpu/command_buffer_lease.cpp
+   gpu/command_buffer_lease.h
    gpu/compositor.cpp
    gpu/compositor.h
    gpu/context.cpp
    gpu/context.h
+   gpu/context_lease.cpp
+   gpu/context_lease.h
    gpu/context_lock.cpp
    gpu/context_lock.h
    gpu/context_object.cpp
    gpu/context_object.h
-   gpu/cpu_buffer.cpp
-   gpu/cpu_buffer.h
+   gpu/context_pointer.cpp
+   gpu/context_pointer.h
+   #gpu/cpu_buffer.cpp
+   #gpu/cpu_buffer.h
    gpu/device.cpp
    gpu/device.h
    gpu/draw2d.cpp
    gpu/draw2d.h
    gpu/empty_texture_source.cpp
    gpu/empty_texture_source.h
+        gpu/fence.cpp
+        gpu/fence.h
+        gpu/font.cpp
+        gpu/font.h
    gpu/frame.cpp
    gpu/frame.h
    gpu/frame_ephemeral.cpp
@@ -47,10 +64,13 @@ list(APPEND library_source
    gpu/graphics.h
    gpu/guard.cpp
    gpu/guard.h
+   gpu/image.cpp
+   gpu/image.h
    gpu/input_layout.cpp
    gpu/input_layout.h
    gpu/layer.cpp
    gpu/layer.h
+
    gpu/memory_buffer.cpp
    gpu/memory_buffer.h
    gpu/model_buffer.cpp
@@ -71,20 +91,30 @@ list(APPEND library_source
    gpu/render.h
    gpu/renderable.cpp
    gpu/renderable.h
-   gpu/render_state.cpp
-   gpu/render_state.h
+   #gpu/render_state.cpp
+   #gpu/render_state.h
    gpu/render_target.cpp
    gpu/render_target.h
    gpu/renderer.cpp
    gpu/renderer.h
-   gpu/shader.cpp
+        gpu/semaphore.cpp
+        gpu/semaphore.h   gpu/shader.cpp
    gpu/shader.h
    gpu/swap_chain.cpp
    gpu/swap_chain.h
    gpu/texture.cpp
    gpu/texture.h
+   gpu/texture_attributes.h
+   gpu/texture_data.h
+   gpu/texture_flags.h
+   gpu/texture_site.cpp
+   gpu/texture_site.h
+   gpu/texture_synchronization.cpp
+   gpu/texture_synchronization.h
    gpu/types.cpp
    gpu/types.h
+   gpu/window_attachment.cpp
+   gpu/window_attachment.h
    graphics3d/render_system/point_light_render_system.cpp
    graphics3d/render_system/point_light_render_system.h
    #graphics3d/render_systems/gltf_render_system.cpp
@@ -95,6 +125,8 @@ list(APPEND library_source
    #graphics3d/render_systems/scene_render_system.h
    graphics3d/render_system/skybox_render_system.cpp
    graphics3d/render_system/skybox_render_system.h
+        graphics3d/render_system/texture_render_system.cpp
+        graphics3d/render_system/texture_render_system.h
    graphics3d/render_system/wavefront_obj_render_system.cpp
    graphics3d/render_system/wavefront_obj_render_system.h
    graphics3d/_.h
@@ -111,8 +143,8 @@ list(APPEND library_source
    graphics3d/class_set.h
    graphics3d/class_set1.h
    graphics3d/entity.h
-   graphics3d/frame.h
-   #graphics3d/framework.h
+   #graphics3d/frame.h
+   #graphics3d/platform.h
    graphics3d/immersion_layer.cpp
    graphics3d/immersion_layer.h
    graphics3d/game_object.h
@@ -147,10 +179,12 @@ list(APPEND library_source
    #graphics3d/aaa_renderer.h
    graphics3d/camera.cpp
    graphics3d/camera.h
-   graphics3d/engine.cpp
-   graphics3d/engine.h
+   graphics3d/engine_instance.cpp
+   graphics3d/engine_instance.h
    graphics3d/frame.cpp
-   graphics3d/frame.h
+   #graphics3d/frame.h
+   graphics3d/graphics3d.cpp
+   graphics3d/graphics3d.h
    graphics3d/immersion_layer.cpp
    graphics3d/input.cpp
    graphics3d/input.h
@@ -200,21 +234,34 @@ list(APPEND library_source
    typeface/_.h
    typeface/allocator.cpp
    typeface/allocator.h
+        typeface/character.cpp
    typeface/character.h
    typeface/face.cpp
    typeface/face.h
    typeface/typeface.cpp
    typeface/typeface.h
-   user/user/graphics3d.cpp
-   user/user/graphics3d.h
+   #user/user/graphics3d.cpp
+   #user/user/graphics3d.h
+        user/user/gpu_interaction.cpp
+        user/user/gpu_interaction.h
+        user/user/gpu_shader_host.cpp
+        user/user/gpu_shader_list.cpp
+        user/user/gpu_shader_list.cpp
+        user/user/gpu_shader_list.h
+        user/user/gpu_shader_render.cpp
+        user/user/gpu_shader_render.h
+        user/user/gpu_statistics_interaction.cpp
+        user/user/gpu_statistics_interaction.h
+        user/user/graphics3d_engine_host.cpp
+        user/user/graphics3d_engine_host.h
    user/user/user.cpp
    user/user/user.h
    _.cpp
    _.h
    _defer.h
    console.h
-   framework.cpp
-   framework.h
+   platform.cpp
+   platform.h
    id.h
    library.h
 )
@@ -236,19 +283,14 @@ list(APPEND library_references
    berg)
 
 
-add_library(${PROJECT_NAME} SHARED ${library_source}
-   typeface/character.cpp
-   gpu/fence.cpp
-   gpu/fence.h
-   gpu/semaphore.cpp
-   gpu/semaphore.h)
+add_library(${PROJECT_NAME} SHARED ${library_source})
 add_library(static_${PROJECT_NAME} STATIC ${library_source})
 
 
-if (NOT ${NO_PRECOMPILED_HEADER})
+if (${USE_PRECOMPILED_HEADER})
 
-   target_precompile_headers(${PROJECT_NAME} PRIVATE framework.h)
-   target_precompile_headers(static_${PROJECT_NAME} PRIVATE framework.h)
+   target_precompile_headers(${PROJECT_NAME} PRIVATE platform.h)
+   target_precompile_headers(static_${PROJECT_NAME} PRIVATE platform.h)
 
 endif ()
 
@@ -262,14 +304,41 @@ target_compile_definitions(static_${PROJECT_NAME} PRIVATE CUBE)
 if(${WIN32})
 
 
-   target_compile_options(${PROJECT_NAME} PRIVATE "/MD$<$<CONFIG:Debug>:d>")
-   target_link_options(${PROJECT_NAME} PRIVATE "/DEFAULTLIB:msvcrt$<$<CONFIG:Debug>:d>")
-   target_link_options(${PROJECT_NAME} PRIVATE "/IMPLIB:${LIBRARY_OUTPUT_PATH}/${PROJECT_NAME}.lib")
-   #target_link_options(${PROJECT_NAME} PRIVATE "/DEF:${CMAKE_CURRENT_SOURCE_DIR}/${PROJECT_NAME}.def")
+
+
+
+
+   if(MSVC)
+
+
+      target_compile_options(${PROJECT_NAME} PRIVATE    "/MD$<$<CONFIG:Debug>:d>")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/DEFAULTLIB:msvcrt$<$<CONFIG:Debug>:d>")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/SUBSYSTEM:WINDOWS")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/bigobj")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/IMPLIB:${LIBRARY_OUTPUT_PATH}/${PROJECT_NAME}.lib")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/DEF:${CMAKE_CURRENT_SOURCE_DIR}/${PROJECT_NAME}.def")
+
+
+   else()
+
+
+      target_link_options(${PROJECT_NAME} PRIVATE "-mwindows")
+      target_sources(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/${PROJECT_NAME}.def")
+
+
+   endif()
+
+
+
+
+   ##target_link_options(${PROJECT_NAME}   PRIVATE "/IMPLIB:${LIBRARY_OUTPUT_PATH}/${PROJECT_NAME}.lib")
+   ##target_link_options(${PROJECT_NAME}   PRIVATE "/DEF:${CMAKE_CURRENT_SOURCE_DIR}/${PROJECT_NAME}.def")
+
+
    target_link_libraries(${PROJECT_NAME} PRIVATE ${library_references} ${global_library_references})
 
 
-elseif (${LINUX} OR ${__BSD__} OR ${ANDROID})
+elseif (${LINUX} OR ${__BSD__} OR ${__ANDROID__} OR ${__SUNOS__} OR ${__HAIKU__})
 
 
    target_compile_options(${PROJECT_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-fpermissive ${EXTRA_CXX_TARGET_COMPILER_OPTIONS}>)

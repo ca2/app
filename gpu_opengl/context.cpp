@@ -1,4 +1,5 @@
-#include "framework.h"
+#include "platform.h"
+#include "bred/gpu/brush_fill_shader_source.h"
 #define STB_USE_HUNTER
 #include "_gpu_opengl.h"
 #include "command_buffer.h"
@@ -12,16 +13,23 @@
 #include "renderer.h"
 #include "render_target.h"
 #include "shader.h"
+#include "swap_chain.h"
 #include "texture.h"
 #include "acme/filesystem/filesystem/file_context.h"
 #include "aura/graphics/image/image.h"
 #include "bred/gpu/binding.h"
 #include "bred/gpu/command_buffer.h"
 #include "bred/gpu/context_lock.h"
-#include "bred/gpu/frame.h"
+#include "bred/gpu/fence.h"
+#include "bred/gpu/window_attachment.h"
 #include "bred/gpu/layer.h"
+#include "bred/gpu/texture_site.h"
 #include "bred/gpu/types.h"
 #include "gpu/model/model.h"
+#include "shader/_001Blend.frag.h"
+#include "shader/_001Blend.vert.h"
+#include "shader/_001Image.frag.h"
+#include "shader/_001Image.vert.h"
 #include <ktx.h>
 
 #if defined(WINDOWS_DESKTOP)
@@ -38,23 +46,101 @@
 void ::opengl::insert_debug_message(const_char_pointer msg);
 
 
+namespace
+{
+
+
+   class framebuffer_blit_state_guard
+   {
+   public:
+
+
+      framebuffer_blit_state_guard(
+         GLint iReadFramebuffer,
+         GLint iDrawFramebuffer,
+         GLint iReadBuffer,
+         GLint iDrawBuffer,
+         GLboolean bScissorTestEnabled,
+         GLuint & uReadFramebuffer,
+         GLuint & uDrawFramebuffer) :
+         m_iReadFramebuffer(iReadFramebuffer),
+         m_iDrawFramebuffer(iDrawFramebuffer),
+         m_iReadBuffer(iReadBuffer),
+         m_iDrawBuffer(iDrawBuffer),
+         m_bScissorTestEnabled(bScissorTestEnabled),
+         m_uReadFramebuffer(uReadFramebuffer),
+         m_uDrawFramebuffer(uDrawFramebuffer)
+      {
+
+      }
+
+
+      ~framebuffer_blit_state_guard()
+      {
+
+         if (m_bScissorTestEnabled)
+         {
+
+            glEnable(GL_SCISSOR_TEST);
+
+         }
+
+         glBindFramebuffer(GL_READ_FRAMEBUFFER, m_iReadFramebuffer);
+         glReadBuffer(m_iReadBuffer);
+         glBindFramebuffer(GL_DRAW_FRAMEBUFFER, m_iDrawFramebuffer);
+         glDrawBuffer(m_iDrawBuffer);
+
+         if (m_uReadFramebuffer)
+         {
+
+            glDeleteFramebuffers(1, &m_uReadFramebuffer);
+
+         }
+
+         if (m_uDrawFramebuffer)
+         {
+
+            glDeleteFramebuffers(1, &m_uDrawFramebuffer);
+
+         }
+
+      }
+
+
+      GLint m_iReadFramebuffer;
+      GLint m_iDrawFramebuffer;
+      GLint m_iReadBuffer;
+      GLint m_iDrawBuffer;
+      GLboolean m_bScissorTestEnabled;
+      GLuint & m_uReadFramebuffer;
+      GLuint & m_uDrawFramebuffer;
+
+
+   };
+
+
+} // namespace
+
+
 namespace gpu_opengl
 {
 
-   void vertex2f(const ::double_rectangle &rectangle, float fZ);
 
 
-   void vertex2f(const ::double_polygon &a, float fZ);
+   void vertex2f(const ::f64_rectangle &rectangle, ::f32 fZ);
+
+
+   void vertex2f(const ::f64_polygon &a, ::f32 fZ);
 
 
    context::context()
    {
 
       m_eapi = ::gpu::e_api_opengl;
-      m_gluLayerFrameBuffer = 0;
+      m_gluLayerFramebuffer = 0;
       
       //m_globalUBO = 0;
-      //m_gluLayFrameBufferRenderer = 0;
+      //m_gluLayFramebufferRenderer = 0;
 
       //m_fboID = 0;
       //m_texID = 0;
@@ -107,13 +193,13 @@ namespace gpu_opengl
 
       }
       //glGenBuffers(1, &VAO);
-      //      float vertexes[] = {
+      //      ::f32 vertexes[] = {
       // positions         // colors
       //        0.5f, -0.5f, 0.0f,  1.0f, 0.0f, 0.0f,   // bottom right
       //     -0.5f, -0.5f, 0.0f,  0.0f, 1.0f, 0.0f,   // bottom left
       //    0.0f,  0.5f, 0.0f,  0.0f, 0.0f, 1.0f    // top
       //};
-      float vertexes[] = {
+      ::f32 vertexes[] = {
          // first triangle
          1.f, 1.f, 0.0f, // top right
          1.f, -1.f, 0.0f, // bottom right
@@ -151,10 +237,10 @@ namespace gpu_opengl
       glBufferData(GL_ARRAY_BUFFER, sizeof(vertexes), vertexes, GL_STATIC_DRAW);
 
       // position attribute
-      glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void *)0);
+      glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(::f32), (void *)0);
       glEnableVertexAttribArray(0);
       // color attribute
-      //glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3 * sizeof(float)));
+      //glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(::f32), (void*)(3 * sizeof(::f32)));
       //glEnableVertexAttribArray(1);
 
       //return ::success;
@@ -167,14 +253,14 @@ namespace gpu_opengl
 //      ::gpu::context_lock contextlock(this);
 //
 //      //glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_ibo_elements);
-//      //int iError16 = glGetError();
+//      //::i32 iError16 = glGetError();
 //
-//      //int size = 0;
+//      //::i32 size = 0;
 //      //glGetBufferParameteriv(GL_ELEMENT_ARRAY_BUFFER, GL_BUFFER_SIZE, &size);
-//      //int iError17 = glGetError();
+//      //::i32 iError17 = glGetError();
 //
 //      //glDrawElements(GL_TRIANGLES, size / sizeof(GLushort), GL_UNSIGNED_SHORT, 0);
-//      //int iError18 = glGetError();
+//      //::i32 iError18 = glGetError();
 //
 //
 //#if defined(WINDOWS_DESKTOP)
@@ -210,9 +296,9 @@ namespace gpu_opengl
 //      //glUseProgram(shaderProgram);
 //
 //      // update the uniform color
-//      //float timeValue = glfwGetTime();
-//      //float greenValue = sin(timeValue) / 2.0f + 0.5f;
-//      //int vertexColorLocation = glGetUniformLocation(shaderProgram, "ourColor");
+//      //::f32 timeValue = glfwGetTime();
+//      //::f32 greenValue = sin(timeValue) / 2.0f + 0.5f;
+//      //::i32 vertexColorLocation = glGetUniformLocation(shaderProgram, "ourColor");
 //      //glUniform4f(vertexColorLocation, 0.0f, greenValue, 0.0f, 1.0f);
 //
 //      //return ::success;
@@ -255,14 +341,14 @@ namespace gpu_opengl
       //// Initial position : on +Z
       //floating_sequence3 position = floating_sequence3(0, 0, 5);
       //// Initial horizontal angle : toward -Z
-      //float horizontalAngle = 3.14f;
+      //::f32 horizontalAngle = 3.14f;
       //// Initial vertical angle : none
-      //float verticalAngle = 0.0f;
+      //::f32 verticalAngle = 0.0f;
       //// Initial Field of View
-      //float initialFoV = 45.0f;
+      //::f32 initialFoV = 45.0f;
 
-      //float speed = 3.0f; // 3 units / second
-      //float mouseSpeed = 0.005f;
+      //::f32 speed = 3.0f; // 3 units / second
+      //::f32 mouseSpeed = 0.005f;
 
 
    }
@@ -320,7 +406,7 @@ namespace gpu_opengl
          glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
                                 GL_TEXTURE_2D, m_gluTextureBitmap1, 0);
          glBlitFramebuffer(0, 0, m_sizeBitmap1.cx, m_sizeBitmap1.cy,
-                           0, 0, m_rectangle.width(), m_rectangle.height(),
+                           0, 0, this->width(), this->height(),
                            GL_COLOR_BUFFER_BIT, GL_LINEAR);
          glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
          glDeleteFramebuffers(1, &readFboId);
@@ -409,12 +495,15 @@ namespace gpu_opengl
 
          m_memorySwap.set_size(m_sizeBitmap1.area() * 4);
 
-         //vertical_swap_copy_image32_swap_red_blue(
-         ((image32_t *)m_memorySwap.data())->vertical_swap_copy_swap_red_blue(
+         auto ppixmapImage = pimage->map();
+
+         //y_swap_copy_image32_swap_red_blue(
+         ((image32_t *)m_memorySwap.data())->y_swap_copy_swap_red_blue(
             m_sizeBitmap1.cx,
             m_sizeBitmap1.cy,
             m_sizeBitmap1.cx * 4,
-            pimage->get_data(),
+            ppixmapImage->data(),
+            //pimage->get_data(),
             pimage->m_iScan);
 
          glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA,
@@ -431,7 +520,7 @@ namespace gpu_opengl
    }
 
 
-   //void context::set_topic_texture(int iIndex)
+   //void context::set_topic_texture(::i32 iIndex)
    //{
 
    //   ::gpu::context::set_topic_texture(iIndex);
@@ -505,7 +594,7 @@ namespace gpu_opengl
    //}
 
 
-   void context::update_framebuffer(const ::int_size &size)
+   void context::update_framebuffer(const ::i32_size &size)
    {
 
       if (m_eoutput == ::gpu::e_output_swap_chain)
@@ -555,7 +644,7 @@ namespace gpu_opengl
       //   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
       //   glBindTexture(GL_TEXTURE_2D, 0);
 
-      //   // attach it to currently bound framebuffer object
+      //   // attach it to currently bound pframebuffer object
       //   glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_texID, 0);
 
       //}
@@ -609,7 +698,7 @@ namespace gpu_opengl
    }
 
 
-   //void context::create_offscreen_buffer(const ::int_size& size)
+   //void context::create_offscreen_buffer(const ::i32_size& size)
    //{
 
    //   auto pgpu = application()->get_gpu();
@@ -653,7 +742,7 @@ namespace gpu_opengl
    //}
 
 
-   //void context::_create_offscreen_buffer(const ::int_size& size)
+   //void context::_create_offscreen_buffer(const ::i32_size& size)
    //{
 
    //   return ::success_none;
@@ -661,7 +750,7 @@ namespace gpu_opengl
    //}
 
 
-   //void context::resize_offscreen_buffer(const ::int_size& size)
+   //void context::resize_offscreen_buffer(const ::i32_size& size)
    //{
 
    //   return ::success_none;
@@ -872,10 +961,10 @@ namespace gpu_opengl
    //         strFragment =
    //            //"#" + strVersion + "\n"
    //            //"\n"
-   //            //"precision highp float;\n"
+   //            //"precision highp ::f32;\n"
    //            "\n"
    //            "uniform vec2 iResolution;\n"
-   //            "uniform float iTime;\n"
+   //            "uniform ::f32 iTime;\n"
    //            "uniform vec2 iMouse;\n"
    //            "uniform sampler2D backbuffer;\n"
    //            "\n"
@@ -962,6 +1051,22 @@ namespace gpu_opengl
    {
 
       ::gpu::context_lock contextlock(this);
+
+
+      pgputexture->bind_render_target();
+      //glBindFramebuffer(GL_DRAW_FRAMEBUFFER, m_uFramebuffer);
+      //::opengl::check_error("");
+
+      GLboolean bWasScissorEnabled = glIsEnabled(GL_SCISSOR_TEST);
+      ::opengl::check_error("");
+
+      if (bWasScissorEnabled)
+      {
+
+         glDisable(GL_SCISSOR_TEST);
+         ::opengl::check_error("");
+
+      }
       // Clear the screen
 //      ::opengl::check_error("");
       //   glClearColor(0.678f, 0.847f, 0.902f, 1.0f);//
@@ -972,10 +1077,17 @@ namespace gpu_opengl
       glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
       ::opengl::check_error("");
 
+      if (bWasScissorEnabled)
+      {
+         glEnable(GL_SCISSOR_TEST);
+         ::opengl::check_error("");
+
+      }
+
    }
 
 
-   // void context::create_global_ubo(int iGlobalUboSize, int iFrameCount)
+   // void context::create_global_ubo(::i32 iGlobalUboSize, ::i32 iFrameCount)
    // {
    //
    //    ::gpu::context_lock contextlock(this);
@@ -985,9 +1097,9 @@ namespace gpu_opengl
    //    ::opengl::check_error("");
    //    glBindBuffer(GL_UNIFORM_BUFFER, m_globalUBO);
    //    ::opengl::check_error("");
-   //    glBufferData(GL_UNIFORM_BUFFER, iGlobalUboSize, NULL, GL_STATIC_DRAW); // For 2 mat4s = 2 * sizeof(float) * 16
+   //    glBufferData(GL_UNIFORM_BUFFER, iGlobalUboSize, NULL, GL_STATIC_DRAW); // For 2 mat4s = 2 * sizeof(::f32) * 16
    //    ::opengl::check_error("");
-   //    unsigned int uUboBindingPoint = 0;
+   //    ::u32 uUboBindingPoint = 0;
    //    glBindBufferBase(GL_UNIFORM_BUFFER, uUboBindingPoint, m_globalUBO);
    //    ::opengl::check_error("");
    //    glBindBuffer(GL_UNIFORM_BUFFER, 0);
@@ -1021,7 +1133,7 @@ namespace gpu_opengl
 
 
    //void createFullscreenQuad(GLuint* vao, GLuint* vbo) {
-   //   float quadVertices[] = {
+   //   ::f32 quadVertices[] = {
    //      // pos     // uv
    //      -1, -1,    0, 0,
    //      +1, -1,    1, 0,
@@ -1036,10 +1148,10 @@ namespace gpu_opengl
    //   glBindBuffer(GL_ARRAY_BUFFER, *vbo);
    //   glBufferData(GL_ARRAY_BUFFER, sizeof(quadVertices), quadVertices, GL_STATIC_DRAW);
 
-   //   glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)0); // position
+   //   glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(::f32), (void*)0); // position
    //   glEnableVertexAttribArray(0);
 
-   //   glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)(2 * sizeof(float))); // UV
+   //   glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(::f32), (void*)(2 * sizeof(::f32))); // UV
    //   glEnableVertexAttribArray(1);
 
    //   glBindVertexArray(0);
@@ -1093,7 +1205,7 @@ namespace gpu_opengl
 //            fragmentShaderSource);
 //      }
 //
-//      auto pmodelbufferFullScreenQuad = sequence2_uv_fullscreen_quad_model_buffer(::gpu::current_frame());
+//      auto pmodelbufferFullScreenQuad = sequence2_uv_fullscreen_quad_model_buffer(::gpu::current_layer());
 //
 //      /*  if (!m_vaoFullScreenQuad)
 //        {
@@ -1104,13 +1216,13 @@ namespace gpu_opengl
 //      glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
 //      //glDisable(GL_BLEND);                    // Ensure no blending
 //
-//      int cx = m_rectangle.width();
-//      int cy = m_rectangle.height();
+//      ::i32 cx = m_rectangle.width();
+//      ::i32 cy = m_rectangle.height();
 //      glViewport(0, 0, cx, cy);
 //      //glClearColor(0.1, 0.1, 0.1, 1.0);
 //      //glClear(GL_COLOR_BUFFER_BIT);
 //
-//      auto pcommandbuffer = m_pgpurenderer->getCurrentCommandBuffer2(::gpu::current_frame());
+//      auto pcommandbuffer = m_pgpurenderer->getCurrentCommandBuffer2(::gpu::current_layer());
 //
 //      m_pshaderCopy->bind(pcommandbuffer);
 //
@@ -1162,6 +1274,9 @@ namespace gpu_opengl
    void context::on_end_layer(::gpu::layer *player)
    {
 
+
+      ::gpu::context_lock contextlock(this);
+
       {
 
          ::string strMessage;
@@ -1178,9 +1293,13 @@ namespace gpu_opengl
 
       }
 
+            glFlush();
+      ::opengl::check_error("");
+
+      
       ::gpu::context::on_end_layer(player);
 
-      //auto ptextureTarget = player->texture();
+      //auto ptextureTarget = pgpulayer->texture();
 
       //auto ptextureSource = current_target_texture();
 
@@ -1193,10 +1312,32 @@ namespace gpu_opengl
    }
 
 
-   void context::merge_layers(::gpu::command_buffer * pgpucommandbuffer, ::gpu::texture *ptextureTarget, ::pointer_array<::gpu::layer> *playera)
+   //void context::draw2d_on_end_draw(::gpu::graphics * pgpugraphics)
+   //{
+
+   //   //if (m_papplication->use_gpu_swap_chain())
+   //   //{
+
+   //   //   auto pgpuwindowattachment = ::gpu::window_attachment::get(this);
+
+   //   //   auto pswapchain = pgpuwindowattachment->window_context()->get_swap_chain();
+
+   //   //   if (pswapchain)
+   //   //   {
+
+   //   //      pswapchain->swap_buffers();
+
+   //   //   }
+
+   //   //}
+
+   //}
+
+
+   void context::merge_layers(::gpu::command_buffer * pgpucommandbuffer, ::gpu::texture_site *ptexturesiteOutput, ::pointer_array<::gpu::layer> *playera)
    {
 
-      ::gpu::context::merge_layers(pgpucommandbuffer, ptextureTarget, playera);
+      ::gpu::context::merge_layers(pgpucommandbuffer, ptexturesiteOutput, playera);
 
    }
 
@@ -1205,7 +1346,7 @@ namespace gpu_opengl
 //
 //       {
 //
-//           int iLayer = 0;
+//           ::i32 iLayer = 0;
 //
 //          for (auto player: *playera)
 //          {
@@ -1216,11 +1357,11 @@ namespace gpu_opengl
 //             }
 //
 //
-//             ::cast<::gpu_opengl::texture> ptextureSrc = player->texture();
+//             ::cast<::gpu_opengl::texture> ptextureInput = pgpulayer->texture();
 //
-//             ptextureSrc->wait_fence();
+//             ptextureInput->wait_fence();
 //
-//             // m_pshaderBlend3->bind_source(nullptr, ptextureSrc, 0);
+//             // m_pshaderBlend3->bind_source(nullptr, ptextureInput, 0);
 //             iLayer++;
 //          }
 //
@@ -1245,7 +1386,7 @@ namespace gpu_opengl
 //          if (!m_pshaderBlend3)
 //          {
 //
-//             const char full_screen_triangle_vertex_shader[] = R"vert(
+//             const ::i8 full_screen_triangle_vertex_shader[] = R"vert(
 // #version 330 core
 //
 // out vec2 uv;
@@ -1268,7 +1409,7 @@ namespace gpu_opengl
 // }
 // )vert";
 //
-//             const char full_screen_triangle_fragment_shader[] = R"frag(
+//             const ::i8 full_screen_triangle_fragment_shader[] = R"frag(
 // #version 330 core
 //
 // uniform sampler2D uTexture;
@@ -1344,15 +1485,15 @@ namespace gpu_opengl
 //          ::cast<renderer> prenderer = m_pgpurenderer;
 //
 //          ::cast<::gpu_opengl::command_buffer> pcommandbuffer = prenderer->getCurrentCommandBuffer2(
-//             ::gpu::current_frame());
+//             ::gpu::current_layer());
 //
 //          //auto vkcommandbuffer = pcommandbuffer->m_vkcommandbuffer;
 //
-//          ::cast<::gpu_opengl::texture> ptextureDst = ptextureTarget;
+//          ::cast<::gpu_opengl::texture> ptextureOutput = ptextureTarget;
 //
-//          // int iH = ptextureDst->m_pgpurenderer->m_pgpucontext->m_rectangle.height();
+//          // ::i32 iH = ptextureOutput->m_pgpurenderer->m_pgpucontext->height();
 //          //
-//          // ptextureDst->bind_render_target();
+//          // ptextureOutput->bind_render_target();
 //          //
 //          // {
 //          //
@@ -1368,7 +1509,7 @@ namespace gpu_opengl
 //          //
 //          //    ::string strMessage;
 //          //
-//          //    strMessage.formatf("ø clear drawFbo=%d readFbo=%d tex=%d", drawFbo, readFbo, ptextureDst->m_gluTextureID);
+//          //    strMessage.formatf("ø clear drawFbo=%d readFbo=%d tex=%d", drawFbo, readFbo, ptextureOutput->m_gluTextureID);
 //          //
 //          //    glDebugMessageInsert(GL_DEBUG_SOURCE_APPLICATION,
 //          //                         GL_DEBUG_TYPE_MARKER,
@@ -1391,13 +1532,13 @@ namespace gpu_opengl
 //          if (1)
 //          {
 //
-//             int iLayer = 0;
+//             ::i32 iLayer = 0;
 //
-//             pcommandbuffer.m_p->begin_render(m_pshaderBlend3.m_p, ptextureDst.m_p);
+//             pcommandbuffer.m_p->begin_render(m_pshaderBlend3.m_p, ptextureOutput.m_p);
 //
-//             this->clear(ptextureDst, ::color::transparent);
+//             this->clear(ptextureOutput, ::color::transparent);
 //
-//             //m_pshaderBlend3, ptextureDst, ptextureSrc);
+//             //m_pshaderBlend3, ptextureOutput, ptextureInput);
 //
 //             for (auto player: *playera)
 //             {
@@ -1408,26 +1549,26 @@ namespace gpu_opengl
 //                }
 //
 //
-//                   //::cast<::gpu_opengl::texture> ptextureSrc = player->texture();
+//                   //::cast<::gpu_opengl::texture> ptextureInput = pgpulayer->texture();
 //
-//                   //ptextureSrc->wait_fence();
+//                   //ptextureInput->wait_fence();
 //
-//                   ::cast<::gpu_opengl::texture> ptextureSrc = player->texture();
+//                   ::cast<::gpu_opengl::texture> ptextureInput = pgpulayer->texture();
 //
-//                   m_pshaderBlend3->bind_source(nullptr, ptextureSrc, 0);
+//                   m_pshaderBlend3->bind_source(nullptr, ptextureInput, 0);
 //
-//                   //ptextureSrc->_new_state(
+//                   //ptextureInput->_new_state(
 //                   //   pcommandbuffer,
 //                   //   0,
 //                   //   VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
 //                   //   VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT
 //                   //);
 //
-//                   auto r = ptextureSrc->rectangle();
+//                   auto r = ptextureInput->rectangle();
 //
-//                   int h = r.height();
+//                   ::i32 h = r.height();
 //
-//                   int iH = ptextureDst->height();
+//                   ::i32 iH = ptextureOutput->height();
 //
 //                   r.top = iH - r.bottom;
 //
@@ -1455,7 +1596,7 @@ namespace gpu_opengl
 //                      ::string strMessage;
 //
 //                      strMessage.formatf("ø merge%d drawFbo=%d readFbo=%d texDst=%d", iLayer, drawFbo, readFbo,
-//                                         ptextureDst->m_gluTextureID);
+//                                         ptextureOutput->m_gluTextureID);
 //
 //                      glDebugMessageInsert(GL_DEBUG_SOURCE_APPLICATION,
 //                                           GL_DEBUG_TYPE_MARKER,
@@ -1472,7 +1613,7 @@ namespace gpu_opengl
 //
 //                      glGetIntegerv(GL_TEXTURE_BINDING_2D, &activeTex); // query the bound texture for target
 //
-//                      auto samplerTex = ptextureSrc->m_gluTextureID;
+//                      auto samplerTex = ptextureInput->m_gluTextureID;
 //
 //                      ::string strMessage;
 //
@@ -1498,18 +1639,18 @@ namespace gpu_opengl
 //
 //                   // 1. Define viewport and scissor rectangle
 //                   //D3D12_VIEWPORT viewport = {};
-//                   //viewport.TopLeftX = ptextureSrc->m_rectangleTarget.left;
-//                   //viewport.TopLeftY = ptextureSrc->m_rectangleTarget.top;
-//                   //viewport.Width = static_cast<float>(ptextureSrc->m_rectangleTarget.width());
-//                   //viewport.Height = static_cast<float>(ptextureSrc->m_rectangleTarget.height());
+//                   //viewport.TopLeftX = ptextureInput->m_rectangleTarget.left;
+//                   //viewport.TopLeftY = ptextureInput->m_rectangleTarget.top;
+//                   //viewport.Width = static_cast<::f32>(ptextureInput->m_rectangleTarget.width());
+//                   //viewport.Height = static_cast<::f32>(ptextureInput->m_rectangleTarget.height());
 //                   //viewport.MinDepth = 0.0f;
 //                   //viewport.MaxDepth = 1.0f;
 //
 //                   //D3D12_RECT scissorRect = {};
-//                   //scissorRect.left = ptextureSrc->m_rectangleTarget.left;
-//                   //scissorRect.top = ptextureSrc->m_rectangleTarget.top;
-//                   //scissorRect.right = ptextureSrc->m_rectangleTarget.right;
-//                   //scissorRect.bottom = ptextureSrc->m_rectangleTarget.bottom;
+//                   //scissorRect.left = ptextureInput->m_rectangleTarget.left;
+//                   //scissorRect.top = ptextureInput->m_rectangleTarget.top;
+//                   //scissorRect.right = ptextureInput->m_rectangleTarget.right;
+//                   //scissorRect.bottom = ptextureInput->m_rectangleTarget.bottom;
 //
 //
 //                   ////// 4. Set the viewport and scissor
@@ -1518,8 +1659,8 @@ namespace gpu_opengl
 //                   //D3D11_VIEWPORT vp = {};
 //                   //vp.TopLeftX = ptexture->rectangle().left;
 //                   //vp.TopLeftY = ptexture->rectangle().top;
-//                   //vp.Width = static_cast<float>(ptexture->rectangle().width());
-//                   //vp.Height = static_cast<float>(ptexture->rectangle().height());
+//                   //vp.Width = static_cast<::f32>(ptexture->rectangle().width());
+//                   //vp.Height = static_cast<::f32>(ptexture->rectangle().height());
 //                   //vp.MinDepth = 0.0f;
 //                   //vp.MaxDepth = 1.0f;
 //                   //m_pcontext->RSSetViewports(1, &vp);
@@ -1544,10 +1685,10 @@ namespace gpu_opengl
 //          //}
 //
 //
-//          ////::cast <texture > ptextureDst = ptextureTarget;
+//          ////::cast <texture > ptextureOutput = ptextureTarget;
 //          //{
 //          //
-//          //   float clearColor2[4] = { 0.95f * 0.5f, 0.75f * 0.5f, 0.95f * 0.5f, 0.5f }; // Clear to transparent
+//          //   ::f32 clearColor2[4] = { 0.95f * 0.5f, 0.75f * 0.5f, 0.95f * 0.5f, 0.5f }; // Clear to transparent
 //          //
 //          //   D3D12_RECT r[1];
 //          //
@@ -1557,7 +1698,7 @@ namespace gpu_opengl
 //          //   r[0].bottom = 300;
 //          //
 //          //   pcommandlist->ClearRenderTargetView(
-//          //      ptextureDst->m_pheapRenderTargetView->GetCPUDescriptorHandleForHeapStart(),
+//          //      ptextureOutput->m_pheapRenderTargetView->GetCPUDescriptorHandleForHeapStart(),
 //          //      clearColor2,
 //          //      1, r);
 //
@@ -1571,19 +1712,19 @@ namespace gpu_opengl
 //
 //       ////::gpu::context_lock contextlock(this);
 //
-//       ////::cast < texture > ptextureDst = ptextureTarget;
+//       ////::cast < texture > ptextureOutput = ptextureTarget;
 //
 //       //////if()
 //
-//       //////GLuint framebuffer;
-//       //////glGenFramebuffers(1, &framebuffer);
+//       //////GLuint pframebuffer;
+//       //////glGenFramebuffers(1, &pframebuffer);
 //       //////::opengl::check_error("glGenFramebuffers");
-//       //////glBindFramebuffer(GL_DRAW_FRAMEBUFFER, framebuffer);
+//       //////glBindFramebuffer(GL_DRAW_FRAMEBUFFER, pframebuffer);
 //       //////::opengl::check_error("glBindFramebuffer");
 //
-//       //////auto gluTextureID = ptextureDst->m_gluTextureID;
+//       //////auto gluTextureID = ptextureOutput->m_gluTextureID;
 //
-//       //////// Bind the destination texture (textures[textureSrc]) as the framebuffer color attachment
+//       //////// Bind the destination texture (textures[textureSrc]) as the pframebuffer color attachment
 //       //////glFramebufferTexture2D(
 //       //////   GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,
 //       //////   gluTextureID,
@@ -1592,7 +1733,7 @@ namespace gpu_opengl
 //
 //       //////if (glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
 //       //////   printf("Framebuffer not complete!\n");
-//       //////   glDeleteFramebuffers(1, &framebuffer);
+//       //////   glDeleteFramebuffers(1, &pframebuffer);
 //       //////   return;
 //       //////}
 //
@@ -1614,14 +1755,14 @@ namespace gpu_opengl
 //
 //       ////   }
 //
-//       ////   prenderer->__blend(ptextureTarget, player->texture());
+//       ////   prenderer->__blend(ptextureTarget, pgpulayer->texture());
 //
 //       ////}
 //
-//       ////glBindFramebuffer(GL_FRAMEBUFFER, 0); // Return to default framebuffer
+//       ////glBindFramebuffer(GL_FRAMEBUFFER, 0); // Return to default pframebuffer
 //       ////::opengl::check_error("glBindFramebuffer");
 //
-//       ////glDeleteFramebuffers(1, &framebuffer);
+//       ////glDeleteFramebuffers(1, &pframebuffer);
 //       ////::opengl::check_error("glDeleteFramebuffers");
 //
 //
@@ -1661,29 +1802,29 @@ namespace gpu_opengl
    //   glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &fbo);
    //   ::opengl::check_error("");
 
-   //   if (m_gluLayerFrameBuffer &&
-   //      m_gluLayerFrameBuffer == fbo)
+   //   if (m_gluLayerFramebuffer &&
+   //      m_gluLayerFramebuffer == fbo)
    //   {
 
    //      return; // already bound
 
    //   }
 
-   //   if (!m_gluLayerFrameBuffer)
+   //   if (!m_gluLayerFramebuffer)
    //   {
 
    //      GLuint fboSrc, fboDst;
-   //      glGenFramebuffers(1, &m_gluLayerFrameBuffer);
+   //      glGenFramebuffers(1, &m_gluLayerFramebuffer);
    //      ::opengl::check_error("");
 
    //   }
 
-   //   glBindFramebuffer(GL_FRAMEBUFFER, m_gluLayerFrameBuffer);
+   //   glBindFramebuffer(GL_FRAMEBUFFER, m_gluLayerFramebuffer);
    //   ::opengl::check_error("");
 
    //   ::cast < texture > ptexture = m_pgpurenderer->m_pgpurendertarget->current_texture();
 
-   //   int textureID = ptexture->m_gluTextureID;
+   //   ::i32 textureID = ptexture->m_gluTextureID;
 
    //   glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
    //      GL_TEXTURE_2D, textureID, 0);
@@ -1697,9 +1838,9 @@ namespace gpu_opengl
    //      if (!ptexture->m_gluDepthStencilRBO)
    //      {
 
-   //         int width = pgpucontext->m_rectangle.width();
+   //         ::i32 width = pgpucontext->width();
 
-   //         int height = pgpucontext->m_rectangle.height();
+   //         ::i32 height = pgpucontext->height();
 
    //         glGenRenderbuffers(1, &ptexture->m_gluDepthStencilRBO);
    //         ::opengl::check_error("");
@@ -1720,19 +1861,19 @@ namespace gpu_opengl
    //}
 
 
-   void context::_copy_using_blit(::gpu::texture *ptextureParam)
+   void context::_copy_using_blit(::gpu::texture_site *ptexturesite)
    {
 
       ::gpu::context_lock contextlock(this);
 
-      ::cast<::gpu_opengl::texture> ptexture = ptextureParam;
+      ::cast<::gpu_opengl::texture> ptexture = ptexturesite->gpu_texture();
 
 
-      GLuint framebuffer;
-      glGenFramebuffers(1, &framebuffer);
-      glBindFramebuffer(GL_READ_FRAMEBUFFER, framebuffer);
+      GLuint pframebuffer;
+      glGenFramebuffers(1, &pframebuffer);
+      glBindFramebuffer(GL_READ_FRAMEBUFFER, pframebuffer);
 
-      // Bind the destination texture (textures[textureSrc]) as the framebuffer color attachment
+      // Bind the destination texture (textures[textureSrc]) as the pframebuffer color attachment
       glFramebufferTexture2D(
          GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,
          ptexture->m_gluTextureID,
@@ -1741,42 +1882,45 @@ namespace gpu_opengl
       if (glCheckFramebufferStatus(GL_READ_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
       {
          printf("Framebuffer not complete!\n");
-         glDeleteFramebuffers(1, &framebuffer);
+         glDeleteFramebuffers(1, &pframebuffer);
          return;
       }
 
 
       //glReadBuffer(GL_COLOR_ATTACHMENT0);
 
-      // Bind default framebuffer as draw target
+      // Bind default pframebuffer as draw target
       glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
 
+      auto r = this->input_placement();
 
       glViewport(
-         0,
-         0,
-         m_rectangle.width(),
-         m_rectangle.height());
+         r.left,
+         r.top,
+         r.width(),
+         r.height()
+      );
 
       // Optional: scissor if you want to limit drawing region
       glEnable(GL_SCISSOR_TEST);
       glScissor(
-         0,
-         0,
-         m_rectangle.width(),
-         m_rectangle.height()
-         );
+         r.left,
+         r.top,
+         r.width(),
+         r.height()
+      );
 
+      auto rSrc = ptexturesite->output_placement();
 
-      // Blit from source to default framebuffer
+      // Blit from source to default pframebuffer
       glBlitFramebuffer(
-         0, 0, ptexture->size().cx, ptexture->size().cy, // src rect
-         0, 0, m_rectangle.width(), m_rectangle.height(), // dst rect
+         rSrc.left, rSrc.top, rSrc.width(), rSrc.height(), // src rect
+         r.left, r.top, r.width(), r.height(), // dst rect
          GL_COLOR_BUFFER_BIT, GL_NEAREST);
 
-      glBindFramebuffer(GL_FRAMEBUFFER, 0); // Return to default framebuffer
+      glBindFramebuffer(GL_FRAMEBUFFER, 0); // Return to default pframebuffer
 
-      glDeleteFramebuffers(1, &framebuffer);
+      glDeleteFramebuffers(1, &pframebuffer);
 
 #ifdef SHOW_DEBUG_DRAWING
       {
@@ -1789,20 +1933,20 @@ namespace gpu_opengl
          //glBlendEquation(GL_FUNC_ADD); // default, can be omitted if unchanged
 
          {
-            float fOpacity = 0.5;
-            float fRed = 0.5;
-            float fGreen = 0.75;
-            float fBlue = 0.95;
-            auto f32Opacity = (float)fOpacity;
-            auto f32Red = (float)(fRed * fOpacity);
-            auto f32Green = (float)(fGreen * fOpacity);
-            auto f32Blue = (float)(fBlue * fOpacity);
+            ::f32 fOpacity = 0.5;
+            ::f32 fRed = 0.5;
+            ::f32 fGreen = 0.75;
+            ::f32 fBlue = 0.95;
+            auto f32Opacity = (::f32)fOpacity;
+            auto f32Red = (::f32)(fRed * fOpacity);
+            auto f32Green = (::f32)(fGreen * fOpacity);
+            auto f32Blue = (::f32)(fBlue * fOpacity);
             ::glColor4f(f32Red, f32Green, f32Blue, f32Opacity);
          }
 
-         ::double_polygon polygon;
+         ::f64_polygon polygon;
 
-         ::double_rectangle rectangle(100, 100, 200, 200);
+         ::f64_rectangle rectangle(100, 100, 200, 200);
 
          polygon = rectangle;
 
@@ -1845,75 +1989,70 @@ namespace gpu_opengl
    //}
 
 
-   void context::on_create_context(::gpu::device *pgpudevice, const ::gpu::enum_output &eoutput,
-                                   ::acme::windowing::window *pwindow, const ::int_size &size)
-   {
+   //void context::on_create_context(::gpu::device *pgpudevice, const ::gpu::enum_output &eoutput,
+   //                                ::acme::windowing::window *pwindow, const ::i32_size &size)
+   //{
 
-      ::gpu::context::on_create_context(pgpudevice, eoutput, pwindow, size);
-
-
-   }
+   //   ::gpu::context::on_create_context(pgpudevice, eoutput, pwindow, size);
 
 
-   void context::copy(::gpu::texture *ptextureTarget, ::gpu::texture *ptextureSource, ::pointer < ::gpu::fence > * pgpufence)
+   //}
+
+
+   void context::copy(::gpu::command_buffer * pgpucommandbuffer, ::gpu::texture_site *ptexturesiteOutput, ::gpu::texture_site *ptexturesiteInput, ::pointer < ::gpu::fence > * pgpufence, ::pointer < ::gpu::semaphore > * pgpusemaphoreReady)
    {
 
       ::gpu::context_lock contextlock(this);
 
-      ::cast<::gpu_opengl::texture> ptextureDst = ptextureTarget;
+      ::cast<::gpu_opengl::texture> ptextureOutput = ptexturesiteOutput->gpu_texture();
 
-      ::cast<::gpu_opengl::texture> ptextureSrc = ptextureSource;
-
-      auto textureSrc = ptextureSrc->m_gluTextureID;
-
-      auto textureDst = ptextureDst->m_gluTextureID;
+      ::cast<::gpu_opengl::texture> ptextureInput = ptexturesiteInput->gpu_texture();
 
       glFlush();
       ::opengl::check_error("");
 
-//      if (!ptextureSrc->m_gluFbo)
-//      {
-//
-//         ptextureSrc->create_render_target();
-//
-//      }
-//
-//      if (!ptextureDst->m_gluFbo)
-//      {
-//
-//         ptextureDst->create_render_target();
-//
-//      }
-//
-//      if (!ptextureSrc->m_gluFbo)
-//      {
-//
-//         throw ::exception(error_wrong_state);
-//
-//      }
-//
-//      if (!ptextureDst->m_gluFbo)
-//      {
-//
-//         throw ::exception(error_wrong_state);
-//
-//      }
+      auto p1Src = ptexturesiteInput->m_pointInput;
 
-      auto gluSrcFbo = ptextureSrc->frame_buffer_object();
+      auto p1Dst = ptexturesiteOutput->m_pointOutput;
 
-      auto gluDstFbo = ptextureDst->frame_buffer_object();
+      auto p2Src = ptexturesiteInput->input_placement().bottom_right();
 
-      if (!gluSrcFbo)
+      auto p2Dst = ptexturesiteOutput->output_placement().bottom_right();
+
+      auto sizeSrc = ptextureInput->size();
+
+      auto sizeDst = ptextureOutput->size();
+
+      auto sizeSrcRaw = ptextureInput->raw_size();
+
+      auto sizeDstRaw = ptextureOutput->raw_size();
+
+      auto bSourceMultisampled =
+         ptextureInput->m_gluType == GL_TEXTURE_2D_MULTISAMPLE;
+      auto bDestinationMultisampled =
+         ptextureOutput->m_gluType == GL_TEXTURE_2D_MULTISAMPLE;
+      auto iSourceSampleCount =
+         bSourceMultisampled ? ptextureInput->m_iSampleCount : 1;
+      auto iDestinationSampleCount =
+         bDestinationMultisampled ? ptextureOutput->m_iSampleCount : 1;
+
+      if ((bSourceMultisampled || bDestinationMultisampled) &&
+         sizeSrc != sizeDst)
       {
 
-         throw ::exception(error_wrong_state);
+         throw ::exception(
+            error_bad_argument,
+            "OpenGL multisample resolves require equal source and destination dimensions.");
 
       }
 
-      if (!gluDstFbo)
+      if ((bSourceMultisampled || bDestinationMultisampled) &&
+         iDestinationSampleCount != 1)
       {
 
-         throw ::exception(error_wrong_state);
+         throw ::exception(
+            error_bad_argument,
+            "OpenGL multisample resolve destinations must be single-sampled.");
 
       }
 
@@ -1921,125 +2060,220 @@ namespace gpu_opengl
 
       auto pcommandbuffer = beginSingleTimeCommands(pqueueGraphics);
 
-      //GLuint fboSrc, fboDst;
-      //glGenFramebuffers(1, &fboSrc);
-      //::opengl::check_error("");
-      //glGenFramebuffers(1, &fboDst);
-      //::opengl::check_error("");
+      if (0)
+      {
 
-      GLint drawFboOld = 0;
-      glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &drawFboOld);
+         GLint iReadFramebufferOld = 0;
+         glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &iReadFramebufferOld);
+         ::opengl::check_error("");
 
-      GLint readFboOld = 0;
-      glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &readFboOld);
+         GLint iDrawFramebufferOld = 0;
+         glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &iDrawFramebufferOld);
+         ::opengl::check_error("");
 
-      // Attach source texture to fboSrc
-      glBindFramebuffer(GL_READ_FRAMEBUFFER, gluSrcFbo);
+         GLint iReadBufferOld = 0;
+         glGetIntegerv(GL_READ_BUFFER, &iReadBufferOld);
+         ::opengl::check_error("");
+
+         GLint iDrawBufferOld = 0;
+         glGetIntegerv(GL_DRAW_BUFFER, &iDrawBufferOld);
+         ::opengl::check_error("");
+
+         auto bScissorTestEnabled = glIsEnabled(GL_SCISSOR_TEST);
+         ::opengl::check_error("");
+
+         GLuint uReadFramebuffer = 0;
+         GLuint uDrawFramebuffer = 0;
+
+         framebuffer_blit_state_guard stateguard(
+            iReadFramebufferOld,
+            iDrawFramebufferOld,
+            iReadBufferOld,
+            iDrawBufferOld,
+            bScissorTestEnabled,
+            uReadFramebuffer,
+            uDrawFramebuffer);
+
+         glGenFramebuffers(1, &uDrawFramebuffer);
+         ::opengl::check_error("");
+
+         glBindFramebuffer(GL_DRAW_FRAMEBUFFER, uDrawFramebuffer);
+         ::opengl::check_error("");
+
+         glFramebufferTexture2D(
+            GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
+            ptextureInput->m_gluType,
+            ptextureInput->m_gluTextureID,
+            0);
+         ::opengl::check_error("");
+
+         glEnable(GL_SCISSOR_TEST);
+         ::opengl::check_error("");
+
+         glScissor(p1Src.x + 100, p1Src.y, 50, 50);
+         ::opengl::check_error("");
+
+         glClearColor(200.f * 0.5f / 255.f, 200.f * 0.5f / 255.f, 100.f * 0.5f / 255.f, 0.5f);
+         ::opengl::check_error("");
+
+         glClear(GL_COLOR_BUFFER_BIT);
+         ::opengl::check_error("");
+
+         glScissor(p1Src.x + 100, p1Src.y + sizeSrc.cy - 50, 50, 50);
+         ::opengl::check_error("");
+
+         glClearColor(100.f * 0.5f / 255.f, 200.f * 0.5f / 255.f, 100.f * 0.5f / 255.f, 0.5f);
+         ::opengl::check_error("");
+
+         glClear(GL_COLOR_BUFFER_BIT);
+         ::opengl::check_error("");
+
+         glScissor(p1Src.x + 100, sizeSrc.cy - 50, 50, 50);
+         ::opengl::check_error("");
+
+         glClearColor(200.f * 0.5f / 255.f, 100.f * 0.5f / 255.f, 200.f * 0.5f / 255.f, 0.5f);
+         ::opengl::check_error("");
+
+         glClear(GL_COLOR_BUFFER_BIT);
+         ::opengl::check_error("");
+
+      }
+
+      GLint iReadFramebufferOld = 0;
+      glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &iReadFramebufferOld);
       ::opengl::check_error("");
-      //glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
-      //   GL_TEXTURE_2D, textureSrc, 0);
-      //::opengl::check_error("");
 
-      // Attach dest texture to fboDst
-      glBindFramebuffer(GL_DRAW_FRAMEBUFFER, gluDstFbo);
+      GLint iDrawFramebufferOld = 0;
+      glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &iDrawFramebufferOld);
+      ::opengl::check_error("");
+
+      GLint iReadBufferOld = 0;
+      glGetIntegerv(GL_READ_BUFFER, &iReadBufferOld);
+      ::opengl::check_error("");
+
+      GLint iDrawBufferOld = 0;
+      glGetIntegerv(GL_DRAW_BUFFER, &iDrawBufferOld);
+      ::opengl::check_error("");
+
+      auto bScissorTestEnabled = glIsEnabled(GL_SCISSOR_TEST);
+      ::opengl::check_error("");
+
+      GLuint uReadFramebuffer = 0;
+      GLuint uDrawFramebuffer = 0;
+
+      framebuffer_blit_state_guard stateguard(
+         iReadFramebufferOld,
+         iDrawFramebufferOld,
+         iReadBufferOld,
+         iDrawBufferOld,
+         bScissorTestEnabled,
+         uReadFramebuffer,
+         uDrawFramebuffer);
+
+      glGenFramebuffers(1, &uReadFramebuffer);
+      ::opengl::check_error("");
+
+      glGenFramebuffers(1, &uDrawFramebuffer);
+      ::opengl::check_error("");
+
+      glBindFramebuffer(GL_READ_FRAMEBUFFER, uReadFramebuffer);
+      ::opengl::check_error("");
+
+      glFramebufferTexture2D(
+         GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
+         ptextureInput->m_gluType,
+         ptextureInput->m_gluTextureID,
+         0);
+      ::opengl::check_error("");
+
+      glReadBuffer(GL_COLOR_ATTACHMENT0);
+      ::opengl::check_error("");
+
+      auto eReadStatus = glCheckFramebufferStatus(GL_READ_FRAMEBUFFER);
+      ::opengl::check_error("");
+
+      if (eReadStatus != GL_FRAMEBUFFER_COMPLETE)
+      {
+
+         auto pszStatus = ::opengl::check_framebuffer_status_text(eReadStatus);
+         ::string strMessage;
+         strMessage.formatf(
+            "OpenGL read resolve framebuffer is incomplete: status=%s "
+            "(0x%x), target=0x%x, samples=%d, size=%dx%d.",
+            ::is_set(pszStatus) ? pszStatus : "unknown",
+            eReadStatus,
+            ptextureInput->m_gluType,
+            iSourceSampleCount,
+            sizeSrc.cx,
+            sizeSrc.cy);
+         throw ::exception(error_wrong_state, strMessage);
+
+      }
+
+      glBindFramebuffer(GL_DRAW_FRAMEBUFFER, uDrawFramebuffer);
+      ::opengl::check_error("");
+
+      glFramebufferTexture2D(
+         GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
+         ptextureOutput->m_gluType,
+         ptextureOutput->m_gluTextureID,
+         0);
       ::opengl::check_error("");
 
       glDrawBuffer(GL_COLOR_ATTACHMENT0);
       ::opengl::check_error("");
 
-      //glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
-      //   GL_TEXTURE_2D, textureDst, 0);
-      //::opengl::check_error("");
-
-      {
-
-         ::string strMessage;
-
-         auto texDst = ptextureDst->m_gluTextureID;
-
-         auto texSrc = ptextureSrc->m_gluTextureID;
-
-         strMessage.formatf("ø texDst=%d texSrc=%d", texDst, texSrc);
-
-         ::opengl::insert_debug_message(strMessage);
-//         glDebugMessageInsert(GL_DEBUG_SOURCE_APPLICATION,
-//                              GL_DEBUG_TYPE_MARKER,
-//                              0,
-//                              GL_DEBUG_SEVERITY_NOTIFICATION,
-//                              -1,
-//                              strMessage);
-
-      }
-
-      {
-
-         GLint drawFbo = 0;
-         glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &drawFbo);
-
-         GLint readFbo = 0;
-         glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &readFbo);
-
-         ::string strMessage;
-
-         strMessage.formatf("ø copy drawFbo=%d readFbo=%d", drawFbo, readFbo);
-
-         ::opengl::insert_debug_message(strMessage);
-         
-//         glDebugMessageInsert(GL_DEBUG_SOURCE_APPLICATION,
-//                              GL_DEBUG_TYPE_MARKER,
-//                              0,
-//                              GL_DEBUG_SEVERITY_NOTIFICATION,
-//                              -1,
-//                              strMessage);
-
-      }
-
-      {
-
-         GLint textureDrawFbo = 0;
-         glGetFramebufferAttachmentParameteriv(
-            GL_DRAW_FRAMEBUFFER,
-            GL_COLOR_ATTACHMENT0, // or GL_DEPTH_ATTACHMENT, etc.
-            GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME,
-            &textureDrawFbo
-            );
-
-         GLint textureReadFbo = 0;
-         glGetFramebufferAttachmentParameteriv(
-            GL_READ_FRAMEBUFFER,
-            GL_COLOR_ATTACHMENT0, // or GL_DEPTH_ATTACHMENT, etc.
-            GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME,
-            &textureReadFbo
-            );
-
-
-         ::string strMessage;
-
-         strMessage.formatf("ø copy drawFboTex=%d readFboText=%d", textureDrawFbo, textureReadFbo);
-
-         ::opengl::insert_debug_message(strMessage);
-         
-//         glDebugMessageInsert(GL_DEBUG_SOURCE_APPLICATION,
-//                              GL_DEBUG_TYPE_MARKER,
-//                              0,
-//                              GL_DEBUG_SEVERITY_NOTIFICATION,
-//                              -1,
-//                              strMessage);
-
-      }
-
-      auto sizeSrc = ptextureSrc->size();
-
-      auto sizeDst = ptextureDst->size();
-
-      // Blit from source to destination
-      glBlitFramebuffer(
-         0, 0, sizeSrc.cx, sizeSrc.cy,
-         0, 0, sizeDst.cx, sizeDst.cy,
-         GL_COLOR_BUFFER_BIT, GL_NEAREST
-         );
+      auto eDrawStatus = glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER);
       ::opengl::check_error("");
 
+      if (eDrawStatus != GL_FRAMEBUFFER_COMPLETE)
+      {
+
+         auto pszStatus = ::opengl::check_framebuffer_status_text(eDrawStatus);
+         ::string strMessage;
+         strMessage.formatf(
+            "OpenGL draw resolve framebuffer is incomplete: status=%s "
+            "(0x%x), target=0x%x, samples=%d, size=%dx%d.",
+            ::is_set(pszStatus) ? pszStatus : "unknown",
+            eDrawStatus,
+            ptextureOutput->m_gluType,
+            iDestinationSampleCount,
+            sizeDst.cx,
+            sizeDst.cy);
+         throw ::exception(error_wrong_state, strMessage);
+
+      }
+
+      glDisable(GL_SCISSOR_TEST);
+      ::opengl::check_error("");
+
+      auto origin = this->output_placement();
+
+      glBlitFramebuffer(
+         p1Src.x, sizeSrcRaw.cy - p1Src.y, p2Src.x, sizeSrcRaw.cy - p2Src.y,
+         p1Dst.x, sizeDstRaw.cy - p1Dst.y, p2Dst.x, sizeDstRaw.cy - p2Dst.y,
+         GL_COLOR_BUFFER_BIT, GL_NEAREST);
+      ::opengl::check_error("");
+
+
+      if (0)
+      {
+
+         glEnable(GL_SCISSOR_TEST);
+
+         glScissor(p1Src.x, p1Src.y, 50, 50);
+
+         glClearColor(200.f * 0.5f / 255.f, 200.f * 0.5f / 255.f, 100.f * 0.5f / 255.f, 0.5f);
+         
+         glClear(GL_COLOR_BUFFER_BIT);
+
+         glScissor(p1Src.x, p1Src.y + sizeSrc.cy - 50, 50, 50);
+
+         glClearColor(100.f * 0.5f / 255.f, 200.f * 0.5f / 255.f, 100.f * 0.5f / 255.f, 0.5f);
+
+         glClear(GL_COLOR_BUFFER_BIT);
+
+      }
 #ifdef SHOW_DEBUG_DRAWING
       {
 
@@ -2051,20 +2285,20 @@ namespace gpu_opengl
          //glBlendEquation(GL_FUNC_ADD); // default, can be omitted if unchanged
 
          {
-            float fOpacity = 0.5;
-            float fRed = 0.5;
-            float fGreen = 0.75;
-            float fBlue = 0.95;
-            auto f32Opacity = (float)fOpacity;
-            auto f32Red = (float)(fRed * fOpacity);
-            auto f32Green = (float)(fGreen * fOpacity);
-            auto f32Blue = (float)(fBlue * fOpacity);
+            ::f32 fOpacity = 0.5;
+            ::f32 fRed = 0.5;
+            ::f32 fGreen = 0.75;
+            ::f32 fBlue = 0.95;
+            auto f32Opacity = (::f32)fOpacity;
+            auto f32Red = (::f32)(fRed * fOpacity);
+            auto f32Green = (::f32)(fGreen * fOpacity);
+            auto f32Blue = (::f32)(fBlue * fOpacity);
             ::glColor4f(f32Red, f32Green, f32Blue, f32Opacity);
          }
 
-         ::double_polygon polygon;
+         ::f64_polygon polygon;
 
-         ::double_rectangle rectangle(300, 300, 400, 400);
+         ::f64_rectangle rectangle(300, 300, 400, 400);
 
          polygon = rectangle;
 
@@ -2086,29 +2320,12 @@ namespace gpu_opengl
 
       }
 
-
-
-
-
-      //glBindFramebuffer(GL_DRAW_FRAMEBUFFER, drawFboOld);
-      //::opengl::check_error("");
-      //glBindFramebuffer(GL_READ_FRAMEBUFFER, readFboOld);
-      //::opengl::check_error("");
-
-      //// Cleanup
-      //glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
-      //::opengl::check_error("");
-      //glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
-      //::opengl::check_error("");
-      ////glDeleteFramebuffers(1, &fboSrc);
-      //::opengl::check_error("");
-      //glDeleteFramebuffers(1, &fboDst);
-      //::opengl::check_error("");
+      pcommandbuffer.commit();
 
    }
 
 
-//   void context::_create_offscreen_window(const ::int_size &size)
+//   void context::_create_offscreen_window(const ::i32_size &size)
 //   {
 //
 //#if defined(WINDOWS_DESKTOP)
@@ -2149,9 +2366,9 @@ namespace gpu_opengl
 //
 //      //   LPCTSTR lpClassName = L"draw2d_opengl_offscreen_buffer_window";
 //      //   LPCTSTR lpWindowName = L"draw2d_opengl_offscreen_buffer_window";
-//      //   //unsigned int dwStyle = WS_CAPTION | WS_POPUPWINDOW; // | WS_VISIBLE
-//      //   unsigned int dwExStyle = 0;
-//      //   unsigned int dwStyle = WS_OVERLAPPEDWINDOW;
+//      //   //::u32 dwStyle = WS_CAPTION | WS_POPUPWINDOW; // | WS_VISIBLE
+//      //   ::u32 dwExStyle = 0;
+//      //   ::u32 dwStyle = WS_OVERLAPPEDWINDOW;
 //      //   dwStyle |= WS_POPUP;
 //      //   //dwStyle |= WS_VISIBLE;
 //      //   //dwStyle |= WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX;
@@ -2159,10 +2376,10 @@ namespace gpu_opengl
 //      //   //dwStyle = 0;
 //      //   dwStyle &= ~WS_THICKFRAME;
 //      //   dwStyle &= ~WS_BORDER;
-//      //   int x = 0;
-//      //   int y = 0;
-//      //   int nWidth = size.cx;
-//      //   int nHeight = size.cy;
+//      //   ::i32 x = 0;
+//      //   ::i32 y = 0;
+//      //   ::i32 nWidth = size.cx;
+//      //   ::i32 nHeight = size.cy;
 //      //   HWND hWndParent = nullptr;
 //      //   HMENU hMenu = nullptr;
 //      //   HINSTANCE hInstance = ::GetModuleHandleW(L"gpu_opengl.dll");
@@ -2189,8 +2406,12 @@ namespace gpu_opengl
 //   }
 
 
-   void context::_create_window_context(::acme::windowing::window *pwindowParam)
+   void context::create_window_gpu_context(::gpu::device * pgpudevice, const ::gpu::enum_output & eoutput, const ::gpu::enum_scene & escene, ::acme::windowing::window * pacmewindowingwindow, ::draw2d::graphics * pdraw2dgraphics, const ::i32_point & pointInput, const ::i32_point & pointOutput, const ::i32_size & size, const ::i32_size & sizeRaw)
+   //void context::_create_window_context(::acme::windowing::window *pwindowParam)
    {
+
+
+      ::gpu::context::create_window_gpu_context(pgpudevice, eoutput, escene, pacmewindowingwindow, pdraw2dgraphics, pointInput, pointOutput, size, sizeRaw);
 
       //   ::cast < ::windowing_win32::window > pwindow = pwindowParam;
 
@@ -2223,7 +2444,7 @@ namespace gpu_opengl
 
       //         //PIXELFORMATDESCRIPTOR pixformat;
 
-      //         //int chosenformat;
+      //         //::i32 chosenformat;
 
       //         HDC hdc = GetDC(m_hwnd);
 
@@ -2286,7 +2507,7 @@ namespace gpu_opengl
 
       //         pwindow->m_hglrcProto = hglrc;
 
-      //         //         int context_attribs[] = {
+      //         //         ::i32 context_attribs[] = {
       //         //WGL_CONTEXT_MAJOR_VERSION_ARB, 2,
       //         //WGL_CONTEXT_MINOR_VERSION_ARB, 1,
       //         //0, 0
@@ -2367,7 +2588,7 @@ namespace gpu_opengl
 
       //   ::GetClientRect(m_hwnd, &rectClient);
 
-      //   ::int_size sizeNew = { rectClient.right - rectClient.left,
+      //   ::i32_size sizeNew = { rectClient.right - rectClient.left,
       //rectClient.bottom - rectClient.top };
 
       //   if (m_size != sizeNew)
@@ -2376,7 +2597,7 @@ namespace gpu_opengl
 
       //      m_sizeHost = sizeNew;
       //      //HDC pdcDIB;                      // контекст устройства в памяти
-      //      //HBITMAP hbmpDIB;                 // и его текущий битмапvoid *pBitsDIB(NULL);            // содержимое битмапаint cxDIB(200); int cyDIB(300);  // его размеры (например для окна 200х300)
+      //      //HBITMAP hbmpDIB;                 // и его текущий битмапvoid *pBitsDIB(NULL);            // содержимое битмапаint cxDIB(200); ::i32 cyDIB(300);  // его размеры (например для окна 200х300)
       //      //auto &BIH=pwindow->m_bitmapinfoheaderProto;            // и заголовок// …// создаем DIB section// создаем структуру BITMAPINFOHEADER, описывающую наш DIBint iSize = sizeof(BITMAPINFOHEADER);  // размер
       //      //memset(&BIH, 0, sizeof(pwindow->m_bitmapinfoheaderProto));
 
@@ -2411,7 +2632,7 @@ namespace gpu_opengl
    }
 
 
-   //void context::_create_cpu_buffer(const ::int_size &size)
+   //void context::_create_cpu_buffer(const ::i32_size &size)
    //{
 
    //   //_create_offscreen_window(size);
@@ -2421,34 +2642,35 @@ namespace gpu_opengl
    //}
 
 
-   void context::defer_create_window_context(::acme::windowing::window *pwindow)
+   //void context::defer_create_window_context(::acme::windowing::window *pwindow)
+   //{
+
+   //   ::gpu_gpu::context::defer_create_window_context(pwindow);
+
+   //   // //if (m_hrc)
+   //   // //{
+   //   //
+   //   // //   return;
+   //   //
+   //   // //}
+   //   //
+   //   // _defer_create_window_context(pwindow);
+
+   //}
+
+
+   //void context::_defer_create_window_context(::acme::windowing::window *pwindow)
+   //{
+
+   //   _create_window_context(pwindow);
+
+   //}
+
+
+   void context::resize_cpu_buffer(const ::i32_size &sizeParam)
    {
 
-      ::gpu_gpu::context::defer_create_window_context(pwindow);
-
-      // //if (m_hrc)
-      // //{
-      //
-      // //   return;
-      //
-      // //}
-      //
-      // _defer_create_window_context(pwindow);
-
-   }
-
-
-   void context::_defer_create_window_context(::acme::windowing::window *pwindow)
-   {
-
-      _create_window_context(pwindow);
-
-   }
-
-
-   void context::resize_cpu_buffer(const ::int_size &sizeParam)
-   {
-
+      //throw todo;
       //if (m_papplication->m_bUseSwapChainWindow)
       {
 
@@ -2461,6 +2683,8 @@ namespace gpu_opengl
       send([this, size]()
       {
          //if (!m_pcpubuffer)
+
+            throw todo;
 
          create_cpu_buffer(size);
 
@@ -2542,7 +2766,7 @@ namespace gpu_opengl
    //   else if(m_eoutput == ::gpu::e_output_swap_chain)
    //   {
    //
-   //      // If using swap chain, no need to bind framebuffer
+   //      // If using swap chain, no need to bind pframebuffer
 
    //      GLint drawFboId = 0, readFboId = 0;
 
@@ -2603,6 +2827,8 @@ namespace gpu_opengl
    void context::destroy_cpu_buffer()
    {
 
+      throw todo;
+
 #if defined(WINDOWS_DESKTOP)
 
       ::cast<device_win32> pgpudevice = m_pgpudevice;
@@ -2616,7 +2842,7 @@ namespace gpu_opengl
 
 #endif
 
-      m_pframebuffer.release();
+      m_pframebuffer->release();
 
       //::e_status estatus = ::success;
 
@@ -2676,7 +2902,7 @@ namespace gpu_opengl
 
    ::memory context::rectangle_shader_vert()
    {
-      const char proto_vert[] = R"vert(
+      const ::i8 proto_vert[] = R"vert(
 #version 330 core
 
 layout(location = 0) in vec2 inPos;
@@ -2697,11 +2923,11 @@ void main() {
    ::memory context::rectangle_shader_frag()
    {
 
-      const char proto_frag[] = R"frag(
+      const ::i8 proto_frag[] = R"frag(
             #version 330 core
 
                in vec4 fragColor;      // Input from the vertex shader (location = 0)
-            out vec4 outColor;      // Output to framebuffer (location = 0)
+            out vec4 outColor;      // Output to pframebuffer (location = 0)
 
             void main() {
                outColor = fragColor;
@@ -2712,6 +2938,122 @@ void main() {
       return ::as_memory_block(proto_frag);
 
    }
+
+
+   ::memory context::sequence2_with_uniform_color_vert()
+   {
+      const ::i8 proto_vert[] = R"vert(
+#version 330 core
+layout (location = 0) in vec2 aPos;
+
+void main() {
+    gl_Position = vec4(aPos, 0.0, 1.0);
+}
+
+)vert";
+
+      return ::as_memory_block(proto_vert);
+
+   }
+
+
+   ::memory context::sequence2_with_uniform_color_frag()
+   {
+
+      const ::i8 proto_frag[] = R"frag(
+#version 330 core
+out vec4 FragColor;
+
+uniform vec4 uniformFragmentColor; // RGBA color vector passed from application
+
+void main() {
+    FragColor = uniformFragmentColor;
+}
+)frag";
+
+      return ::as_memory_block(proto_frag);
+
+   }
+
+
+
+   ::memory context::brush_fill_shader_vert()
+   {
+      auto source = ::gpu::brush_fill_source::source(false, false, false);
+      // The pointer/length memory constructor borrows the string's storage.
+      // Copy before the temporary source string is destroyed.
+      ::memory memory;
+      memory.assign(source.data(), source.size());
+      return memory;
+   }
+
+   ::memory context::brush_fill_shader_frag(bool bPattern)
+   {
+      auto source = ::gpu::brush_fill_source::source(false, true, bPattern);
+      // The pointer/length memory constructor borrows the string's storage.
+      // Copy before the temporary source string is destroyed.
+      ::memory memory;
+      memory.assign(source.data(), source.size());
+      return memory;
+   }
+
+
+   ::memory context::circle_shader_vert()
+   {
+      const ::i8 proto_vert[] = R"vert(#version 330 core
+layout(location = 0) in vec2 inputPosition;
+layout(location = 1) in vec2 inputLocalPosition;
+
+out vec2 fragmentLocalPosition;
+
+void main()
+{
+   gl_Position = vec4(inputPosition, 0.0, 1.0);
+   fragmentLocalPosition = inputLocalPosition;
+}
+
+)vert";
+
+      return ::as_memory_block(proto_vert);
+
+   }
+
+
+   ::memory context::circle_shader_frag()
+   {
+      const ::i8 proto_frag[] = R"frag(#version 330 core
+in vec2 fragmentLocalPosition;
+
+uniform vec4 uniformFragmentColor;
+uniform float radius;
+uniform float thickness;
+
+out vec4 fragmentColor;
+
+void main()
+{
+float distanceFromCenter = length(fragmentLocalPosition);
+
+float signedDistance =
+    abs(distanceFromCenter - radius) - thickness * 0.5;
+
+vec2 distanceGradient =
+    vec2(dFdx(signedDistance), dFdy(signedDistance));
+
+float pixelWidth =
+    max(length(distanceGradient), 0.0001);
+
+float coverage =
+    clamp(0.5 - signedDistance / pixelWidth, 0.0, 1.0);
+
+fragmentColor = uniformFragmentColor * coverage;
+}
+)frag";
+   return ::as_memory_block(proto_frag);
+
+   }
+
+
 
 
    ::memory context::white_to_color_sampler_vert()
@@ -2727,18 +3069,23 @@ uniform vec4 texcoords;  // l, t, r, b
 uniform vec4 textColor;  // (if needed in fragment shader)
 
 void main() {
-    // 4 vertexes: 0–3
-    vec2 positions[4] = vec2[](
+    // Two explicit triangles. This remains correct for offscreen draws where
+    // the previous primitive topology may have been a triangle list.
+    vec2 positions[6] = vec2[](
         vec2(quad.x, quad.y),
         vec2(quad.z, quad.y),
         vec2(quad.x, quad.w),
+        vec2(quad.x, quad.w),
+        vec2(quad.z, quad.y),
         vec2(quad.z, quad.w)
     );
 
-    vec2 uvs[4] = vec2[](
+    vec2 uvs[6] = vec2[](
         vec2(texcoords.x, texcoords.y),
         vec2(texcoords.z, texcoords.y),
         vec2(texcoords.x, texcoords.w),
+        vec2(texcoords.x, texcoords.w),
+        vec2(texcoords.z, texcoords.y),
         vec2(texcoords.z, texcoords.w)
     );
 
@@ -2779,6 +3126,37 @@ color = vec4(c.r,c.g, c.b, c.a);
    }
 
 
+   ::memory context::_001BlendVertexShaderMemory()
+   {
+
+      return ::as_block(g_psz__001Blend_vert);
+
+   }
+
+
+   ::memory context::_001BlendFragmentShaderMemory()
+   {
+
+      return ::as_block(g_psz__001Blend_frag);
+
+   }
+
+
+   ::memory context::_001ImageVertexShaderMemory()
+   {
+
+      return ::as_block(g_psz__001Image_vert);
+
+   }
+
+
+   ::memory context::_001ImageFragmentShaderMemory()
+   {
+
+      return ::as_block(g_psz__001Image_frag);
+
+   }
+
    // ::pointer<::graphics3d::renderable> context::_load_gltf_model(const ::gpu::renderable_t &model)
    // {
    //    // if (auto it = m_mapgltfModel.find(name); it != m_mapgltfModel.end())
@@ -2802,7 +3180,7 @@ color = vec4(c.r,c.g, c.b, c.a);
 
 
    //void context::load_generic_texture(::pointer<::gpu::texture> &ptexture, const ::file::path &path,
-   //                                   int iAssimpTextureType)
+   //                                   ::i32 iAssimpTextureType)
    //{
 
    //   defer_constructø(ptexture);
@@ -2864,11 +3242,11 @@ color = vec4(c.r,c.g, c.b, c.a);
    //   }
    //   else
    //   {
-   //      int width, height, numChannels;
+   //      ::i32 width, height, numChannels;
 
 
 
-   //      unsigned char *data = stbi_load_from_memory(inputData, inputSize, &width, &height, &numChannels, 0);
+   //      ::u8 *data = stbi_load_from_memory(inputData, inputSize, &width, &height, &numChannels, 0);
 
    //      if (!data)
    //      {
@@ -2925,10 +3303,10 @@ color = vec4(c.r,c.g, c.b, c.a);
    //         ::memory memory;
    //         auto count = width * height;
    //         memory.set_size(count * 3);
-   //         auto ptarget = (unsigned char *)memory.data();
-   //         auto psource = (unsigned char *)data;
+   //         auto ptarget = (::u8 *)memory.data();
+   //         auto psource = (::u8 *)data;
    //         format = GL_RGB;
-   //         for (int i = 0; i < count; i++)
+   //         for (::i32 i = 0; i < count; i++)
    //         {
    //            ptarget[0] = *psource;
    //            ptarget[1] = *psource;
@@ -2978,14 +3356,14 @@ color = vec4(c.r,c.g, c.b, c.a);
    }
 
 
-   floating_matrix4 context::ortho(float left, float right, float bottom, float top, float zNear,
-                                 float zFar)
+   floating_matrix4 context::ortho(::f32 left, ::f32 right, ::f32 bottom, ::f32 top, ::f32 zNear,
+                                 ::f32 zFar)
    {
       floating_matrix4 M(1.0f); // identity
 
-      float rl = right - left;
-      float tb = top - bottom;
-      float fn = zFar - zNear;
+      ::f32 rl = right - left;
+      ::f32 tb = top - bottom;
+      ::f32 fn = zFar - zNear;
 
       M[0][0] = 2.0f / rl;
       M[1][1] = 2.0f / tb;
@@ -3000,9 +3378,9 @@ color = vec4(c.r,c.g, c.b, c.a);
    }
 
 
-   //floating_matrix4 context::perspective(float fovyRadians, float aspect, float zNear, float zFar)
+   //floating_matrix4 context::perspective(::f32 fovyRadians, ::f32 aspect, ::f32 zNear, ::f32 zFar)
    //{
-   //   float f = 1.0f / tanf(fovyRadians * 0.5f);
+   //   ::f32 f = 1.0f / tanf(fovyRadians * 0.5f);
 
    //   floating_matrix4 M(0.0f); // initialize all elements to 0
 
@@ -3049,9 +3427,9 @@ color = vec4(c.r,c.g, c.b, c.a);
    //// ---------------------------------------------------------------
    //// lookAt matrix (OpenGL RH)
    //// ---------------------------------------------------------------
-   //floating_matrix4 context::lookAt(const float_sequence3 &eye, const float_sequence3 &center,
+   //floating_matrix4 context::lookAt(const f32_sequence3 &eye, const f32_sequence3 &center,
 
-   //                                 const float_sequence3 &up)
+   //                                 const f32_sequence3 &up)
    //{
 
    //   // --- Step 1: Compute camera axes ---------------------------------
@@ -3098,7 +3476,7 @@ color = vec4(c.r,c.g, c.b, c.a);
    }
 
 
-   // void context::set_viewport(::gpu::command_buffer * pgpucommandbuffer, const ::int_rectangle & rectangle)
+   // void context::set_viewport(::gpu::command_buffer * pgpucommandbuffer, const ::i32_rectangle & rectangle)
    // {
    //
    //    ::g

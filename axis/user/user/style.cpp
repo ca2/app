@@ -1,8 +1,9 @@
-#include "framework.h"
+#include "platform.h"
 #include "style.h"
 #include "aura/user/user/frame_interaction.h"
 #include "aura/user/user/interaction.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/graphics/draw2d/brush.h"
 #include "aura/graphics/draw2d/path.h"
 #include "aura/graphics/draw2d/pen.h"
@@ -32,7 +33,7 @@ namespace axis
       ::user::style::default_style_construct();
 
 
-      //m_pfont = ::write_text::point_font(pnode->font_name(e_font_sans_ex), 14.0);
+      //m_pwritetextfont = ::write_text::point_font(pnode->font_name(e_font_sans_ex), 14.0);
       //m_pfontMenu;
       //m_pfontButton;
       //m_pfontList;
@@ -52,63 +53,63 @@ namespace axis
    }
 
 
-   bool style::_001OnDrawMainFrameBackground(::draw2d::graphics_pointer & pgraphics, ::user::interaction * pinteraction)
+   bool style::_001OnDrawMainFrameBackground(::draw2d::graphics_pointer & pdraw2dgraphics, ::user::interaction * pinteraction)
    {
 
-      ::draw2d::save_context savecontext(pgraphics);
+      ::draw2d::save_context savecontext(pdraw2dgraphics);
 
-      pgraphics->m_pdraw2dhost = pinteraction;
+      pdraw2dgraphics->m_puserinteractionTopic = pinteraction;
 
-      //      if (!pframe->is_custom_draw() && pgraphics != nullptr && pgraphics->m_pnext == nullptr)
+      //      if (!pframe->is_custom_draw() && pdraw2dgraphics != nullptr && pdraw2dgraphics->m_pnext == nullptr)
       //      {
       //
-      //         pframe->set_context_org(pgraphics);
+      //         pframe->set_context_org(pdraw2dgraphics);
       //
       //      }
 
-      ::int_rectangle rectangleX;
+      ::i32_rectangle rectangleX;
 
       rectangleX = pinteraction->rectangle();
 
-      auto pstyle = pinteraction->get_style(pgraphics);
+      auto pstyle = pinteraction->get_style(pdraw2dgraphics);
 
       status < ::color::color > crBackground = pinteraction->get_color(pstyle, ::e_element_background);
 
       //crBackground = argb(255, 200, 180, 180);
 
-      pgraphics->fill_rectangle(rectangleX, crBackground);
+      pdraw2dgraphics->fill_rectangle(rectangleX, crBackground);
 
       return true;
 
    }
 
 
-   bool style::draw_check(::user::interaction * pinteraction, ::enum_check echeck, const ::int_rectangle & rectangle, ::draw2d::graphics_pointer & pgraphics)
+   bool style::draw_check(::user::interaction * pinteraction, ::enum_check echeck, const ::i32_rectangle & rectangle, ::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       if (echeck == ::e_check_tristate || echeck == ::e_check_checked)
       {
 
-         int w = rectangle.width();
+         ::i32 w = rectangle.width();
 
-         int h = rectangle.height();
+         ::i32 h = rectangle.height();
 
-         auto ppen = createø < ::draw2d::pen >();
+         auto pdraw2dpen = createø < ::draw2d::pen >();
 
-         bool bHover = pgraphics->m_pdrawcontext != nullptr && pgraphics->m_pdrawcontext->is_control_hover();
+         bool bHover = pdraw2dgraphics->m_pdrawcontext != nullptr && pdraw2dgraphics->m_pdrawcontext->is_control_hover();
 
          //if (is_dark_mode())
          //{
          //   if (bHover)
          //   {
 
-         //      ppen->create_solid(1 * (w + h) / 30, echeck == ::e_check_checked ? argb(255, 150, 180, 240) : argb(255, 180, 220, 240));
+         //      pdraw2dpen->create_solid(1 * (w + h) / 30, echeck == ::e_check_checked ? argb(255, 150, 180, 240) : argb(255, 180, 220, 240));
 
          //   }
          //   else
          //   {
 
-         //      ppen->create_solid(1 * (w + h) / 30, echeck == ::e_check_checked ? argb(255, 255, 255, 255) : argb(255, 196, 196, 196));
+         //      pdraw2dpen->create_solid(1 * (w + h) / 30, echeck == ::e_check_checked ? argb(255, 255, 255, 255) : argb(255, 196, 196, 196));
 
          //   }
          //}
@@ -117,13 +118,13 @@ namespace axis
          //   if (bHover)
          //   {
 
-         //      ppen->create_solid(1 * (w + h) / 30, echeck == ::e_check_checked ? argb(255, 50, 80, 160) : argb(255, 80, 120, 200));
+         //      pdraw2dpen->create_solid(1 * (w + h) / 30, echeck == ::e_check_checked ? argb(255, 50, 80, 160) : argb(255, 80, 120, 200));
 
          //   }
          //   else
          //   {
 
-         //      ppen->create_solid(1 * (w + h) / 30, echeck == ::e_check_checked ? argb(255, 0, 0, 0) : argb(255, 96, 96, 96));
+         //      pdraw2dpen->create_solid(1 * (w + h) / 30, echeck == ::e_check_checked ? argb(255, 0, 0, 0) : argb(255, 96, 96, 96));
 
          //   }
 
@@ -155,15 +156,15 @@ namespace axis
          //else
          //{
 
-         //   ppen->create_solid(1 * (w + h) / 30, echeck == ::e_check_checked ? argb(255, 0, 0, 0) : argb(255, 96, 96, 96));
+         //   pdraw2dpen->create_solid(1 * (w + h) / 30, echeck == ::e_check_checked ? argb(255, 0, 0, 0) : argb(255, 96, 96, 96));
 
          //}pinteraction->get ? argb(255, 50, 80, 160) : argb(255, 80, 120, 200)
 
          auto colorCheck = pinteraction->get_color(this, estate);
 
-         ppen->create_solid(1 * (w + h) / 30, colorCheck);
+         pdraw2dpen->create_solid(1 * (w + h) / 30, colorCheck);
 
-         pgraphics->set(ppen);
+         pdraw2dgraphics->set(pdraw2dpen);
 
          auto ppath1 = createø < ::draw2d::path>();
 
@@ -177,8 +178,8 @@ namespace axis
          ppath2->add_line(6 * w / 15, 13 * h / 15);
          ppath2->add_line(13 * w / 15, 6 * h / 15);
 
-         pgraphics->draw(ppath1);
-         pgraphics->draw(ppath2);
+         pdraw2dgraphics->draw(ppath1);
+         pdraw2dgraphics->draw(ppath2);
 
       }
 
@@ -197,18 +198,18 @@ namespace axis
    //}
 
 
-   bool style::simple_ui_draw_focus_rect(::user::interaction * pinteraction, ::draw2d::graphics_pointer & pgraphics)
+   bool style::simple_ui_draw_focus_rect(::user::interaction * pinteraction, ::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      return ::user::style::simple_ui_draw_focus_rect(pinteraction, pgraphics);
+      return ::user::style::simple_ui_draw_focus_rect(pinteraction, pdraw2dgraphics);
 
       //bool bError = pinteraction->m_ptooltip.is_set() && pinteraction->m_ptooltip->is_window_visible(::user::e_layout_sketch);
 
-      //::draw2d::save_context savecontext(pgraphics);
+      //::draw2d::save_context savecontext(pdraw2dgraphics);
 
-      //::int_rectangle rectangleX = pinteraction->rectangle();
+      //::i32_rectangle rectangleX = pinteraction->rectangle();
 
-      //double dRotate = pinteraction->get_rotate();
+      //::f64 dRotate = pinteraction->get_rotate();
 
       //if (dRotate != 0.)
       //{
@@ -217,7 +218,7 @@ namespace axis
 
       //   mRot.append(::geometry2d::matrix::rotation(dRotate));
 
-      //   pgraphics->prepend(mRot);
+      //   pdraw2dgraphics->prepend(mRot);
 
       //   ::geometry2d::matrix mTrans;
 
@@ -225,15 +226,15 @@ namespace axis
 
       //   mTrans.append(::geometry2d::matrix::translation(offset.x, offset.y));
 
-      //   pgraphics->append(mTrans);
+      //   pdraw2dgraphics->append(mTrans);
 
       //   rectangleX -= offset;
 
       //}
 
-      //pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      //pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-      //int iStyle = 1;
+      //::i32 iStyle = 1;
 
       ////rectangleX.left--;
 
@@ -242,23 +243,23 @@ namespace axis
       //if (get_app() != nullptr && (pinteraction->hover_item().is_set() || pinteraction->has_keyboard_focus()))
       //{
 
-      //   if (!pinteraction->m_flagNonClient.has(::user::interaction::e_non_client_hover_rect) && pinteraction->hover_item().is_set() && !pinteraction->has_text_input())
+      //   if (!pinteraction->m_enonclient.has(::user::e_non_client_hover_rect) && pinteraction->hover_item().is_set() && !pinteraction->has_text_input())
       //   {
 
-      //      auto & pbrush = m_pbrush001;
+      //      auto & pdraw2dbrush = m_pbrush001;
 
-      //      if (!pbrush)
+      //      if (!pdraw2dbrush)
       //      {
 
-      //         pbrush = createø < ::draw2d::brush >();
+      //         pdraw2dbrush = createø < ::draw2d::brush >();
 
-      //         pbrush->create_solid(pinteraction->get_color(this, ::e_element_background, ::user::e_state_hover));
+      //         pdraw2dbrush->create_solid(pinteraction->get_color(this, ::e_element_background, ::user::e_state_hover));
 
       //      }
 
-      //      pgraphics->set(pbrush);
+      //      pdraw2dgraphics->set(pdraw2dbrush);
 
-      //      pgraphics->fill_rectangle(rectangleX);
+      //      pdraw2dgraphics->fill_rectangle(rectangleX);
 
       //   }
 
@@ -270,35 +271,35 @@ namespace axis
       //      if (bHover)
       //      {
 
-      //         ::draw2d::pen_pointer & ppen = m_ppenFocusRect0;
+      //         ::draw2d::pen_pointer & pdraw2dpen = m_ppenFocusRect0;
 
-      //         if (!ppen)
+      //         if (!pdraw2dpen)
       //         {
 
-      //            ppen.create(this);
+      //            pdraw2dpen.create(this);
 
-      //            ppen->create_solid(1.0, pinteraction->get_color(this, ::e_element_border, ::user::e_state_hover));
+      //            pdraw2dpen->create_solid(1.0, pinteraction->get_color(this, ::e_element_border, ::user::e_state_hover));
 
       //         }
 
-      //         pgraphics->draw_rectangle(rectangleX, ppen);
+      //         pdraw2dgraphics->draw_rectangle(rectangleX, pdraw2dpen);
 
       //      }
       //      else
       //      {
 
-      //         ::draw2d::pen_pointer & ppen = m_ppenFocusRect1;
+      //         ::draw2d::pen_pointer & pdraw2dpen = m_ppenFocusRect1;
 
-      //         if (!ppen)
+      //         if (!pdraw2dpen)
       //         {
 
-      //            ppen.create(this);
+      //            pdraw2dpen.create(this);
 
-      //            ppen->create_solid(1.0, argb(190, 90, 90, 80));
+      //            pdraw2dpen->create_solid(1.0, argb(190, 90, 90, 80));
 
       //         }
 
-      //         pgraphics->draw_rectangle(rectangleX, ppen);
+      //         pdraw2dgraphics->draw_rectangle(rectangleX, pdraw2dpen);
 
       //      }
 
@@ -318,18 +319,18 @@ namespace axis
 
       //         {
 
-      //            ::draw2d::pen_pointer & ppen = m_ppenFocusRect2;
+      //            ::draw2d::pen_pointer & pdraw2dpen = m_ppenFocusRect2;
 
-      //            if (!ppen)
+      //            if (!pdraw2dpen)
       //            {
 
-      //               ppen.create(this);
+      //               pdraw2dpen.create(this);
 
-      //               ppen->create_solid(1.0, bError ? argb(195, 255, 130, 120) : bHover ? argb(220, 120, 190, 255) : argb(220, 150, 190, 235));
+      //               pdraw2dpen->create_solid(1.0, bError ? argb(195, 255, 130, 120) : bHover ? argb(220, 120, 190, 255) : argb(220, 150, 190, 235));
 
       //            }
 
-      //            pgraphics->draw_rectangle(rectangleX, ppen);
+      //            pdraw2dgraphics->draw_rectangle(rectangleX, pdraw2dpen);
 
       //         }
 
@@ -340,20 +341,20 @@ namespace axis
 
       //         {
 
-      //            ::draw2d::pen_pointer & ppen = m_ppenFocusRect3;
+      //            ::draw2d::pen_pointer & pdraw2dpen = m_ppenFocusRect3;
 
-      //            if (!ppen)
+      //            if (!pdraw2dpen)
       //            {
 
-      //               ppen.create(this);
+      //               pdraw2dpen.create(this);
 
-      //               ppen->create_solid(1.0, bError ? argb(155, 255, 150, 140) : bHover ? argb(200, 140, 200, 255) : argb(200, 150, 210, 235));
+      //               pdraw2dpen->create_solid(1.0, bError ? argb(155, 255, 150, 140) : bHover ? argb(200, 140, 200, 255) : argb(200, 150, 210, 235));
 
       //            }
 
-      //            pgraphics->set(ppen);
+      //            pdraw2dgraphics->set(pdraw2dpen);
 
-      //            pgraphics->draw_rectangle(rectangleX, ppen);
+      //            pdraw2dgraphics->draw_rectangle(rectangleX, pdraw2dpen);
 
       //         }
 
@@ -379,20 +380,20 @@ namespace axis
 
       //            //}
 
-      //            ::draw2d::pen_pointer & ppen = m_ppenFocusRect4;
+      //            ::draw2d::pen_pointer & pdraw2dpen = m_ppenFocusRect4;
 
-      //            if (!ppen)
+      //            if (!pdraw2dpen)
       //            {
 
-      //               ppen.create(this);
+      //               pdraw2dpen.create(this);
 
-      //               ppen->create_solid(1.0, bError ? argb(135, 255, 170, 160) : bHover ? argb(160, 160, 210, 255) : argb(160, 180, 220, 255));
+      //               pdraw2dpen->create_solid(1.0, bError ? argb(135, 255, 170, 160) : bHover ? argb(160, 160, 210, 255) : argb(160, 180, 220, 255));
 
       //            }
 
-      //            pgraphics->set(ppen);
+      //            pdraw2dgraphics->set(pdraw2dpen);
 
-      //            pgraphics->draw_rectangle(rectangleX, ppen);
+      //            pdraw2dgraphics->draw_rectangle(rectangleX, pdraw2dpen);
 
       //         }
 
@@ -411,21 +412,21 @@ namespace axis
 
       //            //ppathRound->end_figure(true);
 
-      //            //::draw2d::pen_pointer pen(pgraphics, 1.0, argb(60, 108, 149, 255));
-      //            ::draw2d::pen_pointer & ppen = m_ppenFocusRect5;
+      //            //::draw2d::pen_pointer pen(pdraw2dgraphics, 1.0, argb(60, 108, 149, 255));
+      //            ::draw2d::pen_pointer & pdraw2dpen = m_ppenFocusRect5;
 
-      //            if (!ppen)
+      //            if (!pdraw2dpen)
       //            {
 
-      //               ppen.create(this);
+      //               pdraw2dpen.create(this);
 
-      //               ppen->create_solid(1.0, bError ? argb(105, 255, 190, 180) : bHover ? argb(120, 180, 220, 255) : argb(120, 200, 230, 235));
+      //               pdraw2dpen->create_solid(1.0, bError ? argb(105, 255, 190, 180) : bHover ? argb(120, 180, 220, 255) : argb(120, 200, 230, 235));
 
       //            }
 
-      //            pgraphics->set(ppen);
+      //            pdraw2dgraphics->set(pdraw2dpen);
 
-      //            pgraphics->draw_rectangle(rectangleX, ppen);
+      //            pdraw2dgraphics->draw_rectangle(rectangleX, pdraw2dpen);
 
       //         }
 
@@ -445,21 +446,21 @@ namespace axis
 
       //            //ppathRound->end_figure(true);
 
-      //            //::draw2d::pen_pointer pen(pgraphics, 1.0, argb(48, 108, 149, 255));
-      //            ::draw2d::pen_pointer & ppen = m_ppenFocusRect6;
+      //            //::draw2d::pen_pointer pen(pdraw2dgraphics, 1.0, argb(48, 108, 149, 255));
+      //            ::draw2d::pen_pointer & pdraw2dpen = m_ppenFocusRect6;
 
-      //            if (!ppen)
+      //            if (!pdraw2dpen)
       //            {
 
-      //               ppen.create(this);
+      //               pdraw2dpen.create(this);
 
-      //               ppen->create_solid(1.0, bError ? argb(75, 255, 210, 200) : bHover ? argb(80, 200, 230, 255) : argb(80, 220, 231, 235));
+      //               pdraw2dpen->create_solid(1.0, bError ? argb(75, 255, 210, 200) : bHover ? argb(80, 200, 230, 255) : argb(80, 220, 231, 235));
 
       //            }
 
-      //            pgraphics->set(ppen);
+      //            pdraw2dgraphics->set(pdraw2dpen);
 
-      //            pgraphics->draw_rectangle(rectangleX, ppen);
+      //            pdraw2dgraphics->draw_rectangle(rectangleX, pdraw2dpen);
 
       //         }
 
@@ -480,21 +481,21 @@ namespace axis
 
       //            //ppathRound->end_figure(true);
 
-      //            //::draw2d::pen_pointer pen(pgraphics, 1.0, argb(36, 108, 149, 255));
-      //            ::draw2d::pen_pointer & ppen = m_ppenFocusRect7;
+      //            //::draw2d::pen_pointer pen(pdraw2dgraphics, 1.0, argb(36, 108, 149, 255));
+      //            ::draw2d::pen_pointer & pdraw2dpen = m_ppenFocusRect7;
 
-      //            if (!ppen)
+      //            if (!pdraw2dpen)
       //            {
 
-      //               ppen.create(this);
+      //               pdraw2dpen.create(this);
 
-      //               ppen->create_solid(1.0, bError ? argb(45, 255, 230, 220) : bHover ? argb(40, 220, 240, 255) : argb(40, 230, 235, 240));
+      //               pdraw2dpen->create_solid(1.0, bError ? argb(45, 255, 230, 220) : bHover ? argb(40, 220, 240, 255) : argb(40, 230, 235, 240));
 
       //            }
 
-      //            pgraphics->set(ppen);
+      //            pdraw2dgraphics->set(pdraw2dpen);
 
-      //            pgraphics->draw_rectangle(rectangleX, ppen);
+      //            pdraw2dgraphics->draw_rectangle(rectangleX, pdraw2dpen);
 
       //         }
 
@@ -507,18 +508,18 @@ namespace axis
       //   else
       //   {
 
-      //      ::draw2d::pen_pointer & ppen = m_ppenFocusRect8;
+      //      ::draw2d::pen_pointer & pdraw2dpen = m_ppenFocusRect8;
 
-      //      if (!ppen)
+      //      if (!pdraw2dpen)
       //      {
 
-      //         ppen.create(this);
+      //         pdraw2dpen.create(this);
 
-      //         ppen->create_solid(3.0, argb(255, 90, 80, 255));
+      //         pdraw2dpen->create_solid(3.0, argb(255, 90, 80, 255));
 
       //      }
 
-      //      pgraphics->draw_rectangle(rectangleX, ppen);
+      //      pdraw2dgraphics->draw_rectangle(rectangleX, pdraw2dpen);
 
       //   }
 
@@ -526,18 +527,18 @@ namespace axis
       //else
       //{
 
-      //   ::draw2d::pen_pointer & ppen = m_ppenFocusRect;
+      //   ::draw2d::pen_pointer & pdraw2dpen = m_ppenFocusRect;
 
-      //   if (!ppen)
+      //   if (!pdraw2dpen)
       //   {
 
-      //      ppen = createø < ::draw2d::pen >();
+      //      pdraw2dpen = createø < ::draw2d::pen >();
 
-      //      ppen->create_solid(1.0, pinteraction->get_color(this, ::e_element_border));
+      //      pdraw2dpen->create_solid(1.0, pinteraction->get_color(this, ::e_element_border));
 
       //   }
 
-      //   pgraphics->draw_rectangle(rectangleX, ppen);
+      //   pdraw2dgraphics->draw_rectangle(rectangleX, pdraw2dpen);
 
       //}
 
@@ -546,7 +547,7 @@ namespace axis
    }
 
 
-   //bool style::_001TabOnDrawSchema01(::draw2d::graphics_pointer & pgraphics, tab * ptab)
+   //bool style::_001TabOnDrawSchema01(::draw2d::graphics_pointer & pdraw2dgraphics, tab * ptab)
    //{
 
    //   return false;
@@ -554,7 +555,7 @@ namespace axis
    //}
 
 
-   //bool style::_001OnDrawMen::u32eraction(::draw2d::graphics_pointer & pgraphics, menu_interaction * pinteraction)
+   //bool style::_001OnDrawMen::u32eraction(::draw2d::graphics_pointer & pdraw2dgraphics, menu_interaction * pinteraction)
    //{
 
    //   return false;
@@ -562,15 +563,15 @@ namespace axis
    //}
 
 
-   //void style::_001OnTabPaneDrawTitle(::user::tab_pane & pane, ::user::tab * ptab, ::draw2d::graphics_pointer & pgraphics, const ::int_rectangle & rectangle, ::draw2d::brush_pointer & pbrushText)
+   //void style::_001OnTabPaneDrawTitle(::user::tab_pane & pane, ::user::tab * ptab, ::draw2d::graphics_pointer & pdraw2dgraphics, const ::i32_rectangle & rectangle, ::draw2d::brush_pointer & pbrushText)
    //{
 
-   //   psession->_001OnDefaultTabPaneDrawTitle(pane, ptab, pgraphics, rectangle, pbrushText);
+   //   psession->_001OnDefaultTabPaneDrawTitle(pane, ptab, pdraw2dgraphics, rectangle, pbrushText);
 
    //}
 
 
-   //bool style::_001OnTabLayout(::draw2d::graphics_pointer& pgraphics, ::user::tab * ptab)
+   //bool style::_001OnTabLayout(::draw2d::graphics_pointer& pdraw2dgraphics, ::user::tab * ptab)
    //{
 
    //   return false;
@@ -586,7 +587,7 @@ namespace axis
    //   }
 
 
-   //   bool style::_001OnDrawMainFrameBackground(::draw2d::graphics_pointer & pgraphics, ::user::frame_window * pframe)
+   //   bool style::_001OnDrawMainFrameBackground(::draw2d::graphics_pointer & pdraw2dgraphics, ::user::frame_window * pframe)
    //   {
    //
    //      return false;
@@ -594,7 +595,7 @@ namespace axis
    //   }
 
 
-   //bool style::_001DrawCheckBox(::draw2d::graphics_pointer & pgraphics, ::user::check_box * pcheckbox)
+   //bool style::_001DrawCheckBox(::draw2d::graphics_pointer & pdraw2dgraphics, ::user::check_box * pcheckbox)
    //{
 
    //   return false;
@@ -602,7 +603,7 @@ namespace axis
    //}
 
 
-   bool style::_001DrawToolbarItem(::draw2d::graphics_pointer & pgraphics, ::collection::index iItem, ::user::toolbar * ptoolbar)
+   bool style::_001DrawToolbarItem(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iItem, ::user::toolbar * ptoolbar)
    {
 
       return false;
@@ -610,7 +611,7 @@ namespace axis
    }
 
 
-   bool style::_001DrawSimpleScrollBar(::draw2d::graphics_pointer & pgraphics, ::user::scroll_bar * pbar)
+   bool style::_001DrawSimpleScrollBar(::draw2d::graphics_pointer & pdraw2dgraphics, ::user::scroll_bar * pbar)
    {
 
       return false;
@@ -618,7 +619,7 @@ namespace axis
    }
 
 
-   bool style::_001DrawScrollBar(::draw2d::graphics_pointer & pgraphics, ::user::scroll_bar * pbar)
+   bool style::_001DrawScrollBar(::draw2d::graphics_pointer & pdraw2dgraphics, ::user::scroll_bar * pbar)
    {
 
       return false;
@@ -634,10 +635,10 @@ namespace axis
    //}
 
 
-   //bool style::prepare_menu(::draw2d::graphics_pointer& pgraphics, ::menu::item * pitem)
+   //bool style::prepare_menu(::draw2d::graphics_pointer& pdraw2dgraphics, ::menu::item * pitem)
    //{
 
-   //   if (!prepare_menu_button(pgraphics,pitem))
+   //   if (!prepare_menu_button(pdraw2dgraphics,pitem))
    //   {
 
    //      return false;
@@ -649,12 +650,12 @@ namespace axis
    //}
 
 
-   //bool style::prepare_menu_button(::draw2d::graphics_pointer& pgraphics, ::menu::item * pitem)
+   //bool style::prepare_menu_button(::draw2d::graphics_pointer& pdraw2dgraphics, ::menu::item * pitem)
    //{
 
-   //   pgraphics->m_puserstyle = this;
+   //   pdraw2dgraphics->m_puserstyle = this;
 
-   //   psession->prepare_menu_button(pgraphics, pitem);
+   //   psession->prepare_menu_button(pdraw2dgraphics, pitem);
 
    //   return true;
 
@@ -678,7 +679,7 @@ namespace axis
    //}
 
 
-  // ::write_text::font_pointer style::create_point_font(e_font efont, const ::scoped_string & scopedstrFamilyName, double dFontSize, int iFontWeight)
+  // ::write_text::font_pointer style::create_point_font(e_font efont, const ::scoped_string & scopedstrFamilyName, ::f64 dFontSize, ::i32 iFontWeight)
   // {
 
   //    if (userstyle()->m_mapFont.is_null())
@@ -697,7 +698,7 @@ namespace axis
 
   //  //  }
 
-  //    pfont->create_point_font(scopedstrFamilyName, dFontSize, iFontWeight);
+  //    pwritetextfont->create_point_font(scopedstrFamilyName, dFontSize, iFontWeight);
 
   //    return font;
 
@@ -734,7 +735,7 @@ namespace axis
    //}
 
 
-   //bool style::create_session_default_opaque_color(e_color eusercolor, unsigned long long u)
+   //bool style::create_session_default_opaque_color(e_color eusercolor, ::u64 u)
    //{
 
    //   if (!create_opaque_color(eusercolor, psession->get_default_color(u)))
@@ -749,10 +750,10 @@ namespace axis
    //}
 
 
-   //bool style::create_session_default_color(e_color eusercolor, unsigned char bAlpha, unsigned long long u)
+   //bool style::create_session_default_color(e_color eusercolor, ::u8 bAlpha, ::u64 u)
    //{
 
-   //   if (!create_color(eusercolor, color_with_byte_opacity(bAlpha, psession->get_default_color(u))))
+   //   if (!create_color(eusercolor, color_with_u8_opacity(bAlpha, psession->get_default_color(u))))
    //   {
 
    //      return false;
@@ -764,7 +765,7 @@ namespace axis
    //}
 
 
-   //bool style::create_translucency(enum_element eelement, enum_translucency etranslucency)
+   //bool style::create_translucency(const ::e_element & eelement, enum_translucency etranslucency)
    //{
 
    //   if (userstyle()->m_mapTranslucency.is_null())
@@ -798,7 +799,7 @@ namespace axis
    //}
 
 
-   //bool style::create_pixel_rect_coord(e_rect erect, double l, double t, double r, double b)
+   //bool style::create_pixel_rect_coord(e_rect erect, ::f64 l, ::f64 t, ::f64 r, ::f64 b)
    //{
 
    //   return create_rect_coord(erect, l, t, r, b, ::draw2d::e_unit_pixel);
@@ -806,7 +807,7 @@ namespace axis
    //}
 
 
-   //bool style::create_pixel_rect_dim(e_rect erect, double l, double t, double w, double h)
+   //bool style::create_pixel_rect_dim(e_rect erect, ::f64 l, ::f64 t, ::f64 w, ::f64 h)
    //{
 
    //   return create_rect_dim(erect, l, t, w, h, ::draw2d::e_unit_pixel);
@@ -814,7 +815,7 @@ namespace axis
    //}
 
 
-   //bool style::create_pixel_rect(e_rect erect, double_rectangle r)
+   //bool style::create_pixel_rect(e_rect erect, ::f64_rectangle r)
    //{
 
    //   return create_rect(erect, r, ::draw2d::e_unit_pixel);
@@ -822,7 +823,7 @@ namespace axis
    //}
 
 
-   //bool style::create_point_rect_coord(e_rect erect, double l, double t, double r, double b)
+   //bool style::create_point_rect_coord(e_rect erect, ::f64 l, ::f64 t, ::f64 r, ::f64 b)
    //{
 
    //   return create_rect_coord(erect, l, t, r, b, ::draw2d::e_unit_point);
@@ -830,7 +831,7 @@ namespace axis
    //}
 
 
-   //bool style::create_point_rect_dim(e_rect erect, double l, double t, double w, double h)
+   //bool style::create_point_rect_dim(e_rect erect, ::f64 l, ::f64 t, ::f64 w, ::f64 h)
    //{
 
    //   return create_rect_dim(erect, l, t, w, h, ::draw2d::e_unit_point);
@@ -838,7 +839,7 @@ namespace axis
    //}
 
 
-   //bool style::create_point_rect(e_rect erect, double_rectangle r)
+   //bool style::create_point_rect(e_rect erect, ::f64_rectangle r)
    //{
 
    //   return create_rect(erect, r, ::draw2d::e_unit_point);
@@ -846,7 +847,7 @@ namespace axis
    //}
 
 
-   //bool style::create_rect_coord(e_rect erect, double l, double t, double r, double b, ::draw2d::enum_unit eunit)
+   //bool style::create_rect_coord(e_rect erect, ::f64 l, ::f64 t, ::f64 r, ::f64 b, ::draw2d::enum_unit eunit)
    //{
 
    //   if (userstyle()->m_mapRect.is_null())
@@ -863,7 +864,7 @@ namespace axis
    //}
 
 
-   //bool style::create_rect_dim(e_rect erect, double l, double t, double w, double h, ::draw2d::enum_unit eunit)
+   //bool style::create_rect_dim(e_rect erect, ::f64 l, ::f64 t, ::f64 w, ::f64 h, ::draw2d::enum_unit eunit)
    //{
 
    //   return create_rect_coord(erect, l, t, l + w, t + h, eunit);
@@ -871,7 +872,7 @@ namespace axis
    //}
 
 
-   //bool style::create_rect(e_rect erect, ::double_rectangle rectangle, ::draw2d::enum_unit eunit)
+   //bool style::create_rect(e_rect erect, ::f64_rectangle rectangle, ::draw2d::enum_unit eunit)
    //{
 
    //   return create_rect_coord(erect, rectangle.left, rectangle.top, rectangle.right, rectangle.bottom, eunit);
@@ -879,13 +880,13 @@ namespace axis
    //}
 
 
-   //bool style::create_int(e_int eint, int i)
+   //bool style::create_int(e_int eint, ::i32 i)
    //{
 
    //   if (userstyle()->m_mapInt.is_null())
    //   {
 
-   //      userstyle()->m_mapInt = allocateø ::user::int_map();
+   //      userstyle()->m_mapInt = allocateø ::user::i32_map();
 
    //   }
 
@@ -896,17 +897,17 @@ namespace axis
    //}
 
 
-   //bool style::create_double(e_double edouble, double d)
+   //bool style::create_f64(e_f64 ef64, ::f64 d)
    //{
 
    //   if (userstyle()->m_mapDouble.is_null())
    //   {
 
-   //      userstyle()->m_mapDouble = allocateø ::user::double_map();
+   //      userstyle()->m_mapDouble = allocateø ::user::f64_map();
 
    //   }
 
-   //   (*userstyle()->m_mapDouble)[edouble] = d;
+   //   (*userstyle()->m_mapDouble)[ef64] = d;
 
    //   return true;
 
@@ -921,7 +922,7 @@ namespace axis
    }
 
 
-   ::color::color style::get_color(::user::interaction * pinteraction, ::enum_element eelement, ::user::enum_state estate)
+   ::color::color style::get_color(::user::interaction * pinteraction, const ::e_element & eelement, const ::user::e_state & estate)
    {
 
       if (::is_set(pinteraction))
@@ -1082,10 +1083,10 @@ namespace axis
       //}
 
 
-   void style::select(::draw2d::graphics_pointer & pgraphics)
+   void style::select(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      m_pgraphics = pgraphics;
+      m_pgraphics = pdraw2dgraphics;
 
    }
 
@@ -1181,7 +1182,7 @@ namespace axis
 
 
 
-   //bool style::_001TabOnDrawSchema01(::draw2d::graphics_pointer & pgraphics, tab * ptab)
+   //bool style::_001TabOnDrawSchema01(::draw2d::graphics_pointer & pdraw2dgraphics, tab * ptab)
    //{
 
    //   return false;
@@ -1189,7 +1190,7 @@ namespace axis
    //}
 
 
-   //bool style::_001OnDrawMen::u32eraction(::draw2d::graphics_pointer & pgraphics, menu_interaction * pinteraction)
+   //bool style::_001OnDrawMen::u32eraction(::draw2d::graphics_pointer & pdraw2dgraphics, menu_interaction * pinteraction)
    //{
 
    //   return false;
@@ -1197,15 +1198,15 @@ namespace axis
    //}
 
 
-   //void style::_001OnTabPaneDrawTitle(::user::tab_pane & pane, ::user::tab * ptab, ::draw2d::graphics_pointer & pgraphics, const ::int_rectangle & rectangle, ::draw2d::brush_pointer & pbrushText)
+   //void style::_001OnTabPaneDrawTitle(::user::tab_pane & pane, ::user::tab * ptab, ::draw2d::graphics_pointer & pdraw2dgraphics, const ::i32_rectangle & rectangle, ::draw2d::brush_pointer & pbrushText)
    //{
 
-   //   psession->_001OnDefaultTabPaneDrawTitle(pane, ptab, pgraphics, rectangle, pbrushText);
+   //   psession->_001OnDefaultTabPaneDrawTitle(pane, ptab, pdraw2dgraphics, rectangle, pbrushText);
 
    //}
 
 
-   //bool style::_001OnTabLayout(::draw2d::graphics_pointer& pgraphics, ::user::tab * ptab)
+   //bool style::_001OnTabLayout(::draw2d::graphics_pointer& pdraw2dgraphics, ::user::tab * ptab)
    //{
 
    //   return false;
@@ -1221,7 +1222,7 @@ namespace axis
    //   }
 
 
-   //   bool style::_001OnDrawMainFrameBackground(::draw2d::graphics_pointer & pgraphics, ::user::frame_window * pframe)
+   //   bool style::_001OnDrawMainFrameBackground(::draw2d::graphics_pointer & pdraw2dgraphics, ::user::frame_window * pframe)
    //   {
    //
    //      return false;
@@ -1229,7 +1230,7 @@ namespace axis
    //   }
 
 
-   //bool style::_001DrawCheckBox(::draw2d::graphics_pointer & pgraphics, ::user::check_box * pcheckbox)
+   //bool style::_001DrawCheckBox(::draw2d::graphics_pointer & pdraw2dgraphics, ::user::check_box * pcheckbox)
    //{
 
    //   return false;
@@ -1245,10 +1246,10 @@ namespace axis
    //}
 
 
-   //bool style::prepare_menu(::draw2d::graphics_pointer& pgraphics, ::menu::item * pitem)
+   //bool style::prepare_menu(::draw2d::graphics_pointer& pdraw2dgraphics, ::menu::item * pitem)
    //{
 
-   //   if (!prepare_menu_button(pgraphics,pitem))
+   //   if (!prepare_menu_button(pdraw2dgraphics,pitem))
    //   {
 
    //      return false;
@@ -1260,12 +1261,12 @@ namespace axis
    //}
 
 
-   //bool style::prepare_menu_button(::draw2d::graphics_pointer& pgraphics, ::menu::item * pitem)
+   //bool style::prepare_menu_button(::draw2d::graphics_pointer& pdraw2dgraphics, ::menu::item * pitem)
    //{
 
-   //   pgraphics->m_puserstyle = this;
+   //   pdraw2dgraphics->m_puserstyle = this;
 
-   //   psession->prepare_menu_button(pgraphics, pitem);
+   //   psession->prepare_menu_button(pdraw2dgraphics, pitem);
 
    //   return true;
 
@@ -1289,7 +1290,7 @@ namespace axis
    //}
 
 
-  // ::write_text::font_pointer style::create_point_font(e_font efont, const ::scoped_string & scopedstrFamilyName, double dFontSize, int iFontWeight)
+  // ::write_text::font_pointer style::create_point_font(e_font efont, const ::scoped_string & scopedstrFamilyName, ::f64 dFontSize, ::i32 iFontWeight)
   // {
 
   //    if (userstyle()->m_mapFont.is_null())
@@ -1308,7 +1309,7 @@ namespace axis
 
   //  //  }
 
-  //    pfont->create_point_font(scopedstrFamilyName, dFontSize, iFontWeight);
+  //    pwritetextfont->create_point_font(scopedstrFamilyName, dFontSize, iFontWeight);
 
   //    return font;
 
@@ -1345,7 +1346,7 @@ namespace axis
    //}
 
 
-   //bool style::create_session_default_opaque_color(e_color eusercolor, unsigned long long u)
+   //bool style::create_session_default_opaque_color(e_color eusercolor, ::u64 u)
    //{
 
    //   if (!create_opaque_color(eusercolor, psession->get_default_color(u)))
@@ -1360,10 +1361,10 @@ namespace axis
    //}
 
 
-   //bool style::create_session_default_color(e_color eusercolor, unsigned char bAlpha, unsigned long long u)
+   //bool style::create_session_default_color(e_color eusercolor, ::u8 bAlpha, ::u64 u)
    //{
 
-   //   if (!create_color(eusercolor, color_with_byte_opacity(bAlpha, psession->get_default_color(u))))
+   //   if (!create_color(eusercolor, color_with_u8_opacity(bAlpha, psession->get_default_color(u))))
    //   {
 
    //      return false;
@@ -1375,7 +1376,7 @@ namespace axis
    //}
 
 
-   //bool style::create_translucency(enum_element eelement, enum_translucency etranslucency)
+   //bool style::create_translucency(const ::e_element & eelement, enum_translucency etranslucency)
    //{
 
    //   if (userstyle()->m_mapTranslucency.is_null())
@@ -1409,7 +1410,7 @@ namespace axis
    //}
 
 
-   //bool style::create_pixel_rect_coord(e_rect erect, double l, double t, double r, double b)
+   //bool style::create_pixel_rect_coord(e_rect erect, ::f64 l, ::f64 t, ::f64 r, ::f64 b)
    //{
 
    //   return create_rect_coord(erect, l, t, r, b, ::draw2d::e_unit_pixel);
@@ -1417,7 +1418,7 @@ namespace axis
    //}
 
 
-   //bool style::create_pixel_rect_dim(e_rect erect, double l, double t, double w, double h)
+   //bool style::create_pixel_rect_dim(e_rect erect, ::f64 l, ::f64 t, ::f64 w, ::f64 h)
    //{
 
    //   return create_rect_dim(erect, l, t, w, h, ::draw2d::e_unit_pixel);
@@ -1425,7 +1426,7 @@ namespace axis
    //}
 
 
-   //bool style::create_pixel_rect(e_rect erect, double_rectangle r)
+   //bool style::create_pixel_rect(e_rect erect, ::f64_rectangle r)
    //{
 
    //   return create_rect(erect, r, ::draw2d::e_unit_pixel);
@@ -1433,7 +1434,7 @@ namespace axis
    //}
 
 
-   //bool style::create_point_rect_coord(e_rect erect, double l, double t, double r, double b)
+   //bool style::create_point_rect_coord(e_rect erect, ::f64 l, ::f64 t, ::f64 r, ::f64 b)
    //{
 
    //   return create_rect_coord(erect, l, t, r, b, ::draw2d::e_unit_point);
@@ -1441,7 +1442,7 @@ namespace axis
    //}
 
 
-   //bool style::create_point_rect_dim(e_rect erect, double l, double t, double w, double h)
+   //bool style::create_point_rect_dim(e_rect erect, ::f64 l, ::f64 t, ::f64 w, ::f64 h)
    //{
 
    //   return create_rect_dim(erect, l, t, w, h, ::draw2d::e_unit_point);
@@ -1449,7 +1450,7 @@ namespace axis
    //}
 
 
-   //bool style::create_point_rect(e_rect erect, double_rectangle r)
+   //bool style::create_point_rect(e_rect erect, ::f64_rectangle r)
    //{
 
    //   return create_rect(erect, r, ::draw2d::e_unit_point);
@@ -1457,7 +1458,7 @@ namespace axis
    //}
 
 
-   //bool style::create_rect_coord(e_rect erect, double l, double t, double r, double b, ::draw2d::enum_unit eunit)
+   //bool style::create_rect_coord(e_rect erect, ::f64 l, ::f64 t, ::f64 r, ::f64 b, ::draw2d::enum_unit eunit)
    //{
 
    //   if (userstyle()->m_mapRect.is_null())
@@ -1474,7 +1475,7 @@ namespace axis
    //}
 
 
-   //bool style::create_rect_dim(e_rect erect, double l, double t, double w, double h, ::draw2d::enum_unit eunit)
+   //bool style::create_rect_dim(e_rect erect, ::f64 l, ::f64 t, ::f64 w, ::f64 h, ::draw2d::enum_unit eunit)
    //{
 
    //   return create_rect_coord(erect, l, t, l + w, t + h, eunit);
@@ -1482,7 +1483,7 @@ namespace axis
    //}
 
 
-   //bool style::create_rect(e_rect erect, ::double_rectangle rectangle, ::draw2d::enum_unit eunit)
+   //bool style::create_rect(e_rect erect, ::f64_rectangle rectangle, ::draw2d::enum_unit eunit)
    //{
 
    //   return create_rect_coord(erect, rectangle.left, rectangle.top, rectangle.right, rectangle.bottom, eunit);
@@ -1490,13 +1491,13 @@ namespace axis
    //}
 
 
-   //bool style::create_int(e_int eint, int i)
+   //bool style::create_int(e_int eint, ::i32 i)
    //{
 
    //   if (userstyle()->m_mapInt.is_null())
    //   {
 
-   //      userstyle()->m_mapInt = allocateø ::user::int_map();
+   //      userstyle()->m_mapInt = allocateø ::user::i32_map();
 
    //   }
 
@@ -1507,17 +1508,17 @@ namespace axis
    //}
 
 
-   //bool style::create_double(e_double edouble, double d)
+   //bool style::create_f64(e_f64 ef64, ::f64 d)
    //{
 
    //   if (userstyle()->m_mapDouble.is_null())
    //   {
 
-   //      userstyle()->m_mapDouble = allocateø ::user::double_map();
+   //      userstyle()->m_mapDouble = allocateø ::user::f64_map();
 
    //   }
 
-   //   (*userstyle()->m_mapDouble)[edouble] = d;
+   //   (*userstyle()->m_mapDouble)[ef64] = d;
 
    //   return true;
 

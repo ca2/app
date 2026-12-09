@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 
 
 MetaControlBox::MetaControlBox(::particle * pparticle) :
@@ -19,13 +19,13 @@ MetaControlBox::~MetaControlBox()
 }
 
 
-void MetaControlBox::_001OnNcDraw(::draw2d::graphics_pointer & pgraphics)
+void MetaControlBox::_001OnNcDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
 {
 
 
 }
 
-void MetaControlBox::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+void MetaControlBox::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
 {
 
    if(get_top_level()->frame_is_transparent() && !get_top_level()->is_active())
@@ -40,14 +40,14 @@ void MetaControlBox::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
    if (rectangleX.area() <= 0)
       return;
 
-   pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+   pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
    color32_t crBackground;
 
    if(get_top_level()->frame_is_transparent())
    {
 
-      crBackground = argb(84,color32_byte_red(m_colorBackground),color32_byte_green(m_colorBackground),color32_byte_blue(m_colorBackground));
+      crBackground = argb(84,color32_u8_red(m_colorBackground),color32_u8_green(m_colorBackground),color32_u8_blue(m_colorBackground));
 
    }
    else
@@ -57,7 +57,7 @@ void MetaControlBox::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
 
    }
 
-   pgraphics->fill_rectangle(rectangleX, m_colorBackground);
+   pdraw2dgraphics->fill_rectangle(rectangleX, m_colorBackground);
 
 }
 
@@ -87,10 +87,10 @@ void MetaControlBox::on_message_left_button_up(::message::message * pmessage)
 
 
 
-void MetaControlBox::on_timer(::timer * ptimer)
+void MetaControlBox::operator()(::timer * ptimer)
 {
 
-   ::experience::control_box::on_timer(ptimer);
+   ::experience::control_box::operator()(ptimer);
 
 }
 

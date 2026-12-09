@@ -1,5 +1,5 @@
 // Created by Camilo 2021-01-08 <3TBS!!
-#include "framework.h"
+#include "platform.h"
 #include "tab_pane.h"
 #include "tab_pane_array.h"
 
@@ -23,7 +23,7 @@ namespace user
    tab_pane * tab_pane_array::get_by_id(atom atom)
    {
 
-      for (int i = 0; i < this->get_count(); i++)
+      for (::i32 i = 0; i < this->get_count(); i++)
       {
          if (this->element_at(i)->id() == atom)
          {
@@ -38,7 +38,7 @@ namespace user
 
       ::collection::count count = 0;
 
-      for (int i = 0; i < this->get_count(); i++)
+      for (::i32 i = 0; i < this->get_count(); i++)
       {
          if (this->element_at(i)->m_bTabPaneVisible)
          {

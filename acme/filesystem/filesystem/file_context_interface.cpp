@@ -1,10 +1,10 @@
 // From file_context.h by camilo on 2024-06-28 09:39 <3ThomasBorregaardSorensen!!
-#include "framework.h"
-#include "file_context.h"
+#include "platform.h"
 #include "file_context_interface.h"
+#include "acme/user/interface/message_box.h"
 #include "acme/nano/nano.h"
 #include "acme/user/micro/user.h"
-#include "acme/platform/message_box.h"
+#include "file_context.h"
 
 
 ::string file_context_interface::safe_get_string(const ::payload& payloadFile, ::e_status* pestatus)
@@ -43,12 +43,16 @@ void file_context_interface::safe_get_memory(const ::payload& payloadFile, memor
       }
 
    }
-   catch (const ::exception& exception)
+   catch (const ::exception& /*exception */)
    {
-
-      auto pmessageboxpayload = __initialize_new ::message_box_payload(exception, "file_context_interface::safe_get_memory");
-
-      post(pmessageboxpayload);
+      
+      information("safe_get_memory failed");
+      
+//      auto pmessagebox = createø < ::user_interface::message_box >();
+//
+//      pmessagebox->initialize_message_box(exception, "file_context_interface::safe_get_memory");
+//
+//      pmessagebox->display(e_display_normal, {});
 
    }
 
@@ -105,6 +109,4 @@ string_array_base file_context_interface::safe_get_lines(const ::payload& payloa
    return file()->get_file(payloadFile, eopen, ppfileexception);
 
 }
-
-
 

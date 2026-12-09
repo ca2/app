@@ -1,5 +1,5 @@
 // From impact.cpp on 2023-01-15 09:46 <3ThomasBorregaardSørensen!!
-#include "framework.h"
+#include "platform.h"
 #include "ffmpeg.h"
 #include "x264.h"
 #include "application.h"
@@ -319,7 +319,7 @@ namespace console_integration
          m_papplication->m_strName /
          m_papplication->m_strRelease;
          
-         int iExitCode = 0;
+         ::i32 iExitCode = 0;
          
          ::string strParameters;
          
@@ -379,7 +379,7 @@ namespace console_integration
          m_papplication->m_strName /
          m_papplication->m_strRelease;
          
-         int iExitCode = 0;
+         ::i32 iExitCode = 0;
          
          ::string strParameters;
          
@@ -427,7 +427,7 @@ namespace console_integration
       m_papplication->m_strName /
       m_papplication->m_strRelease;
       
-      int iExitCode = 0;
+      ::i32 iExitCode = 0;
       
       ::string strParameters;
       
@@ -465,7 +465,7 @@ namespace console_integration
       m_papplication->m_strName /
       m_papplication->m_strRelease;
       
-      int iExitCode = 0;
+      ::i32 iExitCode = 0;
       
       ::string strParameters;
       

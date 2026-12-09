@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "font_enumeration.h"
 #include "font_enumeration_item.h"
 #include "font.h"
@@ -9,6 +9,11 @@
 #include "acme/platform/application.h"
 #include "aura/graphics/draw2d/draw2d.h"
 #include "aura/graphics/write_text/fonts.h"
+
+// One summary per enumeration, never per font or per frame. Disable after diagnosis.
+#ifndef FONT_ENUMERATION_LOAD_DIAGNOSTICS
+#define FONT_ENUMERATION_LOAD_DIAGNOSTICS 1
+#endif
 
 
 namespace write_text
@@ -116,7 +121,7 @@ namespace write_text
 
       ::pointer<::write_text::font_enumeration_item>pitemFound;
 
-      double dMaxSimilarity = 0.2;
+      ::f64 dMaxSimilarity = 0.2;
 
       auto psystem = system();
 
@@ -136,9 +141,9 @@ namespace write_text
       for(auto & pitem : *m_pfontenumerationitema)
       {
 
-         int iFound = -1;
+         ::i32 iFound = -1;
 
-         double dSimilarity = pfonts->font_similarity(pitem->m_strName, scopedstr);
+         ::f64 dSimilarity = pfonts->font_similarity(pitem->m_strName, scopedstr);
 
          if (dSimilarity > dMaxSimilarity)
          {
@@ -197,7 +202,7 @@ namespace write_text
 
       //m_bUpdating = true;
 
-      //auto pgraphics = ::draw2d::create_memory_graphics();
+      //auto pdraw2dgraphics = ::draw2d::create_memory_graphics();
 
       // ::pointer<::write_text::font_enumeration_item_array>pitema;
       //
@@ -328,12 +333,26 @@ namespace write_text
          sort_fonts();
 
       }
+      catch (const ::exception & exception)
+      {
+
+         error() << "[font.enumeration] failed; partial_count="
+            << (m_pfontenumerationitema ? m_pfontenumerationitema->get_count() : 0)
+            << " message=" << exception.get_message();
+
+      }
       catch (...)
       {
 
+         error() << "[font.enumeration] failed with unknown exception; partial_count="
+            << (m_pfontenumerationitema ? m_pfontenumerationitema->get_count() : 0);
 
       }
 
+#if FONT_ENUMERATION_LOAD_DIAGNOSTICS
+      information() << "[font.enumeration] finished count="
+         << (m_pfontenumerationitema ? m_pfontenumerationitema->get_count() : 0);
+#endif
 
       synchronouslock._lock();
 

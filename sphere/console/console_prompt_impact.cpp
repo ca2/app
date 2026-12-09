@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 
 
 namespace console
@@ -149,9 +149,9 @@ namespace console
          if(m_iCursor <= 0)
             return;
 
-         const_char_pointer lpsz = &m_strCommand[m_iCursor];
+         const_char_pointer psz = &m_strCommand[m_iCursor];
 
-         const_char_pointer lpszDec = ::str::utf8_dec(m_strCommand, lpsz);
+         const_char_pointer pszDec = ::str::utf8_dec(m_strCommand, lpsz);
 
          if(lpsz - lpszDec > 0)
          {
@@ -171,9 +171,9 @@ namespace console
          if(m_iCursor >= m_strCommand.utf8.length())
             return;
 
-         const_char_pointer lpsz = &m_strCommand[m_iCursor];
+         const_char_pointer psz = &m_strCommand[m_iCursor];
 
-         const_char_pointer lpszInc = unicode_next(lpsz);
+         const_char_pointer pszInc = unicode_next(lpsz);
 
          if(lpszInc - lpsz > 0)
          {
@@ -258,16 +258,16 @@ namespace console
 
    }
 
-   void prompt_impact::simple_ui_draw_focus_rect(::draw2d::graphics_pointer & pgraphics)
+   void prompt_impact::simple_ui_draw_focus_rect(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
       //if(get_typed_parent <prompt_frame>()->get_display() != ::e_display_minimal)
       {
-         ::user::impact::simple_ui_draw_focus_rect(pgraphics);
+         ::user::impact::simple_ui_draw_focus_rect(pdraw2dgraphics);
       }
    }
 
 
-   int prompt_impact::getch()
+   ::i32 prompt_impact::getch()
    {
 
       m_timeCaretPeriod.Now();
@@ -276,11 +276,11 @@ namespace console
 
       m_happeningNewChar.wait();
 
-      return (int) m_iNewChar;
+      return (::i32) m_iNewChar;
 
    }
 
-   int prompt_impact::ungetch(int c)
+   ::i32 prompt_impact::ungetch(::i32 c)
    {
 
       return 0;
@@ -288,19 +288,19 @@ namespace console
    }
 
 
-   void prompt_impact::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void prompt_impact::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
 
 
-      pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
       ::write_text::font_pointer f(e_create);
 
       f->create_pixel_font("Consolas",16.0);
 
-      pgraphics->SelectObject(f);
+      pdraw2dgraphics->SelectObject(f);
 
-      unsigned int dwAlpha = 123;
+      ::u32 dwAlpha = 123;
 
       color32_t crTopic;
 
@@ -323,38 +323,38 @@ namespace console
 
       auto rectangleX = this->rectangle();
 
-      m_sizeChar = pgraphics.get_text_extent("M");
+      m_sizeChar = pdraw2dgraphics.get_text_extent("M");
       
-      m_sizeChar = m_sizeChar.maximum(pgraphics.get_text_extent("p"));
+      m_sizeChar = m_sizeChar.maximum(pdraw2dgraphics.get_text_extent("p"));
 
-      pgraphics->fill_rectangle(rectangleX,argb(dwAlpha,0,0,0));
+      pdraw2dgraphics->fill_rectangle(rectangleX,argb(dwAlpha,0,0,0));
 
-      pgraphics->set_text_color(crTopic);
+      pdraw2dgraphics->set_solid_color(crTopic);
 
-      int i;
+      ::i32 i;
 
-      int iLeftMargin = 2;
+      ::i32 iLeftMargin = 2;
 
       for( i = 0; i < m_strCommand.length(); i++)
       {
 
-         pgraphics->text_out(iLeftMargin +m_sizeChar.cx *i,0,m_strCommand.substr(i,1));
+         pdraw2dgraphics->text_out(iLeftMargin +m_sizeChar.cx *i,0,m_strCommand.substr(i,1));
 
       }
 
       if(bCaretOn)
       {
 
-         ::int_rectangle rectangleCaret;
+         ::i32_rectangle rectangleCaret;
 
-         rectangleCaret.left = (int) (iLeftMargin+m_sizeChar.cx * m_iCursor);
+         rectangleCaret.left = (::i32) (iLeftMargin+m_sizeChar.cx * m_iCursor);
          rectangleCaret.right = rectangleCaret.left + m_sizeChar.cx;
          rectangleCaret.top = m_sizeChar.cy - 3;
          rectangleCaret.bottom = m_sizeChar.cy;
 
 
 
-         pgraphics->fill_rectangle(rectangleCaret,crTopic);
+         pdraw2dgraphics->fill_rectangle(rectangleCaret,crTopic);
 
       }
 

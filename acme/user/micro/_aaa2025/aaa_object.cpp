@@ -1,7 +1,7 @@
 //
 // Created by camilo on 31/01/2022 17:02 <3ThomasBorregaardSorensen!!
 //
-#include "framework.h"
+#include "platform.h"
 #include "object.h"
 
 
@@ -44,7 +44,7 @@ void * object::operating_system_data()
 }
 
 
-void object::update(::nano::graphics::device * pnanodevice)
+void object::update(::nano::graphics::context * pnanodevice)
 {
 
 

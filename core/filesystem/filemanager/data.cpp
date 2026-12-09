@@ -1,5 +1,5 @@
-#include "framework.h"
-#include "data.h"
+#include "platform.h"
+#include "core/filesystem/filemanager/data.h"
 #include "document.h"
 #include "file_list.h"
 #include "acme/prototype/data/listener.h"
@@ -20,6 +20,8 @@ namespace filemanager
 
    data::data()
    {
+
+      m_iImpact = 0;
 
       m_setToolbar[::userfs::e_mode_normal] = "filemanager_toolbar.xml";
       m_setToolbar[::userfs::e_mode_saving] = "filemanager_saving_toolbar.xml";
@@ -87,9 +89,9 @@ namespace filemanager
       //   return estatus;
       m_typeFileList = ::type<file_list>();
       //}
-      constructø(m_pfont);
+      constructø(m_pwritetextfont);
 
-      m_pfont->create_font("Verdana", 14_px);
+      m_pwritetextfont->create_font("Verdana", 14_px);
 
       m_strLevelUp.empty();
       m_setToolbar[::userfs::e_mode_normal] = "matter://filemanager_toolbar.xml";
@@ -123,7 +125,7 @@ namespace filemanager
    }
 
 
-   //bool data::do_prompt_file_name(::payload & payloadFile, string nIDSTitle, unsigned int lFlags, bool bOpenFileDialog, ::user::impact_system * ptemplate, ::user::document * pdocument)
+   //bool data::do_prompt_file_name(::payload & payloadFile, string nIDSTitle, ::u32 lFlags, bool bOpenFileDialog, ::user::impact_system * ptemplate, ::user::document * pdocument)
    //{
 
    //   m_pdocumentTopic = pdocument;

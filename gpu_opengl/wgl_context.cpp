@@ -1,5 +1,5 @@
 // Recreated by camilo on 2026-02-12 14:30 <3ThomasBorregaardSørensen!!
-#include "framework.h"
+#include "platform.h"
 #include "_gpu_opengl.h"
 #include "gpu_opengl/approach.h"
 #define STB_USE_HUNTER
@@ -9,11 +9,32 @@
 #include "context_win32.h"
 #include "device.h"
 #include "device_win32.h"
+#include "model_buffer.h"
 #include "windowing_win32/window.h"
 
 
 namespace gpu_opengl
 {
+
+
+   static ::gpu_opengl::approach * opengl_approach(::particle * pparticle)
+   {
+
+      ::cast < ::gpu_opengl::approach > pgpuapproach =
+         pparticle->m_papplication->gpu_approach();
+
+      if (!pgpuapproach)
+      {
+
+         throw ::exception(
+            error_wrong_state,
+            "The active GPU approach is not gpu_opengl::approach.");
+
+      }
+
+      return pgpuapproach;
+
+   }
 
 
    //extern PFNWGLCREATECONTEXTATTRIBSARBPROC loaded_wglCreateContextAttribsARB;
@@ -28,6 +49,8 @@ namespace gpu_opengl
 
       m_bDummy = false;
       m_bOwnWindow = false;
+
+      defer_create_synchronization();
 
    }
 
@@ -50,7 +73,7 @@ namespace gpu_opengl
 
          scoped_dummy_wgl_context wglcontextDummy(this);
 
-         m_hwnd = pwin32windowingwindow->_HWND();
+         m_hwnd = (HWND) pwin32windowingwindow->_HWND();
 
          if (!::IsWindow(m_hwnd))
          {
@@ -74,7 +97,7 @@ namespace gpu_opengl
 
          }
 
-         int_array_base pixelAttribs;
+         i32_array_base pixelAttribs;
 
          pixelAttribs.append({WGL_DRAW_TO_WINDOW_ARB, GL_TRUE});
          pixelAttribs.append({WGL_SUPPORT_OPENGL_ARB, GL_TRUE});
@@ -88,9 +111,14 @@ namespace gpu_opengl
          pixelAttribs.append({WGL_ALPHA_BITS_ARB, 8}); 
          pixelAttribs.append({WGL_DEPTH_BITS_ARB, 24});
          pixelAttribs.append({WGL_STENCIL_BITS_ARB, 8});
+         if (m_papplication->m_gpu.m_bMultisample2 && m_papplication->m_gpu.m_iSampleCount > 0)
+         {
+            pixelAttribs.append({WGL_SAMPLE_BUFFERS_ARB, 1});
+            pixelAttribs.append({WGL_SAMPLES_ARB, m_papplication->m_gpu.m_iSampleCount});
+         }
          pixelAttribs.add(0);
 
-         for (int i = 0; i < pixelAttribs.size(); i++)
+         for (::i32 i = 0; i < pixelAttribs.size(); i++)
          {
 
             information("pixelAttribs{}={}", i, pixelAttribs[i]);
@@ -99,7 +127,7 @@ namespace gpu_opengl
 
          //ASSERT(pixelAttribs.size() == 17);
 
-         int format[64] = {};
+         ::i32 format[64] = {};
 
          UINT numFormats = 0;
 
@@ -164,7 +192,7 @@ namespace gpu_opengl
 
          }
 
-         int contextAttribs[] = {
+         ::i32 contextAttribs[] = {
             WGL_CONTEXT_MAJOR_VERSION_ARB,    3, WGL_CONTEXT_MINOR_VERSION_ARB, 3, WGL_CONTEXT_PROFILE_MASK_ARB,
             WGL_CONTEXT_CORE_PROFILE_BIT_ARB, 0};
 
@@ -179,28 +207,54 @@ namespace gpu_opengl
    }
 
 
-   void wgl_context::_create_wgl_context(int * contextAttribs)
+   void wgl_context::_create_wgl_context(::i32 * contextAttribs)
    {
 
       ::cast<approach> pgpuapproach = m_papplication->get_gpu_approach();
+
+      synchronous_lock synchronouslock(pgpuapproach->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+      if (!pgpuapproach->m_hglrcShare)
+      {
+
+         ::SetLastError(ERROR_SUCCESS);
+
+         auto hglrcShare = wglCreateContextAttribsARB(m_hdc, nullptr, contextAttribs);
+
+         if (!hglrcShare)
+         {
+
+            auto lasterror = ::windows::last_error();
+
+            throw ::exception(
+               error_failed,
+               {lasterror},
+               "Failed to create dedicated WGL share-root context");
+
+         }
+
+         pgpuapproach->m_hglrcShare = hglrcShare;
+
+      }
+
+      ::SetLastError(ERROR_SUCCESS);
 
       auto hglrc = wglCreateContextAttribsARB(m_hdc, pgpuapproach->m_hglrcShare, contextAttribs);
 
       if (!hglrc)
       {
 
-         throw ::exception(error_failed, "Failed to create wgl context");
+         auto lasterror = ::windows::last_error();
+
+         throw ::exception(
+            error_failed,
+            {lasterror},
+            "Failed to create WGL rendering context sharing with the dedicated root");
 
       }
 
       m_hglrc = hglrc;
 
-      if (!pgpuapproach->m_hglrcShare)
-      {
-
-         pgpuapproach->m_hglrcShare = hglrc;
-
-      }
 
    }
 
@@ -212,6 +266,7 @@ namespace gpu_opengl
       {
 
          throw ::exception(error_wrong_state);
+
       }
 
       {
@@ -224,7 +279,7 @@ namespace gpu_opengl
 
          m_hdc = GetDC(m_hwnd);
 
-         // int pixelAttribs[] = {
+         // ::i32 pixelAttribs[] = {
          //     WGL_DRAW_TO_WINDOW_ARB, GL_TRUE,
          //     WGL_SUPPORT_OPENGL_ARB, GL_TRUE,
          //     WGL_DOUBLE_BUFFER_ARB, GL_TRUE,
@@ -245,7 +300,7 @@ namespace gpu_opengl
          }
 
 
-         int_array_base pixelAttribs;
+         i32_array_base pixelAttribs;
 
 
          pixelAttribs.append({WGL_DRAW_TO_WINDOW_ARB, GL_TRUE});
@@ -253,7 +308,7 @@ namespace gpu_opengl
          pixelAttribs.append({WGL_ACCELERATION_ARB, WGL_FULL_ACCELERATION_ARB});
          // if (pdevice->m_bAddSwapChainSupport)
          //{
-         //    pixelAttribs.append({WGL_DOUBLE_BUFFER_ARB, GL_TRUE}); // <-- double buffering
+         //    pixelAttribs.append({WGL_DOUBLE_BUFFER_ARB, GL_TRUE}); // <-- ::f64 buffering
          // }
          pixelAttribs.append({WGL_PIXEL_TYPE_ARB, WGL_TYPE_RGBA_ARB});
          // pixelAttribs.append({WGL_COLOR_BITS_ARB, 32}); // total color bits
@@ -267,7 +322,7 @@ namespace gpu_opengl
          pixelAttribs.append({WGL_STENCIL_BITS_ARB, 8}); // optional, for stencil
          pixelAttribs.add(0); // terminator
 
-         int format = 0;
+         ::i32 format = 0;
 
          UINT numFormats = 0;
 
@@ -299,7 +354,7 @@ namespace gpu_opengl
             throw ::exception(error_failed, "SetPixelFormat failed");
          }
 
-         int contextAttribs[] = {
+         ::i32 contextAttribs[] = {
             WGL_CONTEXT_MAJOR_VERSION_ARB,    3, WGL_CONTEXT_MINOR_VERSION_ARB, 3, WGL_CONTEXT_PROFILE_MASK_ARB,
             WGL_CONTEXT_CORE_PROFILE_BIT_ARB, 0};
 
@@ -355,7 +410,7 @@ namespace gpu_opengl
       pixelformatdescriptor.iPixelType = PFD_TYPE_RGBA;
       pixelformatdescriptor.cColorBits = 32;
 
-      int iPixelFormat = ChoosePixelFormat(m_hdc, &pixelformatdescriptor);
+      ::i32 iPixelFormat = ChoosePixelFormat(m_hdc, &pixelformatdescriptor);
 
       SetPixelFormat(m_hdc, iPixelFormat, &pixelformatdescriptor);
 
@@ -372,6 +427,9 @@ namespace gpu_opengl
       if (m_hglrc)
       {
 
+         // Destroying the native context frees its objects. Drop queued names
+         // so a subsequently reused HGLRC cannot receive stale deletions.
+         discard_pending_context_handles(m_hglrc);
          ::wglDeleteContext(m_hglrc);
 
          m_hglrc = nullptr;
@@ -404,6 +462,18 @@ namespace gpu_opengl
 
    void wgl_context::select()
    {
+
+      // WGL permits a rendering context to be current on only one thread.
+      // Hold this gate for the complete current-context interval so another
+      // thread waits until unselect() has released the native context.
+      m_criticalsectionContextCurrent.lock();
+
+      try
+      {
+
+      synchronous_lock synchronouslock(
+         this->synchronization(),
+         DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       if (!m_hwnd || !m_hdc || !m_hglrc)
       {
@@ -439,14 +509,15 @@ namespace gpu_opengl
 
       auto hdcCurrent = ::wglGetCurrentDC();
 
-      if (hglrcCurrent)
-      {
-
-         wglMakeCurrent(nullptr, nullptr);
-      }
-
       if (hglrcCurrent != m_hglrc || hdcCurrent != m_hdc)
       {
+
+         if (hglrcCurrent)
+         {
+
+            wglMakeCurrent(nullptr, nullptr);
+
+         }
 
          bool bMakeCurrentOk = wglMakeCurrent(m_hdc, m_hglrc);
 
@@ -455,7 +526,7 @@ namespace gpu_opengl
 
             informationf("MS WGL - wglMakeCurrent failed");
 
-            int iLastError = GetLastError();
+            ::i32 iLastError = GetLastError();
 
             informationf("last-error code: %d\n", iLastError);
 
@@ -463,16 +534,31 @@ namespace gpu_opengl
          }
       }
 
+      delete_pending_context_handles(m_hglrc);
+
       m_taskindex = current_task_index();
       m_itask = current_itask();
       m_htask = current_htask();
 
       m_bContextSelected = true;
+
+      }
+      catch (...)
+      {
+
+         m_criticalsectionContextCurrent.unlock();
+         throw;
+
+      }
    }
 
 
    void wgl_context::unselect()
    {
+
+      synchronous_lock synchronouslock(
+         this->synchronization(),
+         DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       if (!m_hwnd || !m_hdc || !m_hglrc)
       {
@@ -543,6 +629,7 @@ namespace gpu_opengl
       m_taskindex = 0;
       m_itask = nullptr;
       m_htask = nullptr;
+      m_criticalsectionContextCurrent.unlock();
    }
 
 
@@ -572,7 +659,7 @@ namespace gpu_opengl
 
       windowclass.style = CS_OWNDC; // IMPORTANT for OpenGL
       windowclass.lpfnWndProc = hidden_gl_window_procedure;
-      windowclass.hInstance = ::hinstance_from_function(hidden_gl_window_procedure);
+      windowclass.hInstance = (HINSTANCE) ::windows::hinstance_from_function(hidden_gl_window_procedure);
       windowclass.lpszClassName = hidden_gl_window_class_name();
       windowclass.cbWndExtra = 40;
 
@@ -634,10 +721,10 @@ namespace gpu_opengl
 
       auto pszClassName = hidden_gl_window_class_name();
 
-      auto hinstance = ::hinstance_from_function(hidden_gl_window_procedure);
+      auto pHINSTANCE = ::windows::hinstance_from_function(hidden_gl_window_procedure);
 
       HWND hwnd =
-         CreateWindowExW(0, pszClassName, L"", WS_OVERLAPPED, 0, 0, 1, 1, nullptr, nullptr, hinstance, nullptr);
+         CreateWindowExW(0, pszClassName, L"", WS_OVERLAPPED, 0, 0, 1, 1, nullptr, nullptr, (HINSTANCE)pHINSTANCE, nullptr);
 
       return hwnd;
 
@@ -661,14 +748,29 @@ namespace gpu_opengl
 
 
    scoped_dummy_wgl_context::scoped_dummy_wgl_context(::particle * pparticle) :
-      m_pparticle(pparticle)
+      m_pparticle(pparticle),
+      m_pgpuapproach(opengl_approach(pparticle)),
+      m_synchronouslock(m_pgpuapproach->synchronization(), pparticle, SYNCHRONOUS_LOCK_SUFFIX)
    {
 
-      ::cast<::gpu_opengl::approach> pgpuapproach = m_pparticle->m_papplication->gpu_approach();
+      auto pwglcontextDummy = m_pgpuapproach->dummy_wgl_context();
 
-      pgpuapproach->dummy_wgl_context()->select();
+      pwglcontextDummy->select();
 
-      defer_load_wgl_extensions(pparticle);
+      try
+      {
+
+         defer_load_wgl_extensions(pparticle);
+
+      }
+      catch (...)
+      {
+
+         pwglcontextDummy->unselect();
+
+         throw;
+
+      }
          
    }
 
@@ -676,9 +778,7 @@ namespace gpu_opengl
    scoped_dummy_wgl_context::~scoped_dummy_wgl_context()
    {
 
-      ::cast<::gpu_opengl::approach> pgpuapproach = m_pparticle->m_papplication->gpu_approach();
-
-      pgpuapproach->dummy_wgl_context()->unselect();
+      m_pgpuapproach->dummy_wgl_context()->unselect();
 
 
    }

@@ -28,9 +28,9 @@ namespace user
       pointer_array < ::user::interaction >      m_uiptraToolWindow;
 
       //::pointer<::windowing::windowing>      m_pwindowing;
-      ::pointer <::mutex  >                     m_pmutexUser;
+      ::pointer <::parallelization::mutex  >                     m_pmutexUser;
 
-      ::pointer < ::mutex >                                   m_pmutexRunnable;
+      ::pointer < ::parallelization::mutex >                                   m_pmutexRunnable;
 
       ::list_base < ::pointer<::matter >>           m_listRunnable;
 
@@ -112,7 +112,7 @@ namespace user
       virtual ::user::interaction_base * get_mouse_focus_RButtonDown();
       virtual void set_mouse_focus_RButtonDown(::user::interaction_base * pmousefocus);
 
-      virtual bool on_ui_mouse_message(::message::mouse_base * pmouse);
+      virtual bool on_ui_mouse_message(::user::mouse * pmouse);
 
       virtual void SendMessageToWindows(::user::enum_message eusermessage, ::wparam wparam, ::lparam lparam);
 
@@ -127,9 +127,9 @@ namespace user
 
       virtual ::pointer<::user::plain_edit>create_calculator_edit();
 
-      virtual void add_impact_system(const ::atom & atom, ::user::impact_system * pimpactsystem);
+      //virtual void add_impact_system(const ::atom & atom, ::user::impact_system * pimpactsystem);
 
-      virtual ::pointer<::user::impact_system> impact_system(const ::atom & atom);
+      //virtual ::pointer<::user::impact_system> impact_system(const ::atom & atom);
 
       virtual ::pointer < ::menu::menu > menu_from_xml(::particle * pparticleContext, const ::scoped_string & scopedstrXml);
 

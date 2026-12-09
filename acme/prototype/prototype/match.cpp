@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "match.h"
 //#include "acme/prototype/prototype/payload.h"
 
@@ -109,7 +109,7 @@ namespace match
          return true;
       else
       {
-         for (int i = 0; i < m_itema.get_count(); i++)
+         for (::i32 i = 0; i < m_itema.get_count(); i++)
          {
             if (m_itema.element_at(i)->matches(payload))
                return true;

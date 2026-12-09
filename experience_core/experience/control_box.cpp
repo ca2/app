@@ -1,7 +1,9 @@
-#include "framework.h"
+#include "platform.h"
 #include "control_box.h"
 #include "acme/constant/user_message.h"
+#include "aura/graphics/draw2d/domain.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/user/user/frame_interaction.h"
 
 
@@ -24,31 +26,31 @@ namespace experience_core
 
 
 
-   void control_box::_001OnNcClip(::draw2d::graphics_pointer & pgraphics)
+   void control_box::_001OnNcClip(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::experience::control_box::_001OnNcClip(pgraphics);
+      ::experience::control_box::_001OnNcClip(pdraw2dgraphics);
 
    }
 
 
-   void control_box::_001OnClip(::draw2d::graphics_pointer & pgraphics)
+   void control_box::_001OnClip(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::experience::control_box::_001OnClip(pgraphics);
+      ::experience::control_box::_001OnClip(pdraw2dgraphics);
 
    }
 
 
-   void control_box::_001OnNcDraw(::draw2d::graphics_pointer & pgraphics)
+   void control_box::_001OnNcDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-//      ::experience::control_box::_001OnNcDraw(pgraphics);
+//      ::experience::control_box::_001OnNcDraw(pdraw2dgraphics);
 
    }
 
 
-   void control_box::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void control_box::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       //return;
@@ -69,7 +71,7 @@ namespace experience_core
 
       }
 
-      pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
       ::color::color crBackground;
 
@@ -77,9 +79,9 @@ namespace experience_core
       {
 
          crBackground = argb(90, 
-            m_colorBackground.m_uchRed, 
-            m_colorBackground.m_uchGreen, 
-            m_colorBackground.m_uchBlue);
+            m_colorBackground.m_u8Red, 
+            m_colorBackground.m_u8Green, 
+            m_colorBackground.m_u8Blue);
 
       }
       else
@@ -89,9 +91,9 @@ namespace experience_core
 
       }
 
-      pgraphics->fill_rectangle(rectangleX, crBackground);
+      pdraw2dgraphics->fill_rectangle(rectangleX, crBackground);
 
-      draw_display_normal_label(pgraphics);
+      draw_display_normal_label(pdraw2dgraphics);
 
    }
 
@@ -120,10 +122,10 @@ namespace experience_core
    }
 
 
-   void control_box::on_timer(::timer * ptimer)
+   void control_box::operator()(::timer * ptimer)
    {
 
-      ::experience::control_box::on_timer(ptimer);
+      ::experience::control_box::operator()(ptimer);
 
    }
 
@@ -140,27 +142,31 @@ namespace experience_core
    }
 
 
-   int control_box::calculate_button_size(::draw2d::graphics_pointer & pgraphics)
+   ::i32 control_box::calculate_button_size(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      m_sizeButtonDefault={26, 26};
+      auto fDensity = pdraw2dgraphics->draw2d_domain()->get_density();
 
-      return 26;
+      m_sizeButtonDefault={26 * fDensity, 26 * fDensity};
+
+      return m_sizeButtonDefault.cy;
 
    }
 
 
-   ::int_rectangle control_box::get_button_margin(::experience::enum_button ebutton)
+   ::i32_rectangle control_box::get_button_margin(::experience::enum_button ebutton, ::draw2d::graphics_pointer & pdraw2dgraphics)
    {
+
+      auto fDensity = pdraw2dgraphics->draw2d_domain()->get_density();
 
       if (::experience::e_button_close == ebutton)
       {
 
-         return ::int_rectangle(1, 4, 4, 4);
+         return ::i32_rectangle(1 * fDensity, 4 * fDensity, 4 * fDensity, 4 * fDensity);
 
       }
 
-      return ::int_rectangle(1, 4, 2, 4);
+      return ::i32_rectangle(1 * fDensity, 4 * fDensity, 2 * fDensity, 4 * fDensity);
 
    }
 

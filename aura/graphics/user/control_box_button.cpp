@@ -1,10 +1,12 @@
-#include "framework.h"
+#include "platform.h"
 #include "control_box_button.h"
 #include "acme/handler/item.h"
 #include "acme/user/user/tool.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/graphics/draw2d/brush.h"
 #include "aura/graphics/draw2d/pen.h"
+#include "aura/graphics/draw2d/stock_icon.h"
 #include "aura/user/user/interaction.h"
 
 
@@ -12,16 +14,16 @@ namespace user
 {
 
 
-   void draw_close_button(::draw2d::graphics_pointer& pgraphics, ::user::interaction * puserinteraction, ::user::item & useritem, const ::user::e_state & estate)
+   void draw_close_button(::draw2d::graphics_pointer& pdraw2dgraphics, ::user::interaction * puserinteraction, ::user::item & useritem, const ::user::e_state & estate, ::pointer < ::draw2d::stock_icon > & pstockicon)
    {
 
-      pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-      auto ppen = puserinteraction->createø < ::draw2d::pen > ();
+      auto pdraw2dpen = puserinteraction->createø < ::draw2d::pen > ();
 
-      ::draw2d::brush_pointer pbrush(e_create, puserinteraction);
+      ::draw2d::brush_pointer pdraw2dbrush(e_create, puserinteraction);
 
-      auto pstyle = puserinteraction->get_style(pgraphics);
+      auto pstyle = puserinteraction->get_style(pdraw2dgraphics);
 
       auto rectangle = puserinteraction->user_item_rectangle(&useritem, ::user::e_layout_design);
 
@@ -29,30 +31,30 @@ namespace user
 
       ::color::color colorPen = puserinteraction->get_color(pstyle, ::e_element_text);
 
-      pbrush->create_solid(color);
-
-      pgraphics->set(pbrush);
-
       if (::is_element(puserinteraction->m_pitemHover, ::e_element_close_button))
       {
 
-         color.m_uchOpacity = 211;
-         colorPen.m_uchOpacity = 211;
+         color.m_u8Opacity = 211;
+         colorPen.m_u8Opacity = 211;
 
       }
       else
       {
 
-         color.m_uchOpacity = 89;
-         colorPen.m_uchOpacity = 89;
+         color.m_u8Opacity = 89;
+         colorPen.m_u8Opacity = 89;
 
       }
 
-      ppen->create_solid(rectangle.minimum_dimension() / 10.0, colorPen);
+      pdraw2dbrush->create_solid(color);
 
-      pgraphics->set_smooth_mode(::draw2d::e_smooth_mode_none);
+      pdraw2dgraphics->set(pdraw2dbrush);
 
-      pgraphics->fill_rectangle(rectangle, color);
+      pdraw2dpen->create_solid(rectangle.minimum_dimension() / 10.0, colorPen);
+
+      pdraw2dgraphics->set_smooth_mode(::draw2d::e_smooth_mode_none);
+
+      pdraw2dgraphics->fill_rectangle(rectangle, color);
 
       //if (color.get_luminance() <= 0.5)
       //{
@@ -67,105 +69,109 @@ namespace user
 
       //   colorLighter.alpha = 127;
 
-      //   pgraphics->blend_pixel(pitem->m_rectangle.top_right() - ::int_size(1, 0), colorLighter);
+      //   pdraw2dgraphics->blend_pixel(pitem->m_rectangle.top_right() - ::i32_size(1, 0), colorLighter);
 
       //}
 
       rectangle.deflate(rectangle.minimum_dimension() / 5.0);
 
-      pgraphics->set(ppen);
+      pdraw2dgraphics->set(pdraw2dpen);
 
-      pgraphics->set_smooth_mode(::draw2d::e_smooth_mode_high);
+      pdraw2dgraphics->set_smooth_mode(::draw2d::e_smooth_mode_high);
 
-      pgraphics->draw_stock_icon(rectangle, e_stock_icon_close);
+      puserinteraction->defer_construct_newø(pstockicon);
+      
+      pstockicon->m_estockiconNew = e_stock_icon_close;
+      
+      pdraw2dgraphics->draw(rectangle, pstockicon);
 
    }
 
 
-   void draw_switch_button(::draw2d::graphics_pointer& pgraphics, ::user::interaction* puserinteraction, ::user::item & useritem, const ::user::e_state & estate)
+   void draw_switch_button(::draw2d::graphics_pointer& pdraw2dgraphics, ::user::interaction* puserinteraction, ::user::item & useritem, const ::user::e_state & estate, ::pointer < ::draw2d::stock_icon > & pstockicon)
    {
 
-      pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-      ::draw2d::brush_pointer pbrush(e_create, puserinteraction);
+      ::draw2d::brush_pointer pdraw2dbrush(e_create, puserinteraction);
 
-      auto pstyle = puserinteraction->get_style(pgraphics);
+      auto pstyle = puserinteraction->get_style(pdraw2dgraphics);
 
       auto rectangle = puserinteraction->user_item_rectangle(&useritem, ::user::e_layout_design);
 
-      //::double_rectangle rectangle(useritem.m_rectangle);
+      //::f64_rectangle rectangle(useritem.m_rectangle);
 
       auto color = puserinteraction->get_color(pstyle, ::e_element_background);
 
       //::color::color colorPen = puserinteraction->get_color(pstyle, ::e_element_text);
 
-      pbrush->create_solid(color);
-
-      pgraphics->set(pbrush);
-
       if (estate & ::user::e_state_hover)
       {
 
-         color.m_uchOpacity = 211;
-         //colorPen.m_uchOpacity = 211;
+         color.m_u8Opacity = 211;
+         //colorPen.m_u8Opacity = 211;
 
       }
       else
       {
 
-         color.m_uchOpacity = 89;
-         //colorPen.m_uchOpacity = 89;
+         color.m_u8Opacity = 89;
+         //colorPen.m_u8Opacity = 89;
 
       }
 
-      pgraphics->set_smooth_mode(::draw2d::e_smooth_mode_none);
+      pdraw2dbrush->create_solid(color);
 
-      pgraphics->fill_rectangle(rectangle, color);
+      pdraw2dgraphics->set(pdraw2dbrush);
+
+      pdraw2dgraphics->set_smooth_mode(::draw2d::e_smooth_mode_none);
+
+      pdraw2dgraphics->fill_rectangle(rectangle, color);
 
    }
 
 
-   void draw_maximize_button(::draw2d::graphics_pointer & pgraphics, ::user::interaction * puserinteraction, ::user::item & useritem, const ::user::e_state & estate)
+   void draw_maximize_button(::draw2d::graphics_pointer & pdraw2dgraphics, ::user::interaction * puserinteraction, ::user::item & useritem, const ::user::e_state & estate, ::pointer < ::draw2d::stock_icon > & pstockicon)
    {
 
-      pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-      auto ppen = puserinteraction->createø < ::draw2d::pen >();
+      auto pdraw2dpen = puserinteraction->createø < ::draw2d::pen >();
 
-      ::draw2d::brush_pointer pbrush(e_create, puserinteraction);
+      ::draw2d::brush_pointer pdraw2dbrush(e_create, puserinteraction);
 
-      auto pstyle = puserinteraction->get_style(pgraphics);
+      auto pstyle = puserinteraction->get_style(pdraw2dgraphics);
 
       auto rectangle = puserinteraction->user_item_rectangle(&useritem, ::user::e_layout_design);
 
-      //::double_rectangle rectangle(useritem.m_rectangle);
+      //::f64_rectangle rectangle(useritem.m_rectangle);
 
       auto color = puserinteraction->get_color(pstyle, ::e_element_background);
 
       ::color::color colorPen = puserinteraction->get_color(pstyle, ::e_element_text);
 
-      pbrush->create_solid(color);
-
-      pgraphics->set(pbrush);
-
       if (estate & ::user::e_state_hover)
       {
 
-         color.m_uchOpacity = 211;
-         colorPen.m_uchOpacity = 211;
+         color.m_u8Opacity = 211;
+         colorPen.m_u8Opacity = 211;
 
       }
       else
       {
 
-         color.m_uchOpacity = 89;
-         colorPen.m_uchOpacity = 89;
+         color.m_u8Opacity = 89;
+         colorPen.m_u8Opacity = 89;
 
       }
 
-      pgraphics->set_smooth_mode(::draw2d::e_smooth_mode_none);
+      pdraw2dbrush->create_solid(color);
 
-      pgraphics->fill_rectangle(rectangle, color);
+      pdraw2dgraphics->set(pdraw2dbrush);
+
+      pdraw2dgraphics->set_smooth_mode(::draw2d::e_smooth_mode_none);
+
+      pdraw2dgraphics->fill_rectangle(rectangle, color);
 
       //if (color.get_luminance() <= 0.5)
       //{
@@ -180,67 +186,71 @@ namespace user
 
       //   colorLighter.alpha = 127;
 
-      //   pgraphics->blend_pixel(pitem->m_rectangle.top_right() - ::int_size(1, 0), colorLighter);
+      //   pdraw2dgraphics->blend_pixel(pitem->m_rectangle.top_right() - ::i32_size(1, 0), colorLighter);
 
       //}
 
-      ppen->create_solid(rectangle.minimum_dimension() / 10.0, colorPen);
+      pdraw2dpen->create_solid(rectangle.minimum_dimension() / 10.0, colorPen);
 
 
       rectangle.deflate(rectangle.minimum_dimension() / 5.0);
 
-      pgraphics->set(ppen);
+      pdraw2dgraphics->set(pdraw2dpen);
 
-      pgraphics->set_smooth_mode(::draw2d::e_smooth_mode_high);
+      pdraw2dgraphics->set_smooth_mode(::draw2d::e_smooth_mode_high);
+      
+      puserinteraction->defer_construct_newø(pstockicon);
+      
+      pstockicon->m_estockiconNew = e_stock_icon_zoom;
 
-      pgraphics->draw_stock_icon(rectangle, e_stock_icon_zoom);
+      pdraw2dgraphics->draw(rectangle, pstockicon);
 
    }
 
 
-   void draw_minimize_button(::draw2d::graphics_pointer & pgraphics, ::user::interaction * puserinteraction, ::user::item & useritem, const ::user::e_state & estate)
+   void draw_minimize_button(::draw2d::graphics_pointer & pdraw2dgraphics, ::user::interaction * puserinteraction, ::user::item & useritem, const ::user::e_state & estate, ::pointer < ::draw2d::stock_icon > & pstockicon)
    {
 
-      pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-      auto ppen = puserinteraction->createø < ::draw2d::pen >();
+      auto pdraw2dpen = puserinteraction->createø < ::draw2d::pen >();
 
-      ::draw2d::brush_pointer pbrush(e_create, puserinteraction);
+      ::draw2d::brush_pointer pdraw2dbrush(e_create, puserinteraction);
 
-      auto pstyle = puserinteraction->get_style(pgraphics);
+      auto pstyle = puserinteraction->get_style(pdraw2dgraphics);
 
       auto rectangle = puserinteraction->user_item_rectangle(&useritem, ::user::e_layout_design);
 
-      //::double_rectangle rectangle(useritem.m_rectangle);
+      //::f64_rectangle rectangle(useritem.m_rectangle);
 
       auto color = puserinteraction->get_color(pstyle, ::e_element_background);
 
       ::color::color colorPen = puserinteraction->get_color(pstyle, ::e_element_text);
 
-      pbrush->create_solid(color);
-
-      pgraphics->set(pbrush);
-
       if (estate & ::user::e_state_hover)
       {
 
-         color.m_uchOpacity = 211;
-         colorPen.m_uchOpacity = 211;
+         color.m_u8Opacity = 211;
+         colorPen.m_u8Opacity = 211;
 
       }
       else
       {
 
-         color.m_uchOpacity = 89;
-         colorPen.m_uchOpacity = 89;
+         color.m_u8Opacity = 89;
+         colorPen.m_u8Opacity = 89;
 
       }
 
-      ppen->create_solid(rectangle.minimum_dimension() / 10.0, colorPen);
+      pdraw2dbrush->create_solid(color);
 
-      pgraphics->set_smooth_mode(::draw2d::e_smooth_mode_none);
+      pdraw2dgraphics->set(pdraw2dbrush);
 
-      pgraphics->fill_rectangle(rectangle, color);
+      pdraw2dpen->create_solid(rectangle.minimum_dimension() / 10.0, colorPen);
+
+      pdraw2dgraphics->set_smooth_mode(::draw2d::e_smooth_mode_none);
+
+      pdraw2dgraphics->fill_rectangle(rectangle, color);
 
       //if (color.get_luminance() <= 0.5)
       //{
@@ -255,17 +265,21 @@ namespace user
 
       //   colorLighter.alpha = 127;
 
-      //   pgraphics->blend_pixel(pitem->m_rectangle.top_right() - ::int_size(1, 0), colorLighter);
+      //   pdraw2dgraphics->blend_pixel(pitem->m_rectangle.top_right() - ::i32_size(1, 0), colorLighter);
 
       //}
 
       rectangle.deflate(rectangle.minimum_dimension() / 5.0);
 
-      pgraphics->set(ppen);
+      pdraw2dgraphics->set(pdraw2dpen);
 
-      pgraphics->set_smooth_mode(::draw2d::e_smooth_mode_high);
+      pdraw2dgraphics->set_smooth_mode(::draw2d::e_smooth_mode_high);
 
-      pgraphics->draw_stock_icon(rectangle, e_stock_icon_iconify);
+      puserinteraction->defer_construct_newø(pstockicon);
+      
+      pstockicon->m_estockiconNew = e_stock_icon_iconify;
+
+      pdraw2dgraphics->draw(rectangle, pstockicon);
 
    }
 

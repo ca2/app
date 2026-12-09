@@ -1,6 +1,6 @@
 // Refactor and Tidy core filemanager component a bit Fix ca2/app#61 by
 // camilo on 2023 - 11 - 16 03:54 < 3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "document.h"
 #include "list_impact.h"
 #include "list_data.h"
@@ -129,7 +129,7 @@ namespace filemanager
       }
 
 
-      bool list_impact::add_unique(const string_array_base & stra, ::int_array_base & baRecursive)
+      bool list_impact::add_unique(const string_array_base & stra, ::i32_array_base & baRecursive)
       {
 
          if (stra.get_size() == 0)

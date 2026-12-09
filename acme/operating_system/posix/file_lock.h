@@ -9,12 +9,15 @@ namespace file_lock
 {
 
 
+   /// Cross-process advisory lock for a whole lock file.
+   /// Solaris locks are process-associated: same-process requests do not
+   /// conflict, and closing any descriptor for the file releases its locks.
    class CLASS_DECL_ACME file_lock
    {
    public:
 
 
-      int         m_iFileDescriptor;
+      ::i32         m_iFileDescriptor;
       ::string    m_strName;
       ::string    m_strPath;
 
@@ -36,7 +39,7 @@ namespace file_lock
       bool close_file();
 
 
-      static string _get_file_name(const_char_pointer lpszName);
+      static string _get_file_name(const_char_pointer pszName);
 
 
    };

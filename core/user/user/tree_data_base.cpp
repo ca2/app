@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "tree_data.h"
 #include "tree.h"
 #include "acme/prototype/data/listener.h"
@@ -20,6 +20,13 @@ namespace user
    tree_data_base::~tree_data_base()
    {
 
+   }
+
+
+   void tree_data_base::on_initialize_tree()
+   {
+      
+      
    }
 
 
@@ -220,7 +227,7 @@ namespace user
    //}
 
 
-   //void tree_data::_001OnItemContextMenu(::data::tree_item * pitem, const ::action_context & context,::user::tree * ptree,const ::int_point & point)
+   //void tree_data::_001OnItemContextMenu(::data::tree_item * pitem, const ::action_context & context,::user::tree * ptree,const ::i32_point & point)
    //{
 
    //   for(::collection::index i = 0; i < m_usertreea.get_count(); i++)
@@ -350,9 +357,9 @@ namespace user
 //
 //               auto pdraw2d = psystem->draw2d();
 //
-//               auto pgraphics = pdraw2d->create_memory_graphics(pusertree);
+//               auto pdraw2dgraphics = pdraw2d->create_memory_graphics(pusertree);
 //
-//               pusertree->on_layout(pgraphics);
+//               pusertree->on_layout(pdraw2dgraphics);
 //
 //            }
 //            catch(...)

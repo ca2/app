@@ -12,7 +12,7 @@
 //{
 //public:
 //
-//   char sz[32]; // I hope it is enough to hold SECURITY_ATTRIBUTES;
+//   ::i8 sz[32]; // I hope it is enough to hold SECURITY_ATTRIBUTES;
 //
 //};
 //
@@ -41,7 +41,7 @@
 //#ifdef WINDOWS_DESKTOP
 //      public null_dacl_security_attributes,
 //#endif
-//      public ::pointer < ::mutex >
+//      public ::pointer < ::parallelization::mutex >
 //   {
 //   public:
 //
@@ -54,7 +54,7 @@
 //#ifdef WINDOWS_DESKTOP
 //      public null_dacl_security_attributes,
 //#endif
-//      public ::pointer < ::mutex >
+//      public ::pointer < ::parallelization::mutex >
 //   {
 //   public:
 //

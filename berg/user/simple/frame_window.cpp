@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "frame_window.h"
 #include "acme/constant/user_message.h"
 #include "acme/constant/simple_command.h"
@@ -17,10 +17,13 @@
 #include "apex/platform/savings.h"
 #include "apex/platform/system.h"
 #include "acme/platform/application_menu.h"
+#include "acme/platform/scoped_restore.h"
 #include "acme/user/user/activation_token.h"
 #include "aqua/xml/document.h"
 #include "aura/user/user/interaction_array.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_lease.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/graphics/image/image.h"
 #include "aura/graphics/image/drawing.h"
 #include "aura/graphics/image/fastblur.h"
@@ -164,15 +167,21 @@ void simple_frame_window::initialize(::particle * pparticle)
 bool simple_frame_window::has_notify_icon()
 {
 
-#if defined(HAS_GTK4)
+   if (!m_bDefaultNotifyIcon2)
+   {
 
-   return false;
+      return false;
 
-#else
+   }
+
+   if (auto psystem = system(); psystem && psystem->windowing())
+   {
+
+      return psystem->windowing()->has_notify_icon_interface();
+
+   }
 
    return m_bDefaultNotifyIcon2;
-
-#endif
 
 }
 
@@ -183,7 +192,7 @@ void simple_frame_window::on_system_command(const ::e_system_command & esystemco
    if (has_notify_icon() && esystemcommand == e_system_command_minimize)
    {
 
-      hide();
+      display(e_display_hide, {});
 
       set_need_redraw();
 
@@ -209,6 +218,10 @@ void simple_frame_window::enable_default_notification_icon(bool bEnableDefaultNo
 
 void simple_frame_window::on_update_notify_icon_menu(::application_menu *pmenu)
 {
+   if (!pmenu || m_bBuildingNotifyMenu) return;
+   scoped_restore_struct<bool> building(&m_bBuildingNotifyMenu, true);
+   pmenu->erase_all();
+   pmenu->m_iCurrentLayoutItemIndex = 0;
 
    on_update_notify_icon_menu_header(pmenu);
 
@@ -478,10 +491,10 @@ void simple_frame_window::task_save_window_placement()
 
    auto ptask = ::get_task();
 
-   while (ptask->task_get_run())
+   while (ptask->should_run())
    {
 
-      bool bIsWindow = (m_ewindowflag & e_window_flag_is_window);
+      ::i32_boolean bIsWindow = m_ewindowflag & e_window_flag_is_window;
 
       if (!bIsWindow)
       {
@@ -805,10 +818,12 @@ void simple_frame_window::on_message_destroy(::message::message * pmessage)
 
    auto papp = get_app();
 
-   if (papp->m_pacmeuserinteractionMain != nullptr)
+   auto pacmeuserinteractionMain = papp->main_acme_user_interaction();
+
+   if (pacmeuserinteractionMain != nullptr)
    {
 
-      ::pointer<::simple_frame_window>pframe = papp->m_pacmeuserinteractionMain.get();
+      ::pointer<::simple_frame_window>pframe = pacmeuserinteractionMain;
 
       if (pframe.is_set())
       {
@@ -969,7 +984,7 @@ void simple_frame_window::on_message_create(::message::message * pmessage)
 //   //else
 //   //{
 //
-//   //   m_bWindowFrame = system()->m_bExperienceMainFrame;
+//   //   m_bWindowFrame = system()->m_emainuserinterface;
 //
 //   //}
 //
@@ -994,7 +1009,7 @@ void simple_frame_window::on_message_create(::message::message * pmessage)
 //   if (m_bWindowFrame.undefined())
 //   {
 //
-//      auto & bApplicationExperienceMainFrame = papp->m_bExperienceMainFrame;
+//      auto & bApplicationExperienceMainFrame = papp->m_emainuserinterface;
 //
 //      if (bApplicationExperienceMainFrame.is_set())
 //      {
@@ -1147,7 +1162,7 @@ void simple_frame_window::on_message_create(::message::message * pmessage)
 
    //#if !defined(WINDOWS)
 
-      //defer_set_icon();
+      if (m_piconNotify && window()) window()->set_icon(m_piconNotify);
 
    //#endif
 
@@ -1266,6 +1281,7 @@ void simple_frame_window::on_message_show_window(::message::message * pmessage)
 
    if (pshow->m_bShow)
    {
+      if (m_piconNotify && window()) window()->set_icon(m_piconNotify);
 
       //informationf("simple_frame_window::on_message_show_window true : " + ::platform::type(this).name());
 
@@ -1440,7 +1456,7 @@ bool simple_frame_window::pre_create_window(::user::system * pusersystem)
 }
 
 
-void simple_frame_window::on_layout(::draw2d::graphics_pointer & pgraphics)
+void simple_frame_window::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
 {
 
    if (::platform::type(this).name().case_insensitive_contains("child_frame"))
@@ -1452,7 +1468,7 @@ void simple_frame_window::on_layout(::draw2d::graphics_pointer & pgraphics)
 
    //auto papp = get_app();
 
-   //if (!papp->m_bExperienceMainFrame && get_parent() == nullptr)
+   //if (!papp->m_emainuserinterface && get_parent() == nullptr)
    //{
 
    //   auto rectangle = get_host_user_interaction()->rectangle();
@@ -1464,13 +1480,13 @@ void simple_frame_window::on_layout(::draw2d::graphics_pointer & pgraphics)
    if (is_frame_experience_enabled())
    {
 
-      ::experience::frame_window::on_layout(pgraphics);
+      ::experience::frame_window::on_layout(pdraw2dgraphics);
 
    }
    else
    {
 
-      ::user::frame_window::on_layout(pgraphics);
+      ::user::frame_window::on_layout(pdraw2dgraphics);
 
    }
 
@@ -1486,7 +1502,7 @@ void simple_frame_window::on_reposition()
    //if (m_bWindowFrame)
    //{
 
-   //   on_layout(pgraphics);
+   //   on_layout(pdraw2dgraphics);
 
    //}
 
@@ -1498,7 +1514,7 @@ void simple_frame_window::on_reposition()
 }
 
 
-void simple_frame_window::ImpactOnActivateFrame(::pointer<::user::impact>pimpact, unsigned int user, ::pointer<::user::interaction>frame)
+void simple_frame_window::ImpactOnActivateFrame(::pointer<::user::impact>pimpact, ::u32 user, ::pointer<::user::interaction>frame)
 {
    __UNREFERENCED_PARAMETER(pimpact);
    __UNREFERENCED_PARAMETER(user);
@@ -1558,7 +1574,7 @@ void simple_frame_window::show_control_bars(const ::e_display & edisplay, bool b
             else
             {
 
-               toolbartransport->hide();
+               toolbartransport->display(e_display_hide, {});
 
             }
 
@@ -1571,6 +1587,10 @@ void simple_frame_window::show_control_bars(const ::e_display & edisplay, bool b
       }
 
    }
+
+   // Control bars are created after the frame's first layout pass. Request the
+   // top-down pass that delivers e_message_size_parent and positions them.
+   set_need_perform_layout();
 
    set_need_layout();
 
@@ -1819,7 +1839,7 @@ void simple_frame_window::ActivateFrame(::e_display edisplay)
 }
 
 
-void simple_frame_window::GetBorderRectangle(::int_rectangle * prectangle)
+void simple_frame_window::GetBorderRectangle(::i32_rectangle * prectangle)
 {
 
    *prectangle = m_rectangleBorder;
@@ -1827,7 +1847,7 @@ void simple_frame_window::GetBorderRectangle(::int_rectangle * prectangle)
 }
 
 
-void simple_frame_window::SetBorderRect(const ::int_rectangle & rectangle)
+void simple_frame_window::SetBorderRect(const ::i32_rectangle & rectangle)
 {
 
    m_rectangleBorder = rectangle;
@@ -1920,7 +1940,7 @@ void simple_frame_window::on_message_close(::message::message * pmessage)
 
       }
 
-      hide();
+      display(e_display_hide, {});
 
       set_need_redraw();
 
@@ -2000,7 +2020,7 @@ void simple_frame_window::on_message_close(::message::message * pmessage)
       if (is_window_visible())
       {
 
-         hide();
+         display(e_display_hide, {});
 
          set_need_redraw();
 
@@ -2019,7 +2039,7 @@ void simple_frame_window::on_message_close(::message::message * pmessage)
    if (m_bModal)
    {
       //throw todo;
-      set_dialog_result(m_nModalResult);
+      set_dialog_response(m_nModalResult);
 
       pmessage->m_bRet = true;
 
@@ -2218,7 +2238,7 @@ void simple_frame_window::_001OnActivate(::message::message * pmessage)
 }
 
 
-bool simple_frame_window::LoadFrame(const ::scoped_string & scopedstrMatter, unsigned int dwDefaultStyle, ::user::interaction * puiParent, ::user::system * pusersystem)
+bool simple_frame_window::LoadFrame(const ::scoped_string & scopedstrMatter, ::u32 dwDefaultStyle, ::user::interaction * puiParent, ::user::system * pusersystem)
 {
 
 //   if (pusersystem->id().is_set())
@@ -2248,7 +2268,7 @@ bool simple_frame_window::LoadFrame(const ::scoped_string & scopedstrMatter, uns
 //
 //   }
 
-//   ::int_rectangle rectangleFrame;
+//   ::i32_rectangle rectangleFrame;
 //
 //   ::pointer<::user::place_holder>pholder;
 //
@@ -2339,7 +2359,7 @@ bool simple_frame_window::LoadFrame(const ::scoped_string & scopedstrMatter, uns
 //      //pusersystem->set_rect(rectangleFrame);
 //
 //      informationf("(2) simple_frame_window::LoadFrame rectangleFrame (l=%d, t=%d) (w=%d, h=%d)", rectangleFrame.left, rectangleFrame.top, rectangleFrame.width(), rectangleFrame.height());
-//      informationf("(2) simple_frame_window::LoadFrame edisplay=%s", ::string(::as_string((int)const_layout().sketch().display().eflag())).c_str());
+//      informationf("(2) simple_frame_window::LoadFrame edisplay=%s", ::string(::as_string((::i32)const_layout().sketch().display().eflag())).c_str());
 //
 //
 //   }
@@ -2428,7 +2448,7 @@ void simple_frame_window::_001OnDdeInitiate(::message::message * pmessage)
 
    //::pointer<::user::message>pusermessage(pmessage);
 
-   //pusermessage->set_lresult(default_window_procedure((unsigned int)pusermessage->m_wparam, pusermessage->m_lparam, pusermessage->get_lresult()));
+   //pusermessage->set_lresult(default_window_procedure((::u32)pusermessage->m_wparam, pusermessage->m_lparam, pusermessage->get_lresult()));
 
 }
 
@@ -2462,7 +2482,7 @@ void simple_frame_window::pre_translate_message(::message::message * pmessage)
 void simple_frame_window::on_frame_position()
 {
 
-   display(e_display_default, { ::user::e_activation_set_active } );
+   display(e_display_default, { ::user::e_activation_default } );
 
    order_top();
 
@@ -2542,7 +2562,7 @@ void simple_frame_window::on_frame_position()
 //            display(e_display_zoomed);
 //
 //         }
-//            //else if(papp->m_bExperienceMainFrame)
+//            //else if(papp->m_emainuserinterface)
 //            //{
 //
 //            //   if(is_frame_experience_enabled())
@@ -2616,7 +2636,7 @@ void simple_frame_window::on_after_graphical_update()
 }
 
 
-void simple_frame_window::_001OnDeferPaintLayeredWindowBackground(::draw2d::graphics_pointer & pgraphics)
+void simple_frame_window::_001OnDeferPaintLayeredWindowBackground(::draw2d::graphics_pointer & pdraw2dgraphics)
 {
 
    
@@ -2636,45 +2656,45 @@ void simple_frame_window::_001OnDeferPaintLayeredWindowBackground(::draw2d::grap
 
       auto rectangleX = this->rectangle();
 
-      pgraphics->fill_rectangle(rectangleX, rgb(0, 0, 0));
+      pdraw2dgraphics->fill_rectangle(rectangleX, rgb(0, 0, 0));
 
    }
    else
    {
 
-      ::user::frame_window::_001OnDeferPaintLayeredWindowBackground(pgraphics);
+      ::user::frame_window::_001OnDeferPaintLayeredWindowBackground(pdraw2dgraphics);
 
    }
 
 }
 
 
-void simple_frame_window::_000OnDraw(::draw2d::graphics_pointer & pgraphicsParam)
+void simple_frame_window::_000OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
 {
 
    //if (!is_frame_experience_enabled())
    //{
 
-   //auto pointOffset = pgraphicsParam->origin();
+   //auto pointOffset = pdraw2dgraphics->origin();
 
-   ::user::frame_window::_000OnDraw(pgraphicsParam);
+   ::user::frame_window::_000OnDraw(pdraw2dgraphics);
 
    return;
 
    //}
 
-//   ::draw2d::save_context savecontext(pgraphicsParam);
+//   ::draw2d::save_context savecontext(pdraw2dgraphics);
 //
-//   int_point pointScroll = m_pointScroll;
+//   i32_point pointScroll = m_pointScroll;
 //
 //   if (!pointScroll.is_null())
 //   {
 //
-//      pgraphicsParam->offset_origin(-pointScroll.x, -pointScroll.y);
+//      pdraw2dgraphics->offset_origin(-pointScroll.x, -pointScroll.y);
 //
 //   }
 //
-//   pgraphicsParam->m_dFontFactor = 1.0;
+//   pdraw2dgraphics->m_dFontFactor = 1.0;
 //
 //   try
 //   {
@@ -2682,7 +2702,7 @@ void simple_frame_window::_000OnDraw(::draw2d::graphics_pointer & pgraphicsParam
 //      auto type = ::platform::type(this);
 //
 //
-//      //if (pgraphics->m_bDraw)
+//      //if (pdraw2dgraphics->m_bDraw)
 //      //{
 //
 //#ifdef _DEBUG
@@ -2702,11 +2722,11 @@ void simple_frame_window::_000OnDraw(::draw2d::graphics_pointer & pgraphicsParam
 //
 //      //}
 //
-//      _001OnNcClip(pgraphicsParam);
+//      _001OnNcClip(pdraw2dgraphics);
 //
-//      //auto pstyle = get_style(pgraphics);
+//      //auto pstyle = get_style(pdraw2dgraphics);
 //
-//      _001OnNcDraw(pgraphicsParam);
+//      _001OnNcDraw(pdraw2dgraphics);
 //
 //
 //   }
@@ -2728,7 +2748,7 @@ void simple_frame_window::_000OnDraw(::draw2d::graphics_pointer & pgraphicsParam
 //
 //   //   }
 //
-//   //   //if (!_000OnBeforeDraw(pgraphicsParam))
+//   //   //if (!_000OnBeforeDraw(pdraw2dgraphics))
 //   //   //{
 //
 //   //     // return;
@@ -2737,19 +2757,19 @@ void simple_frame_window::_000OnDraw(::draw2d::graphics_pointer & pgraphicsParam
 //
 //   //}
 //
-//   //auto pstyle = get_style(pgraphicsParam);
+//   //auto pstyle = get_style(pdraw2dgraphics);
 //
 //   windowing_output_debug_string("\nsimple_frame_window::_001OnDraw B");
 //
-//   ::int_rectangle rectangleX;
+//   ::i32_rectangle rectangleX;
 //
 //   this->rectangle(rectangleX);
 //
 //   bool bDib = false;
 //
-//   double dAlpha = get_alpha();
+//   ::f64 dAlpha = get_alpha();
 //
-//   ::draw2d::graphics_pointer& pgraphics = pgraphicsParam;
+//   ::draw2d::graphics_pointer& pdraw2dgraphics = pdraw2dgraphics;
 //
 //   if (dAlpha == 0.0)
 //   {
@@ -2768,16 +2788,16 @@ void simple_frame_window::_000OnDraw(::draw2d::graphics_pointer & pgraphicsParam
 //      //{
 //
 //         //estatus = 
-//      m_pimageAlpha->create(rectangleX.size());
+//      m_pimageAlpha->create_as_descriptor(rectangleX.size());
 //
 //      //   if(estatus.succeeded())
 //      {
 //
 //         m_pimageAlpha->clear(color::transparent);
 //
-//         pgraphics = m_pimageAlpha->get_graphics();
+//         pdraw2dgraphics = m_pimageAlpha->get_graphics();
 //
-//         pgraphics->set_origin(pgraphics->get_origin());
+//         pdraw2dgraphics->set_origin(pdraw2dgraphics->get_origin());
 //
 //         bDib = true;
 //
@@ -2797,13 +2817,13 @@ void simple_frame_window::_000OnDraw(::draw2d::graphics_pointer & pgraphicsParam
 //
 //#endif
 //
-//      //pinteraction->_001OnDraw(pgraphics);
+//      //pinteraction->_001OnDraw(pdraw2dgraphics);
 //      if (dAlpha > 0.0)
 //      {
 //
 //         //bool bBlurBackground = get_draw_flags(pstyle).has(::user::e_flag_blur_background);
 //
-//         int iDrawingOrder = DRAWING_ORDER_CLIENT_OVER;
+//         ::i32 iDrawingOrder = DRAWING_ORDER_CLIENT_OVER;
 //
 //         //if (!bBlurBackground)
 //         //{
@@ -2813,9 +2833,9 @@ void simple_frame_window::_000OnDraw(::draw2d::graphics_pointer & pgraphicsParam
 //         //   if (pstyle)
 //         //   {
 //
-//         //      pstyle->_001OnDrawMainFrameBackground(pgraphics, this);
+//         //      pstyle->_001OnDrawMainFrameBackground(pdraw2dgraphics, this);
 //
-//         //      //if (pstyle->_001OnDrawMainFrameBackground(pgraphics, this))
+//         //      //if (pstyle->_001OnDrawMainFrameBackground(pdraw2dgraphics, this))
 //         //      //{
 //
 //         //      //   break;
@@ -2830,7 +2850,7 @@ void simple_frame_window::_000OnDraw(::draw2d::graphics_pointer & pgraphicsParam
 ////
 ////#if TEST
 ////
-////         pgraphics->fill_solid_rect_dim(0, 0, 100, 100, argb(128, 255, 0, 0));
+////         pdraw2dgraphics->fill_solid_rect_dim(0, 0, 100, 100, argb(128, 255, 0, 0));
 ////
 ////#endif
 //
@@ -2852,9 +2872,9 @@ void simple_frame_window::_000OnDraw(::draw2d::graphics_pointer & pgraphicsParam
 //         if (iDrawingOrder == DRAWING_ORDER_CLIENT_OVER)
 //         {
 //
-//            _001DrawThis(pgraphics);
+//            _001DrawThis(pdraw2dgraphics);
 //
-//            _001DrawChildren(pgraphics);
+//            _001DrawChildren(pdraw2dgraphics);
 //
 //         }
 //         else
@@ -2866,7 +2886,7 @@ void simple_frame_window::_000OnDraw(::draw2d::graphics_pointer & pgraphicsParam
 //
 //#endif
 //
-//            draw_frame_and_control_box_over(pgraphics);
+//            draw_frame_and_control_box_over(pdraw2dgraphics);
 //
 //#ifdef VERBOSE_LOG
 //
@@ -2888,13 +2908,13 @@ void simple_frame_window::_000OnDraw(::draw2d::graphics_pointer & pgraphicsParam
 //      if (m_bOverdraw)
 //      {
 //
-//         _008CallOnDraw(pgraphics);
+//         _008CallOnDraw(pdraw2dgraphics);
 //
 //      }
 //
 //#if TEST
 //
-//      pgraphics->fill_solid_rect_dim(0, 100, 100, 100, argb(128, 0, 0, 255));
+//      pdraw2dgraphics->fill_solid_rect_dim(0, 100, 100, 100, argb(128, 0, 0, 255));
 //
 //#endif
 //
@@ -2903,9 +2923,9 @@ void simple_frame_window::_000OnDraw(::draw2d::graphics_pointer & pgraphicsParam
 //   if (bDib)
 //   {
 //
-//      pgraphicsParam->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+//      pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 //
-//      ::image::image_source imagesource(pgraphics);
+//      ::image::image_source imagesource(pdraw2dgraphics);
 //
 //      ::image::image_drawing_options imagedrawingoptions(rectangleX.size());
 //
@@ -2913,14 +2933,14 @@ void simple_frame_window::_000OnDraw(::draw2d::graphics_pointer & pgraphicsParam
 //
 //      imagedrawing.opacity(dAlpha);
 //
-//      pgraphicsParam->draw(imagedrawing);
+//      pdraw2dgraphics->draw(imagedrawing);
 //
 //   }
 
 }
 
 
-bool simple_frame_window::_000OnBeforeDraw(::draw2d::graphics_pointer & pgraphicsParam)
+bool simple_frame_window::_000OnBeforeDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
 {
 
 
@@ -2929,7 +2949,7 @@ bool simple_frame_window::_000OnBeforeDraw(::draw2d::graphics_pointer & pgraphic
 }
 
 
-void simple_frame_window::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+void simple_frame_window::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
 {
 
    // glxxx
@@ -2938,15 +2958,15 @@ void simple_frame_window::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
 
    //return;
 
-   pgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias);
+   pdraw2dgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias);
 
-   pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+   pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-   //pgraphics->fill_solid_rectangle(::double_rectangle_dimension(10, 10, 200, 200), ::argb(127, 0, 0, 255));
+   //pdraw2dgraphics->fill_solid_rectangle(::f64_rectangle_dimension(10, 10, 200, 200), ::argb(127, 0, 0, 255));
 
    //return;
 
-   auto pstyle = get_style(pgraphics);
+   auto pstyle = get_style(pdraw2dgraphics);
 
    bool bBlurBackground = get_draw_flags(pstyle).has(::user::e_flag_blur_background);
 
@@ -2968,14 +2988,14 @@ void simple_frame_window::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
       if (session()->savings()->is_trying_to_save(::e_resource_translucent_background))
       {
 
-         //pgraphics->fill_rectangle(rectangleX, rgb(150, 220, 140));
+         //pdraw2dgraphics->fill_rectangle(rectangleX, rgb(150, 220, 140));
 
       }
       else if (session()->savings()->is_trying_to_save(::e_resource_processing)
          || session()->savings()->is_trying_to_save(::e_resource_blur_background))
       {
 
-         pgraphics->fill_rectangle(rectangleX, argb(150, 150, 180, 140));
+         pdraw2dgraphics->fill_rectangle(rectangleX, argb(150, 150, 180, 140));
 
       }
       else
@@ -2987,37 +3007,49 @@ void simple_frame_window::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
 
          if (rectangleX.size() != m_pimageBk->size())
          {
-            m_pimageBk->create(rectangleX.size());
-            m_pimageBk->clear_argb(0, 200, 200, 190);
-            //HMODULE hmodule = ::LoadLibrary("ca2performance.dll");
-            //::image::fastblur *( *pfnNew )(::pointer<::aura::application> = (::image::fastblur *(*)(::pointer<::aura::application> ::GetProcAddress(hmodule, "new_fastblur");
-            //m_pimageBlur->create(this);
-            //m_fastblur.initialize(rectangleX.size(),2);
+            m_pimageBk->create_as_descriptor(rectangleX.size(), draw2d_domain());
 
-            m_pimageBlur->create(rectangleX.size());
+            {
+               auto pdraw2dgraphicsImageBk = m_pimageBk->acquire_graphics();
+               pdraw2dgraphicsImageBk->clear(::argb(0, 200, 200, 190));
+               //HMODULE hmodule = ::LoadLibrary("ca2performance.dll");
+               //::image::fastblur *( *pfnNew )(::pointer<::aura::application> = (::image::fastblur *(*)(::pointer<::aura::application> ::GetProcAddress(hmodule, "new_fastblur");
+               //m_pimageBlur->create_as_descriptor(this);
+               //m_fastblur.initialize(rectangleX.size(),2);
+            }
+
+            m_pimageBlur->create_as_descriptor(rectangleX.size(), draw2d_domain());
 
          }
 
          if (m_pimageBlur->is_ok())
          {
 
-            ::double_rectangle rectangleTarget(rectangleX.size());
+            ::f64_rectangle rectangleTarget(rectangleX.size());
 
             {
 
-               ::image::image_source imagesource(pgraphics);
+               ::image::image_source imagesource(pdraw2dgraphics);
 
                ::image::image_drawing_options imagedrawingoptions(rectangleTarget);
 
                ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-               m_pimageBlur->g()->draw(imagedrawing);
+               auto pdraw2dgraphicsImageBlur = m_pimageBlur->acquire_graphics();
+
+               pdraw2dgraphicsImageBlur->draw(imagedrawing);
 
             }
 
             m_pfastblur->initialize(m_pimageBlur->size(), 2);
 
-            m_pfastblur->blur(m_pimageBlur);
+            {
+
+               auto ppixmapImageBlur = m_pimageBlur->map();
+
+               m_pfastblur->blur(ppixmapImageBlur);
+
+            }
 
             {
 
@@ -3029,7 +3061,9 @@ void simple_frame_window::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
 
                ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-               m_pimageBlur->draw(imagedrawing);
+               auto pdraw2dgraphicsImageBlur = m_pimageBlur->acquire_graphics();
+
+               pdraw2dgraphicsImageBlur->draw(imagedrawing);
 
             }
 
@@ -3041,7 +3075,7 @@ void simple_frame_window::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
 
                ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-               pgraphics->draw(imagedrawing);
+               pdraw2dgraphics->draw(imagedrawing);
 
             }
 
@@ -3055,19 +3089,19 @@ void simple_frame_window::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
 
    //printf("simplefrmwnd : " + ::platform::type(this).name() + " : draw_frame");
 
-//   pgraphics->fill_solid_rectangle(::double_rectangle_dimension(100, 100, 200, 200), ::argb(127, 0, 255, 0));
+//   pdraw2dgraphics->fill_solid_rectangle(::f64_rectangle_dimension(100, 100, 200, 200), ::argb(127, 0, 255, 0));
 
    //return;
 
-   draw_frame(pgraphics);
+   draw_frame(pdraw2dgraphics);
 
 }
 
 
-void simple_frame_window::_001DrawChildren(::draw2d::graphics_pointer & pgraphics)
+void simple_frame_window::_001DrawChildren(::draw2d::graphics_pointer & pdraw2dgraphics)
 {
 
-   ::experience::frame_window::_001DrawChildren(pgraphics);
+   ::experience::frame_window::_001DrawChildren(pdraw2dgraphics);
 
 }
 
@@ -3132,7 +3166,7 @@ void simple_frame_window::on_after_set_parent()
 }
 
 
-::int_rectangle simple_frame_window::rectangle(::user::enum_layout elayout)
+::i32_rectangle simple_frame_window::rectangle(::user::enum_layout elayout)
 {
 
    return ::experience::frame_window::rectangle(elayout);
@@ -3145,11 +3179,11 @@ bool simple_frame_window::is_application_main_window()
 
    auto papp = get_app();
 
-   return papp->m_pacmeuserinteractionMain == this;
+   auto pacmeuserinteractionMain = papp->main_acme_user_interaction();
+
+   return pacmeuserinteractionMain == this;
 
 }
-
-
 
 
 void simple_frame_window::defer_create_notification_icon()
@@ -3191,7 +3225,8 @@ void simple_frame_window::defer_create_notification_icon()
 
 
 
-               m_piconNotify->load_app_tray_icon(get_app()->m_strAppId);
+               m_piconNotify->set_app_tray_icon(get_app()->m_strAppId);
+               if (window()) window()->set_icon(m_piconNotify);
 
                }
                catch(...)
@@ -3309,7 +3344,7 @@ void simple_frame_window::WfiToggleShow()
    if (is_window_visible())
    {
 
-      hide();
+      display(e_display_hide, {});
 
    }
    else
@@ -3352,7 +3387,7 @@ void simple_frame_window::design_up()
 }
 
 
-//bool simple_frame_window::create_interaction(const ::scoped_string & scopedstrClassName, const ::scoped_string & scopedstrWindowName, unsigned int uStyle, const ::int_rectangle & rectangle, ::user::interaction * puiParent, const ::scoped_string & scopedstrMenuName, unsigned int dwExStyle, ::request * prequest)
+//bool simple_frame_window::create_interaction(const ::scoped_string & scopedstrClassName, const ::scoped_string & scopedstrWindowName, ::u32 uStyle, const ::i32_rectangle & rectangle, ::user::interaction * puiParent, const ::scoped_string & scopedstrMenuName, ::u32 dwExStyle, ::request * prequest)
 //{
 //
 //   return ::user::frame_window::create_interaction(scopedstrClassName, pszWindowName, uStyle, rectangle, puiParent, pszMenuName, dwExStyle, pcreate);
@@ -3375,13 +3410,13 @@ void simple_frame_window::route_command(::message::command * pcommand, bool bRou
 //{
 //
 //   set_active_window();      // activate us first !
-//   unsigned int nFiles = ::DragQueryFile(hDropInfo, (unsigned int)-1, nullptr, 0);
+//   ::u32 nFiles = ::DragQueryFile(hDropInfo, (::u32)-1, nullptr, 0);
 //
 //   ::file::path_array_base patha;
 //
 //   natural_wstring pwszFileName(char_count, _MAX_PATH);
 //
-//   for (unsigned int iFile = 0; iFile < nFiles; iFile++)
+//   for (::u32 iFile = 0; iFile < nFiles; iFile++)
 //   {
 //
 //      if (::DragQueryFileW(hDropInfo, iFile, pwszFileName, _MAX_PATH))
@@ -3502,7 +3537,7 @@ void simple_frame_window::route_command(::message::command * pcommand, bool bRou
 //   ::PostMessage((oswindow)wParam, WM_DDE_ACK, (WPARAM)get_handle(),
 //                 //IA64: Assume DDE LPARAMs are still 32-bit
 //                 ReuseDDElParam(lParam, WM_DDE_EXECUTE, WM_DDE_ACK,
-//                                (unsigned int)0x8000, (uptr)hData));
+//                                (::u32)0x8000, (uptr)hData));
 //
 //   // don't execute the command when the u is disabled
 //   if (!is_window_enabled())
@@ -3549,7 +3584,7 @@ void simple_frame_window::route_command(::message::command * pcommand, bool bRou
 //}
 //
 //
-//void simple_frame_window::NotifyFloatingWindows(unsigned int dwFlags)
+//void simple_frame_window::NotifyFloatingWindows(::u32 dwFlags)
 //{
 //   ASSERT_OK(this);
 //   // trans   ASSERT(get_handle() != nullptr);
@@ -3612,7 +3647,9 @@ void simple_frame_window::_001OnQueryEndSession(::message::message * pmessage)
 
    auto papp = get_app();
 
-   if (::is_set(papp) && papp->m_pacmeuserinteractionMain == this)
+   auto pacmeuserinteractionMain = papp->main_acme_user_interaction();
+
+   if (::is_set(papp) && pacmeuserinteractionMain == this)
    {
 
       pusermessage->m_lresult = papp->save_all_modified();
@@ -3651,11 +3688,11 @@ void simple_frame_window::handle(::topic * ptopic, ::handler_context * phandlerc
 
          auto pointCursor = windowing()->display()->get_mouse_cursor_position();
          
-         auto squareHint = int_rectangle::square_with_center_and_apothem(pointCursor, 8);
+         auto squareHint = i32_rectangle::square_with_center_and_apothem(pointCursor, 8);
 
          pointCursor -= squareHint.top_left();
 
-         pointCursor += ::int_size(16, 16);
+         pointCursor += ::i32_size(16, 16);
 
          auto pmenu = m_pnotifyicon->menu();
 
@@ -3675,7 +3712,7 @@ void simple_frame_window::handle(::topic * ptopic, ::handler_context * phandlerc
 
          ptrackpopup->track([](){});
          
-//         puser->track_popup_menu(this, pmenu, 0, pointCursor, int_size(), m_pnotifyicon);
+//         puser->track_popup_menu(this, pmenu, 0, pointCursor, i32_size(), m_pnotifyicon);
 
       }
       else if (ptopic->id() == ::id_left_button_double_click)
@@ -3781,15 +3818,15 @@ string simple_frame_window::get_window_default_matter()
 //}
 
 
-void simple_frame_window::_001OnClip(::draw2d::graphics_pointer & pgraphics)
+void simple_frame_window::_001OnClip(::draw2d::graphics_pointer & pdraw2dgraphics)
 {
 
-   ::user::interaction::_001OnClip(pgraphics);
+   ::user::interaction::_001OnClip(pdraw2dgraphics);
 
 }
 
 
-void simple_frame_window::draw_frame_and_control_box_over(::draw2d::graphics_pointer & pgraphics)
+void simple_frame_window::draw_frame_and_control_box_over(::draw2d::graphics_pointer & pdraw2dgraphics)
 {
 
    if (!is_this_visible())
@@ -3816,9 +3853,9 @@ void simple_frame_window::draw_frame_and_control_box_over(::draw2d::graphics_poi
    //if (children.has_element())
    {
 
-      ::draw2d::save_context savecontext(pgraphics);
+      ::draw2d::save_context savecontext(pdraw2dgraphics);
 
-      //on_context_offset(pgraphics);
+      //on_context_offset(pdraw2dgraphics);
       //if (0)
       {
 
@@ -3839,7 +3876,7 @@ void simple_frame_window::draw_frame_and_control_box_over(::draw2d::graphics_poi
 
                      auto timeStart = ::time::now();
 
-                     puserinteraction->_000CallOnDraw(pgraphics);
+                     puserinteraction->_000CallOnDraw(pdraw2dgraphics);
 
                      auto timeEllapsed = timeStart.elapsed();
 
@@ -3889,7 +3926,7 @@ void simple_frame_window::draw_frame_and_control_box_over(::draw2d::graphics_poi
 
 #endif
 
-      _001DrawThis(pgraphics);
+      _001DrawThis(pdraw2dgraphics);
 
       //return; // abcxxx
 
@@ -3915,9 +3952,9 @@ void simple_frame_window::draw_frame_and_control_box_over(::draw2d::graphics_poi
    if (m_bWindowFrame && (!bTransparentFrame || bActive))
    {
 
-      ::draw2d::save_context savecontext(pgraphics);
+      ::draw2d::save_context savecontext(pdraw2dgraphics);
 
-      //on_context_offset(pgraphics);
+      //on_context_offset(pdraw2dgraphics);
 
       try
       {
@@ -3957,7 +3994,7 @@ void simple_frame_window::draw_frame_and_control_box_over(::draw2d::graphics_poi
 
 #endif
 
-                        puserinteraction->_000CallOnDraw(pgraphics);
+                        puserinteraction->_000CallOnDraw(pdraw2dgraphics);
 
 #ifdef VERBOSE_LOG
 
@@ -3999,7 +4036,7 @@ void simple_frame_window::draw_frame_and_control_box_over(::draw2d::graphics_poi
 
 #endif
 
-      _008CallOnDraw(pgraphics);
+      _008CallOnDraw(pdraw2dgraphics);
 
 #ifdef VERBOSE_LOG
 
@@ -4017,18 +4054,18 @@ void simple_frame_window::draw_frame_and_control_box_over(::draw2d::graphics_poi
       }
 
 
-   //pgraphics->fill_solid_rect_dim(200, 200, 1600, 800, argb(128, 200, 240, 150));
+   //pdraw2dgraphics->fill_solid_rect_dim(200, 200, 1600, 800, argb(128, 200, 240, 150));
 
 }
 
 
-void simple_frame_window::draw_frame(::draw2d::graphics_pointer & pgraphics)
+void simple_frame_window::draw_frame(::draw2d::graphics_pointer & pdraw2dgraphics)
 {
 
    if (m_bWindowFrame && !session()->savings()->is_trying_to_save(::e_resource_display_bandwidth))
    {
 
-      ::experience::frame_window::_001OnDraw(pgraphics);
+      ::experience::frame_window::_001OnDraw(pdraw2dgraphics);
 
    }
 
@@ -4158,9 +4195,9 @@ void simple_frame_window::draw_frame(::draw2d::graphics_pointer & pgraphics)
 //bool simple_frame_window::calc_layered()
 //{
 //
-//   ::draw2d::graphics_pointer pgraphics = ::draw2d::create_memory_graphics();
+//   ::draw2d::graphics_pointer pdraw2dgraphics = ::draw2d::create_memory_graphics();
 //
-//   auto pstyle = get_style(pgraphics);
+//   auto pstyle = get_style(pdraw2dgraphics);
 //
 //   
 //
@@ -4206,7 +4243,7 @@ void simple_frame_window::on_simple_command(::message::simple_command * psimplec
 }
 
 
-class ::mini_dock_frame_window * simple_frame_window::CreateFloatingFrame(unsigned int uStyle)
+class ::mini_dock_frame_window * simple_frame_window::CreateFloatingFrame(::u32 uStyle)
 {
 
    __UNREFERENCED_PARAMETER(uStyle);
@@ -4333,17 +4370,17 @@ void simple_frame_window::prepare_frame(::user::document * pdocument, bool bMake
 }
 
 
-void simple_frame_window::on_timer(::timer * ptimer)
+void simple_frame_window::operator()(::timer * ptimer)
 {
 
-   ::user::frame_window::on_timer(ptimer);
+   ::user::frame_window::operator()(ptimer);
 
-   ::experience::frame_window::on_timer(ptimer);
+   ::experience::frame_window::operator()(ptimer);
 
 }
 
 
-//void simple_frame_window::OnNotifyIconContextMenu(unsigned int uNotifyIcon)
+//void simple_frame_window::OnNotifyIconContextMenu(::u32 uNotifyIcon)
 //{
 //
 //}
@@ -4351,7 +4388,7 @@ void simple_frame_window::on_timer(::timer * ptimer)
 
 
 //
-//void simple_frame_window::OnNotifyIconLButtonDblClk(unsigned int uNotifyIcon)
+//void simple_frame_window::OnNotifyIconLButtonDblClk(::u32 uNotifyIcon)
 //{
 //
 //   __UNREFERENCED_PARAMETER(uNotifyIcon);
@@ -4359,7 +4396,7 @@ void simple_frame_window::on_timer(::timer * ptimer)
 //}
 //
 //
-//void simple_frame_window::OnNotifyIconLButtonDown(unsigned int uNotifyIcon)
+//void simple_frame_window::OnNotifyIconLButtonDown(::u32 uNotifyIcon)
 //{
 //
 //   default_notify_icon_topic();
@@ -4583,6 +4620,7 @@ void simple_frame_window::on_select_user_style()
 
 void simple_frame_window::call_notification_area_action(const ::atom & atom, ::user::activation_token * puseractivationtoken)
 {
+   information() << "Notification area command received: " << atom.as_string();
 
    auto puseractivationtokenHold = as_pointer(puseractivationtoken);
 
@@ -4638,7 +4676,7 @@ void simple_frame_window::notification_area_action(const ::atom & atom, ::user::
 //}
 
 
-void simple_frame_window::_on_configure_notify_unlocked(const ::int_rectangle & rectangle)
+void simple_frame_window::_on_configure_notify_unlocked(const ::i32_rectangle & rectangle)
 {
 
    ::experience::frame_window::_on_configure_notify_unlocked(rectangle);
@@ -4677,7 +4715,6 @@ void simple_frame_window::_on_configure_notify_unlocked(const ::int_rectangle & 
 //   ::experience::frame_window::_001OnAfterAppearance();
 //
 //}
-
 
 
 

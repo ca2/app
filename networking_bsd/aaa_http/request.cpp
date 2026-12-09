@@ -1,4 +1,4 @@
-#include "framework.h" 
+#include "platform.h" 
 #include "apex/id.h"
 //#include "apex/networking/sockets/_.h"
 
@@ -55,7 +55,7 @@ namespace http
 
 
    // --------------------------------------------------------------------------------------
-   void request::write( const char *buf, memsize sz )
+   void request::write( const_char_pointer pszBuffer, memsize sz )
    {
       m_memfileBody.write(buf, sz);
    }

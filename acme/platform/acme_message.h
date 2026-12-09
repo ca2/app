@@ -12,7 +12,8 @@ namespace acme
 {
 
 
-   class CLASS_DECL_ACME message : virtual public ::property_object
+   class CLASS_DECL_ACME message : 
+      virtual public ::property_object
    {
    public:
 
@@ -20,8 +21,8 @@ namespace acme
       message_union m_union;
 
       class ::time m_time;
-      long long m_iTimestamp;
-      ::double_point m_pointMessage;
+      ::i64 m_iTimestamp;
+      ::f64_point m_pointMessage;
       ::user::enum_message m_eusermessage;
       wparam m_wparam;
       lparam m_lparam;
@@ -29,11 +30,14 @@ namespace acme
       bool m_bRet = false;
 
 
+      message & operator = (const ::acme::message& message);
+
+
       virtual ::user::activation_token *user_activation_token();
 
    private:
 
-      int id() { return 0; }
+      ::i32 id() { return 0; }
    };
 
 

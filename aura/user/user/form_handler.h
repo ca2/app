@@ -22,14 +22,25 @@ namespace user
       form_handler();
       ~form_handler() override;
 
-
-      template < typename LABEL = ::user::still>
-      ::pointer < LABEL >create_label(::user::interaction* puserinteractionParent)
+      template<typename LABEL = ::user::still>
+      ::pointer<LABEL> _allocate_label()
       {
 
          auto plabel = create_newø<LABEL>();
 
+         return plabel;
+
+      }
+
+
+      void _initialize_label(::user::still * plabel, ::user::interaction *puserinteractionParent, bool bClickable)
+      {
+
          plabel->m_bAutoResize = true;
+
+         plabel->m_bDefaultClickHandling = bClickable;
+
+         plabel->set_text_align(e_align_left_center);
 
          plabel->create_child(puserinteractionParent);
 
@@ -37,8 +48,64 @@ namespace user
 
          plabel->set_need_layout();
 
+      }
+
+
+
+            void _initialize_icon_label(::user::still *plabel, ::user::interaction *puserinteractionParent, bool bClickable)
+      {
+
+         plabel->m_bAutoResize = true;
+
+         plabel->m_bDefaultClickHandling = bClickable;
+
+         plabel->create_child(puserinteractionParent);
+
+         plabel->display();
+
+         plabel->set_need_layout();
+      }
+
+
+
+      template<typename LABEL = ::user::still>
+      ::pointer<LABEL> _create_label(::user::interaction *puserinteractionParent, bool bClickable)
+      {
+
+         auto plabel = _allocate_label<LABEL>();
+
+         _initialize_label(plabel, puserinteractionParent, bClickable);
+
          return plabel;
 
+      }
+
+      template<typename LABEL = ::user::still>
+      ::pointer<LABEL> _create_icon_label(::user::interaction *puserinteractionParent, bool bClickable)
+      {
+
+         auto plabel = _allocate_label<LABEL>();
+
+         _initialize_icon_label(plabel, puserinteractionParent, bClickable);
+
+         return plabel;
+      }
+
+
+
+      template < typename LABEL = ::user::still>
+      ::pointer < LABEL >create_label(::user::interaction* puserinteractionParent)
+      {
+
+         return _create_label<LABEL>(puserinteractionParent, false);
+
+      }
+
+            template<typename LABEL = ::user::still>
+      ::pointer<LABEL> create_icon_label(::user::interaction *puserinteractionParent)
+      {
+
+         return _create_icon_label<LABEL>(puserinteractionParent, false);
       }
 
       template < typename LABEL =::user::still>
@@ -67,6 +134,17 @@ namespace user
       }
 
 
+      template<typename LABEL = ::user::still>
+      ::pointer<LABEL> create_clickable_label(::user::interaction *puserinteractionParent, const ::scoped_string &scopedstrLabel)
+      {
+
+         auto plabel = _create_label<LABEL>(puserinteractionParent, true);
+
+         plabel->set_window_text(scopedstrLabel);
+
+         return plabel;
+      }
+
       ::write_text::font_pointer get_title1_font();
 
       template < typename LABEL = ::user::still >
@@ -75,7 +153,7 @@ namespace user
 
          auto plabel = create_label<LABEL>(puserinteractionParent, scopedstrTitle1);
 
-         plabel->m_pfont = get_title1_font();
+         plabel->m_pwritetextfont = get_title1_font();
 
          return plabel;
 
@@ -89,7 +167,7 @@ namespace user
 
          auto plabel = create_label<LABEL>(puserinteractionParent, propertyTitle);
 
-         plabel->m_pfont = get_title2_font();
+         plabel->m_pwritetextfont = get_title2_font();
 
          return plabel;
 

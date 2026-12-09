@@ -32,9 +32,9 @@ namespace app_net
 
 
       string                        m_strUrl;
-      double                        m_dBreathPeriod;
+      ::f64                        m_dBreathPeriod;
       class ::time                    m_timeStart;
-      double                        m_dPhaseShift;
+      ::f64                        m_dPhaseShift;
       ::write_text::font_pointer    m_pfont;
       string                        m_strGet;
       bool                          m_bGettingUrl;
@@ -47,9 +47,9 @@ namespace app_net
 
       virtual void on_create_user_interaction() override;
 
-      virtual void _001OnDraw(::draw2d::graphics_pointer & pgraphics) override;
+      virtual void _001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
-      virtual void _001DrawItem(::draw2d::graphics_pointer& pgraphics, ::item * pitem, const ::user::e_state & estate) override;
+      virtual void _001DrawItem(::draw2d::graphics_pointer& pdraw2dgraphics, ::item * pitem, const ::user::e_state & estate) override;
 
 
       virtual void start_getting_url();

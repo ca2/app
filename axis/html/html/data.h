@@ -23,8 +23,8 @@ public:
    virtual void initialize_html_data(::html_data * phtmldata);
 
 
-   long long increment_reference_count() override;
-   long long decrement_reference_count() override;
+   ::i64 increment_reference_count() override;
+   ::i64 decrement_reference_count() override;
 
 
    virtual bool open_document(const ::payload & payloadFile);
@@ -41,9 +41,9 @@ public:
    //virtual bool is_locked();
 
    void load(const ::scoped_string & scopedstr);
-   void implement(::draw2d::graphics_pointer & pgraphics);
-   void on_layout(::draw2d::graphics_pointer & pgraphics);
-   void _001OnDraw(::draw2d::graphics_pointer & pgraphics);
+   void implement(::draw2d::graphics_pointer & pdraw2dgraphics);
+   void on_layout(::draw2d::graphics_pointer & pdraw2dgraphics);
+   void _001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics);
 
    void implement(::html_form * pform);
    void layout(::html_form * pform);
@@ -78,7 +78,7 @@ public:
 protected:
 
 
-   int create_font(::html::element* pelemental);
+   ::i32 create_font(::html::element* pelemental);
 
 
 

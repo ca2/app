@@ -5,8 +5,9 @@
 //  Created by Camilo Sasuke Thomas Borregaard Soerensen on 14/07/18.
 //  Copyright (c) 2018 Camilo Sasuke Thomas Borregaard Soerensen. All rights reserved.
 //
-#include "framework.h"
+#include "platform.h"
 #include "impact_host.h"
+#include "impact_host_host.h"
 #include "pane_tab_impact.h"
 #include "font_impact.h"
 #include "acme/constant/user_message.h"
@@ -33,21 +34,18 @@ namespace userex
    impact_host::impact_host()
    {
 
+      m_bExtendOnParentHostingArea = false;
+
       m_sizeTabbedFrame.cx = 800;
       m_sizeTabbedFrame.cy = 300;
-      //m_ptemplateTab = nullptr;
-
+      // m_ptemplateTab = nullptr;
    }
 
 
-   impact_host::~impact_host()
-   {
+   impact_host::~impact_host() {}
 
 
-   }
-
-
-   //void impact_host::assert_ok() const
+   // void impact_host::assert_ok() const
    //{
 
    //   ::user::impact::assert_ok();
@@ -55,7 +53,7 @@ namespace userex
    //}
 
 
-   //void impact_host::dump(dump_context & dumpcontext) const
+   // void impact_host::dump(dump_context & dumpcontext) const
    //{
 
    //   ::user::impact::dump(dumpcontext);
@@ -93,79 +91,136 @@ namespace userex
    // }
 
 
-   void impact_host::install_message_routing(::channel * pchannel)
+   void impact_host::install_message_routing(::channel *pchannel)
    {
 
       ::user::impact::install_message_routing(pchannel);
 
       USER_MESSAGE_LINK(::user::e_message_create, pchannel, this, &impact_host::on_message_create);
-
    }
 
 
-   void impact_host::on_message_create(::message::message * pmessage)
+   void impact_host::on_message_create(::message::message *pmessage)
    {
 
-      m_atomaHandledCommands.append(m_idaHandledImpacts);
+      m_pimpacthosthost = get_parent();
 
+      m_atomaHandledCommands.append(m_pimpacthosthost->m_idaHandledImpacts);
+
+      ::cast<::berg::application> pbergapplication = m_papplication;
+
+      if (pbergapplication->impact_system("main") != nullptr)
+      {
+
+         ::i32_rectangle rectangleTab;
+
+         ::pointer<::user::document> pdocument = pbergapplication->impact_system("main")->get_document();
+
+         if (pdocument != nullptr)
+         {
+
+            ::pointer<::userex::pane_tab_impact> ptabimpact = pdocument->get_typed_impact<::userex::pane_tab_impact>();
+
+            if (ptabimpact != nullptr)
+            {
+
+               auto pframewindowTab = ptabimpact->get_typed_parent<simple_frame_window>();
+
+               bool bShow = ptabimpact->get_tab_count() >= 1;
+
+               if (!bShow)
+               {
+
+                  if (pframewindowTab->is_this_visible())
+                  {
+                     information() << "-------------------------------------------------------------------";
+                     information() << "";
+                     information() << "";
+                     information() << "pframewindowTab HIDE HIDE HIDE";
+                     information() << "";
+                     information() << "";
+                     pframewindowTab->display(e_display_hide, {});
+                  }
+               }
+               else
+               {
+
+
+                  information() << "-------------------------------------------------------------------";
+                  information() << "";
+                  information() << "";
+                  information() << "pframewindowTab VISIBLE VISIBLE VISIBLE";
+                  information() << "";
+                  information() << "";
+                  auto rectangleRequest = i32_rectangle_dimension(20, 20, 800, 300);
+
+                  // if (!pframewindowTab->is_this_visible() || rectangleRequest !=
+                  // pframewindowTab->window_request_rect())
+                  {
+
+                     pframewindowTab->order_top();
+
+                     pframewindowTab->place(rectangleRequest);
+
+                     pframewindowTab->display();
+
+                     pframewindowTab->set_need_redraw();
+                  }
+               }
+            }
+         }
+      }
    }
 
 
-   void impact_host::on_command(::message::command * pcommand)
+   void impact_host::on_command(::message::command *pcommand)
    {
 
-      if (m_idaHandledImpacts.contains(pcommand->command_id()))
+      if (m_pimpacthosthost->m_idaHandledImpacts.contains(pcommand->command_id()))
       {
 
          toggle_impact(pcommand->command_id());
-
       }
 
       return ::user::impact::on_command(pcommand);
-
    }
 
 
-
-
-
-   void impact_host::_001DefaultLayoutImpact(::atom idImpact)
+   void impact_host::_001DefaultLayoutImpact(const ::atom &atomImpactId)
    {
 
-      if (m_mapframe[idImpact] == nullptr)
+      if (impact_item_frame_window(atomImpactId) == nullptr)
       {
 
          return;
-
       }
 
-      ::int_rectangle rectangle;
+      ::i32_rectangle rectangle;
 
       rectangle = this->rectangle();
 
-      auto pframewindow = m_mapframe[idImpact];
+      auto pframewindow = impact_item_frame_window(atomImpactId);
 
       pframewindow->order_front();
 
-      pframewindow->place(::int_rectangle_dimension(rectangle.width() / 4, 0, rectangle.width() / 2, rectangle.height() / 5));
+      pframewindow->place(
+         ::i32_rectangle_dimension(rectangle.width() / 4, 0, rectangle.width() / 2, rectangle.height() / 5));
 
       pframewindow->display();
 
       pframewindow->set_need_redraw();
-
    }
 
 
-   ::pointer<::simple_frame_window>impact_host::_001GetFrame(::atom idImpact)
+   ::pointer<::simple_frame_window> impact_host::_001GetFrame(const ::atom &atomImpactId)
    {
 
-      ::pointer<::user::impact>pimpact = _001GetImpact(idImpact);
+      ::pointer<::user::impact> pimpact = _001GetImpact(atomImpactId);
 
       if (pimpact.is_null())
       {
 
          return nullptr;
-
       }
 
       auto pframewindow = pimpact->parent_frame();
@@ -174,87 +229,214 @@ namespace userex
       {
 
          return nullptr;
-
       }
 
       return pframewindow;
-
    }
 
 
-   ::pointer<::user::impact>impact_host::_001GetImpact(::atom idImpact)
+   ::pointer<::user::impact> impact_host::_001GetImpact(const ::atom &atomImpactId)
    {
 
-      ::pointer<::user::document>pdocument = get_doc(idImpact);
+      ::pointer<::user::document> pdocument = impact_item_document(atomImpactId);
 
       if (pdocument.is_null())
       {
 
          return nullptr;
-
       }
 
       return pdocument->get_impact();
-
    }
 
 
-   void impact_host::handle(::topic * ptopic, ::handler_context * phandlercontext)
+   void impact_host::handle(::topic *ptopic, ::handler_context *phandlercontext)
    {
 
       ::user::impact::handle(ptopic, phandlercontext);
-
    }
 
 
-   bool impact_host::OnUpDownTargetAttach(::user::interaction * pupdown)
+   bool impact_host::OnUpDownTargetAttach(::user::interaction *pupdown)
    {
+
+      if (m_pimpacthosthost->OnUpDownTargetAttach(pupdown))
+      {
+
+         return true;
+      }
+
 
       if (!tabfy(pupdown))
       {
 
          return false;
-
       }
 
       return true;
-
    }
 
 
-   ::pointer<::userex::pane_tab_impact>impact_host::get_pane_tab_impact()
+   bool impact_host::OnUpDownTargetDetach(::user::interaction *pupdown)
    {
 
-      if (!user()->impact_system("main"))
+      if (m_pimpacthosthost->OnUpDownTargetDetach(pupdown))
       {
 
-         //m_ptemplateTab = ;;
-         user()->add_impact_system(
-            "main", __initialize_new user::single_document_template(
-            "main",
-            ::type<::user::document>(),
-            ::type<simple_child_frame>(),
-            ::type<::userex::pane_tab_impact>()));
-
-         //user()->initialize(this);
-
+         return true;
       }
 
-      ::pointer<::user::document>pdocTab = user()->impact_system("main")->get_document();
+      information() << "-------------------------------------------------------------------";
+      information() << "";
+      information() << "";
+      information() << "impact_host::OnUpDownTargetDetach (1)";
+
+      ::pointer<::simple_frame_window> pframewindow = pupdown;
+
+      if (pframewindow.is_set())
+      {
+
+         if (!(pframewindow->m_ewindowflag & e_window_flag_window_created))
+         {
+
+            pframewindow->m_puserinteractionParent = nullptr;
+
+            return true;
+         }
+
+         pframewindow->enable_size();
+
+         pframewindow->enable_move();
+
+         fork(
+            [pframewindow, this]()
+            {
+               ::pointer<simple_frame_window> pframewindowTab;
+
+               ::cast<::berg::application> pbergapplication = m_papplication;
+
+               if (pbergapplication->impact_system("main") != nullptr)
+               {
+
+                  ::pointer<::user::document> pdocument = pbergapplication->impact_system("main")->get_document(0);
+
+                  if (pdocument.is_set())
+                  {
+
+                     ::pointer<::userex::pane_tab_impact> ptabimpact =
+                        pdocument->get_typed_impact<::userex::pane_tab_impact>();
+
+                     pframewindowTab = ptabimpact->parent_frame();
+                  }
+               }
+
+               {
+
+                  //::user::lock_sketch_to_design lockSketchToDesign(pframewindow);
+
+                  __keep_on(&pframewindow->m_uiUserInteractionFlags, ::user::e_interaction_wfi_up_down_loading2);
+
+                  pframewindow->set_parent(nullptr);
+
+                  pframewindow->on_frame_position();
+
+                  ::cast<::berg::application> pbergapplication = m_papplication;
+
+                  if (pbergapplication->impact_system("main") != nullptr)
+                  {
+
+                     string strId = pframewindow->id();
+
+                     ::pointer<::user::document> pdocument = pbergapplication->impact_system("main")->get_document(0);
+
+                     if (pdocument.is_set())
+                     {
+
+                        ::pointer<::userex::pane_tab_impact> ptabimpact =
+                           pdocument->get_typed_impact<::userex::pane_tab_impact>();
+
+                        ptabimpact->erase_tab_by_id(pframewindow->id());
+
+                        if (ptabimpact.is_set() && ptabimpact->get_tab_count() <= 0)
+                        {
+
+                           ptabimpact->parent_frame()->display(e_display_hide, {});
+
+                           ptabimpact->parent_frame()->set_need_redraw();
+                        }
+                     }
+                  }
+               }
+
+               pframewindow->set_need_redraw();
+
+               pframewindow->post_redraw();
+            });
+
+         return true;
+      }
+
+      return false;
+   }
+
+
+   bool impact_host::is_user_impact_visible(const ::atom &atomImpactId)
+   {
+
+      auto p = m_mapImpactItem.find(atomImpactId);
+
+      if (p.is_null())
+      {
+
+         return false;
+      }
+
+      auto &pimpactitem = p->m_element2;
+
+      if (::is_null(pimpactitem))
+      {
+
+         return false;
+      }
+
+      return pimpactitem->m_bVisible;
+   }
+
+
+   ::pointer<::userex::pane_tab_impact> impact_host::get_pane_tab_impact()
+   {
+
+      ::cast<::berg::application> pbergapplication = m_papplication;
+
+      // if (!pbergapplication->impact_system("main"))
+      //{
+
+      //   //m_ptemplateTab = ;;
+      //   pbergapplication->add_impact_system(
+      //      "main", __initialize_new user::single_document_template(
+      //      "main",
+      //      ::type<::user::document>(),
+      //      ::type<simple_child_frame>(),
+      //      ::type<::userex::pane_tab_impact>()));
+
+      //   //user()->initialize(this);
+
+      //}
+
+      ::pointer<::user::document> pdocTab = pbergapplication->impact_system("main")->get_document();
 
       if (pdocTab == nullptr)
       {
 
-         pdocTab = user()->impact_system("main")->open_document_file(get_app(), ::e_type_null, __visible(false).is_true(), this);
-
+         pdocTab = pbergapplication->impact_system("main")->open_document_file(get_app(), ::e_type_null,
+                                                                               __visible(false).is_true(), this);
       }
 
-      return pdocTab->get_typed_impact < ::userex::pane_tab_impact >();
-
+      return pdocTab->get_typed_impact<::userex::pane_tab_impact>();
    }
 
 
-   bool impact_host::tabfy(::user::interaction * pupdown)
+   bool impact_host::tabfy(::user::interaction *pupdown)
    {
 
 
@@ -265,10 +447,10 @@ namespace userex
       information() << "";
       information() << "";
 
-      //post_procedure([pupdown, this]
+      // post_procedure([pupdown, this]
       {
 
-         ::pointer<::simple_frame_window>pframewindow = pupdown;
+         ::pointer<::simple_frame_window> pframewindow = pupdown;
 
          auto ptabimpact = get_pane_tab_impact();
 
@@ -278,7 +460,6 @@ namespace userex
             {
 
                return true;
-
             }
 
             __keep_on(&pframewindow->m_uiUserInteractionFlags, ::user::e_interaction_wfi_up_down_loading2);
@@ -303,7 +484,8 @@ namespace userex
             information() << "";
             information() << "";
 
-            //::user::impact_data* pimpactdata = ptabimpact->host_impact(atom, strTitle, pframewindow, pframewindow->get_active_document());
+            //::user::impact_data* pimpactdata = ptabimpact->host_impact(atom, strTitle, pframewindow,
+            //:pframewindow->get_active_document());
             ptabimpact->host_impact(atom, pframewindow, pframewindow->get_active_document());
 
             ptabimpact->get_tab_by_id(atom)->set_title(strTitle);
@@ -332,9 +514,7 @@ namespace userex
                pframewindow->set_need_layout();
 
                pframewindow->WindowDataSaveWindowRectangle();
-
             }
-
          }
 
 
@@ -366,204 +546,68 @@ namespace userex
             pframewindow->set_need_redraw();
 
             pframewindow->post_redraw();
-
          }
-
       }
 
       return true;
-
    }
 
 
-   bool impact_host::OnUpDownTargetDetach(::user::interaction * pupdown)
+   void impact_host::on_layout(::draw2d::graphics_pointer &pdraw2dgraphics) { ::user::impact::on_layout(pdraw2dgraphics); }
+
+
+   ::pointer<::user::document> impact_host::impact_item_document(const ::atom &atomImpactId)
    {
+      
+      auto p = m_mapImpactItem.find(atomImpactId);
 
-      information() << "-------------------------------------------------------------------";
-      information() << "";
-      information() << "";
-      information() << "impact_host::OnUpDownTargetDetach (1)";
-
-      ::pointer<::simple_frame_window>pframewindow = pupdown;
-
-      if (pframewindow.is_set())
+      if (p.is_null())
       {
 
-         if (!(pframewindow->m_ewindowflag & e_window_flag_window_created))
-         {
-
-            pframewindow->m_puserinteractionParent = nullptr;
-
-            return true;
-
-         }
-
-         pframewindow->enable_size();
-
-         pframewindow->enable_move();
-
-         fork([pframewindow, this]()
-         {
-
-            ::pointer<simple_frame_window>pframewindowTab;
-
-            if (user()->impact_system("main") != nullptr)
-            {
-
-               ::pointer<::user::document>pdocument = user()->impact_system("main")->get_document(0);
-
-               if (pdocument.is_set())
-               {
-
-                  ::pointer<::userex::pane_tab_impact>ptabimpact = pdocument->get_typed_impact < ::userex::pane_tab_impact >();
-
-                  pframewindowTab = ptabimpact->parent_frame();
-
-
-               }
-
-            }
-
-            {
-
-               //::user::lock_sketch_to_design lockSketchToDesign(pframewindow);
-
-               __keep_on(&pframewindow->m_uiUserInteractionFlags, ::user::e_interaction_wfi_up_down_loading2);
-
-               pframewindow->set_parent(nullptr);
-
-               pframewindow->on_frame_position();
-
-               if (user()->impact_system("main") != nullptr)
-               {
-
-                  string strId = pframewindow->id();
-
-                  ::pointer<::user::document>pdocument = user()->impact_system("main")->get_document(0);
-
-                  if (pdocument.is_set())
-                  {
-
-                     ::pointer<::userex::pane_tab_impact>ptabimpact = pdocument->get_typed_impact < ::userex::pane_tab_impact >();
-
-                     ptabimpact->erase_tab_by_id(pframewindow->id());
-
-                     if (ptabimpact.is_set() && ptabimpact->get_tab_count() <= 0)
-                     {
-
-                        ptabimpact->parent_frame()->hide();
-
-                        ptabimpact->parent_frame()->set_need_redraw();
-
-                     }
-
-                  }
-
-               }
-
-            }
-
-            pframewindow->set_need_redraw();
-
-            pframewindow->post_redraw();
-
-         });
-
-         return true;
-
+         return nullptr;
       }
 
-      return false;
+      auto &pimpactitem = p->m_element2;
 
-   }
-
-
-   void impact_host::on_layout(::draw2d::graphics_pointer & pgraphics)
-   {
-
-      if (user()->impact_system("main") != nullptr)
+      if (::is_null(pimpactitem))
       {
 
-         ::int_rectangle rectangleTab;
-
-         ::pointer<::user::document>pdocument = user()->impact_system("main")->get_document();
-
-         if (pdocument != nullptr)
-         {
-
-            ::pointer<::userex::pane_tab_impact>ptabimpact = pdocument->get_typed_impact < ::userex::pane_tab_impact >();
-
-            if (ptabimpact != nullptr)
-            {
-
-               auto pframewindowTab = ptabimpact->get_typed_parent < simple_frame_window >();
-
-               bool bShow = ptabimpact->get_tab_count() >= 1;
-
-               if(!bShow)
-               {
-
-                  if (pframewindowTab->is_this_visible())
-                  {
-                     information() << "-------------------------------------------------------------------";
-                     information() << "";
-                     information() << "";
-                     information() << "pframewindowTab HIDE HIDE HIDE";
-                     information() << "";
-                     information() << "";
-                     pframewindowTab->hide();
-
-                  }
-
-               }
-               else
-               {
-                  
-
-                  information() << "-------------------------------------------------------------------";
-                  information() << "";
-                  information() << "";
-                  information() << "pframewindowTab VISIBLE VISIBLE VISIBLE";
-                  information() << "";
-                  information() << "";
-                  auto rectangleRequest = int_rectangle_dimension(20, 20, 800, 300);
-
-                  //if (!pframewindowTab->is_this_visible() || rectangleRequest != pframewindowTab->window_request_rect())
-                  {
-
-                     pframewindowTab->order_top();
-
-                     pframewindowTab->place(rectangleRequest);
-
-                     pframewindowTab->display();
-
-                     pframewindowTab->set_need_redraw();
-
-                  }
-
-               }
-
-            }
-
-         }
-
+         return nullptr;
       }
 
-   }
-
-
-   ::pointer<::user::document>impact_host::get_doc(::atom idImpact)
-   {
-
-      return m_mapdoc[idImpact];
+      return pimpactitem->m_pdocument;
 
    }
 
 
-   ::pointer<::user::impact>impact_host::get_impact(::atom idImpact)
+      ::pointer<::simple_frame_window> impact_host::impact_item_frame_window(const ::atom &atomImpactId)
    {
 
-      ::pointer<::user::document>pdocument = get_doc(idImpact);
+      auto p = m_mapImpactItem.find(atomImpactId);
+
+      if (p.is_null())
+      {
+
+         return nullptr;
+      }
+
+      auto &pimpactitem = p->m_element2;
+
+      if (::is_null(pimpactitem))
+      {
+
+         return nullptr;
+      }
+
+      return pimpactitem->m_pframewindow;
+
+   }
+
+
+   ::pointer<::user::impact>impact_host::get_hosted_impact(const ::atom & atomImpactId)
+   {
+
+      ::pointer<::user::document>pdocument = impact_item_document(atomImpactId);
 
       if (pdocument.is_null())
       {
@@ -580,13 +624,28 @@ namespace userex
    bool impact_host::_001IsCompactMode()
    {
 
-      return false;
+      if (!m_pimpacthosthost)
+      {
+
+         return false;
+
+      }
+
+      return m_pimpacthosthost->_001IsCompactMode();
 
 
    }
 
 
-   bool impact_host::_001AttachImpact(::atom idImpact)
+   void impact_host::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
+   {
+   
+      ::user::place_holder::_001OnDraw(pdraw2dgraphics);
+
+   }
+
+
+   bool impact_host::_001AttachImpact(const ::atom & atomImpactId)
    {
 
       if(_001IsCompactMode())
@@ -596,7 +655,7 @@ namespace userex
 
       }
 
-      ::pointer<::userex::font_impact>pimpact = _001GetImpact(idImpact);
+      ::pointer<::userex::font_impact>pimpact = _001GetImpact(atomImpactId);
 
       if(pimpact.is_null())
       {
@@ -605,42 +664,62 @@ namespace userex
 
       }
 
-      m_mapframe[idImpact] = dynamic_cast < simple_frame_window * > (pimpact->parent_frame());
+      defer_construct_newø(m_mapImpactItem[atomImpactId]);
+      
+      auto pframewindow = dynamic_cast<simple_frame_window *>(pimpact->parent_frame());
 
-      m_mapframe[idImpact]->display(e_display_none);
+      m_mapImpactItem[atomImpactId]->m_pframewindow = pframewindow;
 
-      _001DefaultLayoutImpact(idImpact);
+      pframewindow->display(e_display_none);
+
+      _001DefaultLayoutImpact(atomImpactId);
 
       return true;
 
    }
 
 
-   ::pointer<::user::impact>impact_host::_001DetachImpact(::atom idImpact)
+   ::pointer<::user::impact>impact_host::_001DetachImpact(const ::atom & atomImpactId)
    {
 
-      ::pointer<::user::impact>pimpact = _001GetImpact(idImpact);
+      ::pointer<::user::impact>pimpact = _001GetImpact(atomImpactId);
 
-      if (m_mapframe[idImpact] == nullptr)
+      if (impact_item_frame_window(atomImpactId) == nullptr)
       {
 
          return nullptr;
 
       }
 
-      ASSERT(m_mapframe[idImpact] != nullptr);
+      ASSERT(impact_item_frame_window(atomImpactId) != nullptr);
 
-      m_mapframe[idImpact] = nullptr;
+      m_mapImpactItem[atomImpactId] = nullptr;
 
       return pimpact;
 
    }
 
 
-   bool impact_host::defer_create_impact(::atom idImpact, ::request * prequest)
+   ::user::interaction * impact_host::wfi_up_down_target_get_hosting_parent(const ::atom &atomImpactId)
    {
 
-      ::pointer<::user::document>pdocument = get_doc(idImpact);
+      if (!get_parent()->wfi_is_up_down_target())
+      {
+
+         throw ::exception(error_wrong_state);
+
+      }
+
+      return m_pimpacthosthost->wfi_up_down_target_get_hosting_parent(atomImpactId);
+
+   }
+
+
+
+   bool impact_host::defer_create_impact(const ::atom & atomImpactId, ::request * prequest)
+   {
+
+      ::pointer<::user::document>pdocument = impact_item_document(atomImpactId);
 
       auto papp = get_app();
 
@@ -651,7 +730,7 @@ namespace userex
 
       }
 
-      ::atom atom = idImpact;
+      ::atom atom = atomImpactId;
 
       auto pcontext = m_papplication;
       
@@ -659,7 +738,9 @@ namespace userex
       
       auto puser = psession->m_puser;
 
-      ::user::impact_system * pimpactsystem = puser->impact_system(idImpact);
+      ::cast<::berg::application> pbergapplication = m_papplication;
+
+      ::user::impact_system * pimpactsystem = pbergapplication->impact_system(atomImpactId);
 
       if (pimpactsystem != nullptr)
       {
@@ -677,7 +758,12 @@ namespace userex
          else
          {
 
-            pdocument = pimpactsystem->open_document_file(get_app(), e_type_empty, __visible(true).is_true(), this, m_bWfiUpDownTarget ? e_window_flag_updown : e_window_flag_none, atom);
+            pdocument = pimpactsystem->open_document_file(
+               get_app(),
+               e_type_empty,
+               __visible(true).is_true(), 
+               this, 
+               m_pimpacthosthost->wfi_is_up_down_target() ? e_window_flag_updown : e_window_flag_none, atom);
 
          }
 
@@ -692,29 +778,36 @@ namespace userex
       else
       {
 
-         pdocument = papp->defer_create_impact(idImpact, this, m_bWfiUpDownTarget ? e_window_flag_updown : e_window_flag_none, atom);
+         pdocument = papp->defer_create_impact(
+            atomImpactId,
+            this, m_pimpacthosthost->wfi_is_up_down_target() ? e_window_flag_updown : e_window_flag_none,
+            atom);
 
       }
 
-      m_mapdoc[idImpact] = pdocument;
+      defer_construct_newø(m_mapImpactItem[atomImpactId]);
+
+      m_mapImpactItem[atomImpactId]->m_pdocument = pdocument;
 
       ASSERT(pdocument->m_pimpactTopic != nullptr);
 
       pdocument->m_pimpactTopic->set_notify_user_interaction(this);
+
+      m_pimpacthosthost->on_user_impact_created(atomImpactId);
 
       return true;
 
    }
 
 
-   void impact_host::_001OnImpact(::atom idImpact)
+   void impact_host::_001OnImpact(const ::atom & atomImpactId)
    {
 
-      toggle_impact(idImpact);
+      toggle_impact(atomImpactId);
 
-      //defer_create_impact(idImpact);
+      //defer_create_impact(atomImpactId);
 
-      //::pointer<::simple_frame_window>pframewindow = _001GetFrame(idImpact);
+      //::pointer<::simple_frame_window>pframewindow = _001GetFrame(atomImpactId);
 
       //if (pframewindow.is_set())
       //{
@@ -731,14 +824,14 @@ namespace userex
    }
 
 
-   void impact_host::show_impact(::atom idImpact)
+   void impact_host::show_impact(const ::atom &atomImpactId)
    {
 
       bool bShow = true;
 
       ::cast < ::database::client > pdatabaseclient = application();
 
-      pdatabaseclient->datastream()->set("frame::" + idImpact + ".visible", bShow);
+      pdatabaseclient->datastream()->set("frame::" + atomImpactId + ".visible", bShow);
 
       auto pcontext = m_papplication;
       
@@ -746,17 +839,17 @@ namespace userex
       
       auto puser = psession->m_puser;
 
-      puser->will_use_impact_hint(idImpact);
+      puser->will_use_impact_hint(atomImpactId);
 
-      if (!defer_create_impact(idImpact))
+      if (!defer_create_impact(atomImpactId))
       {
 
-         ::pointer<::simple_frame_window>pframewindow = _001GetFrame(idImpact);
+         ::pointer<::simple_frame_window> pframewindow = _001GetFrame(atomImpactId);
 
          if (pframewindow.is_set())
          {
 
-            pframewindow->WindowDataLoadWindowRectangle();
+            //pframewindow->WindowDataLoadWindowRectangle();
 
             pframewindow->set_need_redraw();
 
@@ -766,19 +859,26 @@ namespace userex
 
       }
 
+      auto &pimpactitem = m_mapImpactItem[atomImpactId];
+
+      defer_construct_newø(pimpactitem);
+
+      pimpactitem->m_bVisible = true;
+          
+
    }
 
 
-   void impact_host::hide_impact(::atom idImpact)
+   void impact_host::hide_impact(const ::atom &atomImpactId)
    {
 
       bool bShow = false;
 
       ::cast < ::database::client > pdatabaseclient = application();
 
-      pdatabaseclient->datastream()->set("frame::" + idImpact + ".visible", bShow);
+      pdatabaseclient->datastream()->set("frame::" + atomImpactId + ".visible", bShow);
 
-      ::pointer<::simple_frame_window>pframewindow = _001GetFrame(idImpact);
+      ::pointer<::simple_frame_window> pframewindow = _001GetFrame(atomImpactId);
 
       if(pframewindow.is_null())
       {
@@ -787,39 +887,46 @@ namespace userex
 
       }
 
-      pframewindow->hide();
+      pframewindow->display(e_display_hide, {});
 
       pframewindow->set_need_redraw();
 
       pframewindow->post_redraw();
 
+            auto &pimpactitem = m_mapImpactItem[atomImpactId];
+
+      defer_construct_newø(pimpactitem);
+
+      pimpactitem->m_bVisible = false;
+
+
    }
 
 
-   void impact_host::toggle_impact(::atom idImpact)
+   void impact_host::toggle_impact(const ::atom &atomImpactId)
    {
 
-      //post_procedure(__routine([this, idImpact]()
+      //post_procedure(__routine([this, atomImpactId]()
          //{
 
-            bool bShow = false;
+            bool bVisible = is_user_impact_visible(atomImpactId);
 
-            ::cast < ::database::client > pdatabaseclient = application();
+            //::cast < ::database::client > pdatabaseclient = application();
 
-            pdatabaseclient->datastream()->get("frame::" + idImpact + ".visible", bShow);
+            //pdatabaseclient->datastream()->get("frame::" + atomImpactId + ".visible", bShow);
 
-            bShow = !bShow;
+            //bShow = !bShow;
 
-            if (bShow)
+            if (!bVisible)
             {
 
-               show_impact(idImpact);
+               show_impact(atomImpactId);
 
             }
             else
             {
 
-               hide_impact(idImpact);
+               hide_impact(atomImpactId);
 
             }
 
@@ -829,14 +936,14 @@ namespace userex
    }
 
 
-   void impact_host::defer_show_impact(::atom idImpact)
+   void impact_host::defer_show_impact(const ::atom & atomImpactId)
    {
 
       bool bShow = false;
 
       ::cast < ::database::client > pdatabaseclient = application();
 
-      pdatabaseclient->datastream()->get("frame::" + idImpact + ".visible", bShow);
+      pdatabaseclient->datastream()->get("frame::" + atomImpactId + ".visible", bShow);
 
       if (!bShow)
       {
@@ -845,7 +952,7 @@ namespace userex
 
       }
 
-      show_impact(idImpact);
+      show_impact(atomImpactId);
 
    }
 
@@ -872,7 +979,7 @@ namespace userex
       if (psimplecommand->command() == e_simple_command_defer_initialize_handled_impacts)
       {
          
-         for (auto & atom : m_idaHandledImpacts)
+         for (auto &atom: m_pimpacthosthost->m_idaHandledImpacts)
          {
             
             defer_show_impact(atom);
@@ -882,6 +989,32 @@ namespace userex
       }
       
    }
+
+
+   void impact_host::route_command(::message::command *pcommand, bool bRouteToKeyDescendant)
+   {
+
+      return ::user::place_holder::route_command(pcommand, bRouteToKeyDescendant);
+
+      // if (pcommand->m_bRet)
+      //   return;
+
+      //// then pump through parent
+      //::pointer<::user::interaction> puiParent = get_parent();
+
+      // if (puiParent != nullptr)
+      //{
+
+      //   puiParent->route_command(pcommand);
+
+      //   if (pcommand->m_bRet)
+      //   {
+
+      //      return;
+      //   }
+      //}
+   }
+
    
 } // namespace userex
 

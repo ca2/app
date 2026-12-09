@@ -1,4 +1,4 @@
-#include "framework.h" // previously aura/user/user.h
+#include "platform.h" // previously aura/user/user.h
 
 
 namespace colorertake5
@@ -23,7 +23,7 @@ namespace colorertake5
 
    /*void text_lines::freeFile(){
    fileName.empty();
-   for(int i = 0; i < lines.get_size(); i++)
+   for(::i32 i = 0; i < lines.get_size(); i++)
    delete lines.element_at(i);
    lines.set_size(0);
    };

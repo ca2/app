@@ -17,8 +17,10 @@ namespace image
       bool cache = true;
       bool helper_maps = false;
       bool toy = true;
+      bool apply_exif_orientation = true;
       ::particle * pparticleSync = nullptr;
-      ::function < void(image *) > functionLoaded;
+      ::array < ::function < void(::image::load_image *) > > functionaLoaded;
+      ::pointer < ::draw2d::domain > draw2d_domain;
 
    };
 

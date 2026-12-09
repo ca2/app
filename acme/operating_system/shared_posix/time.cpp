@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "time1.h"
 #include "acme/prototype/datetime/earth_gregorian_time.h"
 #include "acme/prototype/datetime/earth_zone_time.h"
@@ -18,8 +18,8 @@
 //{
 //
 //   struct timespec ts;
-//   ts.tv_sec = ::time.m_i / 1000;
-//   ts.tv_nsec = (::time.m_i % 1000) * 1000000;
+//   ts.tv_sec = ::time.m_i32 / 1000;
+//   ts.tv_nsec = (::time.m_i32 % 1000) * 1000000;
 //   nanosleep(&ts, NULL);
 //
 //}
@@ -28,15 +28,15 @@
 #ifdef HAVE_UNISTD_H
 
 
-CLASS_DECL_ACME void preempt_second(long long i)
+CLASS_DECL_ACME void preempt_second(::i64 i)
 {
 
-   ::sleep((unsigned int)i);
+   ::sleep((::u32)i);
 
 }
 
 
-CLASS_DECL_ACME void preempt_millisecond(long long i)
+CLASS_DECL_ACME void preempt_millisecond(::i64 i)
 {
 
    ::usleep((useconds_t)i * 1'000);
@@ -47,15 +47,15 @@ CLASS_DECL_ACME void preempt_millisecond(long long i)
 //CLASS_DECL_ACME void preempt(const class time & time)
 //{
 //
-//   millis_sleep(::time.m_i);
+//   millis_sleep(::time.m_i32);
 //
 //}
 
 
-CLASS_DECL_ACME void preempt_microsecond(long long i)
+CLASS_DECL_ACME void preempt_microsecond(::i64 i)
 {
 
-   ::usleep((unsigned int)i);
+   ::usleep((::u32)i);
 
 }
 
@@ -63,10 +63,10 @@ CLASS_DECL_ACME void preempt_microsecond(long long i)
 #endif
 
 
-#if defined(__ANDROID__) || defined(__APPLE__) || defined(LINUX) || defined(__BSD__)
+#if defined(__ANDROID__) || defined(__APPLE__) || defined(LINUX) || defined(__BSD__) || defined(__SUNOS__) || defined(__HAIKU__)
 
 
-CLASS_DECL_ACME void preempt_nanosecond(long long i)
+CLASS_DECL_ACME void preempt_nanosecond(::i64 i)
 {
 
    struct timespec timespec;
@@ -93,7 +93,7 @@ CLASS_DECL_ACME void preempt_nanosecond(long long i)
 // }
 
 
-//CLASS_DECL_ACME void precision_wait_nanoseconds(unsigned long long u)
+//CLASS_DECL_ACME void precision_wait_nanoseconds(::u64 u)
 //{
 //
 //   struct timespec req;
@@ -107,7 +107,7 @@ CLASS_DECL_ACME void preempt_nanosecond(long long i)
 //}
 //
 //
-////void system_time_to_earth_time(posix_time* ptime, const system_time* psystemtime, int nDST)
+////void system_time_to_earth_time(posix_time* ptime, const system_time* psystemtime, ::i32 nDST)
 ////{
 ////
 ////   struct tm tm;
@@ -152,7 +152,11 @@ struct tm * tm_struct(struct tm * ptm, const ::posix_time & posixtime, const cla
 
    }
 
+#ifdef __REACTOS__
+   __time64_t time = posixtime.m_iSecond + timeshift.m_iSecond;
+#else
    time_t time = posixtime.m_iSecond + timeshift.m_iSecond;
+#endif
 
 #ifdef WINDOWS
 
@@ -198,10 +202,10 @@ struct tm * tm_struct(struct tm * ptm, const ::posix_time & posixtime, const cla
 #ifdef HAVE_UNISTD_H
 
 
-bool microsecond_sleep::sleep(unsigned long usec)
+bool microsecond_sleep::sleep(ulong usec)
 {
 
-   usleep((unsigned int)usec);
+   usleep((::u32)usec);
 
    return true;
 
@@ -211,7 +215,7 @@ bool microsecond_sleep::sleep(unsigned long usec)
 #endif
 
 
-void copy(::earth::gregorian_time * ptime, const struct ::tm * ptm, long long iNanosecond)
+void copy(::earth::gregorian_time * ptime, const struct ::tm * ptm, ::i64 iNanosecond)
 {
 
    ptime->m_iNanoSecond = iNanosecond;
@@ -243,7 +247,7 @@ void copy(struct ::tm * ptm, const ::earth::gregorian_time * ptime)
 namespace earth
 {
 
-   void gregorian_time::set(const ::posix_time & time, long long iNanosecond, const class ::time & timeshift)
+   void gregorian_time::set(const ::posix_time & time, ::i64 iNanosecond, const class ::time & timeshift)
    {
 
       struct tm tm;
@@ -275,7 +279,11 @@ CLASS_DECL_ACME struct tm * GetZoneTm(struct tm * ptm, const ::earth::zone_time 
 
    struct tm tmTemp;
 
+#ifdef __REACTOS__
+   __time64_t t = zonetime.m_iSecond + zonetime.m_timeshift.m_iSecond;
+#else
    time_t t = zonetime.m_iSecond + zonetime.m_timeshift.m_iSecond;
+#endif
 
    errno_t err = _gmtime64_s(&tmTemp, &t);
 
@@ -352,14 +360,7 @@ namespace earth
 class ::time & time::Now()
 {
 
-   struct timespec timespec;
-
-   if (timespec_get(&timespec, TIME_UTC) != TIME_UTC)
-   {
-
-      throw "timespec_get failed!!";
-
-   }
+   const auto timespec = get_utc_timespec();
 
    m_iSecond = timespec.tv_sec;
 
@@ -378,14 +379,14 @@ class ::time & time::Now()
 
 time_t portable_timegm_threadsafe(const struct tm *tm)
 {
-    static const int days_per_month[12] =
+    static const ::i32 days_per_month[12] =
         { 31,28,31,30,31,30,31,31,30,31,30,31 };
 
-    int year = tm->tm_year + 1900;
-    int month = tm->tm_mon;
+    ::i32 year = tm->tm_year + 1900;
+    ::i32 month = tm->tm_mon;
     if (month > 11) { year += month / 12; month %= 12; }
     else if (month < 0) {
-        int years_diff = (11 - month) / 12;
+        ::i32 years_diff = (11 - month) / 12;
         year -= years_diff;
         month += 12 * years_diff;
     }
@@ -396,7 +397,7 @@ time_t portable_timegm_threadsafe(const struct tm *tm)
               - (year - 1901) / 100  // remove century non-leaps
               + (year - 1601) / 400; // add back 400-year leaps
 
-    for (int m = 0; m < month; ++m)
+    for (::i32 m = 0; m < month; ++m)
         days += days_per_month[m];
     if (month > 1 && ((year % 4 == 0 && year % 100 != 0) || (year % 400 == 0)))
         days++; // leap day in February

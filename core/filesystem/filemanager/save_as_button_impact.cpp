@@ -1,5 +1,5 @@
 // From save_as_name_impact by camilo on 2023-05-05 19:09 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "save_as_button_impact.h"
 #include "save_as_edit_impact.h"
 #include "save_as_impact.h"
@@ -129,12 +129,13 @@ namespace filemanager
 
                //   });
 
-               auto pmessageboxpayload = __initialize_new ::message_box_payload("Do you want to replace the existing file " + strPath + "?", nullptr, ::user::e_message_box_yes_no);
+               auto pmessagebox = createø < ::user_interface::message_box >();
+               pmessagebox->initialize_message_box("Do you want to replace the existing file " + strPath + "?", nullptr, ::user::e_message_box_yes_no);
 
-               pmessageboxpayload->m_functionOnDialogResult = [this, strPath](const ::payload & payloadResult)
+               pmessagebox->message_box_response_callback() = [this, strPath](::user_interface::message_box * pmessagebox)
                {
 
-                  if (payloadResult == e_dialog_result_yes)
+                  if (pmessagebox->get_dialog_response() == e_dialog_result_yes)
                   {
 
                      save_document(strPath);
@@ -149,7 +150,7 @@ namespace filemanager
 
                };
 
-               post(pmessageboxpayload);
+               pmessagebox->display(e_display_normal, {});
 
                // pmessageboxpayload->async()
                //    << [this, pmessagebox, strPath]()
@@ -225,6 +226,5 @@ namespace filemanager
 
 
 } // namespace filemanager
-
 
 

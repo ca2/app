@@ -1,7 +1,7 @@
 //
 // Created by camilo on 06/03/23.
 //
-#include "framework.h"
+#include "platform.h"
 ////#include "acme/exception/exception.h"
 #include "application_build_helper.h"
 #include "acme/filesystem/file/folder.h"
@@ -10,7 +10,7 @@
 #include "acme/filesystem/filesystem/directory_system.h"
 #include "acme/filesystem/filesystem/listing.h"
 //#include "acme/filesystem/filesystem/file_context.h"
-#include "acme/operating_system/process.h"
+#include "acme/operating_system/process_process.h"
 #include "acme/platform/application.h"
 #include "acme/platform/ini.h"
 #include "acme/platform/node.h"
@@ -107,11 +107,11 @@ namespace application_build_helper
 
 #endif
 
-         //int iAdding = 0;
+         //::i32 iAdding = 0;
 
-         //int iDeleting = 0;
+         //::i32 iDeleting = 0;
 
-         //int iExitCode = 0;
+         //::i32 iExitCode = 0;
 
 //         auto functionTrace = [&](enum_trace_level etracelevel, const ::scoped_string& str)
 //         {

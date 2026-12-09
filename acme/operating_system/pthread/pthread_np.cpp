@@ -2,7 +2,7 @@
 // Created by camilo on Jul/3/2023.
 // From Linux parallelization.cpp <3ThomasBorregaardSorensen!!
 //
-#include "framework.h"
+#include "platform.h"
 #if !defined(WINDOWS)
 #include "acme/parallelization/task.h"
 #if defined(FREEBSD)
@@ -12,6 +12,10 @@
 #define __BSD_VISIBLE 1
 #endif
 #include <pthread.h>
+#if defined(__HAIKU__)
+#include <OS.h>
+#include <errno.h>
+#endif
 #if defined(__BSD__)
 #include <stdio.h>
 #if defined(NETBSD)
@@ -35,23 +39,43 @@
 #endif
 #endif
 
+
+#if defined(__SUNOS__)
+
+#include <sys/types.h>
+#include <sys/processor.h>
+#include <sys/procset.h>
+#include <sys/lwp.h>
+
+//lwpid_t id = _lwp_self();
+
+#endif
+
 #ifdef __APPLE__
 #include <mach/thread_act.h>
 #include <errno.h>
 #endif
 
-#if defined(__APPLE__) || defined(FREEBSD) || defined(OPENBSD) || defined(NETBSD) || defined(__ANDROID__)
+#if defined(__HAIKU__)
 
-int SetThreadAffinityMask(htask h, unsigned int dwThreadAffinityMask)
+::i32 SetThreadAffinityMask(htask h, ::u32 dwThreadAffinityMask)
+{
+   // Haiku has no public API for assigning a CPU affinity mask.
+   return 0;
+}
+
+#elif defined(__APPLE__) || defined(FREEBSD) || defined(OPENBSD) || defined(NETBSD) || defined(__ANDROID__) || defined(__SUNOS__)
+
+::i32 SetThreadAffinityMask(htask h, ::u32 dwThreadAffinityMask)
 {
    
    
 #if defined(__APPLE__)
    
-   int iSetCount = 0;
+   ::i32 iSetCount = 0;
    thread_affinity_policy_data_t policydataa[sizeof(dwThreadAffinityMask) * 8];
 
-   for(int i = 0; i < sizeof(dwThreadAffinityMask) * 8; i++)
+   for(::i32 i = 0; i < sizeof(dwThreadAffinityMask) * 8; i++)
    {
 
          if((1 << i) & dwThreadAffinityMask)
@@ -93,9 +117,9 @@ int SetThreadAffinityMask(htask h, unsigned int dwThreadAffinityMask)
 
     cpuset_zero(pcpuset);
 
-    int iCpuSetErrorCount = 0;
+    ::i32 iCpuSetErrorCount = 0;
 
-    for(int i = 0; i < sizeof(dwThreadAffinityMask) * 8; i++)
+    for(::i32 i = 0; i < sizeof(dwThreadAffinityMask) * 8; i++)
     {
 
        	if((1 << i) & dwThreadAffinityMask)
@@ -126,7 +150,7 @@ int SetThreadAffinityMask(htask h, unsigned int dwThreadAffinityMask)
 #elif defined(__ANDROID__)
     cpu_set_t c;
     CPU_ZERO(&c);
-    for(int i = 0; i < sizeof(dwThreadAffinityMask) * 8; i++)
+    for(::i32 i = 0; i < sizeof(dwThreadAffinityMask) * 8; i++)
     {
 
         if((1 << i) & dwThreadAffinityMask)
@@ -140,16 +164,67 @@ int SetThreadAffinityMask(htask h, unsigned int dwThreadAffinityMask)
 
     auto pid = pthread_gettid_np(::literal_cast < pthread_t >(h));
 
-    int iRet = sched_setaffinity(pid, sizeof(c), &c);
+    ::i32 iRet = sched_setaffinity(pid, sizeof(c), &c);
 
-    return iRet != 0;
+    return iRet == 0;
+#elif defined(__SUNOS__)
+
+   ::i32 iProcessor = -1;
+   ::i32 iSetCount = 0;
+
+   for(::i32 i = 0; i < sizeof(dwThreadAffinityMask) * 8; i++)
+   {
+
+      if((1U << i) & dwThreadAffinityMask)
+      {
+
+         iProcessor = i;
+
+         iSetCount++;
+
+      }
+
+   }
+   
+   /// todo: get lwpid in the thread and associate with pthread when the thread is current
+   auto lwpid = (::lwpid_t) ::literal_cast < pthread_t >(h);
+   
+   if(iSetCount == 0)
+   {
+
+      return processor_bind(
+         P_LWPID,
+         (::id_t) lwpid,
+         PBIND_NONE,
+         nullptr) == 0;
+
+   }
+
+   if(iSetCount != 1)
+   {
+
+      //
+      // illumos cannot represent an arbitrary multi-CPU mask
+      // using processor_bind().
+      //
+
+      return 0;
+
+   }
+
+   return processor_bind(
+      P_LWPID,
+      (::id_t) lwpid,
+      (::processorid_t) iProcessor,
+      nullptr) == 0;
+
 
 #else
     cpuset_t c;
 
     CPU_ZERO(&c);
 
-    for(int i = 0; i < sizeof(dwThreadAffinityMask) * 8; i++)
+    for(::i32 i = 0; i < sizeof(dwThreadAffinityMask) * 8; i++)
     {
 
         if((1 << i) & dwThreadAffinityMask)
@@ -171,14 +246,14 @@ int SetThreadAffinityMask(htask h, unsigned int dwThreadAffinityMask)
 
 #else
 
-int SetThreadAffinityMask(htask h, unsigned int dwThreadAffinityMask)
+::i32 SetThreadAffinityMask(htask h, ::u32 dwThreadAffinityMask)
 {
 
    cpu_set_t c;
 
    CPU_ZERO(&c);
 
-   for(int i = 0; i < sizeof(dwThreadAffinityMask) * 8; i++)
+   for(::i32 i = 0; i < sizeof(dwThreadAffinityMask) * 8; i++)
    {
 
       if((1 << i) & dwThreadAffinityMask)
@@ -202,17 +277,24 @@ int SetThreadAffinityMask(htask h, unsigned int dwThreadAffinityMask)
 string task_get_name(htask htask)
 {
 
-   char szThreadName[32];
+   ::i8 szThreadName[32];
 
+#if defined(__HAIKU__)
+   thread_info info = {};
+   const auto id = ::get_pthread_thread_id(::literal_cast<pthread_t>(htask.m_h));
+   if (id < B_OK || ::get_thread_info(id, &info) != B_OK)
+      return "";
+   return info.name;
+#else
 #if defined(FREEBSD) || defined(OPENBSD)
 
    pthread_get_name_np(::literal_cast < pthread_t >( htask.m_h), szThreadName, sizeof(szThreadName));
 
-   int error = errno;
+   ::i32 error = errno;
 
 #else
 
-   int error = pthread_getname_np(::literal_cast<pthread_t>(htask.m_h), szThreadName, sizeof(szThreadName));
+   ::i32 error = pthread_getname_np(::literal_cast<pthread_t>(htask.m_h), szThreadName, sizeof(szThreadName));
 
 #endif
 
@@ -224,6 +306,7 @@ string task_get_name(htask htask)
    }
 
    return szThreadName;
+#endif
 
 }
 
@@ -240,6 +323,26 @@ void task_set_name(htask htask, const ::scoped_string & scopedstr)
     
     string strName(scopedstr);
 
+#if defined(LINUX)
+
+   if (htask == main_htask())
+   {
+
+      ::information("task_set_name wouldn't change main thread name in Linux.");
+
+      return;
+
+   }
+
+#endif
+
+#if defined(__HAIKU__)
+   thread_name_abbreviate(strName, B_OS_NAME_LENGTH - 1);
+   const auto id = ::get_pthread_thread_id(::literal_cast<pthread_t>(htask.m_h));
+   if (id < B_OK || ::rename_thread(id, strName.c_str()) != B_OK)
+      throw ::exception(error_failed);
+   return;
+#else
 #if defined(__APPLE__)
    
    if(htask != current_htask())
@@ -248,8 +351,12 @@ void task_set_name(htask htask, const ::scoped_string & scopedstr)
       throw ::exception(error_wrong_state);
       
    }
+   
+   thread_name_abbreviate(strName, 15);
 
-   int error = pthread_setname_np(strName);
+   errno = 0;
+
+   ::i32 error = pthread_setname_np(strName);
 
 #else
 
@@ -263,19 +370,19 @@ void task_set_name(htask htask, const ::scoped_string & scopedstr)
 
    pthread_set_name_np(::literal_cast < pthread_t >(pthread), strName);
 
-   int error = errno;
+   ::i32 error = errno;
 
 #elif defined(NETBSD)
 
    thread_name_abbreviate(strName, PTHREAD_MAX_NAMELEN_NP - 1);
 
-   int error = pthread_setname_np(::literal_cast < pthread_t >(pthread), "%s", (void *) strName.c_str());
+   ::i32 error = pthread_setname_np(::literal_cast < pthread_t >(pthread), "%s", (void *) strName.c_str());
 
 #else
 
    thread_name_abbreviate(strName, 15);
 
-   int error = pthread_setname_np(literal_cast<pthread_t>(pthread), strName);
+   ::i32 error = pthread_setname_np(literal_cast<pthread_t>(pthread), strName);
 
 #endif
 
@@ -284,7 +391,7 @@ void task_set_name(htask htask, const ::scoped_string & scopedstr)
    if (error)
    {
    
-//      printf("task_set_name pthread_t 0x%016lX\n", (long unsigned int)pthread);
+//      printf("task_set_name pthread_t 0x%016lX\n", (long ::u32)pthread);
       if(error == ESRCH)
       {
       
@@ -306,6 +413,7 @@ void task_set_name(htask htask, const ::scoped_string & scopedstr)
 
    //return ::success;
 
+#endif // __HAIKU__
 
 }
 

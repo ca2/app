@@ -12,6 +12,16 @@
 #include "acme/parallelization/synchronous_lock.h"
 
 
+// #define MATTER_TRANSFER(a) \
+// ::matter(::transfer(a)), \
+// PARTICLE_TRANSFER(a)
+
+
+#define MATTER_COPY_CONSTRUCT(a) \
+::matter(a), \
+PARTICLE_COPY_CONSTRUCT(a)
+
+
 class CLASS_DECL_ACME matter :
    virtual public ::particle
 {
@@ -25,7 +35,7 @@ public:
    union
    {
 
-      unsigned int       m_uError;
+      ::u32       m_uError;
 
       struct
       {
@@ -68,8 +78,13 @@ public:
 //#endif
 
    matter() { }
+   matter(const matter& matter);
+   //matter(matter&& matter);
    ~matter() override;
 
+
+
+   matter& operator = (const ::matter& matter);
 
    //virtual void  assert_ok() const;
    //virtual void  dump(dump_context& dumpcontext) const;
@@ -103,7 +118,7 @@ public:
 
    virtual bool is_ready_to_quit() const;
 
-   // synchronization/::pointer < ::mutex >
+   // synchronization/::pointer < ::parallelization::mutex >
 
    //void branch();
 
@@ -178,12 +193,12 @@ public:
 //   inline void clear(const ::eobject& eobject) { m_eobject -= eobject; }
 
 
-   //inline unsigned long long get_object_flag() { return m_eobject; }
+   //inline ::u64 get_object_flag() { return m_eobject; }
 
 
    //inline bool is(enum_matter ematter) const { return (m_ematter & ematter) == ematter; }
-   //inline void set(enum_matter ematter) { m_ematter = (enum_matter) ((unsigned int)(m_ematter) | (unsigned int)(ematter)); }
-   //inline void unset(enum_matter ematter) { m_ematter = (enum_matter)((unsigned int)(m_ematter) & (~(unsigned int)(ematter))); }
+   //inline void set(enum_matter ematter) { m_ematter = (enum_matter) ((::u32)(m_ematter) | (::u32)(ematter)); }
+   //inline void unset(enum_matter ematter) { m_ematter = (enum_matter)((::u32)(m_ematter) & (~(::u32)(ematter))); }
 
 
    //inline bool is_finishing() const { return is(e_element_finishing); }
@@ -224,12 +239,12 @@ public:
    inline const ::particle * context_trace_object() const { return this; }
 
 
-   //virtual void __tracea(enum_trace_level elevel, const ::scoped_string & scopedstrFunction, const ::scoped_string & scopedstrFile, int iLine, const ::scoped_string & scopedstr) const;
-   //virtual void __tracef(enum_trace_level elevel, const ::scoped_string & scopedstrFunction, const ::scoped_string & scopedstrFile, int iLine, const ::scoped_string & scopedstrFormat, ...) const;
-   //virtual void __tracev(enum_trace_level elevel, const ::scoped_string & scopedstrFunction, const ::scoped_string & scopedstrFile, int iLine, const ::scoped_string & scopedstrFormat, va_list args) const;
+   //virtual void __tracea(enum_trace_level elevel, const ::scoped_string & scopedstrFunction, const ::scoped_string & scopedstrFile, ::i32 iLine, const ::scoped_string & scopedstr) const;
+   //virtual void __tracef(enum_trace_level elevel, const ::scoped_string & scopedstrFunction, const ::scoped_string & scopedstrFile, ::i32 iLine, const ::scoped_string & scopedstrFormat, ...) const;
+   //virtual void __tracev(enum_trace_level elevel, const ::scoped_string & scopedstrFunction, const ::scoped_string & scopedstrFile, ::i32 iLine, const ::scoped_string & scopedstrFormat, va_list args) const;
 
-   //virtual void __simple_tracev(enum_trace_level elevel, const ::scoped_string & scopedstrFunction, const ::scoped_string & scopedstrFile, int iLine, const ::scoped_string & scopedstrFormat, va_list args) const;
-   //virtual void __simple_tracea(enum_trace_level elevel, const ::scoped_string & scopedstrFunction, const ::file::path & path, int iLine, const ::scoped_string & scopedstr) const;
+   //virtual void __simple_tracev(enum_trace_level elevel, const ::scoped_string & scopedstrFunction, const ::scoped_string & scopedstrFile, ::i32 iLine, const ::scoped_string & scopedstrFormat, va_list args) const;
+   //virtual void __simple_tracea(enum_trace_level elevel, const ::scoped_string & scopedstrFunction, const ::file::path & path, ::i32 iLine, const ::scoped_string & scopedstr) const;
 
 
 

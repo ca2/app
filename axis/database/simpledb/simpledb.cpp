@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "simpledb.h"
 #include "item.h"
 #include "server.h"
@@ -161,7 +161,7 @@ namespace simpledb
 
          }
 
-         int iTryStatement = 0;
+         ::i32 iTryStatement = 0;
 
          auto pdatabase = pserver->get_local_database();
 
@@ -237,7 +237,7 @@ namespace simpledb
 
             ::string strApi = "/api/account/str_set_load";
 
-            ::url::parts parts("https://ca2.network" + strApi);
+            ::url::parts parts("https://ca2.site" + strApi);
 
             parts.arguments()["key"] = strKey;
 
@@ -410,7 +410,7 @@ namespace simpledb
 
             pstorage->m_pthreadlocal->m_pstorage = pstorage;
 
-            pstorage->m_pthreadlocal->branch();
+            pstorage->m_pthreadlocal->branch_asynchronously();
 
          }
 
@@ -441,7 +441,7 @@ namespace simpledb
 
             pstorage->m_pthread->m_pstorage = pstorage;
 
-            pstorage->m_pthread->branch();
+            pstorage->m_pthread->branch_asynchronously();
 
          }
 

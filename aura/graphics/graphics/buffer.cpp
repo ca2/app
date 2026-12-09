@@ -1,23 +1,26 @@
-#include "framework.h"
+#include "platform.h"
 #include "buffer.h"
+#include "buffer_item.h"
 #include "acme/parallelization/synchronous_lock.h"
 #include "acme/prototype/geometry2d/_text_stream.h"
 #include "aura/graphics/image/image.h"
+#include "aura/graphics/image/image_pixmap_lease.h"
 //#include "aura/user/user/interaction_impl.h"
 #include "aura/user/user/interaction.h"
+#include "aura/windowing/window.h"
 
 
 namespace graphics
 {
 
 
-   buffer::buffer()
+   buffer_graphics::buffer_graphics()
    {
 
    }
 
 
-   buffer::~buffer()
+   buffer_graphics::~buffer_graphics()
    {
 
       destroy_buffer();
@@ -27,7 +30,7 @@ namespace graphics
    }
 
 
-   void buffer::update_screen()
+   void buffer_graphics::update_screen()
    {
 
       synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -36,19 +39,23 @@ namespace graphics
          
       on_update_screen(get_screen_item());
 
+      m_pwindow->record_output_frame();
+
       // 
       // 
       // 
   //    bool bOk = false;
 //
-      ipc_copy(m_pimageBuffer);
+
+      auto ppixmapImageBuffer = m_pimageBuffer->map();
+      ipc_copy(ppixmapImageBuffer);
 
       //return bOk;
 
    }
 
 
-   //bool buffer::update_screen(buffer_item * pitem)
+   //bool buffer_graphics::update_screen(buffer_item * pitem)
    //{
 
    //   __UNREFERENCED_PARAMETER(pitem);
@@ -58,7 +65,7 @@ namespace graphics
    //}
 
 
-   ::image::image_pointer & buffer::get_buffer()
+   ::image::image_pointer & buffer_graphics::get_buffer()
    {
 
       return m_pimageBuffer;
@@ -66,7 +73,7 @@ namespace graphics
    }
 
 
-   bool buffer::is_buffer_ok()
+   bool buffer_graphics::is_buffer_ok()
    {
 
       return m_pimageBuffer->is_set();
@@ -74,7 +81,7 @@ namespace graphics
    }
 
 
-   void buffer::destroy_buffer()
+   void buffer_graphics::destroy_buffer()
    {
 
       m_pimageBuffer->destroy();
@@ -82,7 +89,7 @@ namespace graphics
    }
 
 
-   ::int_size buffer::buffer_size()
+   ::i32_size buffer_graphics::buffer_size()
    {
 
       return m_pimageBuffer->get_size();
@@ -90,7 +97,7 @@ namespace graphics
    }
 
 
-   bool buffer::update_buffer(buffer_item * pitem)
+   bool buffer_graphics::update_buffer(buffer_item * pitem)
    {
 
       //auto pitem = get_buffer_item();
@@ -98,11 +105,11 @@ namespace graphics
       try
       {
 
-         information() << "::graphics::buffer::update_buffer going to create image : " << pitem->m_sizeBufferItemDraw;
+         information() << "::graphics::buffer_graphics::update_buffer going to create image : " << pitem->m_sizeBufferItem;
 
-         m_pimageBuffer->create(pitem->m_sizeBufferItemDraw);
+         m_pimageBuffer->create_as_descriptor(pitem->m_sizeBufferItem, draw2d_domain());
 
-         information() << "::graphics::buffer::update_buffer going after create image : " << pitem->m_sizeBufferItemDraw;
+         information() << "::graphics::buffer_graphics::update_buffer going after create image : " << pitem->m_sizeBufferItem;
 
       }
       catch (...)
@@ -114,7 +121,7 @@ namespace graphics
 
       return true;
 
-      //if (!m_pimageBuffer->create(size))
+      //if (!m_pimageBuffer->create_as_descriptor(size))
       //{
 
       //   return false;
@@ -126,7 +133,7 @@ namespace graphics
    }
 
 
-   //::image::image_pointer & buffer::get_screen_image()
+   //::image::image_pointer & buffer_graphics::get_screen_image()
    //{
 
    //   return m_pimageBuffer;
@@ -134,7 +141,7 @@ namespace graphics
    //}
 
 
-   //::particle * buffer::get_screen_sync()
+   //::particle * buffer_graphics::get_screen_sync()
    //{
 
    //   return synchronization();
@@ -142,7 +149,7 @@ namespace graphics
    //}
 
 
-   //::particle * buffer::get_draw_lock()
+   //::particle * buffer_graphics::get_draw_lock()
    //{
 
    //   return synchronization();
@@ -150,7 +157,7 @@ namespace graphics
    //}
 
 
-   bool buffer::_on_begin_draw(::graphics::buffer_item * pitem)
+   bool buffer_graphics::_on_begin(::graphics::buffer_item * pitem)
    {
 
       //auto pitem = get_buffer_item();
@@ -191,7 +198,7 @@ namespace graphics
    }
 
 
-   bool buffer::buffer_lock_round_swap_key_buffers()
+   bool buffer_graphics::buffer_lock_round_swap_key_buffers()
    {
 
       return true;

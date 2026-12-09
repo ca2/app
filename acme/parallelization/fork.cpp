@@ -1,6 +1,6 @@
-#include "framework.h"
+#include "platform.h"
 #include "fork.h"
-#include "acme/operating_system/process.h"
+#include "acme/operating_system/process_process.h"
 #include "acme/parallelization/counter.h"
 #include "acme/platform/application.h"
 #include "acme/platform/node.h"
@@ -77,7 +77,7 @@ forking_count_task::forking_count_task(::particle * pparticle, ::collection::ind
 void forking_count_task::construct()
 {
 
-   m_uThreadAffinityMask = (::uptr)node()->translate_processor_affinity((int)m_iOrder);
+   m_uThreadAffinityMask = (::uptr)node()->translate_processor_affinity((::i32)m_iOrder);
 
 }
 

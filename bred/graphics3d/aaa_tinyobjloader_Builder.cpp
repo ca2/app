@@ -1,5 +1,5 @@
 // Created by camilo on 2025-05-17 02:45s <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "tinyobjloader_Builder.h"
 #include "utilities.h"
 #include "acme/filesystem/filesystem/directory_context.h"
@@ -91,7 +91,7 @@ namespace graphics3d
                   vertex.uv[1] = attrib.texcoords[2 * idx.texcoord_index + 1];
                }
                m_vertexes.add(vertex);
-               //m_indexes.add(static_cast<unsigned int>(m_indexes.size())); // Simple sequential indexing
+               //m_indexes.add(static_cast<::u32>(m_indexes.size())); // Simple sequential indexing
             }
             index_offset += fv;
          }

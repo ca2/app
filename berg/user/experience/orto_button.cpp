@@ -1,14 +1,16 @@
-#include "framework.h"
+#include "platform.h"
 #include "orto_button.h"
 #include "acme/constant/user_message.h"
 #include "acme/constant/timer.h"
 #include "acme/handler/item.h"
-#include "acme/platform/timer.h"
+//#include "acme/platform/timer.h"
 #include "acme/prototype/geometry2d/ellipse.h"
 #include "acme/filesystem/filesystem/file_context.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/graphics/draw2d/brush.h"
 #include "aura/graphics/draw2d/pen.h"
+#include "aura/graphics/draw2d/stock_icon.h"
 
 
 namespace experience
@@ -37,10 +39,10 @@ namespace experience
    }
 
 
-   void orto_button::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void orto_button::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::int_rectangle rectangleX;
+      ::i32_rectangle rectangleX;
 
       rectangleX = ::user::interaction::rectangle();
 
@@ -56,7 +58,7 @@ namespace experience
       if (!is_window_enabled())
       {
 
-         pgraphics->fill_rectangle(rectangleX, argb(255, 90, 90, 80));
+         pdraw2dgraphics->fill_rectangle(rectangleX, argb(255, 90, 90, 80));
 
          crText = argb(255, 49, 50, 23);
 
@@ -64,7 +66,7 @@ namespace experience
       else if (::is_set(m_pitemHover))
       {
 
-         pgraphics->fill_rectangle(rectangleX, argb(190, 49, 50, 23));
+         pdraw2dgraphics->fill_rectangle(rectangleX, argb(190, 49, 50, 23));
 
          crText = argb(255, 255, 255, 255);
 
@@ -72,7 +74,7 @@ namespace experience
       else if (has_keyboard_focus())
       {
 
-         pgraphics->fill_rectangle(rectangleX, argb(255, 255, 250, 184));
+         pdraw2dgraphics->fill_rectangle(rectangleX, argb(255, 255, 250, 184));
 
          crText = argb(255, 255, 255, 255);
 
@@ -91,37 +93,41 @@ namespace experience
 
          //get_window_text(str);
 
-         pgraphics->set_font(this, ::e_element_none);
+         pdraw2dgraphics->set_font(this, ::e_element_none);
 
-         pgraphics->set_text_color(crText);
+         pdraw2dgraphics->set_solid_color(crText);
 
-         pgraphics->draw_text(strWindowText, rectangleX, e_align_center, e_draw_text_single_line);
+         pdraw2dgraphics->draw_text(strWindowText, rectangleX, e_align_center, e_draw_text_single_line);
 
       }
       else
       {
 
-         auto pbrush = createø < ::draw2d::brush >();
+         auto pdraw2dbrush = createø < ::draw2d::brush >();
 
-         pbrush->create_solid(crText);
+         pdraw2dbrush->create_solid(crText);
 
-         pgraphics->set(pbrush);
+         pdraw2dgraphics->set(pdraw2dbrush);
 
-         auto ppen = createø < ::draw2d::pen > ();
+         auto pdraw2dpen = createø < ::draw2d::pen > ();
 
-         ppen->m_dWidth = 1.0;
+         pdraw2dpen->m_dWidth = 1.0;
 
-         ppen->m_color = crText;
+         pdraw2dpen->m_color = crText;
 
-         ppen->set_modified();
+         pdraw2dpen->set_modified();
 
-         pgraphics->set(ppen);
+         pdraw2dgraphics->set(pdraw2dpen);
 
-         ::int_rectangle rectangleIcon(rectangleX);
+         ::i32_rectangle rectangleIcon(rectangleX);
 
          rectangleIcon.deflate(rectangleIcon.width() / 6, rectangleIcon.height() / 6);
+         
+         defer_construct_newø(m_pstockicon);
+         
+         m_pstockicon->m_estockiconNew = m_estockicon;
 
-         pgraphics->draw_stock_icon(rectangleIcon, m_estockicon);
+         pdraw2dgraphics->draw(rectangleIcon, m_pstockicon);
 
       }
 
@@ -159,9 +165,9 @@ namespace experience
 
    //   if (wParam == ::user::e_message_mouse_move)
    //   {
-   //      ::int_point pointCursor = pmsg->pt;
+   //      ::i32_point pointCursor = pmsg->pt;
 
-   //      ::int_rectangle rectangleX;
+   //      ::i32_rectangle rectangleX;
    //      ::user::interaction::this->rectangle(rectangleX);
    //      ::user::interaction::client_to_screen(rectangleX);
 
@@ -177,7 +183,7 @@ namespace experience
    //   return 0;
    //}
 
-   void orto_button::on_layout(::draw2d::graphics_pointer & pgraphics)
+   void orto_button::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       UpdateWndRgn();
@@ -185,16 +191,16 @@ namespace experience
    }
 
 
-   void orto_button::on_timer(::timer * ptimer)
+   void orto_button::operator()(::timer * ptimer)
    {
 
-      ::experience::button::on_timer(ptimer);
+      ::experience::button::operator()(ptimer);
       // TODO: add your message handler code here and/or call default
-      if (ptimer->m_uTimer == e_timer_check_focus)
+      if (ptimer->m_etimer == e_timer_check_focus)
       {
          /*if(m_bFocus)
          {
-         ::int_point pointCursor;
+         ::i32_point pointCursor;
          
 
          auto puser = user();
@@ -202,20 +208,20 @@ namespace experience
          auto pwindowing = system()->windowing();
 
          pointCursor = pwindowing->get_cursor_position();
-         ::int_rectangle rectangleX;
+         ::i32_rectangle rectangleX;
          ::user::interaction::this->rectangle(rectangleX);
          ::user::interaction::client_to_screen(rectangleX);
 
          if(rectangleX.is_empty().contains(pointCursor))
          {
-         kill_timer(ptimer->m_uTimer);
+         kill_timer(ptimer->m_etimer);
          m_bFocus = false;
          set_need_redraw();
          }
          }
          else
          {
-         kill_timer(ptimer->m_uTimer);
+         kill_timer(ptimer->m_etimer);
          }*/
       }
       else
@@ -224,10 +230,11 @@ namespace experience
          //      ::pointer<::user::interaction>puserinteraction = ::user::interaction::get_parent();
 
 
-         ::int_rectangle rectangle;
+         ::i32_rectangle rectangle;
          rectangle = ::user::interaction::rectangle();
       }
 
+      //return true;
 
    }
 
@@ -235,13 +242,13 @@ namespace experience
    void orto_button::UpdateWndRgn()
    {
 
-      ::int_rectangle rectangleX;
+      ::i32_rectangle rectangleX;
 
       rectangleX = ::user::interaction::rectangle();
 
       defer_constructø(m_pregion);
       
-      ::double_ellipse ellipse;
+      ::f64_ellipse ellipse;
       
       ellipse.set(rectangleX);
 
@@ -264,7 +271,7 @@ namespace experience
 
 
 
-   ::item_pointer orto_button::on_hit_test(const ::int_point &point, ::user::e_zorder ezorder)
+   ::item_pointer orto_button::on_hit_test(const ::i32_point &point, ::user::e_zorder ezorder)
    {
 
       if (m_pregion.is_null())

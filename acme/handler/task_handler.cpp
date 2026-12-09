@@ -1,7 +1,7 @@
 //
 // Created by camilo on 1/25/25. <3ThomasBorregaardSorensen!!
 //
-#include "framework.h"
+#include "platform.h"
 #include "task_handler.h"
 
 
@@ -51,8 +51,6 @@ void task_handler::__task_handle()
 
    }
 
-   informationf("Going to call task suffix for task \"%s\" (%llu)", ::current_task_name().c_str(), ::current_task_index());
-   
    __task_suffix();
 
 }
@@ -61,6 +59,12 @@ void task_handler::__task_handle()
 void task_handler::__task_suffix()
 {
 
+   if (m_procedureOnAfterTaskEndAndRelease)
+   {
+
+      m_procedureOnAfterTaskEndAndRelease();
+
+   }
 
 }
 

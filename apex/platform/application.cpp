@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "application.h"
 #include "get_file_extension_mime_type.h"
 #include "session.h"
@@ -7,6 +7,7 @@
 //#include "os_context.h"
 #include "acme/constant/id.h"
 #include "acme/constant/user_message.h"
+#include "acme/exception/exception_pointer.h"
 #include "acme/exception/exit.h"
 #include "acme/exception/interface_only.h"
 #include "acme/exception/not_implemented.h"
@@ -15,13 +16,16 @@
 #include "acme/filesystem/filesystem/file_system.h"
 #include "acme/filesystem/filesystem/path_system.h"
 #include "acme/handler/request.h"
+#include "acme/operating_system/operating_system.h"
+#include "acme/platform/_trace_message.h"
 #include "acme/platform/http.h"
 #include "acme/platform/scoped_restore.h"
 #include "acme/prototype/prototype/url.h"
-#include "acme/operating_system/process.h"
+#include "acme/operating_system/process_process.h"
 #include "acme/parallelization/happening.h"
 #include "acme/parallelization/install_mutex.h"
 #include "acme/parallelization/synchronous_lock.h"
+#include "apex/platform/api.h"
 #include "acme/platform/profiler.h"
 #include "acme/prototype/collection/_array_binary_stream.h"
 #include "acme/prototype/datetime/datetime.h"
@@ -33,6 +37,7 @@
 #include "apex/filesystem/fs/folder_sync.h"
 #include "apex/filesystem/fs/native.h"
 #include "apex/filesystem/fs/raw_folder_protocol.h"
+#include "apex/graphics/early_configuration.h"
 #include "apex/filesystem/fs/set.h"
 #include "apex/innate_ui/button.h"
 #include "apex/innate_ui/dialog.h"
@@ -54,6 +59,7 @@
 #include "acme/filesystem/filesystem/directory_context.h"
 #include "acme/filesystem/filesystem/file_context.h"
 #include "acme/user/user/activation_token.h"
+#include "acme/user/simple/dialog_box_line.h"
 #include "acme/windowing/display.h"
 #include "acme/windowing/windowing.h"
 #include "apex/networking/application/application.h"
@@ -63,13 +69,14 @@
 
 
 //void shell_restart();
-//int shell_pin_to_taskbar(const wchar_t * path);
-//int shell_unpin_from_taskbar(const wchar_t * path);
+//::i32 shell_pin_to_taskbar(const wchar_t * path);
+//::i32 shell_unpin_from_taskbar(const wchar_t * path);
 
 //#include "apex/operating_system/_node.h"
 #include "node.h"
 //#include "apex/os/_os.h"
 #include "application_impl.h"
+#include "startup_delay_debug.h"
 
 
 
@@ -114,7 +121,7 @@
 //void ns_app_terminate();
 // 0x00010000 NSWorkspaceLaunchAsync
 // 0x00080000 NSWorkspaceLaunchNewInstance
-void ns_launch_app(const ::scoped_string & scopedstr, const_char_pointer *argv, int iFlags);
+void ns_launch_app(const ::scoped_string & scopedstr, const_char_pointer *argv, ::i32 iFlags);
 #endif
 
 #if defined(LINUX)
@@ -147,7 +154,7 @@ void ns_launch_app(const ::scoped_string & scopedstr, const_char_pointer *argv, 
 
 
 #if defined(APPLE_IOS) || defined(UNIVERSAL_WINDOWS)
-CLASS_DECL_APEX int ui_open_url(const ::scoped_string & scopedstr);
+CLASS_DECL_APEX ::i32 ui_open_url(const ::scoped_string & scopedstr);
 #endif
 
 
@@ -270,7 +277,7 @@ namespace apex
       // almost always forgotten, assumed, as exception, responsability of application to add first ref on constructor.
       //::increment_reference_count(this);
 
-      srand((unsigned int)::long_long_nanosecond());
+      srand((::u32)::i64_nanosecond());
 
       m_bService = false;
 
@@ -309,7 +316,7 @@ namespace apex
 #ifdef _DEBUG
 
 
-   long long application::increment_reference_count()
+   ::i64 application::increment_reference_count()
    {
 
       return ::platform::context::increment_reference_count();
@@ -317,7 +324,7 @@ namespace apex
    }
 
 
-   long long application::decrement_reference_count()
+   ::i64 application::decrement_reference_count()
    {
 
       return ::platform::context::decrement_reference_count();
@@ -328,16 +335,33 @@ namespace apex
 
    void application::initialize(::particle * pparticle)
    {
+      information() << "startup: apex::application::initialize: enter";
+
 
       //auto estatus = ::thread::initialize(pparticle);
 
-      ::thread::initialize(pparticle);
+      information() << "startup: apex::application::initialize: before ::thread::initialize(pparticle)";
+      {
+         STARTUP_DELAY_TRACE_SCOPE("apex::application::initialize - thread::initialize");
+         ::thread::initialize(pparticle);
+      }
+      information() << "startup: apex::application::initialize: after ::thread::initialize(pparticle)";
 
-      ::platform::application::initialize(pparticle);
+      information() << "startup: apex::application::initialize: before ::platform::application::initialize(pparticle)";
+      {
+         STARTUP_DELAY_TRACE_SCOPE("apex::application::initialize - platform::application::initialize");
+         ::platform::application::initialize(pparticle);
+      }
+      information() << "startup: apex::application::initialize: after ::platform::application::initialize(pparticle)";
 
       m_psystem = m_papplication->m_psystem;
 
-      defer_create_synchronization();
+      information() << "startup: apex::application::initialize: before defer_create_synchronization()";
+      {
+         STARTUP_DELAY_TRACE_SCOPE("apex::application::initialize - defer_create_synchronization");
+         defer_create_synchronization();
+      }
+      information() << "startup: apex::application::initialize: after defer_create_synchronization()";
 
 
       //if (!estatus)
@@ -365,6 +389,8 @@ namespace apex
 
       //return estatus;
 
+      information() << "startup: apex::application::initialize: leave";
+
    }
 
 
@@ -387,9 +413,35 @@ namespace apex
    ::file::path application::cloud_protocol()
    {
 
-      return "dropbox://";
+      return "cloud://";
 
    }
+
+
+::string application::getResourceName(::i32 iId )
+{
+   
+   ::string strResourceName = m_mapResourceName[iId];
+   
+   return strResourceName;
+   
+}
+
+void application::setResourceName(::i32 iId, const ::scoped_string &scopedstrResourceName)
+{
+   
+   m_mapResourceName[iId] = scopedstrResourceName;
+   m_mapResourceId[scopedstrResourceName] = iId;
+   
+}
+
+::i32 application::getResourceId(const ::scoped_string &scopedstrResourceName)
+{
+   
+   return m_mapResourceId[scopedstrResourceName];
+   
+}
+
 
    //void application::on_initialize_application(::main* pmain)
    //{
@@ -461,6 +513,7 @@ namespace apex
    void application::destroy()
    {
 
+      m_papiCa2Authentication.release();
       m_puserlanguagemap.release();
 
       //auto estatus = 
@@ -881,7 +934,7 @@ namespace apex
    //   //            if (::is_set(pFind))
    //   //            {
 
-   //   //               int message = atoi(str(0, pFind));
+   //   //               ::i32 message = atoi(str(0, pFind));
 
    //   //               memory m;
 
@@ -929,29 +982,454 @@ namespace apex
    //}
 
 
-   void application::request(::request * prequest)
+   //void application::on_application_system_start()
+   void application::on_prepare_application()
    {
 
-      m_prequestHandler = prequest;
+      //      if (m_bInterprocessCommunication)
+      //      {
+      //
+      //         __raw_construct_new(m_pinterprocesscommunication);
+      //
+      //         //m_pinterprocesscommunication->m_p=
+      //         create_interprocess_communication(REFERENCING_DEBUGGING_COMMA_THIS_NOTE("::application::init_instance"));
+      //
+      //         m_pinterprocesscommunication->initialize_interprocess_communication(this, m_strAppId);
+      //
+      //      }
 
-      if (m_bApplicationFirstRequest)
+      //system()->application_start_file_open_request();
+
+      defer_process_command_line();
+
+      bool bHandled = false;
+
+      if (!::system()->is_sandboxed())
       {
 
-         m_bApplicationFirstRequest = false;
+         if (!check_exclusive(bHandled))
+         {
 
-         //init_instance();
+            if (!bHandled && (!has_property("install") && !has_property("uninstall")))
+            {
 
-         //if (!init_instance())
-         //{
-         //
-         ////return false;
-         //
-         //} 	apex.dll!thread::on_request_message(request * prequest) Line 4721	C++
+               class time timeTimeout;
 
+               // #ifdef _DEBUG
+               //
+               //           timeTimeout = minutes(5);
+               //
+               // #else //__DEBUG
 
-         //on_update_matter_locator();
+               timeTimeout = 5_s;
+
+               // #endif //!__DEBUG
+
+               string strMessage;
+
+               strMessage = "Another instance of \"" + m_strAppName +
+                            "\" is already running (and some exclusivity policy is active).";
+
+               //          payload["prefix_html"] = "<img src=\"matter://system/exclusive.png\" width=80 height=80
+               //          style=\"display:block;\"><br/><br/>";
+
+               // message_box(strMessage, m_strAppName, timeTimeout, ::user::e_message_box_icon_asterisk);
+
+               // message_box(strMessage, m_strAppName, ::user::e_message_box_icon_asterisk);
+
+               informationf(strMessage);
+
+               information() << "apex::application::init_application exit";
+
+               exit_exception exitexception(error_exit_system, this, strMessage);
+
+               exitexception.m_strTitle = "Another instance of the application is running.";
+
+               exitexception.m_econsequenceUserDefault = ::e_consequence_workaroundable;
+
+               throw exitexception;
+            }
+            if (bHandled && !has_property("install") && !has_property("uninstall"))
+            {
+               // The original process handled the launch. Never initialize a second UI.
+               øthrow <  ::exit_exception>(error_exit_system, this, "Launch forwarded to the existing instance", ::success);
+            }
+         }
+      }
+
+      if (m_bInterprocessCommunication)
+      {
+
+         if (m_pinterprocesscommunication2)
+         {
+
+            information() << "apex::application::on_prepare_application interprocess communication";
+
+            auto pathModule = file()->module();
+
+            auto processId = node()->current_process_identifier();
+
+            m_pinterprocesscommunication2->on_new_instance(pathModule, processId);
+
+         }
 
       }
+
+      ::platform::application::on_prepare_application();
+
+      // xxdebug_box("check_exclusive ok", "check_exclusive ok", ::user::e_message_box_icon_information);
+
+      // if (m_bInitializeDataCentral)
+      //{
+
+
+      //   ::file::path pathDatabase;
+
+      //   ::file::path pathFolder = directory()->appdata();
+
+      //   if (is_system())
+      //   {
+
+      //      pathDatabase = pathFolder / "system.sqlite";
+
+      //   }
+      //   else if (is_session())
+      //   {
+
+      //      pathDatabase = pathFolder / "session.sqlite";
+
+      //   }
+      //   else
+      //   {
+
+      //      pathDatabase = pathFolder / "app.sqlite";
+
+      //   }
+
+      //   //throw ::exception(todo("database"));
+
+      //   //auto estatus = m_psimpledb->initialize_simpledb_server(this, pathDatabase);
+
+      //   //if (!estatus)
+      //   //{
+
+      //   //   m_result.add(estatus);
+
+      //   //   return false;
+
+      //   //}
+
+      //   //set_data_server(m_psimpledb);
+
+      //}
+
+      // m_bAxisInitializeInstanceResult = true;
+
+      //information() << "apex::application::on_prepare_application going to create_impact_system";
+
+      // auto estatus =
+      //create_impact_system();
+
+      // if (failed(estatus))
+      //{
+      //
+      // return false;
+      //
+      // }
+
+      if (!is_system() && !is_session())
+      {
+
+         if (m_pdataserver)
+         {
+
+            string str;
+            // if system locale has changed (compared to last recorded one by apex)
+            // use the system locale
+            if (datastream()->get({"system_locale", true}, str))
+            {
+
+               if (str.has_character())
+               {
+
+                  if (str != get_locale())
+                  {
+
+                     try
+                     {
+
+                        datastream()->set({"system_locale", true}, get_locale());
+
+                        datastream()->set({"locale", true}, get_locale());
+                     }
+                     catch (...)
+                     {
+                     }
+                  }
+               }
+            }
+            else
+            {
+
+               datastream()->set({"system_locale", true}, get_locale());
+            }
+
+            if (payload("locale").get_count() > 0)
+            {
+
+               str = payload("locale").as_string()[0];
+
+               datastream()->set({"system_locale", true}, str);
+
+               datastream()->set({"locale", true}, str);
+
+               set_locale(str, ::e_source_database);
+            }
+            else if (payload("lang").get_count() > 0)
+            {
+
+               str = payload("lang").as_string_array()[0];
+
+               datastream()->set({"system_locale", true}, str);
+
+               datastream()->set({"locale", true}, str);
+
+               set_locale(str, ::e_source_database);
+            }
+            else if (datastream()->get({"locale", true}, str))
+            {
+
+               if (str.has_character())
+               {
+
+                  set_locale(str, ::e_source_database);
+               }
+            }
+            // if system schema has changed (compared to last recorded one by apex)
+            // use the system schema
+            if (datastream()->get({"system_schema", true}, str))
+            {
+
+               if (str.has_character())
+               {
+
+                  if (str != get_schema())
+                  {
+
+                     try
+                     {
+
+                        datastream()->set({"system_schema", true}, get_schema());
+
+                        datastream()->set({"schema", true}, get_schema());
+                     }
+                     catch (...)
+                     {
+                     }
+                  }
+               }
+            }
+            else
+            {
+
+               datastream()->set({"system_schema", true}, get_schema());
+            }
+
+            if (payload("schema").get_count() > 0)
+            {
+
+               str = payload("schema").as_string_array()[0];
+
+               datastream()->set({"system_schema", true}, str);
+
+               datastream()->set({"schema", true}, str);
+
+               set_schema(str, ::e_source_database);
+            }
+            else if (datastream()->get({"schema", true}, str))
+            {
+
+               if (str.has_character())
+               {
+
+                  set_schema(str, ::e_source_database);
+               }
+            }
+         }
+
+         // data_pulse_change({ "ca2.savings", true }, nullptr);
+
+         auto psystem = system();
+
+         psystem->appa_load_string_table();
+      }
+      if (!is_system() && !is_session())
+      {
+
+         if (m_pdataserver)
+         {
+            string str;
+            // if system locale has changed (compared to last recorded one by apex)
+            // use the system locale
+            if (datastream()->get({"system_locale", true}, str))
+            {
+
+               if (str.has_character())
+               {
+
+                  if (str != get_locale())
+                  {
+
+                     try
+                     {
+
+                        datastream()->set({"system_locale", true}, get_locale());
+
+                        datastream()->set({"locale", true}, get_locale());
+                     }
+                     catch (...)
+                     {
+                     }
+                  }
+               }
+            }
+            else
+            {
+
+               datastream()->set({"system_locale", true}, get_locale());
+            }
+
+            if (payload("locale").get_count() > 0)
+            {
+
+               str = payload("locale").as_string_array()[0];
+
+               datastream()->set({"system_locale", true}, str);
+
+               datastream()->set({"locale", true}, str);
+
+               set_locale(str, ::e_source_database);
+            }
+            else if (payload("lang").get_count() > 0)
+            {
+
+               str = payload("lang").as_string_array()[0];
+
+               datastream()->set({"system_locale", true}, str);
+
+               datastream()->set({"locale", true}, str);
+
+               set_locale(str, ::e_source_database);
+            }
+            else if (datastream()->get({"locale", true}, str))
+            {
+
+               if (str.has_character())
+               {
+
+                  set_locale(str, ::e_source_database);
+               }
+            }
+            // if system schema has changed (compared to last recorded one by apex)
+            // use the system schema
+            if (datastream()->get({"system_schema", true}, str))
+            {
+
+               if (str.has_character())
+               {
+
+                  if (str != get_schema())
+                  {
+
+                     try
+                     {
+
+                        datastream()->set({"system_schema", true}, get_schema());
+
+                        datastream()->set({"schema", true}, get_schema());
+                     }
+                     catch (...)
+                     {
+                     }
+                  }
+               }
+            }
+            else
+            {
+
+               datastream()->set({"system_schema", true}, get_schema());
+            }
+
+            if (payload("schema").get_count() > 0)
+            {
+
+               str = payload("schema").as_string_array()[0];
+
+               datastream()->set({"system_schema", true}, str);
+
+               datastream()->set({"schema", true}, str);
+
+               set_schema(str, ::e_source_database);
+            }
+            else if (datastream()->get({"schema", true}, str))
+            {
+
+               if (str.has_character())
+               {
+
+                  set_schema(str, ::e_source_database);
+               }
+            }
+
+            // data_pulse_change({ "ca2.savings", true }, nullptr);
+
+            auto psystem = system();
+
+            psystem->appa_load_string_table();
+         }
+      }
+      // return true;
+
+      // node()->on_start_application(this);
+
+      on_start_application();
+
+   }
+
+
+   void application::request(::request * prequest)
+   {
+      
+      m_prequestHandler = prequest;
+
+      // if (prequest->m_ecommand == e_command_system_start)
+      // {
+      //
+      //    on_application_system_start();
+      //
+      //    return;
+      //
+      // }
+
+      //if (m_bApplicationFirstRequest)
+      //{
+
+      //   m_bApplicationFirstRequest = false;
+
+
+      //   //init_instance();
+
+      //   //if (!init_instance())
+      //   //{
+      //   //
+      //   ////return false;
+      //   //
+      //   //} 	apex.dll!thread::on_request_message(request * prequest) Line 4721	C++
+
+
+      //   //on_update_matter_locator();
+
+      //}
 
 //      prequest->m_countStack++;
 //
@@ -1002,15 +1480,10 @@ namespace apex
       else
       {
          
-         
-         
-
-
          try
          {
 
             ::platform::application::request(prequest);
-            
 
          }
          // catch (not_installed * pexception)
@@ -1051,53 +1524,39 @@ namespace apex
 
          }
          
-         if(prequest->m_ecommand == e_command_file_open)
-         {
-            
-            auto path  = prequest->m_payloadFile.as_file_path();
-            
-            if(::url::is(path))
-            {
-               
-               handle_uri(path);
-               
-            }
-            
-         }
-
          m_bAttendedFirstRequest = true;
 
-         if(!m_bGUIReady)
-         {
-            
-            m_bGUIReady = true;
-          
-            fork([this]()
-                 {
-               
-               while(m_usermessagea.has_element())
-               {
-                  
-                  preempt(5_s);
-                  
-                  auto pop = m_usermessagea.pop_first();
-                  
-                  if(pop)
-                  {
-                     
-                     application_on_status(pop->m_estatus,
-                                           pop->m_pparticle,
-                                           pop->m_hi,
-                                           pop->m_p);
-                     
-                     
-                  }
-                  
-               }
-               
-            });
-            
-         }
+         // if(!m_bGUIReady)
+         // {
+         //
+         //    m_bGUIReady = true;
+         //
+         //    fork([this]()
+         //         {
+         //
+         //       while(m_usermessagea.has_element())
+         //       {
+         //
+         //          preempt(5_s);
+         //
+         //          auto pop = m_usermessagea.pop_first();
+         //
+         //          if(pop)
+         //          {
+         //
+         //             application_on_status(pop->m_estatus,
+         //                                   pop->m_pparticle,
+         //                                   pop->m_hi,
+         //                                   pop->m_p);
+         //
+         //
+         //          }
+         //
+         //       }
+         //
+         //    });
+         //
+         // }
 
          //::pointer<::apex::session>pbergedge = pcreate->payload("bergedge_callback").cast < ::apex::session >();
          // todobergedge
@@ -1112,18 +1571,48 @@ namespace apex
    }
 
 
-   ::pointer < ::innate_ui::icon > application::innate_ui_icon(const ::int_size & size)
+   ::pointer < ::innate_ui::icon > application::innate_ui_icon(const ::i32_size & size)
    {
 
-      auto pfile = file()->get_reader("matter://main/icon.png");
+      ::pointer<::innate_ui::icon> piconMatter;
 
-      return system()->innate_ui()->innate_ui_icon(pfile, size);
+      auto pinnateui = system()->innate_ui();
+
+      try
+      {
+
+         auto pfile = file()->get_reader("matter://main/icon.png");
+
+         piconMatter = pinnateui->innate_ui_icon(pfile, size);
+
+         if (piconMatter)
+         {
+
+            return piconMatter;
+
+         }
+
+      }
+      catch (...)
+      {
+
+      }
+
+      piconMatter = pinnateui->try_get_application_icon_from_main_window();
+
+      if (piconMatter)
+      {
+
+         return piconMatter;
+      }
+
+      return nullptr;
 
    }
 
 
    ::pointer<::innate_ui::icon> application::innate_ui_icon(const ::scoped_string &scopedstrIconUrl,
-                                                            const ::int_size &size)
+                                                            const ::i32_size &size)
    {
 
       auto pfile = file()->get_reader(scopedstrIconUrl);
@@ -1175,6 +1664,20 @@ namespace apex
 
          pfsset->m_spafsdata.add(pair.element2());
 
+      }
+
+      if (m_bEnableFsRawFolderProtocols && !is_fs_raw_folder_protocol_installed("google-drive"))
+      {
+         try
+         {
+            auto & pfactory = system()->factory("folder", "google_drive");
+            auto pdrive = createø < ::fs::data >(pfactory);
+            pfsset->m_spafsdata.add(pdrive);
+         }
+         catch (...)
+         {
+            warning() << "Google Drive virtual folder provider is unavailable";
+         }
       }
 
    }
@@ -1267,7 +1770,7 @@ namespace apex
 
    //   string strTitle;
 
-   //   unsigned long long uFlags = 0;
+   //   ::u64 uFlags = 0;
 
    //   ::time timeTimeout;
 
@@ -1294,13 +1797,13 @@ namespace apex
    //   if (timeTimeout.is_null())
    //   {
 
-   //      return message_box(puiOwner, strMessage, strTitle, (unsigned int) uFlags, function);
+   //      return message_box(puiOwner, strMessage, strTitle, (::u32) uFlags, function);
 
    //   }
    //   else
    //   {
 
-   //      return message_box_timeout(puiOwner, strMessage, strTitle, timeTimeout, (unsigned int) uFlags, function);
+   //      return message_box_timeout(puiOwner, strMessage, strTitle, timeTimeout, (::u32) uFlags, function);
 
    //   }
 
@@ -1973,472 +2476,29 @@ namespace apex
 
       ::platform::application::init_instance();
 
-      if (m_eexclusiveinstance != e_exclusive_instance_none)
-      {
-
-         m_bInterprocessCommunication = true;
-
-      }
-
-      defer_interprocess_communication();
-
-//      if (m_bInterprocessCommunication)
-//      {
-//
-//         __raw_construct_new(m_pinterprocesscommunication);
-//
-//         //m_pinterprocesscommunication->m_p= create_interprocess_communication(REFERENCING_DEBUGGING_COMMA_THIS_NOTE("::application::init_instance"));
-//
-//         m_pinterprocesscommunication->initialize_interprocess_communication(this, m_strAppId);
-//
-//      }
-
-      information() << "apex::application::init_application .1";
-
-      bool bHandled = false;
-
-      if (!::system()->is_sandboxed())
-      {
-
-         if (!check_exclusive(system()->application_start_file_open_request(), bHandled))
-         {
-
-            if (!bHandled &&
-                (!has_property("install")
-                 && !has_property("uninstall")))
-            {
-
-               class time timeTimeout;
-
-               //#ifdef _DEBUG
-               //
-               //          timeTimeout = minutes(5);
-               //
-               //#else //__DEBUG
-
-               timeTimeout = 5_s;
-
-               //#endif //!__DEBUG
-
-               string strMessage;
-
-               strMessage = "Another instance of \"" + m_strAppName + "\" is already running (and some exclusivity policy is active).";
-
-               //          payload["prefix_html"] = "<img src=\"matter://system/exclusive.png\" width=80 height=80 style=\"display:block;\"><br/><br/>";
-
-               //message_box(strMessage, m_strAppName, timeTimeout, ::user::e_message_box_icon_asterisk);
-
-               //message_box(strMessage, m_strAppName, ::user::e_message_box_icon_asterisk);
-
-               informationf(strMessage);
-
-               information() << "apex::application::init_application exit";
-
-               exit_exception exitexception(error_exit_system, this, strMessage);
-
-               exitexception.m_strTitle = "Another instance of the application is running.";
-
-               exitexception.m_econsequenceUserDefault = ::e_consequence_workaroundable;
-
-               throw exitexception;
-
-            }
-
-         }
-
-      }
-
-      information() << "apex::application::init_application .2";
-
-      if (m_pinterprocesscommunication)
-      {
-
-         auto pathModule = file()->module();
-
-         auto processId = node()->current_process_identifier();
-
-         m_pinterprocesscommunication->on_new_instance(pathModule, processId);
-
-      }
-
-      //xxdebug_box("check_exclusive ok", "check_exclusive ok", ::user::e_message_box_icon_information);
-
-      //if (m_bInitializeDataCentral)
-      //{
-
-
-      //   ::file::path pathDatabase;
-
-      //   ::file::path pathFolder = directory()->appdata();
-
-      //   if (is_system())
-      //   {
-
-      //      pathDatabase = pathFolder / "system.sqlite";
-
-      //   }
-      //   else if (is_session())
-      //   {
-
-      //      pathDatabase = pathFolder / "session.sqlite";
-
-      //   }
-      //   else
-      //   {
-
-      //      pathDatabase = pathFolder / "app.sqlite";
-
-      //   }
-
-      //   //throw ::exception(todo("database"));
-
-      //   //auto estatus = m_psimpledb->initialize_simpledb_server(this, pathDatabase);
-
-      //   //if (!estatus)
-      //   //{
-
-      //   //   m_result.add(estatus);
-
-      //   //   return false;
-
-      //   //}
-
-      //   //set_data_server(m_psimpledb);
-
-      //}
-
-      //m_bAxisInitializeInstanceResult = true;
-
-      information() << "axis::application::init_instance success";
-
-      //auto estatus =
-      create_impact_system();
-
-      //if (failed(estatus))
-      //{
-      //
-      //return false;
-      //
-      //}
-
-      if (!is_system() && !is_session())
-      {
-
-         if (m_pdataserver)
-         {
-
-            string str;
-            // if system locale has changed (compared to last recorded one by apex)
-            // use the system locale
-            if (datastream()->get({ "system_locale", true }, str))
-            {
-
-               if (str.has_character())
-               {
-
-                  if (str != get_locale())
-                  {
-
-                     try
-                     {
-
-                        datastream()->set({ "system_locale", true }, get_locale());
-
-                        datastream()->set({ "locale", true }, get_locale());
-
-                     }
-                     catch (...)
-                     {
-
-                     }
-
-                  }
-
-               }
-
-            }
-            else
-            {
-
-               datastream()->set({ "system_locale", true }, get_locale());
-
-            }
-
-            if (payload("locale").get_count() > 0)
-            {
-
-               str = payload("locale").as_string()[0];
-
-               datastream()->set({ "system_locale", true }, str);
-
-               datastream()->set({ "locale", true }, str);
-
-               set_locale(str, ::e_source_database);
-
-            }
-            else if (payload("lang").get_count() > 0)
-            {
-
-               str = payload("lang").as_string_array()[0];
-
-               datastream()->set({ "system_locale", true }, str);
-
-               datastream()->set({ "locale", true }, str);
-
-               set_locale(str, ::e_source_database);
-
-            }
-            else if (datastream()->get({ "locale", true }, str))
-            {
-
-               if (str.has_character())
-               {
-
-                  set_locale(str, ::e_source_database);
-
-               }
-
-            }
-            // if system schema has changed (compared to last recorded one by apex)
-            // use the system schema
-            if (datastream()->get({ "system_schema", true }, str))
-            {
-
-               if (str.has_character())
-               {
-
-                  if (str != get_schema())
-                  {
-
-                     try
-                     {
-
-                        datastream()->set({ "system_schema", true }, get_schema());
-
-                        datastream()->set({ "schema", true }, get_schema());
-
-                     }
-                     catch (...)
-                     {
-
-                     }
-
-                  }
-
-               }
-
-            }
-            else
-            {
-
-               datastream()->set({ "system_schema", true }, get_schema());
-
-            }
-
-            if (payload("schema").get_count() > 0)
-            {
-
-               str = payload("schema").as_string_array()[0];
-
-               datastream()->set({ "system_schema", true }, str);
-
-               datastream()->set({ "schema", true }, str);
-
-               set_schema(str, ::e_source_database);
-
-            }
-            else if (datastream()->get({ "schema", true }, str))
-            {
-
-               if (str.has_character())
-               {
-
-                  set_schema(str, ::e_source_database);
-
-               }
-
-            }
-
-         }
-
-         //data_pulse_change({ "ca2.savings", true }, nullptr);
-
-         auto psystem = system();
-
-         psystem->appa_load_string_table();
-
-      }
-      if (!is_system() && !is_session())
-      {
-
-         if (m_pdataserver)
-         {
-            string str;
-            // if system locale has changed (compared to last recorded one by apex)
-            // use the system locale
-            if (datastream()->get({ "system_locale", true }, str))
-            {
-
-               if (str.has_character())
-               {
-
-                  if (str != get_locale())
-                  {
-
-                     try
-                     {
-
-                        datastream()->set({ "system_locale", true }, get_locale());
-
-                        datastream()->set({ "locale", true }, get_locale());
-
-                     }
-                     catch (...)
-                     {
-
-                     }
-
-                  }
-
-               }
-
-            }
-            else
-            {
-
-               datastream()->set({ "system_locale", true }, get_locale());
-
-            }
-
-            if (payload("locale").get_count() > 0)
-            {
-
-               str = payload("locale").as_string_array()[0];
-
-               datastream()->set({ "system_locale", true }, str);
-
-               datastream()->set({ "locale", true }, str);
-
-               set_locale(str, ::e_source_database);
-
-            }
-            else if (payload("lang").get_count() > 0)
-            {
-
-               str = payload("lang").as_string_array()[0];
-
-               datastream()->set({ "system_locale", true }, str);
-
-               datastream()->set({ "locale", true }, str);
-
-               set_locale(str, ::e_source_database);
-
-            }
-            else if (datastream()->get({ "locale", true }, str))
-            {
-
-               if (str.has_character())
-               {
-
-                  set_locale(str, ::e_source_database);
-
-               }
-
-            }
-            // if system schema has changed (compared to last recorded one by apex)
-            // use the system schema
-            if (datastream()->get({ "system_schema", true }, str))
-            {
-
-               if (str.has_character())
-               {
-
-                  if (str != get_schema())
-                  {
-
-                     try
-                     {
-
-                        datastream()->set({ "system_schema", true }, get_schema());
-
-                        datastream()->set({ "schema", true }, get_schema());
-
-                     }
-                     catch (...)
-                     {
-
-                     }
-
-                  }
-
-               }
-
-            }
-            else
-            {
-
-               datastream()->set({ "system_schema", true }, get_schema());
-
-            }
-
-            if (payload("schema").get_count() > 0)
-            {
-
-               str = payload("schema").as_string_array()[0];
-
-               datastream()->set({ "system_schema", true }, str);
-
-               datastream()->set({ "schema", true }, str);
-
-               set_schema(str, ::e_source_database);
-
-            }
-            else if (datastream()->get({ "schema", true }, str))
-            {
-
-               if (str.has_character())
-               {
-
-                  set_schema(str, ::e_source_database);
-
-               }
-
-            }
-
-            //data_pulse_change({ "ca2.savings", true }, nullptr);
-
-            auto psystem = system();
-
-            psystem->appa_load_string_table();
-
-         }
-      }
-      //return true;
-
-      //node()->on_start_application(this);
-
-      on_start_application();
-
    }
 
 
-   void application::defer_interprocess_communication()
+   ::interprocess::communication * application::interprocess_communication()
    {
 
-
-      if (m_bInterprocessCommunication)
+      if (!m_bInterprocessCommunication)
       {
 
-         if(__defer_raw_construct_new(m_pinterprocesscommunication))
-         {
-
-            //m_pinterprocesscommunication->m_p= create_interprocess_communication(REFERENCING_DEBUGGING_COMMA_THIS_NOTE("::application::init_instance"));
-
-            m_pinterprocesscommunication->initialize_interprocess_communication(this, m_strAppId);
-
-         }
+         return nullptr;
 
       }
+
+      if(__defer_raw_construct_new(m_pinterprocesscommunication2))
+      {
+
+         //m_pinterprocesscommunication->m_p= create_interprocess_communication(REFERENCING_DEBUGGING_COMMA_THIS_NOTE("::application::init_instance"));
+
+         m_pinterprocesscommunication2->initialize_interprocess_communication(this, m_strAppId);
+
+      }
+
+      return m_pinterprocesscommunication2;
 
    }
 
@@ -2495,7 +2555,7 @@ namespace apex
    //   //if (!is_system() && is_true("SessionSynchronizedInput"))
    //   //{
    //   //
-   //   //::AttachThreadInput(GetCurrentThreadId(), (unsigned int)psystem->get_itask(), true);
+   //   //::AttachThreadInput(GetCurrentThreadId(), (::u32)psystem->get_itask(), true);
    //   //
    //   //}
    //   //
@@ -2775,7 +2835,7 @@ namespace apex
          // current application startup won't be
          // exited by timeout.
 
-         int iRetry = 1;
+         ::i32 iRetry = 1;
 
          auto psession = session();
 
@@ -3037,17 +3097,25 @@ namespace apex
 
    void application::process_init()
    {
+      information() << "startup: apex::application::process_init: enter";
 
+
+      information() << "startup: apex::application::process_init: before ::platform::application::process_init()";
       ::platform::application::process_init();
+      information() << "startup: apex::application::process_init: after ::platform::application::process_init()";
 
+      information() << "startup: apex::application::process_init: before auto psystem = system()";
       auto psystem = system();
+      information() << "startup: apex::application::process_init: after auto psystem = system()";
 
       if (!m_bAppHasInstallerChangedProtected)
       {
 
 #ifdef UNIVERSAL_WINDOWS
 
+         information() << "startup: apex::application::process_init: before set_has_installer(false)";
          set_has_installer(false);
+         information() << "startup: apex::application::process_init: after set_has_installer(false)";
 
 #else
 
@@ -3084,7 +3152,7 @@ namespace apex
 
       //}
 
-      information() << "apex::application::process_init";
+      //information() << "apex::application::process_init";
 
       if(psystem)
       {
@@ -3103,11 +3171,15 @@ namespace apex
       if (::get_task() == nullptr)
       {
 
+         information() << "startup: apex::application::process_init: before ::set_task(dynamic_cast <task *> (this))";
          ::set_task(dynamic_cast <task *> (this));
+         information() << "startup: apex::application::process_init: after ::set_task(dynamic_cast <task *> (this))";
 
       }
 
+      information() << "startup: apex::application::process_init: before notify_process_init()";
       notify_process_init();
+      information() << "startup: apex::application::process_init: after notify_process_init()";
 
       //if (!notify_process_init())
       //{
@@ -3129,7 +3201,7 @@ namespace apex
 
       //      m_bAuraProcessInitializeResult = true;
 
-      information() << "apex::application::process_init success";
+      //information() << "apex::application::process_init success";
 
       //add_factory_item < ::database::field_array >();
       //add_factory_item < ::database::row >();
@@ -3142,7 +3214,7 @@ namespace apex
 
       //}
 
-      information() << "axis::application::process_init";
+      //information() << "apex::application::process_init";
 
       //m_bAxisProcessInitialize = true;
 
@@ -3158,7 +3230,7 @@ namespace apex
       //if (!::application::process_init())
       //{
 
-      //   fatal() <<"axis::application::process_init .1";
+      //   fatal() <<"apex::application::process_init .1";
 
       //   return false;
 
@@ -3167,13 +3239,15 @@ namespace apex
 
       //m_bAxisProcessInitializeResult = true;
 
-      information() << "axis::application::process_init success";
+      //information() << "apex::application::process_init success";
 
       //return true;
 
       //auto estatus =
 
+      information() << "startup: apex::application::process_init: before userfs_process_init()";
       userfs_process_init();
+      information() << "startup: apex::application::process_init: after userfs_process_init()";
 
       //if()
       //{
@@ -3183,12 +3257,13 @@ namespace apex
       //return false;
       //
       //}
-
-      information() << "success";
+      debug() << "apex::application::process_init end";
 
       //return true;
 
 
+
+      information() << "startup: apex::application::process_init: leave";
 
    }
 
@@ -3378,9 +3453,13 @@ namespace apex
 
    void application::init1()
    {
+      information() << "startup: apex::application::init1: enter";
 
 
+
+      information() << "startup: apex::application::init1: before initialize_context_1()";
       initialize_context_1();
+      information() << "startup: apex::application::init1: after initialize_context_1()";
 
       //auto estatus =
 
@@ -3391,10 +3470,14 @@ namespace apex
 
       //}
 
+      information() << "startup: apex::application::init1: before auto psystem = system()";
       auto psystem = system();
+      information() << "startup: apex::application::init1: after auto psystem = system()";
 
       //estatus =
+      information() << "startup: apex::application::init1: before m_puserlanguagemap = allocateø ::user::language_map()";
       m_puserlanguagemap = allocateø ::user::language_map();
+      information() << "startup: apex::application::init1: after m_puserlanguagemap = allocateø ::user::language_map()";
 
       //REFDBG(m_puserlanguagemap.add_reference_item({ this, __FUNCTION_FILE_LINE__ }));
 
@@ -3412,7 +3495,9 @@ namespace apex
          if (psystem->m_pintstringLanguageResourceMap != nullptr)
          {
 
+            information() << "startup: apex::application::init1: before m_puserlanguagemap->set_language_resource_map(psystem->m_pintstringLanguageResourceMap)";
             m_puserlanguagemap->set_language_resource_map(psystem->m_pintstringLanguageResourceMap);
+            information() << "startup: apex::application::init1: after m_puserlanguagemap->set_language_resource_map(psystem->m_pintstringLanguageResourceMap)";
 
          }
 
@@ -3421,20 +3506,28 @@ namespace apex
       if (m_bLocalization)
       {
 
+         information() << "startup: apex::application::init1: before string strLang = psystem->get_user_language()";
          string strLang = psystem->get_user_language();
+         information() << "startup: apex::application::init1: after string strLang = psystem->get_user_language()";
 
          if (!m_puserlanguagemap->set_language(this, strLang))
          {
 
+            information() << "startup: apex::application::init1: before m_puserlanguagemap->set_default_language(this)";
             m_puserlanguagemap->set_default_language(this);
+            information() << "startup: apex::application::init1: after m_puserlanguagemap->set_default_language(this)";
 
          }
 
       }
 
+      information() << "startup: apex::application::init1: before ping()";
       ping();
+      information() << "startup: apex::application::init1: after ping()";
 
+      information() << "startup: apex::application::init1: before notify_init1()";
       notify_init1();
+      information() << "startup: apex::application::init1: after notify_init1()";
       //if (!notify_init1())
       /*{
 
@@ -3452,7 +3545,9 @@ namespace apex
          //if (psystem->get_user_language().has_character())
          //{
 
+         information() << "startup: apex::application::init1: before m_strLocale = psystem->get_user_language()";
          m_strLocale = psystem->get_user_language();
+         information() << "startup: apex::application::init1: after m_strLocale = psystem->get_user_language()";
 
          m_strSchema = m_strLocale;
 
@@ -3475,39 +3570,53 @@ namespace apex
          if (psystem->payload("locale").get_count() > 0)
          {
 
+            information() << "startup: apex::application::init1: before strLocale = psystem->payload(\"locale\").as_string_array()[0]";
             strLocale = psystem->payload("locale").as_string_array()[0];
+            information() << "startup: apex::application::init1: after strLocale = psystem->payload(\"locale\").as_string_array()[0]";
 
          }
 
          if (psystem->payload("schema").get_count() > 0)
          {
 
+            information() << "startup: apex::application::init1: before strSchema = psystem->payload(\"schema\").as_string_array()[0]";
             strSchema = psystem->payload("schema").as_string_array()[0];
+            information() << "startup: apex::application::init1: after strSchema = psystem->payload(\"schema\").as_string_array()[0]";
 
          }
 
          if (get_app()->payload("locale").get_count() > 0)
          {
 
+            information() << "startup: apex::application::init1: before strLocale = get_app()->payload(\"locale\").as_string_array()[0]";
             strLocale = get_app()->payload("locale").as_string_array()[0];
+            information() << "startup: apex::application::init1: after strLocale = get_app()->payload(\"locale\").as_string_array()[0]";
 
          }
 
          if (get_app()->payload("schema").get_count() > 0)
          {
 
+            information() << "startup: apex::application::init1: before strSchema = get_app()->payload(\"schema\").as_string_array()[0]";
             strSchema = get_app()->payload("schema").as_string_array()[0];
+            information() << "startup: apex::application::init1: after strSchema = get_app()->payload(\"schema\").as_string_array()[0]";
 
          }
 
+         information() << "startup: apex::application::init1: before set_locale(strLocale, ::e_source_database)";
          set_locale(strLocale, ::e_source_database);
+         information() << "startup: apex::application::init1: after set_locale(strLocale, ::e_source_database)";
 
+         information() << "startup: apex::application::init1: before set_schema(strSchema, ::e_source_database)";
          set_schema(strSchema, ::e_source_database);
+         information() << "startup: apex::application::init1: after set_schema(strSchema, ::e_source_database)";
 
       }
 
       //if (!initialize_contextualized_theme())
+      information() << "startup: apex::application::init1: before initialize_contextualized_theme()";
       initialize_contextualized_theme();
+      information() << "startup: apex::application::init1: after initialize_contextualized_theme()";
       //{
 
       //   fatal() <<"Failed to initialize_contextualized_theme";
@@ -3515,12 +3624,15 @@ namespace apex
       //   return false;
 
       //}
+      debug() << "apex::application::init1 end";
 
-      information() << "apex::application::init1 end";
-
+      information() << "startup: apex::application::init1: before ping()";
       ping();
+      information() << "startup: apex::application::init1: after ping()";
 
       //return ::success;
+
+      information() << "startup: apex::application::init1: leave";
 
    }
 
@@ -3608,16 +3720,20 @@ namespace apex
 
    }
 
+
    void application::init3()
    {
 
-      string strFolder = m_strAppName;
+      ::platform::application::init3();
 
-      strFolder.replace_with("_", ".");
-      strFolder.replace_with("-", "::");
-      strFolder.replace_with("_", ":");
+      if (m_eexclusiveinstance != e_exclusive_instance_none)
+      {
 
-      m_strRelativeFolder = strFolder;
+         m_bInterprocessCommunication = true;
+
+      }
+
+      interprocess_communication();
 
       //if (!impl_init3())
       //{
@@ -3691,7 +3807,7 @@ namespace apex
          try
          {
 
-            m_pinterprocesscommunication.release();
+            m_pinterprocesscommunication2.release();
 
          }
          catch (...)
@@ -3831,7 +3947,7 @@ namespace apex
    //}
 
 
-   bool application::check_exclusive(::request * prequest, bool & bHandled)
+   bool application::check_exclusive(bool & bHandled)
    {
 
 #ifdef UNIVERSAL_WINDOWS
@@ -3887,115 +4003,139 @@ namespace apex
 
       }
 
-      bool bResourceException = false;
-
-      auto psystem = system();
-
-      auto pnode = psystem->node();
-
-      memory memorySecurityAttributes;
-
-      auto psecurityattributes = pnode->get_application_exclusivity_security_attributes();
-      
-      if(m_eexclusiveinstance == e_exclusive_instance_global)
-      {
-         
-         bool bGlobalExclusiveFail = exclusive_fails(get_global_mutex_name(), psecurityattributes);
-         
-         if (bGlobalExclusiveFail)
-         {
-            
-            information() << "A instance of the application:<br><br> - " << m_strAppName << +"<br><br>seems to be already running at the same machine<br>Only one instance of this application can run globally: at the same machine.<br><br>Exiting this ___new instance.";
-            
-            try
-            {
-               
-               on_exclusive_instance_conflict(prequest, bHandled, e_exclusive_instance_global, "");
-               
-            }
-            catch (...)
-            {
-               
-            }
-            
-            return false;
-            
-         }
-         
-      }
-
-      if (m_eexclusiveinstance == e_exclusive_instance_global_id)
+      if (m_eexclusiveinstance != e_exclusive_instance_none)
       {
 
-         bool bGlobalIdExclusiveFail = exclusive_fails(get_global_id_mutex_name(), psecurityattributes);
+         information() << "apex::application::check_exclusive";
 
-         if (bGlobalIdExclusiveFail)
+         bool bResourceException = false;
+
+         auto psystem = system();
+
+         auto pnode = psystem->node();
+
+         memory memorySecurityAttributes;
+
+         auto psecurityattributes = pnode->get_application_exclusivity_security_attributes();
+
+         if(m_eexclusiveinstance == e_exclusive_instance_global)
          {
 
-            information() << "A instance of the application:<br><br>-" << m_strAppName << "with the atom \"" << get_local_mutex_id() << "\" <br><br>seems to be already running at the same machine<br>Only one instance of this application can run globally: at the same machine with the same atom.<br><br>Exiting this ___new instance.";
+            bool bGlobalExclusiveFail = exclusive_fails(get_global_mutex_name(), psecurityattributes);
 
-            try
+            if (bGlobalExclusiveFail)
             {
 
-               on_exclusive_instance_conflict(prequest, bHandled, e_exclusive_instance_global_id, get_global_mutex_id());
+               information() << "A instance of the application:<br><br> - " << m_strAppName << +"<br><br>seems to be already running at the same machine<br>Only one instance of this application can run globally: at the same machine.<br><br>Exiting this ___new instance.";
 
-            }
-            catch (...)
-            {
+               try
+               {
+
+                  auto prequest = ::transfer(m_prequestCommandLine);
+
+                  on_exclusive_instance_conflict(prequest, bHandled, e_exclusive_instance_global,
+                                                 "");
+
+               }
+               catch (...)
+               {
+
+               }
 
                return false;
 
             }
 
          }
-
-      }
-      
-      if(m_eexclusiveinstance == e_exclusive_instance_local)
-      {
-         
-         bool bLocalExclusiveFail = exclusive_fails(get_local_mutex_name(), psecurityattributes);
-         
-         if (bLocalExclusiveFail)
-         {
-            
-            information() << "A instance of the application:<br><br>-" << m_strAppName << "<br><br>seems to be already running at the same account.<br>Only one instance of this application can run locally: at the same account.<br><br>Exiting this ___new instance.";
-            
-            on_exclusive_instance_conflict(prequest, bHandled, e_exclusive_instance_local, "");
-            
-            return false;
-            
-         }
-         
-      }
-
-      if (m_eexclusiveinstance == e_exclusive_instance_local_id)
-      {
-
-         bool bLocalIdExclusiveFail = exclusive_fails(get_local_id_mutex_name(), psecurityattributes);
-
-         if (bLocalIdExclusiveFail)
+         else if (m_eexclusiveinstance == e_exclusive_instance_global_id)
          {
 
-            try
+            bool bGlobalIdExclusiveFail = exclusive_fails(get_global_id_mutex_name(), psecurityattributes);
+
+            if (bGlobalIdExclusiveFail)
             {
 
-               // Should in some way activate the other instance
-               information() << "A instance of the application:<br><br> - " << m_strAppName << " with the atom \"" << get_local_mutex_id() << "\" <br><br>seems to be already running at the same account.<br>Only one instance of this application can run locally: at the same ac::collection::count with the same atom.<br><br>Exiting this ___new instance.";
+               information() << "A instance of the application:<br><br>-" << m_strAppName << "with the atom \"" << get_local_mutex_id() << "\" <br><br>seems to be already running at the same machine<br>Only one instance of this application can run globally: at the same machine with the same atom.<br><br>Exiting this ___new instance.";
 
-               on_exclusive_instance_conflict(prequest, bHandled, e_exclusive_instance_local_id, get_local_mutex_id());
-               //if(!)
-               //{
+               try
+               {
 
-               //   return false;
+                  auto prequest = ::transfer(m_prequestCommandLine);
 
-               //}
+                  on_exclusive_instance_conflict(prequest, bHandled, e_exclusive_instance_global_id, get_global_mutex_id());
+
+               }
+               catch (...)
+               {
+
+                  return false;
+
+               }
 
             }
-            catch (...)
+
+         }
+         else if(m_eexclusiveinstance == e_exclusive_instance_local)
+         {
+
+            bool bLocalExclusiveFail = exclusive_fails(get_local_mutex_name(), psecurityattributes);
+
+            if (bLocalExclusiveFail)
             {
 
+               information() << "A instance of the application:<br><br>-" << m_strAppName << "<br><br>seems to be already running at the same account.<br>Only one instance of this application can run locally: at the same account.<br><br>Exiting this ___new instance.";
+
+               auto prequest = ::transfer(m_prequestCommandLine);
+
+               on_exclusive_instance_conflict(prequest, bHandled, e_exclusive_instance_local, "");
+
                return false;
+
+            }
+
+         }
+         else if (m_eexclusiveinstance == e_exclusive_instance_local_id)
+         {
+
+            bool bLocalIdExclusiveFail = exclusive_fails(get_local_id_mutex_name(), psecurityattributes);
+
+            if (bLocalIdExclusiveFail)
+            {
+
+               try
+               {
+
+                  // Should in some way activate the other instance
+                  information() << "A instance of the application:<br><br> - " << m_strAppName << " with the atom \"" << get_local_mutex_id() << "\" <br><br>seems to be already running at the same account.<br>Only one instance of this application can run locally: at the same ac::collection::count with the same atom.<br><br>Exiting this ___new instance.";
+
+                  auto prequest = ::transfer(m_prequestCommandLine);
+
+                  on_exclusive_instance_conflict(prequest, bHandled, e_exclusive_instance_local_id, get_local_mutex_id());
+                  //if(!)
+                  //{
+
+                  //   return false;
+
+                  //}
+
+               }
+               catch (...)
+               {
+
+                  return false;
+
+               }
+
+            }
+
+         }
+         else
+         {
+
+            if (m_eexclusiveinstance != e_exclusive_instance_none)
+            {
+
+               throw ::exception(error_wrong_state);
 
             }
 
@@ -4180,17 +4320,17 @@ namespace apex
             ::property_set set;
 
             set["oh_my_god"].as_string_array().add(str1);
-            set["oh_my_god2"].int_array_reference() = ::int_array_base({ 1, 2, 3 });
+            set["oh_my_god2"].i32_array_reference() = ::i32_array_base({ 1, 2, 3 });
 
-            int a1 = 1;
-            int a2 = 2;
-            int a3 = 3;
+            ::i32 a1 = 1;
+            ::i32 a2 = 2;
+            ::i32 a3 = 3;
             set["i1"] = a1;
             set["i2"] = a2;
             set["i3"] = a3;
-            double d1 = 1.1;
-            double d2 = 5.5;
-            double d3 = 9.9;
+            ::f64 d1 = 1.1;
+            ::f64 d2 = 5.5;
+            ::f64 d3 = 9.9;
             set["d1"] = d1;
             set["d2"] = d2;
             set["d3"] = d3;
@@ -4204,13 +4344,13 @@ namespace apex
             string str2 = set2["oh_my_god"].as_string_array()[0];
 
 
-            int i1 = set2["oh_my_god2"].as_int_array()[0];
-            int i2 = set2["oh_my_god2"].array_contains("2") ? (int)set2["oh_my_god2"][1].as_int() : -1;
-            int i3 = set2["oh_my_god2"][2].as_int();
+            ::i32 i1 = set2["oh_my_god2"].as_int_array()[0];
+            ::i32 i2 = set2["oh_my_god2"].array_contains("2") ? (::i32)set2["oh_my_god2"][1].as_i32() : -1;
+            ::i32 i3 = set2["oh_my_god2"][2].as_i32();
 
-            int b1 = set["d1"].as_int();
+            ::i32 b1 = set["d1"].as_i32();
             string b2 = set["d2"];
-            int b3 = set["d3"].as_int();
+            ::i32 b3 = set["d3"].as_i32();
 
             ASSERT(str1 == str2);
             ASSERT(i1 == 1);
@@ -4271,50 +4411,46 @@ namespace apex
 
          //auto psystem = system();
 
-         if (m_pinterprocesscommunication)
-         {
-
-            auto pcall = m_pinterprocesscommunication->create_call("application", "on_additional_local_instance");
-
-            (*pcall)["module"] = file()->module();
-
-            (*pcall)["pid"] = node()->current_process_identifier();
-
-            if (::is_set(prequest))
+            if (m_pinterprocesscommunication2)
             {
 
-               (*pcall)["command_line"] = prequest->m_strCommandLine;
+               auto pcall = m_pinterprocesscommunication2->create_call("application", "on_additional_local_instance");
+               pcall->exclude_pid(node()->current_process_identifier());
 
-            }
+               (*pcall)["module"] = file()->module();
 
-            //string strId;
+               (*pcall)["pid"] = node()->current_process_identifier();
 
-            //pcall->add_parameter(strId);
-
-            pcall->send_call();
-
-            for (auto & pair : pcall->m_mapTask)
-            {
-
-               auto & pinterprocesstask = pair.element2();
-
-               if (bContinue && pinterprocesstask->m_tristateContinue.is_set())
+               if (::is_set(prequest))
                {
 
-                  bContinue = pinterprocesstask->m_tristateContinue.is_set_true();
-
+                  (*pcall)["command_line"] = prequest->m_strCommandLine;
                }
 
-               if (!bHandled && pinterprocesstask->m_tristateHandled.is_set())
+               // string strId;
+
+               // pcall->add_parameter(strId);
+
+               pcall->send_call();
+
+               for (auto &pair: pcall->m_mapTask)
                {
 
-                  bHandled = pinterprocesstask->m_tristateHandled.is_set_true();
+                  auto &pinterprocesstask = pair.element2();
 
+                  if (bContinue && pinterprocesstask->m_tristateContinue.is_set())
+                  {
+
+                     bContinue = pinterprocesstask->m_tristateContinue.is_set_true();
+                  }
+
+                  if (!bHandled && pinterprocesstask->m_tristateHandled.is_set())
+                  {
+
+                     bHandled = pinterprocesstask->m_tristateHandled.is_set_true();
+                  }
                }
-
             }
-
-         }
 
       }
       catch (...)
@@ -4335,10 +4471,10 @@ namespace apex
       try
       {
 
-         if (m_pinterprocesscommunication)
+         if (m_pinterprocesscommunication2)
          {
 
-            auto pcall = m_pinterprocesscommunication->create_call("application", "on_additional_local_instance");
+            auto pcall = m_pinterprocesscommunication2->create_call("application", "on_additional_local_instance");
 
             (*pcall)["module"] = file()->module();
 
@@ -4390,10 +4526,10 @@ namespace apex
 
          //auto psystem = system();
 
-         if (m_pinterprocesscommunication)
+         if (m_pinterprocesscommunication2)
          {
 
-            auto pcall = m_pinterprocesscommunication->create_call("application", "on_additional_globalinstance");
+            auto pcall = m_pinterprocesscommunication2->create_call("application", "on_additional_globalinstance");
 
             (*pcall)["module"] = file()->module();
 
@@ -4441,7 +4577,7 @@ namespace apex
    }
 
 
-   void application::on_additional_local_instance(bool & bHandled, const ::scoped_string & scopedstrModule, int iPid, const ::scoped_string & scopedstrCommandLine)
+   void application::on_additional_local_instance(bool & bHandled, const ::scoped_string & scopedstrModule, ::i32 iPid, const ::scoped_string & scopedstrCommandLine)
    {
 
       auto prequest = create_newø < ::request >();
@@ -4509,7 +4645,7 @@ namespace apex
    }
 
 
-   bool application::on_set_scalar(enum_scalar escalar, ::number::number number, int iFlags)
+   bool application::on_set_scalar(enum_scalar escalar, ::number::number number, ::i32 iFlags)
    {
 
       //if (escalar == scalar_app_install_progress)
@@ -4533,7 +4669,7 @@ namespace apex
       //else
       {
 
-         //return ::int_scalar_source::on_set_scalar(escalar, iValue, iFlags);
+         //return ::i32_scalar_source::on_set_scalar(escalar, iValue, iFlags);
 
       }
 
@@ -4566,7 +4702,7 @@ namespace apex
       //else
       {
 
-         //::int_scalar_source::get_scalar_minimum(escalar, i);
+         //::i32_scalar_source::get_scalar_minimum(escalar, i);
 
       }
 
@@ -4599,7 +4735,7 @@ namespace apex
       //else
       {
 
-         //::int_scalar_source::get_scalar(escalar, i);
+         //::i32_scalar_source::get_scalar(escalar, i);
 
       }
 
@@ -4632,7 +4768,7 @@ namespace apex
       //else
       {
 
-         //::int_scalar_source::get_scalar_minimum(escalar, i);
+         //::i32_scalar_source::get_scalar_minimum(escalar, i);
 
       }
 
@@ -4641,7 +4777,7 @@ namespace apex
    }
 
 
-   //int application::sync_message_box_timeout(::user::interaction_base * puserinteractionOwner, ::payload payload, const ::scoped_string & scopedstrTitle, ::time timeTimeOut, unsigned int fuStyle)
+   //::i32 application::sync_message_box_timeout(::user::interaction_base * puserinteractionOwner, ::payload payload, const ::scoped_string & scopedstrTitle, ::time timeTimeOut, ::u32 fuStyle)
    //{
 
    //   __UNREFERENCED_PARAMETER(timeTimeOut);
@@ -4694,7 +4830,7 @@ namespace apex
 
 
 
-   //int application::hotplugin_host_starter_start_sync(const ::scoped_string & scopedstrCommandLine, ::apex::application * papp, hotplugin::host * phost, hotplugin::plugin * pplugin)
+   //::i32 application::hotplugin_host_starter_start_sync(const ::scoped_string & scopedstrCommandLine, ::apex::application * papp, hotplugin::host * phost, hotplugin::plugin * pplugin)
    //{
 
    //   return -1;
@@ -4757,6 +4893,15 @@ namespace apex
 
    //}
 
+
+   void application::post_request(::request* prequest)
+   {
+
+      ::platform::application::post_request(prequest);
+
+   }
+
+
    void application::post_critical_error_message(const ::scoped_string & scopedstrMessage, bool bShowLog)
    {
 
@@ -4805,7 +4950,7 @@ namespace apex
    void application::show_critical_error_log()
    {
 
-      static int g_iCount = 0;
+      static ::i32 g_iCount = 0;
 
       string strFile = directory()->appdata() / (file()->module().name() + "_log_error.txt");
 
@@ -4870,7 +5015,7 @@ namespace apex
    //}
 
 
-   //bool application::compress_gz(::file::file * pfileCompressed, ::file::file * pfileUncompressed, int iLevel)
+   //bool application::compress_gz(::file::file * pfileCompressed, ::file::file * pfileUncompressed, ::i32 iLevel)
    //{
 
    //   return psystem->compress().gz(this, pfileCompressed, pfileUncompressed, iLevel);
@@ -4966,7 +5111,7 @@ namespace apex
    }
 
 
-   void application::install_trace(double dRate)
+   void application::install_trace(::f64 dRate)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -5057,7 +5202,7 @@ namespace apex
    }
 
 
-   //LPWAVEOUT application::waveout_open(int iChannel, LPAUDIOFORMAT pformat, LPWAVEOUT_CALLBACK pcallback)
+   //LPWAVEOUT application::waveout_open(::i32 iChannel, LPAUDIOFORMAT pformat, LPWAVEOUT_CALLBACK pcallback)
    //{
 
    //   throw ::exception(interface_only_exception(nullptr));
@@ -5394,7 +5539,14 @@ namespace apex
          
       }
 
-      return pcommand->m_bRet;
+      if(pcommand->m_bRet)
+      {
+         
+         return true;
+         
+      }
+      
+      return ::platform::application::handle_command(atom, puseractivationtoken);
 
    }
 
@@ -5443,7 +5595,7 @@ namespace apex
    }
 
 
-   //   void application::on_event(unsigned long long u, ::particle * pparticle)
+   //   void application::on_event(::u64 u, ::particle * pparticle)
    //   {
    //
    //      object_ptra ptra;
@@ -5631,7 +5783,8 @@ namespace apex
    //}
 
 
-   bool application::on_start_application()
+   //bool application::on_start_application()
+   void application::on_after_prepare_application()
    {
 
       string strAppId = m_strAppId;
@@ -5658,7 +5811,7 @@ namespace apex
 
       system()->m_pnode->set_last_run_application_path(strAppId);
 
-      node()->on_start_application(this);
+      //node()->on_start_application(this);
 
 //      if (!os_on_start_application())
 //      {
@@ -5698,7 +5851,7 @@ namespace apex
 
       }
 
-      return true;
+      //return true;
 
    }
 
@@ -5709,9 +5862,12 @@ namespace apex
    {
 
 
+      system()->acme_windowing()->hide_application();
+
+      //::platform::application::HideApplication();
       //try
       //{
-      throw ::exception(todo, "interaction");
+      //throw ::exception(todo, "interaction");
 
       //   if (m_pacmeuserinteractionMain)
       //   {
@@ -6286,7 +6442,7 @@ namespace apex
 
    //   //}
 
-   //   information() << "axis::application::process_init";
+   //   information() << "apex::application::process_init";
 
    //   //m_bAxisProcessInitialize = true;
 
@@ -6302,7 +6458,7 @@ namespace apex
    //   if (!::application::process_init())
    //   {
 
-   //      fatal() <<"axis::application::process_init .1";
+   //      fatal() <<"apex::application::process_init .1";
 
    //      return false;
 
@@ -6311,7 +6467,7 @@ namespace apex
 
    //   //m_bAxisProcessInitializeResult = true;
 
-   //   fatal() <<"axis::application::process_init success";
+   //   fatal() <<"apex::application::process_init success";
 
    //   return true;
 
@@ -6328,7 +6484,7 @@ namespace apex
 
    //   //}
 
-   //   information() << "axis::application::init_instance .1";
+   //   information() << "apex::application::init_instance .1";
 
    //   //m_bAxisInitializeInstance = true;
 
@@ -6337,7 +6493,7 @@ namespace apex
    //   if (!::application::init_instance())
    //   {
 
-   //      fatal() <<"axis::application::init_instance .2";
+   //      fatal() <<"apex::application::init_instance .2";
 
    //      return false;
 
@@ -6388,7 +6544,7 @@ namespace apex
 
    //   //m_bAxisInitializeInstanceResult = true;
 
-   //   information() << "axis::application::init_instance success";
+   //   information() << "apex::application::init_instance success";
 
    //   return true;
 
@@ -6534,7 +6690,7 @@ namespace apex
 
       ensure_app_interest();
 
-      information() << "apex::application .2";
+      ///information() << "apex::application .2";
 
       if (is_true("install"))
       {
@@ -6547,11 +6703,7 @@ namespace apex
 
       }
 
-      error() << "1.1";
-
-      information() << "success";
-
-      //return true;
+      debug() << "apex::application::init end";
 
    }
 
@@ -6665,7 +6817,7 @@ namespace apex
 
       }
 
-      auto pinterprocesscommunication = m_pinterprocesscommunication;
+      auto pinterprocesscommunication = m_pinterprocesscommunication2;
 
       if (::is_null(pinterprocesscommunication))
       {
@@ -6764,13 +6916,13 @@ namespace apex
       if (node()->is_debug_build())
       {
          
-         strUrl = "http://basis-ca2.network/api/spaignition/download?authnone&configuration=basis&stage=";
+         strUrl = "http://basis-ca2.site/api/spaignition/download?authnone&configuration=basis&stage=";
 
       }
       else
       {
 
-         strUrl = "http://stage-ca2.network/api/spaignition/download?authnone&configuration=stage&stage=";
+         strUrl = "http://stage-ca2.site/api/spaignition/download?authnone&configuration=stage&stage=";
 
       }
 
@@ -6932,7 +7084,7 @@ namespace apex
 
 
 
-   //void application::process_message_filter(int code, ::message::message * pmessage)
+   //void application::process_message_filter(::i32 code, ::message::message * pmessage)
    //{
 
    //   //::pointer<::user::message>pusermessage(pmessage);
@@ -6950,7 +7102,7 @@ namespace apex
 
 
 
-   void application::DoWaitCursor(int nCode)
+   void application::DoWaitCursor(::i32 nCode)
    {
 
       if (nCode < 0)
@@ -7098,7 +7250,7 @@ namespace apex
 
    }
 
-   //bool application::do_prompt_file_name(::payload & payloadFile, string nIDSTitle, unsigned int lFlags, bool bOpenFileDialog, ::user::impact_system * ptemplate, ::user::document * pdocument)
+   //bool application::do_prompt_file_name(::payload & payloadFile, string nIDSTitle, ::u32 lFlags, bool bOpenFileDialog, ::user::impact_system * ptemplate, ::user::document * pdocument)
    //{
 
    //   __UNREFERENCED_PARAMETER(payloadFile);
@@ -7124,7 +7276,7 @@ namespace apex
    //bool application::get_temp_file_name(string & strRet,const ::scoped_string & scopedstrName,const ::scoped_string & scopedstrExtension)
    //{
 
-   //   return get_temp_file_name_template(strRet,lpszName,pszExtension,nullptr);
+   //   return get_temp_file_name_template(strRet,pszName,pszExtension,nullptr);
 
    //}
 
@@ -7255,7 +7407,7 @@ namespace apex
 
          pathApp = pathFolder;
 
-         int iExitCode = 0;
+         ::i32 iExitCode = 0;
 
          return pnode->call_sync(pathApp, scopedstrCommandLine, pathFolder, e_display_normal, 2_minute, set, &iExitCode);
 
@@ -7444,7 +7596,7 @@ namespace apex
    //}
 
 
-   //bool application::compress_gz(const ::stream & os, const ::stream & is, int iLevel)
+   //bool application::compress_gz(const ::stream & os, const ::stream & is, ::i32 iLevel)
 
    //{
 
@@ -7454,7 +7606,7 @@ namespace apex
    //}
 
 
-   //bool application::compress_gz(const ::stream & os, const ::stream & is, int iLevel)
+   //bool application::compress_gz(const ::stream & os, const ::stream & is, ::i32 iLevel)
    //{
 
    //   return psystem->compress().gz(this, os, is, iLevel);
@@ -7475,10 +7627,10 @@ namespace apex
 
 
 
-   //const char application::gen_FileSection[] = "Recent File List";
-   //const char application::gen_FileEntry[] = "File%d";
-   //const char application::gen_ThumbnailSection[] = "Settings";
-   //const char application::gen_ThumbnailEntry[] = "ThumbnailPages";
+   //::string_literal application::gen_FileSection = "Recent File List";
+   //::string_literal application::gen_FileEntry = "File%d";
+   //::string_literal application::gen_ThumbnailSection = "Settings";
+   //::string_literal application::gen_ThumbnailEntry = "ThumbnailPages";
 
 
    //application::application()
@@ -7494,7 +7646,7 @@ namespace apex
    //   // almost always forgotten, assumed, as exception, responsability of application to add first ref on constructor.
    //   //::increment_reference_count(this);
 
-   //   srand((unsigned int) ::get_tick());
+   //   srand((::u32) ::get_tick());
 
    //   m_bService = false;
 
@@ -7568,7 +7720,7 @@ namespace apex
    //}
 
 
-   //unsigned int application::guess_code_page(const ::scoped_string & scopedstr)
+   //::u32 application::guess_code_page(const ::scoped_string & scopedstr)
    //{
    //
    //return 0;
@@ -7576,7 +7728,7 @@ namespace apex
    //}
 
 
-   //LRESULT application::GetPaintMsgProc(int nCode, WPARAM wParam, LPARAM lParam)
+   //LRESULT application::GetPaintMsgProc(::i32 nCode, WPARAM wParam, LPARAM lParam)
    //{
 
    //   __UNREFERENCED_PARAMETER(nCode);
@@ -7588,11 +7740,11 @@ namespace apex
    //}
 
 
-   //bool application::CreateFileFromRawResource(unsigned int nID, const ::scoped_string & scopedstrType, const ::scoped_string & scopedstrFilePath)
+   //bool application::CreateFileFromRawResource(::u32 nID, const ::scoped_string & scopedstrType, const ::scoped_string & scopedstrFilePath)
    //{
    //
    //__UNREFERENCED_PARAMETER(nID);
-   //__UNREFERENCED_PARAMETER(pcszType);
+   //__UNREFERENCED_PARAMETER(pszType);
    //__UNREFERENCED_PARAMETER(pcszFilePath);
    //
    //return false;
@@ -7634,12 +7786,12 @@ namespace apex
    //}
    //
    //
-   //bool application::GetResourceData(unsigned int nID, const ::scoped_string & scopedstrType, memory& storage)
+   //bool application::GetResourceData(::u32 nID, const ::scoped_string & scopedstrType, memory& storage)
    //
    //{
    //
    //__UNREFERENCED_PARAMETER(nID);
-   //__UNREFERENCED_PARAMETER(pcszType);
+   //__UNREFERENCED_PARAMETER(pszType);
    //
    //__UNREFERENCED_PARAMETER(storage);
    //
@@ -7650,7 +7802,7 @@ namespace apex
 
    //#ifdef WINDOWS_DESKTOP
    //
-   //   HENHMETAFILE application::LoadEnhMetaFile(unsigned int uResource)
+   //   HENHMETAFILE application::LoadEnhMetaFile(::u32 uResource)
    //   {
    //
    //      memory storage;
@@ -7662,7 +7814,7 @@ namespace apex
    //
    //      }
    //
-   //      return SetEnhMetaFileBits((unsigned int)storage.size(), storage.get_data());
+   //      return SetEnhMetaFileBits((::u32)storage.size(), storage.get_data());
    //
    //   }
    //
@@ -7691,7 +7843,7 @@ namespace apex
    }*/
 
 
-   bool application::on_idle(int lCount)
+   bool application::on_idle(::i32 lCount)
    {
 
       return false;
@@ -7721,7 +7873,7 @@ namespace apex
       }
 
       // handle all the rest
-      //linux unsigned int nIDP = __IDP_INTERNAL_FAILURE;   // matter message string
+      //linux ::u32 nIDP = __IDP_INTERNAL_FAILURE;   // matter message string
       const ::string & nIDP = "Internal Failure";
       pmessage->m_lresult = 0;        // sensible default
       if (pmessage->m_eusermessage == ::user::e_message_command)
@@ -7771,10 +7923,10 @@ namespace apex
    ::collection::count count = (len + 1) / 2;
    memory.set_size(count);
    ::collection::index i = 0;
-   unsigned char b;
+   ::u8 b;
    while(*pszHex != '\0')
    {
-   char ch = (char) tolower(*pszHex);
+   ::i8 ch = (::i8) tolower(*pszHex);
    if(ch >= '0' && ch <= '9')
    {
    b = ch - '0';
@@ -7794,7 +7946,7 @@ namespace apex
    return true;
    }
    b = b << 4;
-   ch = (char) tolower(*pszHex);
+   ch = (::i8) tolower(*pszHex);
    if(ch >= '0' && ch <= '9')
    {
    b |= (ch - '0');
@@ -7818,13 +7970,13 @@ namespace apex
    void application::memory_to_hex(string & strHex, memory & memory)
    {
    ::collection::count count = memory.size();
-   char * psz = strHex.get_buffer(count * 2);
+   char_pointer psz = strHex.get_buffer(count * 2);
 
    for(::collection::index i = 0; i < count; i++)
    {
-   *psz++ = ::hex::lower_from((unsigned char) ((memory.get_data()[i] >> 4) & 0xf));
+   *psz++ = ::hex::lower_from((::u8) ((memory.get_data()[i] >> 4) & 0xf));
 
-   *psz++ = ::hex::lower_from((unsigned char) (memory.get_data()[i] & 0xf));
+   *psz++ = ::hex::lower_from((::u8) (memory.get_data()[i] & 0xf));
 
    }
    strHex.ReleaseBuffer(count * 2);
@@ -7874,7 +8026,7 @@ namespace apex
    typedef bool (WINAPI * PFNActivateActCtx)(HANDLE, uptr*);
    static PFNActivateActCtx s_pfnActivateActCtx;
 
-   typedef bool (WINAPI * PFNDeactivateActCtx)(unsigned int, uptr);
+   typedef bool (WINAPI * PFNDeactivateActCtx)(::u32, uptr);
    static PFNDeactivateActCtx s_pfnDeactivateActCtx;
 
    static bool s_bPFNInitialized;
@@ -8026,9 +8178,9 @@ namespace apex
    //#ifdef WINDOWS_DESKTOP
    //
    //HKEY hkPolicy = nullptr;
-   //unsigned int dwValue = 0;
-   //unsigned int dwDataLen = sizeof(dwValue);
-   //unsigned int dwType = 0;
+   //::u32 dwValue = 0;
+   //::u32 dwDataLen = sizeof(dwValue);
+   //::u32 dwType = 0;
    //
    ////// clear current policy settings.
    ////m_dwPolicies = ___SYSPOLICY_NOTINITIALIZED;
@@ -8094,7 +8246,7 @@ namespace apex
    ////                  pData->szPolicyName,
    ////                  nullptr,
    ////                  &dwType,
-   ////                  (unsigned char*)&dwValue,
+   ////                  (::u8*)&dwValue,
    ////                  &dwDataLen))
    ////         {
    ////            if (dwType == REG_DWORD)
@@ -8123,7 +8275,7 @@ namespace apex
    //
    //}
    //
-   //bool application::GetSysPolicyValue(unsigned int dwPolicyID, bool* pbValue)
+   //bool application::GetSysPolicyValue(::u32 dwPolicyID, bool* pbValue)
    //{
    //if (!pbValue)
    //return false; // bad pointer
@@ -8144,7 +8296,7 @@ namespace apex
    //
    //
 
-   /*   void application::LoadStdProfileSettings(unsigned int nMaxMRU)
+   /*   void application::LoadStdProfileSettings(::u32 nMaxMRU)
    {
    __UNREFERENCED_PARAMETER(nMaxMRU);
    ASSERT_OK(this);
@@ -8155,7 +8307,7 @@ namespace apex
 
    /*void application::ParseCommandLine(CCommandLineInfo& rCmdInfo)
    {
-   for (int i = 1; i < __argc; i++)
+   for (::i32 i = 1; i < __argc; i++)
    {
    const ::scoped_string & scopedstrParam = __targv[i];
    bool bFlag = false;
@@ -8218,9 +8370,9 @@ namespace apex
    // OLE command switches are case insensitive, while
    // shell command switches are case sensitive
 
-   if (lstrcmpA(scopedstrParam, "int_point") == 0)
+   if (lstrcmpA(scopedstrParam, "i32_point") == 0)
    m_nShellCommand = FilePrintTo;
-   else if (lstrcmpA(scopedstrParam, "int_point") == 0)
+   else if (lstrcmpA(scopedstrParam, "i32_point") == 0)
    m_nShellCommand = FilePrint;
    else if (::__invariant_stricmp(scopedstrParam, "Register") == 0 ||
    ::__invariant_stricmp(scopedstrParam, "Regserver") == 0)
@@ -8305,7 +8457,7 @@ namespace apex
    //   // WinHelp helper
    //
    //
-   //   void application::WinHelp(uptr dwData, unsigned int nCmd)
+   //   void application::WinHelp(uptr dwData, ::u32 nCmd)
    //   {
    //      __UNREFERENCED_PARAMETER(dwData);
    //      __UNREFERENCED_PARAMETER(nCmd);
@@ -8320,7 +8472,7 @@ namespace apex
    //   /////////////////////////////////////////////////////////////////////////////
    //   // HtmlHelp helper
    //
-   //   void application::HtmlHelp(uptr dwData, unsigned int nCmd)
+   //   void application::HtmlHelp(uptr dwData, ::u32 nCmd)
    //   {
    //
    //      __UNREFERENCED_PARAMETER(dwData);
@@ -8335,7 +8487,7 @@ namespace apex
    //   }
    //
    //
-   //   void application::WinHelpInternal(uptr dwData, unsigned int nCmd)
+   //   void application::WinHelpInternal(uptr dwData, ::u32 nCmd)
    //   {
    //      __UNREFERENCED_PARAMETER(dwData);
    //      __UNREFERENCED_PARAMETER(nCmd);
@@ -8358,7 +8510,7 @@ namespace apex
    ///////////////////////////////////////////////////////////////////////////////
    //// application idle processing
    //
-   //void application::DevModeChange(char * pDeviceName)
+   //void application::DevModeChange(char_pointer pDeviceName)
    //
    //{
    //__UNREFERENCED_PARAMETER(pDeviceName);
@@ -8430,7 +8582,7 @@ namespace apex
    void application::_001OnFileNew()
    {
       //string strId = m_strId;
-      //char chFirst = '\0';
+      //::i8 chFirst = '\0';
       //if (strId.length() > 0)
       //{
       //   chFirst = strId[0];
@@ -8459,14 +8611,14 @@ namespace apex
 
 
 
-   /*void ::apex::FormatString1(string & rString, unsigned int nIDS, const ::scoped_string & scopedstr1)
+   /*void ::apex::FormatString1(string & rString, ::u32 nIDS, const ::scoped_string & scopedstr1)
 
    {
    __format_strings(rString, nIDS, &psz1, 1);
 
    }
 
-   void ::apex::FormatString2(string & rString, unsigned int nIDS, const ::scoped_string & scopedstr1,
+   void ::apex::FormatString2(string & rString, ::u32 nIDS, const ::scoped_string & scopedstr1,
 
    const ::scoped_string & scopedstr2)
 
@@ -8641,7 +8793,7 @@ namespace apex
    //void application::OnAppExit()
    //{
    //
-   //// same as double-clicking on main window close box
+   //// same as ::f64-clicking on main window close box
    //
    ////ASSERT(m_pacmeuserinteractionMain != nullptr);
    //
@@ -8698,7 +8850,7 @@ namespace apex
 
 
 
-   //   bool application::OnDDECommand(char * pszCommand)
+   //   bool application::OnDDECommand(char_pointer pszCommand)
    //
    //   {
    //      /*      if (m_pdocmanager != nullptr)
@@ -8762,7 +8914,7 @@ namespace apex
    //}
    //
    //
-   //int application::get_open_document_count()
+   //::i32 application::get_open_document_count()
    //{
    ////ENSURE(m_pdocmanager != nullptr);
    ////  return document_manager()->get_open_document_count();
@@ -8801,12 +8953,12 @@ namespace apex
    //////__enable_memory_tracking(bEnable);
    //}
    //
-   //void application::SetRegistryKey(unsigned int nIDRegistryKey)
+   //void application::SetRegistryKey(::u32 nIDRegistryKey)
    //{
    ////__UNREFERENCED_PARAMETER(nIDRegistryKey);
    ////ASSERT(m_pszRegistryKey == nullptr);
    ////throw ::interface_only();
-   /////*char szRegistryKey[256];
+   /////*::i8 szRegistryKey[256];
    ////VERIFY(::apex::LoadString(nIDRegistryKey, szRegistryKey));
    ////SetRegistryKey(szRegistryKey);*/
    //}
@@ -8828,7 +8980,7 @@ namespace apex
    //      //if(RegOpenKeyEx(HKEY_CURRENT_USER,"software",0,KEY_WRITE | KEY_READ,
    //      //   &hSoftKey) == ERROR_SUCCESS)
    //      //{
-   //      //   unsigned int dw;
+   //      //   ::u32 dw;
    //      //   if(RegCreateKeyEx(hSoftKey,m_pszRegistryKey,0,REG_NONE,
    //      //      REG_OPTION_NON_VOLATILE,KEY_WRITE | KEY_READ,nullptr,
    //      //      &hCompanyKey,&dw) == ERROR_SUCCESS)
@@ -8880,9 +9032,9 @@ namespace apex
    //
    //#endif
 
-   /*   unsigned int application::GetProfileInt(const ::scoped_string & scopedstrSection, const ::scoped_string & scopedstrEntry,
+   /*   ::u32 application::GetProfileInt(const ::scoped_string & scopedstrSection, const ::scoped_string & scopedstrEntry,
 
-   int nDefault)
+   ::i32 nDefault)
    {
    ASSERT(scopedstrSection != nullptr);
 
@@ -8894,18 +9046,18 @@ namespace apex
 
    if (hSecKey == nullptr)
    return nDefault;
-   unsigned int dwValue;
-   unsigned int dwType;
-   unsigned int dwCount = sizeof(unsigned int);
-   int lResult = RegQueryValueEx(hSecKey, (char *)pszEntry, nullptr, &dwType,
+   ::u32 dwValue;
+   ::u32 dwType;
+   ::u32 dwCount = sizeof(::u32);
+   ::i32 lResult = RegQueryValueEx(hSecKey, (char_pointer )pszEntry, nullptr, &dwType,
 
-   (unsigned char *)&dwValue, &dwCount);
+   (::u8 *)&dwValue, &dwCount);
    RegCloseKey(hSecKey);
    if (lResult == ERROR_SUCCESS)
    {
    ASSERT(dwType == REG_DWORD);
    ASSERT(dwCount == sizeof(dwValue));
-   return (unsigned int)dwValue;
+   return (::u32)dwValue;
    }
    return nDefault;
    }
@@ -8935,17 +9087,17 @@ namespace apex
    return pszDefault;
 
    string strValue;
-   unsigned int dwType=REG_NONE;
-   unsigned int dwCount=0;
-   int lResult = RegQueryValueEx(hSecKey, (char *)pszEntry, nullptr, &dwType,
+   ::u32 dwType=REG_NONE;
+   ::u32 dwCount=0;
+   ::i32 lResult = RegQueryValueEx(hSecKey, (char_pointer )pszEntry, nullptr, &dwType,
 
    nullptr, &dwCount);
    if (lResult == ERROR_SUCCESS)
    {
    ASSERT(dwType == REG_SZ);
-   lResult = RegQueryValueEx(hSecKey, (char *)pszEntry, nullptr, &dwType,
+   lResult = RegQueryValueEx(hSecKey, (char_pointer )pszEntry, nullptr, &dwType,
 
-   (unsigned char *)strValue.GetBuffer(dwCount/sizeof(char)), &dwCount);
+   (::u8 *)strValue.GetBuffer(dwCount/sizeof(::i8)), &dwCount);
    strValue.ReleaseBuffer();
    }
    RegCloseKey(hSecKey);
@@ -8965,8 +9117,8 @@ namespace apex
 
    pszDefault = "";   // don't pass in nullptr
 
-   char szT[4096];
-   unsigned int dw = ::GetPrivateProfileString(scopedstrSection, pszEntry,
+   ::i8 szT[4096];
+   ::u32 dw = ::GetPrivateProfileString(scopedstrSection, pszEntry,
 
    pszDefault, szT, _countof(szT), m_pszProfileName);
 
@@ -8977,7 +9129,7 @@ namespace apex
 
    bool application::GetProfileBinary(const ::scoped_string & scopedstrSection, const ::scoped_string & scopedstrEntry,
 
-   unsigned char** ppData, unsigned int* pBytes)
+   ::u8** ppData, ::u32* pBytes)
    {
    ASSERT(scopedstrSection != nullptr);
 
@@ -9000,16 +9152,16 @@ namespace apex
 
    // linux ::apex::CRegKey rkSecKey(hSecKey);
 
-   unsigned int dwType=0;
-   unsigned int dwCount=0;
-   int lResult = RegQueryValueEx(hSecKey, (char *)pszEntry, nullptr, &dwType, nullptr, &dwCount);
+   ::u32 dwType=0;
+   ::u32 dwCount=0;
+   ::i32 lResult = RegQueryValueEx(hSecKey, (char_pointer )pszEntry, nullptr, &dwType, nullptr, &dwCount);
 
    *pBytes = dwCount;
    if (lResult == ERROR_SUCCESS)
    {
    ASSERT(dwType == REG_BINARY);
-   *ppData = ___new unsigned char[*pBytes];
-   lResult = RegQueryValueEx(hSecKey, (char *)pszEntry, nullptr, &dwType,
+   *ppData = ___new ::u8[*pBytes];
+   lResult = RegQueryValueEx(hSecKey, (char_pointer )pszEntry, nullptr, &dwType,
 
    *ppData, &dwCount);
    }
@@ -9035,11 +9187,11 @@ namespace apex
    return false;
    ASSERT(str.length()%2 == 0);
    iptr nLen = str.length();
-   *pBytes = unsigned int(nLen)/2;
-   *ppData = ___new unsigned char[*pBytes];
-   for (int i=0;i<nLen;i+=2)
+   *pBytes = ::u32(nLen)/2;
+   *ppData = ___new ::u8[*pBytes];
+   for (::i32 i=0;i<nLen;i+=2)
    {
-   (*ppData)[i/2] = (unsigned char)
+   (*ppData)[i/2] = (::u8)
    (((str[i+1] - 'A') << 4) + (str[i] - 'A'));
    }
    return true;
@@ -9049,7 +9201,7 @@ namespace apex
 
    bool application::WriteProfileInt(const ::scoped_string & scopedstrSection, const ::scoped_string & scopedstrEntry,
 
-   int nValue)
+   ::i32 nValue)
    {
    ASSERT(scopedstrSection != nullptr);
 
@@ -9061,9 +9213,9 @@ namespace apex
 
    if (hSecKey == nullptr)
    return false;
-   int lResult = RegSetValueEx(hSecKey, pszEntry, nullptr, REG_DWORD,
+   ::i32 lResult = RegSetValueEx(hSecKey, pszEntry, nullptr, REG_DWORD,
 
-   (unsigned char *)&nValue, sizeof(nValue));
+   (::u8 *)&nValue, sizeof(nValue));
    RegCloseKey(hSecKey);
    return lResult == ERROR_SUCCESS;
    }
@@ -9071,7 +9223,7 @@ namespace apex
    {
    ASSERT(m_pszProfileName != nullptr);
 
-   char szT[16];
+   ::i8 szT[16];
    _stprintf_s(szT, _countof(szT), "%d", nValue);
    return ::WritePrivateProfileString(scopedstrSection, pszEntry, szT,
 
@@ -9088,7 +9240,7 @@ namespace apex
 
    if (m_pszRegistryKey != nullptr)
    {
-   int lResult;
+   ::i32 lResult;
    if (scopedstrEntry == nullptr) //delete whole department
 
    {
@@ -9107,7 +9259,7 @@ namespace apex
    if (hSecKey == nullptr)
    return false;
    // necessary to cast away const below
-   lResult = ::RegDeleteValue(hSecKey, (char *)pszEntry);
+   lResult = ::RegDeleteValue(hSecKey, (char_pointer )pszEntry);
 
    RegCloseKey(hSecKey);
    }
@@ -9119,7 +9271,7 @@ namespace apex
    return false;
    lResult = RegSetValueEx(hSecKey, pszEntry, nullptr, REG_SZ,
 
-   (unsigned char *)pszValue, (lstrlen(scopedstrValue)+1)*sizeof(char));
+   (::u8 *)pszValue, (lstrlen(scopedstrValue)+1)*sizeof(::i8));
 
    RegCloseKey(hSecKey);
    }
@@ -9137,13 +9289,13 @@ namespace apex
 
    bool application::WriteProfileBinary(const ::scoped_string & scopedstrSection, const ::scoped_string & scopedstrEntry,
 
-   unsigned char * pData, unsigned int nBytes)
+   ::u8 * pData, ::u32 nBytes)
    {
    ASSERT(scopedstrSection != nullptr);
 
    if (m_pszRegistryKey != nullptr)
    {
-   int lResult;
+   ::i32 lResult;
    HKEY hSecKey = GetSectionKey(scopedstrSection);
 
    if (hSecKey == nullptr)
@@ -9156,14 +9308,14 @@ namespace apex
    }
 
    // convert to string and write out
-   char * psz = ___new char[nBytes*2+1];
+   char_pointer psz = ___new ::i8[nBytes*2+1];
 
-   unsigned int i;
+   ::u32 i;
    for (i = 0; i < nBytes; i++)
    {
-   psz[i*2] = (char)((pData[i] & 0x0F) + 'A'); //low nibble
+   psz[i*2] = (::i8)((pData[i] & 0x0F) + 'A'); //low nibble
 
-   psz[i*2+1] = (char)(((pData[i] >> 4) & 0x0F) + 'A'); //high nibble
+   psz[i*2+1] = (::i8)(((pData[i] >> 4) & 0x0F) + 'A'); //high nibble
 
    }
    psz[i*2] = 0;
@@ -9178,7 +9330,7 @@ namespace apex
    return bResult;
    }
 
-   #include "framework.h"*/
+   #include "platform.h"*/
 
 
 
@@ -9288,7 +9440,7 @@ namespace apex
    //   //         puiParent = dynamic_cast < ::user::interaction * > (pcreate->m_pappbias->m_puserinteractionParent);
    //   //      }
 
-   //         //if(puiParent == nullptr && m_psession != nullptr && m_psession->m_psession != nullptr && !pcreate->m_bExperienceMainFrame
+   //         //if(puiParent == nullptr && m_psession != nullptr && m_psession->m_psession != nullptr && !pcreate->m_emainuserinterface
    //         /*if (puiParent == nullptr && m_psession != nullptr && m_psession != nullptr
    //               && !pcreate->m_bOuterPopupAlertLike && m_psession != dynamic_cast < session * > (this))
    //         {
@@ -9418,7 +9570,7 @@ namespace apex
    //      dumpcontext << "\nm_hDevNames = " << (void*)m_hDevNames;
    //#endif
    //
-   //      dumpcontext << "\nm_dwPromptContext = " << (unsigned int)m_dwPromptContext;
+   //      dumpcontext << "\nm_dwPromptContext = " << (::u32)m_dwPromptContext;
    //      //      dumpcontext << "\nm_eHelpType = " << m_eHelpType;
    //
    //
@@ -9480,7 +9632,7 @@ namespace apex
 
    //   string strId = m_strId;
 
-   //   char chFirst = '\0';
+   //   ::i8 chFirst = '\0';
 
    //   if (strId.length() > 0)
    //   {
@@ -9525,7 +9677,7 @@ namespace apex
    ////      }
    ////
    ////      // Win95 & Win98 sends a WM_DDE_INITIATE with an atom that points to the
-   ////      // short file name so we need to use the short file name.
+   ////      // ::i16 file name so we need to use the ::i16 file name.
    ////      string strShortName;
    ////
    ////      strShortName = file()->module();
@@ -9533,7 +9685,7 @@ namespace apex
    ////      // strip out path
    ////      //string strFileName = ::PathFindFileName(strShortName);
    ////      // strip out extension
-   ////      //char * pszFileName = strFileName.GetBuffer();
+   ////      //char_pointer pszFileName = strFileName.GetBuffer();
    ////      //::PathRemoveExtension(scopedstrFileName);
    ////      //strFileName.ReleaseBuffer();
    ////
@@ -9545,7 +9697,7 @@ namespace apex
    //}
 
 
-   //::pointer<::user::interaction>application::uie_from_point(const ::int_point& point)
+   //::pointer<::user::interaction>application::uie_from_point(const ::i32_point& point)
    //{
 
    //   user::interaction_pointer_array wnda = *m_puiptraFrame;
@@ -9556,7 +9708,7 @@ namespace apex
 
    //   user::window_util::SortByZOrder(oswindowa);
 
-   //   for (int i = 0; i < oswindowa.get_count(); i++)
+   //   for (::i32 i = 0; i < oswindowa.get_count(); i++)
    //   {
 
    //      ::pointer<::user::interaction>puieWindow = wnda.find_first(oswindowa[i]);
@@ -9589,7 +9741,7 @@ namespace apex
 
    //   string strId = m_strId;
 
-   //   char chFirst = '\0';
+   //   ::i8 chFirst = '\0';
 
    //   if (strId.length() > 0)
    //   {
@@ -9638,7 +9790,7 @@ namespace apex
 
    //   string strId = m_strId;
 
-   //   char chFirst = '\0';
+   //   ::i8 chFirst = '\0';
 
    //   if (strId.length() > 0)
    //   {
@@ -9706,7 +9858,7 @@ namespace apex
    bool application::get_fs_size(string & strSize, const ::scoped_string & scopedstrPath, bool & bPending)
    {
 
-      long long i64Size;
+      ::i64 i64Size;
 
       if (!get_fs_size(i64Size, scopedstrPath, bPending))
       {
@@ -9720,7 +9872,7 @@ namespace apex
       if (i64Size > 1024 * 1024 * 1024)
       {
 
-         double d = (double)i64Size / (1024.0 * 1024.0 * 1024.0);
+         ::f64 d = (::f64)i64Size / (1024.0 * 1024.0 * 1024.0);
 
          strSize.formatf("%0.2f GB", d);
 
@@ -9728,7 +9880,7 @@ namespace apex
       else if (i64Size > 1024 * 1024)
       {
 
-         double d = (double)i64Size / (1024.0 * 1024.0);
+         ::f64 d = (::f64)i64Size / (1024.0 * 1024.0);
 
          strSize.formatf("%0.1f MB", d);
 
@@ -9736,7 +9888,7 @@ namespace apex
       else if (i64Size > 1024)
       {
 
-         double d = (double)i64Size / (1024.0);
+         ::f64 d = (::f64)i64Size / (1024.0);
 
          strSize.formatf("%0.0f KB", d);
 
@@ -9766,7 +9918,7 @@ namespace apex
    }
 
 
-   bool application::get_fs_size(long long & i64Size, const ::scoped_string & scopedstrPath, bool & bPending)
+   bool application::get_fs_size(::i64 & i64Size, const ::scoped_string & scopedstrPath, bool & bPending)
    {
       return false;
       //db_server * pcentral = dynamic_cast <db_server *> (psystem->m_psimpledb->db());
@@ -9829,7 +9981,7 @@ namespace apex
    //}
 
 
-   //   int application::send_simple_command(const ::scoped_string & scopedstr, void* osdataSender)
+   //   ::i32 application::send_simple_command(const ::scoped_string & scopedstr, void* osdataSender)
    //   {
    //      string strApp;
    //      string_array_base stra;
@@ -9847,7 +9999,7 @@ namespace apex
    //   }
    //
    //
-   //   int application::send_simple_command(void* osdata, const ::scoped_string & scopedstr, void* osdataSender)
+   //   ::i32 application::send_simple_command(void* osdata, const ::scoped_string & scopedstr, void* osdataSender)
    //   {
    //#ifdef WINDOWS_DESKTOP
    //      ::windowing::window * pwindow = (::oswindow) osdata;
@@ -9856,10 +10008,10 @@ namespace apex
    //      COPYDATASTRUCT cds;
    //      memory_set(&cds, 0, sizeof(cds));
    //      cds.dwData = 888888;
-   //      cds.cbData = (unsigned int)strlen(scopedstr);
+   //      cds.cbData = (::u32)strlen(scopedstr);
    //      cds.lpData = (PVOID)psz;
    //
-   //      return (int)SendMessage(as_hwnd(oswindow), WM_COPYDATA, (WPARAM)osdataSender, (LPARAM)&cds);
+   //      return (::i32)SendMessage(as_hwnd(oswindow), WM_COPYDATA, (WPARAM)osdataSender, (LPARAM)&cds);
    //#else
    //      throw ::exception(todo);
    //#endif
@@ -9871,7 +10023,7 @@ namespace apex
 
       //#ifndef UNIVERSAL_WINDOWS
       //
-      //      for (int i = 0; i < m_straAppInterest.get_count(); i++)
+      //      for (::i32 i = 0; i < m_straAppInterest.get_count(); i++)
       //      {
       //         if (m_straAppInterest[i] != m_strAppName && !::is_window(m_mapAppInterest[m_straAppInterest[i]]))
       //         {
@@ -9927,7 +10079,7 @@ namespace apex
 
    bool bFound = false;
 
-   for(int i  = 0; i < psystem->m_appptra.get_count(); i++)
+   for(::i32 i  = 0; i < psystem->m_appptra.get_count(); i++)
    {
    try
    {
@@ -10022,7 +10174,7 @@ namespace apex
    //}
 
 
-   void application::report_error(const ::exception & e, int iMessageFlags, const ::scoped_string & scopedstrTopic)
+   void application::report_error(const ::exception & e, const ::user::e_message_box & emessagebox, const ::scoped_string & scopedstrTopic)
    {
 
       string strMessage;
@@ -10075,14 +10227,14 @@ namespace apex
    }
 
 
-   void application::process_message_filter(int code, ::message::message * pmessage)
+   void application::process_message_filter(::i32 code, ::message::message * pmessage)
    {
 
 
    }
 
 
-   void application::on_thread_on_idle(::thread * pthread, int lCount)
+   void application::on_thread_on_idle(::thread * pthread, ::i32 lCount)
    {
 
       throw ::exception(todo, "interaction");
@@ -10242,7 +10394,7 @@ namespace apex
    }
 
 
-#if defined(LINUX) || defined(__BSD__)
+#if defined(LINUX) || defined(__BSD__) || defined(__SUNOS__)
 
 
    string application::get_wm_class() const
@@ -10318,6 +10470,28 @@ namespace apex
    }
 
 
+   void application::did_pick_document_at_url(const ::scoped_string & scopedstrUrl)
+   {
+      
+      ::string strHtml;
+      
+      ::property_set setHttpPost;
+      
+      auto estatusOnHtmlResponse = on_html_response(nullptr, strHtml, scopedstrUrl, setHttpPost);
+      
+      if(estatusOnHtmlResponse.succeeded())
+      {
+       
+         return;
+         
+      }
+                
+      ::platform::application::did_pick_document_at_url(scopedstrUrl);
+
+   }
+
+
+
    ::e_status application::on_html_response(::networking::application_socket * psocket, string & strHtml, const ::scoped_string & scopedstrUrl, const ::property_set & setPost)
    {
 
@@ -10351,10 +10525,10 @@ namespace apex
          
       }
 
-      if (m_pinterprocesscommunication)
+      if (m_pinterprocesscommunication2)
       {
 
-         m_pinterprocesscommunication->m_ptarget->_handle_uri(scopedstrUri);
+         m_pinterprocesscommunication2->m_ptarget->_handle_uri(scopedstrUri);
 
       }
       else
@@ -10411,7 +10585,12 @@ namespace apex
 
       auto papexnode = node();
 
-      papexnode->release_exclusive();
+      if (papexnode)
+      {
+
+         papexnode->release_exclusive();
+
+      }
 
    }
 
@@ -10437,16 +10616,28 @@ namespace apex
 
       auto puseractivationtoken = ::as_pointer(puseractivationtokenParameter);
       
+#if defined(__REACTOS__)
+      information() << "ABOUT_INNATE queued";
+#endif
       main_post([this, puseractivationtoken]()
       {
+#if defined(__REACTOS__)
+         information() << "ABOUT_INNATE begin; initializing innate UI";
+#endif
          
          system()->defer_innate_ui();
          
          auto pdialog = createø < ::innate_ui::dialog>();
          
+#if defined(__REACTOS__)
+         information() << "ABOUT_INNATE creating dialog";
+#endif
          pdialog->create();
+#if defined(__REACTOS__)
+         information() << "ABOUT_INNATE dialog created";
+#endif
          
-         int max_width = system()->acme_windowing()->acme_display()->get_main_screen_size().cx;
+         ::i32 max_width = system()->acme_windowing()->acme_display()->get_main_screen_size().cx;
          
          ::string strTitle;
          
@@ -10456,19 +10647,27 @@ namespace apex
          
          auto stra = get_about_box_lines();
          
-         int y = 30;
+         auto fWindowScale = pdialog->scaler();
+         
+         auto y = 30. * fWindowScale;
          
          auto pstillIcon = createø < ::innate_ui::still>();
          
          pstillIcon->create_icon_still(pdialog);
          
-         pstillIcon->set_size({48, 48});
+         pstillIcon->set_size({48 * fWindowScale, 48 * fWindowScale});
          
-         pstillIcon->set_position({30, 30});
+         pstillIcon->set_position({30 * fWindowScale, 30 * fWindowScale});
          
-         auto piconApplication = innate_ui_icon({48, 48});
+#if defined(__REACTOS__)
+         information() << "ABOUT_INNATE loading application icon";
+#endif
+         auto piconApplication = innate_ui_icon({48 * fWindowScale, 48 * fWindowScale});
          
          pstillIcon->set_icon(piconApplication);
+#if defined(__REACTOS__)
+         information() << "ABOUT_INNATE icon ready; building controls";
+#endif
          
          for (auto str : stra)
          {
@@ -10476,18 +10675,23 @@ namespace apex
             auto pstill = createø < ::innate_ui::still>();
             
             pstill->create_child(pdialog);
+
+            auto psimpledialogboxline = create_newø < ::simple_dialog_box_line >();
+
+            psimpledialogboxline->_001Parse(str);
+
+            pstill->set(psimpledialogboxline);
             
-            pstill->set_text(str);
+            pstill->set_position({(30 + 48+10) * fWindowScale, y});
             
-            pstill->set_position({30 + 48+10, y});
+            pstill->set_size(
+               {minimum(400 * fWindowScale, pstill->layout_width()), pstill->layout_height()});
             
-            pstill->set_size({minimum(400, max_width), 30});
-            
-            y += 30;
+            y += pstill->layout_height();
             
          }
          
-         y += 30;
+         y += 30 * fWindowScale;
          
          auto pbutton = createø < ::innate_ui::button>();
          
@@ -10495,9 +10699,10 @@ namespace apex
          
          pbutton->set_text("OK");
          
-         pbutton->set_size({100, 35});
+         pbutton->set_size({100 * fWindowScale, 35 * fWindowScale});
          
-         pbutton->set_position({minimum(520,max_width) - 100 -30, y});
+         pbutton->set_position(
+            {minimum(520 * fWindowScale, max_width) - (100 + 30) * fWindowScale, y});
 
          auto pbuttonOperatingSystemInformation = createø<::innate_ui::button>();
 
@@ -10505,15 +10710,21 @@ namespace apex
 
          pbuttonOperatingSystemInformation->set_text("Operating System Information");
 
-         pbuttonOperatingSystemInformation->set_size({minimum(520, max_width) - 100 - 30 - 30, 35});
+         pbuttonOperatingSystemInformation->set_size(
+            {minimum(520 * fWindowScale, max_width) - (100 + 30 + 30) * fWindowScale,
+             35 * fWindowScale});
 
-         pbuttonOperatingSystemInformation->set_position({30, y});
+         pbuttonOperatingSystemInformation->set_position({30 * fWindowScale, y});
         
-         y += 35;
+         y += 35 * fWindowScale;
          
-         pdialog->adjust_for_client_size({minimum(520,max_width), y+30});
+         pdialog->adjust_for_client_size(
+            {minimum(520 * fWindowScale, max_width), y + 30 * fWindowScale});
          
          pdialog->center();
+#if defined(__REACTOS__)
+         information() << "ABOUT_INNATE controls ready; dialog centered";
+#endif
          
          auto pdialogRaw = pdialog.m_p;
 
@@ -10533,55 +10744,74 @@ namespace apex
             
          });
          
+#if defined(__REACTOS__)
+         information() << "ABOUT_INNATE show_front begin";
+#endif
          pdialog->show_front(puseractivationtoken);
+#if defined(__REACTOS__)
+         information() << "ABOUT_INNATE show_front returned";
+#endif
          
       });
 
    }
 
 
-      void application::show_lines_box(const ::string_array_base & straLinesParameter, const ::scoped_string & scopedstrIconUrl, ::user::activation_token *puseractivationtokenParameter)
+   void application::show_lines_box(const ::string_array_base & straLinesParameter, const ::string_array_base & straIconUrlParameter, ::user::activation_token *puseractivationtokenParameter)
    {
 
       auto puseractivationtoken = ::as_pointer(puseractivationtokenParameter);
 
       auto straLines = straLinesParameter;
 
-      ::string strIconUrl = scopedstrIconUrl;
+      auto straIconUrl = straIconUrlParameter;
 
       main_post(
-         [this, puseractivationtoken, straLines, strIconUrl]()
+         [this, puseractivationtoken, straLines, straIconUrl]()
          {
+
             system()->defer_innate_ui();
 
             auto pdialog = createø<::innate_ui::dialog>();
 
             pdialog->create();
 
-            int max_width = system()->acme_windowing()->acme_display()->get_main_screen_size().cx;
+            ::f32 max_width = (::f32) system()->acme_windowing()->acme_display()->get_main_screen_size().cx;
 
             ::string strTitle;
 
             strTitle = "About " + m_strAppId;
 
             pdialog->set_text(strTitle);
+            
+            auto fWindowScale = pdialog->scaler();
 
             auto stra = straLines;
 
-            int y = 30;
+            ::f32 y_text = 30 * fWindowScale;
 
-            auto pstillIcon = createø<::innate_ui::still>();
+            ::f32 y_icon = 30 * fWindowScale;
 
-            pstillIcon->create_icon_still(pdialog);
-
-            pstillIcon->set_size({48, 48});
-
-            pstillIcon->set_position({30, 30});
-
-            auto piconApplication = innate_ui_icon(strIconUrl, {48, 48});
-
-            pstillIcon->set_icon(piconApplication);
-
+            ::i32 iIcon = 0;
+            for (const auto & strIconUrl : straIconUrl)
+            {
+               if (strIconUrl.is_empty())
+                  continue;
+               auto iSize = iIcon == 0 ? 48 : 32;
+               try
+               {
+                  auto pstillIcon = createø<::innate_ui::still>();
+                  pstillIcon->create_icon_still(pdialog);
+                  pstillIcon->set_size({iSize * fWindowScale, iSize * fWindowScale});
+                  pstillIcon->set_position({(30 + 48 - iSize) * fWindowScale, y_icon});
+                  pstillIcon->set_icon_path(strIconUrl, {iSize * fWindowScale, iSize * fWindowScale});
+               }
+               catch (...)
+               {
+               }
+               y_icon += (iSize + 5) * fWindowScale;
+               ++iIcon;
+            }
             for (auto str: stra)
             {
 
@@ -10589,16 +10819,24 @@ namespace apex
 
                pstill->create_child(pdialog);
 
-               pstill->set_text(str);
+               auto psimpledialogboxline = create_newø < ::simple_dialog_box_line >();
 
-               pstill->set_position({30 + 48 + 10, y});
+               psimpledialogboxline->_001Parse(str);
 
-               pstill->set_size({minimum(400, max_width), 30});
+               pstill->set(psimpledialogboxline);
 
-               y += 30;
+               pstill->set_position({(30 + 48 + 10) * fWindowScale, y_text});
+
+               pstill->set_size(
+                  {minimum(400 * fWindowScale, pstill->layout_width()), pstill->layout_height()});
+
+               y_text += pstill->layout_height();
+
             }
 
-            y += 30;
+            y_text += 5.f * fWindowScale;
+
+            auto y = maximum(y_icon, y_text);
 
             auto pbutton = createø<::innate_ui::button>();
 
@@ -10606,13 +10844,15 @@ namespace apex
 
             pbutton->set_text("OK");
 
-            pbutton->set_size({100, 35});
+            pbutton->set_size({100 * fWindowScale, 35 * fWindowScale});
 
-            pbutton->set_position({minimum(520, max_width) - 100 - 30, y});
+            pbutton->set_position(
+               {minimum(520 * fWindowScale, max_width) - (100 + 30) * fWindowScale, y});
 
-            y += 35;
+            y += 35.f * fWindowScale;
 
-            pdialog->adjust_for_client_size({minimum(520, max_width), y + 30});
+            pdialog->adjust_for_client_size(
+               {minimum(520 * fWindowScale, max_width), y + 30 * fWindowScale});
 
             pdialog->center();
 
@@ -10621,13 +10861,670 @@ namespace apex
             pbutton->set_callback_on_click(
                [pdialogRaw]()
                {
+
                   pdialogRaw->hide();
 
                   pdialogRaw->destroy_window();
+
                });
 
             pdialog->show_front(puseractivationtoken);
+
          });
+   }
+
+
+   void application::on_request(::request * prequest)
+   {
+
+      if(prequest->m_ecommand == e_command_file_open)
+      {
+
+         auto path  = prequest->m_payloadFile.as_file_path();
+
+         if(::url::is(path))
+         {
+
+            handle_uri(path);
+
+         }
+
+      }
+
+   }
+
+
+   string application::_draw2d_get_implementation_name_setting()
+   {
+
+      ::string strImplementationName;
+
+      // auto pdirectorysystem = directory_system();
+
+      //::file::path path = "cloud://application" / m_strAppId / "gpu.txt";
+
+      // strImplementationName = file()->safe_get_string(path);
+
+      strImplementationName = application_file_setting_by_operating_system("draw2d.txt");
+
+      if (strImplementationName.has_character())
+      {
+
+         return strImplementationName;
+
+      }
+
+      return {};
+
+   }
+
+
+   void application::_draw2d_set_implementation_name_setting(const ::string &strImplementationName)
+   {
+
+      set_application_file_setting_by_operating_system("draw2d.txt", strImplementationName);
+
+      _on_set_draw2d_implementation_name_setting();
+
+   }
+
+   
+   void application::_on_set_draw2d_implementation_name_setting()
+   {
+
+
+   }
+
+
+   string application::_draw2d_get_implementation_name()
+   {
+
+       string strImplementationName;
+
+       strImplementationName = m_strDraw2dImplementation;
+
+       if (strImplementationName.has_character())
+       {
+
+           return strImplementationName;
+
+       }
+
+       //auto pdirectorysystem = directory_system();
+
+       //::file::path path = "cloud://application" / m_strAppId / "draw2d.txt";
+
+       //strImplementationName = file()->safe_get_string(path);
+
+       strImplementationName = _draw2d_get_implementation_name_setting();
+
+       //      throw ::exception(todo);
+
+       if (strImplementationName.has_character())
+       {
+
+           return implementation_name("draw2d", strImplementationName);
+
+       }
+
+       auto path = directory_system()->roaming() / m_strAppId / "draw2d.txt";
+
+       strImplementationName = file_system()->as_string(path);
+
+       if (strImplementationName.has_character())
+       {
+
+           return implementation_name("draw2d", strImplementationName);
+
+       }
+
+       return {};
+
+   }
+
+
+   string application::_imaging_get_implementation_name()
+   {
+
+      string strImplementationName;
+
+      strImplementationName = m_strImagingImplementation;
+
+      if (strImplementationName.has_character())
+      {
+
+         return strImplementationName;
+
+      }
+
+      auto pdirectorysystem = directory_system();
+
+      ::file::path path = "cloud://application" / m_strAppId / "imaging.txt";
+
+      strImplementationName = file()->safe_get_string(path);
+
+      //      throw ::exception(todo);
+
+      if (strImplementationName.has_character())
+      {
+
+         return implementation_name("imaging", strImplementationName);
+
+      }
+
+      path = directory_system()->roaming() / m_strAppId / "imaging.txt";
+
+      strImplementationName = file_system()->as_string(path);
+
+      if (strImplementationName.has_character())
+      {
+
+         return implementation_name("imaging", strImplementationName);
+      }
+
+      return {};
+
+   }
+
+
+   string application::_typeface_get_implementation_name()
+   {
+
+      string strImplementationName;
+
+      strImplementationName = m_strTypefaceImplementation;
+
+      if (strImplementationName.has_character())
+      {
+
+         return strImplementationName;
+      }
+
+      auto pdirectorysystem = directory_system();
+
+      ::file::path path = "cloud://application" / m_strAppId / "typeface.txt";
+
+      strImplementationName = file()->safe_get_string(path);
+
+      //      throw ::exception(todo);
+
+      if (strImplementationName.has_character())
+      {
+
+         return implementation_name("typeface", strImplementationName);
+      }
+
+      path = directory_system()->roaming() / m_strAppId / "typeface.txt";
+
+      strImplementationName = file_system()->as_string(path);
+
+      if (strImplementationName.has_character())
+      {
+
+         return implementation_name("typeface", strImplementationName);
+      }
+
+      return {};
+
+   }
+
+
+   string application::_gpu_get_implementation_name_setting()
+   {
+
+      ::string strImplementationName;
+
+      //auto pdirectorysystem = directory_system();
+
+      //::file::path path = "cloud://application" / m_strAppId / "gpu.txt";
+
+      //strImplementationName = file()->safe_get_string(path);
+
+      strImplementationName = application_file_setting_by_operating_system("graphics3d.txt");
+
+      if (strImplementationName.has_character())
+      {
+
+         return strImplementationName;
+
+      }
+
+      return strImplementationName;
+
+   }
+
+   
+   void application::_gpu_set_implementation_name_setting(const ::string & strImplementationName)
+   {
+
+      set_application_file_setting_by_operating_system("graphics3d.txt", strImplementationName);
+
+      _on_set_gpu_implementation_name_setting();
+
+   }
+
+
+   void application::_on_set_gpu_implementation_name_setting()
+   {
+      
+
+   }
+
+
+   string application::_gpu_get_implementation_name()
+   {
+
+      string strImplementationName;
+
+      strImplementationName = m_strGpuImplementation;
+
+      if (strImplementationName.has_character())
+      {
+
+         return strImplementationName;
+
+      }
+
+      strImplementationName = _gpu_get_implementation_name_setting();
+
+      //      throw ::exception(todo);
+
+      if (strImplementationName.has_character())
+      {
+
+         return implementation_name("gpu", strImplementationName);
+
+      }
+
+      auto path = directory_system()->roaming() / m_strAppId / "graphics3d.txt";
+
+      strImplementationName = file_system()->as_string(path);
+
+      if (strImplementationName.has_character())
+      {
+
+         return implementation_name("gpu", strImplementationName);
+
+      }
+
+      return {};
+
+   }
+
+
+   bool application::is_using_gpu()
+   {
+
+      // Selecting a default API must not enable GPU support for a CPU-rendered application.
+      return m_bGpu2 || use_gpu_swap_chain()
+         || _gpu_get_implementation_name().has_character();
+
+   }
+
+
+   string application::draw2d_get_implementation_name()
+   { 
+
+       ::graphics::early_configuration earlyconfiguration;
+
+       bool bUseSwapChain = use_gpu_swap_chain();
+
+       auto strGpu = gpu_get_implementation_name();
+
+       auto strDraw2d = _draw2d_get_implementation_name();
+
+       auto eoperatingsystem = ::operating_system::get();
+
+//#ifdef WINDOWS_DESKTOP
+//
+//       constexpr bool bWindows = true;
+//
+//#else
+//
+//       constexpr bool bWindows = false;
+//
+//#endif
+//
+//#ifdef __APPLE__
+//
+//       constexpr bool bApple = true;
+//
+//#else
+//
+//       constexpr bool bApple = false;
+//
+//#endif
+//
+//#ifdef UNIVERSAL_WINDOWS
+//
+//       constexpr bool bUniversalWindows = true;
+//
+//#else
+//
+//       constexpr bool bUniversalWindows = false;
+//
+//#endif
+//
+//#ifdef __HAIKU___
+//
+//       constexpr bool bUniversalWindows = true;
+//
+//#else
+//
+//       constexpr bool bUniversalWindows = false;
+//
+//#endif
+
+       if (is_using_gpu())
+       {
+
+           auto straDraw2dApis = earlyconfiguration.draw2d_apis(strGpu, !bUseSwapChain, eoperatingsystem);
+
+           auto strDraw2dApi = earlyconfiguration.draw2d_api(strDraw2d, straDraw2dApis);
+
+           return system()->implementation_name("draw2d", strDraw2dApi.c_str());
+
+       }
+
+       // CPU rendering uses the off-screen draw2d backends (for example, Cairo).
+       auto straDraw2dApis = earlyconfiguration.draw2d_apis(strGpu, true, eoperatingsystem);
+
+       auto strDraw2dApi = earlyconfiguration.draw2d_api(strDraw2d, straDraw2dApis);
+
+       return system()->implementation_name("draw2d", strDraw2dApi.c_str());
+
+//
+//#ifdef WINDOWS_DESKTOP
+//
+//      return implementation_name("draw2d", "gdiplus");
+//
+//#elif __APPLE__
+//
+//      return implementation_name("draw2d", "quartz2d");
+//
+//#elif defined(UNIVERSAL_WINDOWS)
+//
+//      return implementation_name("draw2d", "direct2d");
+//
+//#elif defined(__HAIKU__)
+//
+//      return implementation_name("draw2d", "haiku");
+//
+//#else
+//
+//      return implementation_name("draw2d", "cairo");
+//
+//#endif
+
+   }
+
+
+   string application::imaging_get_implementation_name()
+   {
+   
+      string strImplementationName;
+   
+      strImplementationName = m_strImagingImplementation;
+   
+      if (strImplementationName.has_character())
+      {
+   
+         return strImplementationName;
+   
+      }
+
+      auto pdirectorysystem = directory_system();
+
+      ::file::path path = "cloud://application" / m_strAppId / "imaging.txt";
+
+      strImplementationName = file()->safe_get_string(path);
+
+      //      throw ::exception(todo);
+
+      if (strImplementationName.has_character())
+      {
+
+         return implementation_name("imaging", strImplementationName);
+
+      }
+
+      path = directory_system()->roaming() / m_strAppId / "imaging.txt";
+
+      strImplementationName = file_system()->as_string(path);
+
+      if (strImplementationName.has_character())
+      {
+
+         return implementation_name("draw2d", strImplementationName);
+
+      }
+   
+#if defined(WINDOWS) && defined(__REACTOS__)
+   
+      return implementation_name("imaging", "freeimage");
+   
+#elif defined(WINDOWS)
+   
+      return implementation_name("imaging", "wic");
+   
+#elif defined(__APPLE__)
+   
+      return implementation_name("imaging", "coreimage");
+   
+#else
+   
+      return implementation_name("imaging", "freeimage");
+   
+#endif
+   
+   }
+   
+
+
+   string application::typeface_get_implementation_name()
+   {
+
+      string strImplementationName;
+
+      strImplementationName = m_strTypefaceImplementation;
+
+      if (strImplementationName.has_character())
+      {
+
+         return strImplementationName;
+
+      }
+
+      ::file::path path = directory_system()->roaming() / "system/typeface.txt";
+
+      strImplementationName = file_system()->safe_get_string(path);
+
+      if (strImplementationName.has_character())
+      {
+
+         return implementation_name("typeface", strImplementationName);
+
+      }
+
+      path = directory_system()->roaming() / m_strAppId / "typeface.txt";
+
+      strImplementationName = file_system()->as_string(path);
+
+      if (strImplementationName.has_character())
+      {
+
+         return implementation_name("typeface", strImplementationName);
+
+      }
+
+#ifdef WINDOWS_DESKTOP
+
+      return implementation_name("typeface", "gdiplus");
+
+#elif __APPLE__
+
+      return implementation_name("typeface", "quartz2d");
+
+#elif defined(UNIVERSAL_WINDOWS)
+
+      return implementation_name("typeface", "direct2d");
+
+#else
+
+      return implementation_name("typeface", "freetype");
+
+#endif
+
+   }
+
+
+   ::string application::gpu_get_implementation_name()
+   {
+
+      //string strImplementationName;
+
+      //strImplementationName = m_strGpuImplementation;
+
+      //if (strImplementationName.has_character())
+      //{
+
+      //   return strImplementationName;
+
+      //}
+
+      auto strGpuImplementation = _gpu_get_implementation_name();
+
+      strGpuImplementation.begins_eat("gpu_");
+
+      ::graphics::early_configuration earlyconfiguration;
+
+      auto straGpuApis = earlyconfiguration.gpu_apis();
+
+      auto strMessage = _001Message("gpu_get_implementation_name gpu_apis", straGpuApis);
+
+      information(strMessage);
+
+      if (!straGpuApis.contains(strGpuImplementation))
+      {
+
+         return implementation_name("gpu", straGpuApis.first());
+
+      }
+
+      return implementation_name("gpu", strGpuImplementation);
+
+   }
+
+
+   ::string application::_get_graphics3d_output_setting()
+   {
+
+      ::string strOutput;
+
+      // auto pdirectorysystem = directory_system();
+
+      //::file::path path = "cloud://application" / m_strAppId / "graphics3d_output.txt";
+
+      // strOutput = file()->safe_get_string(path);
+
+      strOutput = application_file_setting("graphics3d_output.txt");
+
+      if (strOutput.has_character())
+      {
+
+         return strOutput;
+
+      }
+
+      return strOutput;
+
+
+   }
+
+   
+   void application::_set_graphics3d_output_setting(const ::string &strOutput)
+   {
+
+      set_application_file_setting("graphics3d_output.txt", strOutput);
+
+      _on_set_graphics3d_output_setting();
+
+   }
+
+
+   void application::_on_set_graphics3d_output_setting()
+   {
+
+
+   }
+
+
+   ::string application::get_graphics3d_output()
+   {
+
+       if (m_bGraphics3dOutput.undefined())
+       {
+
+           if (m_strGraphics3dOutput.is_empty())
+           {
+
+               m_strGraphics3dOutput = _get_graphics3d_output_setting();
+
+           }
+
+           m_strGraphics3dOutput.trim();
+
+           m_strGraphics3dOutput.make_lower();
+
+           auto strOutput = m_strGraphics3dOutput;
+
+           if (strOutput == "on_screen" || strOutput == "swap_chain" || strOutput == "onscreen")
+           {
+
+               m_strGraphics3dOutput = "on_screen";
+
+           }
+           else
+           {
+
+               m_strGraphics3dOutput = "off_screen";
+
+           }
+
+           m_bGraphics3dOutput = true;
+
+       }
+      
+       return m_strGraphics3dOutput;
+
+   }
+
+
+   bool application::use_gpu_swap_chain()
+   {
+
+       if (m_gpu.m_bUseSwapChainWindow2.undefined())
+       {
+
+           ::string strOutput = get_graphics3d_output();
+
+           if(strOutput == "on_screen" || strOutput == "swap_chain" || strOutput == "onscreen")
+           { 
+           
+               m_gpu.m_bUseSwapChainWindow2 = true;
+           
+           }
+           else
+           {
+
+               m_gpu.m_bUseSwapChainWindow2 = false;
+
+           }
+
+       }
+
+       return m_gpu.m_bUseSwapChainWindow2;
+
    }
 
 

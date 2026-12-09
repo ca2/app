@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 
 
 #ifndef CUBE
@@ -6,7 +6,7 @@
 #ifdef UNIVERSAL_WINDOWS
 [MTAThread]
 #endif
-int_bool WINAPI DllMain(HINSTANCE hInstance, unsigned int dwReason, LPVOID lpReserved)
+::i32_bool WINAPI DllMain(HINSTANCE hInstance, ::u32 dwReason, LPVOID lpReserved)
 {
 
    __UNREFERENCED_PARAMETER(hInstance);

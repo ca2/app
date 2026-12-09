@@ -1,8 +1,9 @@
-#include "framework.h"
+#include "platform.h"
 #include "control_box.h"
 #include "acme/constant/user_message.h"
 #include "aura/user/user/frame_interaction.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 
 
 namespace experience_nanoui
@@ -22,13 +23,13 @@ namespace experience_nanoui
    }
 
 
-   void control_box::_001OnNcDraw(::draw2d::graphics_pointer & pgraphics)
+   void control_box::_001OnNcDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
 
    }
 
-   void control_box::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void control_box::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       if ((top_level()->frame_is_transparent() && !top_level()->is_active_window()) || !top_level_frame()->m_bShowControlBox)
@@ -47,7 +48,7 @@ namespace experience_nanoui
 
       }
 
-      pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
       ::color::color crBackground;
 
@@ -64,7 +65,7 @@ namespace experience_nanoui
 
       }
 
-      pgraphics->fill_rectangle(rectangleX, crBackground);
+      pdraw2dgraphics->fill_rectangle(rectangleX, crBackground);
 
    }
 
@@ -93,10 +94,10 @@ namespace experience_nanoui
    }
 
 
-   void control_box::on_timer(::timer * ptimer)
+   void control_box::operator()(::timer * ptimer)
    {
 
-      ::experience::control_box::on_timer(ptimer);
+      ::experience::control_box::operator()(ptimer);
 
    }
 
@@ -113,7 +114,7 @@ namespace experience_nanoui
    }
 
 
-   int control_box::calculate_button_size(::draw2d::graphics_pointer & pgraphics)
+   ::i32 control_box::calculate_button_size(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       return 26;
@@ -121,17 +122,17 @@ namespace experience_nanoui
    }
 
 
-   ::int_rectangle control_box::get_button_margin(::experience::enum_button ebutton)
+   ::i32_rectangle control_box::get_button_margin(::experience::enum_button ebutton)
    {
 
       if (::experience::e_button_close == ebutton)
       {
 
-         return ::int_rectangle(1, 4, 4, 4);
+         return ::i32_rectangle(1, 4, 4, 4);
 
       }
 
-      return ::int_rectangle(1, 4, 2, 4);
+      return ::i32_rectangle(1, 4, 2, 4);
 
    }
 

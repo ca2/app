@@ -2,7 +2,7 @@
 #pragma once
 
 
-#if defined(LINUX) || defined(__APPLE__) || defined(__BSD__)
+#if defined(LINUX) || defined(__APPLE__) || defined(__BSD__) || defined(__SUNOS__) || defined(__HAIKU__)
 #include <sys/types.h>
 #include <sys/sem.h>
 #endif
@@ -38,7 +38,7 @@ class CLASS_DECL_ACME happening :
 public:
 
 
-   int m_iEventSerialId;
+   ::i32 m_iEventSerialId;
 
 #ifdef WINDOWS
 
@@ -47,12 +47,12 @@ public:
 #endif
 
 
-#if defined(LINUX) || defined(__APPLE__) || defined(__ANDROID__) || defined(__BSD__)
+#if defined(LINUX) || defined(__APPLE__) || defined(__ANDROID__) || defined(__BSD__) || defined(__SUNOS__) || defined(__HAIKU__)
 
    /// Private Mutexes
    bool              m_bManualEvent;
    bool              m_bSignaled;  // meaningful only when m_bManualEvent
-   int               m_iSignalId;  // meaningful only when m_bManualEvent
+   ::i32               m_iSignalId;  // meaningful only when m_bManualEvent
    void *            m_pcond; // pthread_cond_t
    void *            m_pmutex; // pthread_mutex_t;
 
@@ -64,10 +64,10 @@ public:
 #endif
 
 
-#if defined(LINUX) || defined(__APPLE__) || defined(__BSD__) || defined(__ANDROID__)
+#if defined(LINUX) || defined(__APPLE__) || defined(__BSD__) || defined(__ANDROID__) || defined(__SUNOS__) || defined(__HAIKU__)
 
    /// Named Mutexes
-   int               m_sem;
+   ::i32               m_sem;
 
 #endif
 

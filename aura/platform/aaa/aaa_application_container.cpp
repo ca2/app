@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 //#include "berg/user/user/_component.h"
 #include "aura/platform/app_core.h"
 
@@ -104,7 +104,7 @@ void application_container::request_exit()
 
          }
 
-         int i = 50;
+         ::i32 i = 50;
 
          while (i > 0 && applicationa.get_size() > 0)
          {

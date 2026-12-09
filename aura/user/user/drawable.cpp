@@ -1,4 +1,4 @@
-#include "framework.h" // previously aqua/user/user.h
+#include "platform.h" // previously aqua/user/user.h
 #include "drawable.h"
 #include "acme/exception/interface_only.h"
 //#include "aura/message/user.h"
@@ -23,7 +23,7 @@ namespace user
    void drawable::destroy()
    {
 
-      ::draw2d::host::destroy();
+      //::draw2d::host::destroy();
 
       ::user::acme_container::destroy();
 
@@ -31,23 +31,23 @@ namespace user
    }
 
 
-   void drawable::_000DrawImpl(::draw2d::graphics_pointer & pgraphics)
+   void drawable::_000DrawImpl(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      __UNREFERENCED_PARAMETER(pgraphics);
+      __UNREFERENCED_PARAMETER(pdraw2dgraphics);
 
    }
 
 
-   void drawable::_001OnDraw(::draw2d::graphics_pointer& pgraphics)
+   void drawable::_001OnDraw(::draw2d::graphics_pointer& pdraw2dgraphics)
    {
 
-      __UNREFERENCED_PARAMETER(pgraphics);
+      __UNREFERENCED_PARAMETER(pdraw2dgraphics);
 
    }
 
 
-   bool drawable::_000OnBeforeDraw(::draw2d::graphics_pointer& pgraphics)
+   bool drawable::_000OnBeforeDraw(::draw2d::graphics_pointer& pdraw2dgraphics)
    {
 
       return true;
@@ -55,7 +55,7 @@ namespace user
    }
 
 
-   ::item_pointer drawable::parent_client_hit_test(const ::int_point& point, e_zorder ezorder)
+   ::item_pointer drawable::parent_client_hit_test(const ::i32_point& point, e_zorder ezorder)
    {
 
       __UNREFERENCED_PARAMETER(point);
@@ -65,7 +65,7 @@ namespace user
    }
 
 
-   ::item_pointer drawable::parent_client_on_hit_test(const ::int_point & point, e_zorder ezorder)
+   ::item_pointer drawable::parent_client_on_hit_test(const ::i32_point & point, e_zorder ezorder)
    {
 
       return nullptr;
@@ -73,32 +73,32 @@ namespace user
    }
 
 
-   void drawable::_000OnDraw(::draw2d::graphics_pointer& pgraphics)
+   void drawable::_000OnDraw(::draw2d::graphics_pointer& pdraw2dgraphics)
    {
 
    }
 
 
-   void drawable::_000CallOnDraw(::draw2d::graphics_pointer& pgraphics)
+   void drawable::_000CallOnDraw(::draw2d::graphics_pointer& pdraw2dgraphics)
    {
 
-      _000OnDraw(pgraphics);
+      _000OnDraw(pdraw2dgraphics);
 
    }
 
 
-   void drawable::_001DeferPaintLayeredWindowBackground(::draw2d::graphics_pointer& pgraphics)
+   void drawable::_001DeferPaintLayeredWindowBackground(::draw2d::graphics_pointer& pdraw2dgraphics)
    {
    }
 
-   void drawable::_001OnDeferPaintLayeredWindowBackground(::draw2d::graphics_pointer& pgraphics)
+   void drawable::_001OnDeferPaintLayeredWindowBackground(::draw2d::graphics_pointer& pdraw2dgraphics)
    {
    }
 
 
 
 
-   //bool drawable::_get_client_rect(::long_long_rectangle * prectangle)
+   //bool drawable::_get_client_rect(::i64_rectangle * prectangle)
    //{
 
    //   copy(prectangle, get_window_rect64());
@@ -110,7 +110,7 @@ namespace user
    //}
 
 
-   //bool drawable::_get_window_rect(::long_long_rectangle * prectangle)
+   //bool drawable::_get_window_rect(::i64_rectangle * prectangle)
    //{
 
    //   copy(prectangle, get_client_rect64());
@@ -156,7 +156,7 @@ namespace user
    }*/
 
 
-   //::item * drawable::hit_test(const ::int_point & point, ::user::e_zorder ezorder)
+   //::item * drawable::hit_test(const ::i32_point & point, ::user::e_zorder ezorder)
    //{
 
    //   ::item item; hit_test(item, point); return item;

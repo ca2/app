@@ -1,5 +1,5 @@
 // Created by camilo on 2021-08-08 14:11 BRT <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "apex/progress/listener.h"
 
 
@@ -7,7 +7,7 @@ namespace progress
 {
 
 
-   void listener::on_progress(double dRate)
+   void listener::on_progress(::f64 dRate)
    {
 
    }

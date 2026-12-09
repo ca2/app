@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include <math.h>
 
 
@@ -65,7 +65,7 @@ namespace hellobase
 
       datastream()->get("cur_per_second", v);
 
-      m_frequencyFramesPerSecond = v.get_double();
+      m_frequencyFramesPerSecond = v.get_f64();
 auto m_timeRoll = ::time::now();
 
    }
@@ -85,17 +85,17 @@ auto m_timeRoll = ::time::now();
 
    }
 
-   void impact_base::_001OnNcDraw(::draw2d::graphics_pointer & pgraphics)
+   void impact_base::_001OnNcDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       ::user::impact::_001OnNcDraw(pgraphicsParam);
 
    }
 
-   void impact_base::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void impact_base::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      //unsigned long long startTime = get_nanos();
+      //::u64 startTime = get_nanos();
 
       defer_check_on_draw_layout();
 
@@ -118,7 +118,7 @@ auto m_timeRoll = ::time::now();
 
 /*         ::image::image_pointer pimage = m_pimagePost;
 
-/*         _006OnDraw(pimage->g());
+/*         _006OnDraw(pdraw2dgraphicsImage);
 
       }
 
@@ -128,9 +128,9 @@ auto m_timeRoll = ::time::now();
       m_pimageTime->Fill(0, 0, 0, 0);
 
 
-      int xOffset;
+      ::i32 xOffset;
 
-      xOffset = int (m_pimageTime->width() * m_frequencyFramesPerSecond * (double)(m_timeRoll->elapsed()) / 1000->0); // x = v->t; f=fps  1920 * 1FPS * t
+      xOffset = ::i32 (m_pimageTime->width() * m_frequencyFramesPerSecond * (::f64)(m_timeRoll->elapsed()) / 1000->0); // x = v->t; f=fps  1920 * 1FPS * t
 
       xOffset %= m_pimageTime->width();
 
@@ -141,8 +141,8 @@ auto m_timeRoll = ::time::now();
 
       }
 
-      m_pimageTime->from(int_point(xOffset, 0), m_pimagePost, ::int_point(), ::int_size(m_pimagePost->width() - xOffset, m_pimagePost->height()));
-      m_pimageTime->from(::int_point(), m_pimagePost, int_point(m_pimagePost->width() - xOffset, 0), int_size(xOffset, m_pimagePost->height()));
+      m_pimageTime->from(i32_point(xOffset, 0), m_pimagePost, ::i32_point(), ::i32_size(m_pimagePost->width() - xOffset, m_pimagePost->height()));
+      m_pimageTime->from(::i32_point(), m_pimagePost, i32_point(m_pimagePost->width() - xOffset, 0), i32_size(xOffset, m_pimagePost->height()));
 
       //m_pimagePost->from(m_pimageTime);
       _001OnPostProcess(m_pimageTime->get_graphics());
@@ -181,23 +181,23 @@ auto m_timeRoll = ::time::now();
       pdcParam->TextOutA(0, 0, as_string(m_dwaFrame.get_size()));*/
 
 
-      int_size s = m_pimageTime->get_size();
+      i32_size s = m_pimageTime->get_size();
 
-      ::draw2d::graphics_pointer & pgraphics = m_pimageTime->get_graphics();
+      ::draw2d::graphics_pointer & pdraw2dgraphics = m_pimageTime->get_graphics();
 
-      pdcParam->from(s, pgraphics);
+      pdcParam->from(s, pdraw2dgraphics);
 
       //pdcScreen->FillSolidRect(10,10,100,100,argb(184,49,184,60));
 
       //pdcScreen->Draw3dRect(200,200,100,100,argb(255,0,255,0),argb(255,0,0,255));
-      //unsigned long long endTime = get_nanos();
+      //::u64 endTime = get_nanos();
 
-      //unsigned long long microsecond = (endTime - startTime) / 1000;
+      //::u64 microsecond = (endTime - startTime) / 1000;
 
-      //char sz[512];
+      //::i8 sz[512];
 
       //informationf("impact:");
-      //::ansi_from_unsigned_long_long(sz, microsecond, 10);
+      //::ansi_from_u64(sz, microsecond, 10);
       //::information(sz);
       //informationf(", ");
 
@@ -205,7 +205,7 @@ auto m_timeRoll = ::time::now();
 
       //d->create(rectangleX.size());
 
-      //d->get_graphics()->BitBlt(rectangleX, pimage->g());
+      //d->get_graphics()->BitBlt(rectangleX, pdraw2dgraphicsImage);
 
       //d.save_to_file(         auto psystem = system();
 
@@ -219,14 +219,14 @@ pdirectorysystem->system() / "obs.png");
       //pdcParam->set_text_color(m_colorDrawStatus);
 
       //string str1;
-      //str1 = "FPS: " + as_string((int) get_wnd()->m_pimpl.cast<::windowing::window>()->m_dUpdateScreenFps);
+      //str1 = "FPS: " + as_string((::i32) get_wnd()->m_pimpl.cast<::windowing::window>()->m_dUpdateScreenFps);
       //m_yDrawStatus = 10;
       //pdcParam->TextOutA(10, m_yDrawStatus, str1);
       //m_yDrawStatus += m_pfontDrawStatus->m_dFontSize;
       //if (m_prender != nullptr)
       //{
       //
-      //   str1 = "Render FPS: " + as_string((int) m_prender->m_dRenderFps);
+      //   str1 = "Render FPS: " + as_string((::i32) m_prender->m_dRenderFps);
       //   pdcParam->TextOutA(10, m_yDrawStatus, str1);
       //   m_yDrawStatus += m_pfontDrawStatus->m_dFontSize;
       //}
@@ -234,46 +234,46 @@ pdirectorysystem->system() / "obs.png");
 
    }
 
-   void impact_base::on_draw_image_layer(::draw2d::graphics_pointer & pgraphics)
+   void impact_base::on_draw_image_layer(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
 
    }
 
-   void impact_base::_006OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void impact_base::_006OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
 
    }
 
-   void impact_base::_001OnPostProcess(::draw2d::graphics_pointer & pgraphics)
+   void impact_base::_001OnPostProcess(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       if (m_eeffect == effect_crt)
       {
-         int iFactor = 2;
-         int iMult = 1 << iFactor;
+         ::i32 iFactor = 2;
+         ::i32 iMult = 1 << iFactor;
 
          auto rectangleX = this->rectangle();
 
-         int_size s = rectangleX.size();
+         i32_size s = rectangleX.size();
 
-         int_size s2(s.cx / iMult, s.cy / iMult);
+         i32_size s2(s.cx / iMult, s.cy / iMult);
 
 /*         m_pimage1 = create_image(s2);
 
-         m_pimage1->get_graphics()->set_alpha_mode(::draw2d::e_alpha_mode_set);
+         m_pgraphicsImage1->set_alpha_mode(::draw2d::e_alpha_mode_set);
 
-         m_pimage1->get_graphics()->StretchBlt(0, 0, s2.cx, s2->cy, pgraphics, 0, 0, s->cx, s->cy);
+         m_pgraphicsImage1->StretchBlt(0, 0, s2.cx, s2->cy, pdraw2dgraphics, 0, 0, s->cx, s->cy);
 
          //if (0)
          {
 
-/*            if (pgraphics->m_pimage != nullptr)
+/*            if (pdraw2dgraphics->m_pimage != nullptr)
             {
 
-               pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_set);
-               pgraphics->StretchBlt(0, 0, s.cx, s.cy, m_pimage1->get_graphics(), 0, 0, s2->cx, s2->cy);
+               pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_set);
+               pdraw2dgraphics->StretchBlt(0, 0, s.cx, s.cy, m_pgraphicsImage1->, 0, 0, s2->cx, s2->cy);
 
 
             }
@@ -282,8 +282,8 @@ pdirectorysystem->system() / "obs.png");
 
 /*               m_pimage2 = create_image(s);
 
-               m_pimage2->get_graphics()->set_alpha_mode(::draw2d::e_alpha_mode_set);
-               m_pimage2->get_graphics()->StretchBlt(0, 0, s.cx, s.cy, m_pimage1->get_graphics(), 0, 0, s2->cx, s2->cy);
+               m_pgraphicsImage2->set_alpha_mode(::draw2d::e_alpha_mode_set);
+               m_pgraphicsImage2->StretchBlt(0, 0, s.cx, s.cy, m_pgraphicsImage1->, 0, 0, s2->cx, s2->cy);
 
 
             }
@@ -291,9 +291,9 @@ pdirectorysystem->system() / "obs.png");
 
             color32_t color32;
 
-            unsigned char a, r, g, b, rm, gm, bm;
+            ::u8 a, r, g, b, rm, gm, bm;
 
-/*            ::image::image_pointer pimage = pgraphics->m_pimage;
+/*            ::image::image_pointer pimage = pdraw2dgraphics->m_pimage;
 
 /*            if (pimage->is_null())
             {
@@ -304,33 +304,33 @@ pdirectorysystem->system() / "obs.png");
 
 /*            pimage->map();
 
-            int h = (s.cy / 3) * 3;
+            ::i32 h = (s.cy / 3) * 3;
 
-            int w = (s.cx / 3) * 3;
+            ::i32 w = (s.cx / 3) * 3;
 
-/*            int rstride = pimage->scan_size() / sizeof(color32_t);
+/*            ::i32 rstride = pimage->scan_size() / sizeof(color32_t);
 
 /*            color32_t * pdata = pimage->get_data();
 
-            int i1;
-            int i2;
-            int i3;
+            ::i32 i1;
+            ::i32 i2;
+            ::i32 i3;
             color32_t cr1;
             color32_t cr2;
             color32_t cr3;
 
-            for (int i = 0; i < h; i += 3)
+            for (::i32 i = 0; i < h; i += 3)
             {
-               for (int j = 0; j < w; j += 3)
+               for (::i32 j = 0; j < w; j += 3)
                {
                   i1 = i * rstride + j;
                   i2 = i1 + rstride;
                   i3 = i2 + rstride;
                   color32 = pdata[i1];
-                  a = color32_byte_opacity(color32);
-                  r = color32_byte_red(color32);
-                  g = color32_byte_green(color32);
-                  b = color32_byte_blue(color32);
+                  a = color32_u8_opacity(color32);
+                  r = color32_u8_red(color32);
+                  g = color32_u8_green(color32);
+                  b = color32_u8_blue(color32);
                   rm = (g + b) / 4;
                   gm = (r + b) / 4;
                   bm = (r + g) / 4;
@@ -352,10 +352,10 @@ pdirectorysystem->system() / "obs.png");
 
             }
 
-/*            if (pgraphics->m_pimage == nullptr)
+/*            if (pdraw2dgraphics->m_pimage == nullptr)
             {
 
-               pgraphics->BitBlt(0, 0, s.cx, s.cy, m_pimage2->get_graphics(), 0, 0);
+               pdraw2dgraphics->BitBlt(0, 0, s.cx, s.cy, m_pgraphicsImage2->, 0, 0);
 
             }
             else
@@ -369,12 +369,12 @@ pdirectorysystem->system() / "obs.png");
 
             ppen->create_solid(0.5, argb(84, 0, 0, 0));
 
-            pgraphics->SelectObject(pen);
+            pdraw2dgraphics->SelectObject(pen);
 
-            for (int i = 0; i < s.cy; i += 3)
+            for (::i32 i = 0; i < s.cy; i += 3)
             {
 
-               pgraphics->line(0, i, s.cx, i);
+               pdraw2dgraphics->line(0, i, s.cx, i);
 
             }
 

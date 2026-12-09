@@ -1,9 +1,10 @@
-#include "framework.h"
+#include "platform.h"
 #include "color_selector_impact.h"
 #include "acme/constant/id.h"
 #include "acme/constant/user_message.h"
-#include "acme/graphics/image/image32.h"
+#include "acme/graphics/image/image32_t.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/graphics/image/image.h"
 #include "aura/graphics/draw2d/brush.h"
 #include "aura/graphics/image/drawing.h"
@@ -25,9 +26,9 @@ namespace user
 
       m_bCompact = false;
 
-      m_atomImpact = COLORSEL_IMPACT;
+      m_atomImpact = "color_selection_impact";
 
-      id() = COLORSEL_IMPACT;
+      id() = "color_selection_impact";
 
    }
 
@@ -102,17 +103,17 @@ namespace user
    void color_selector_impact::on_message_create(::message::message * pmessage)
    {
 
-      //m_pimageBeam->create_image(this, ::int_size(32, 32));
+      //m_pimageBeam->create_image(this, ::i32_size(32, 32));
 
       //m_pimageBeam->fill(0);
 
-      //auto ppen = createø < ::draw2d::pen > ();
+      //auto pdraw2dpen = createø < ::draw2d::pen > ();
 
-      //ppen->create_solid(1.0, argb(255, 255, 255, 255));
+      //pdraw2dpen->create_solid(1.0, argb(255, 255, 255, 255));
 
-      //m_pimageBeam->g()->set(ppen);
+      //m_pgraphicsImageBeam->set(pdraw2dpen);
 
-      //m_pimageBeam->g()->DrawEllipse(int_rectangle_dimension(0, 0, 32, 32));
+      //m_pgraphicsImageBeam->DrawEllipse(i32_rectangle_dimension(0, 0, 32, 32));
 
 
 
@@ -150,7 +151,7 @@ namespace user
 
    //   color.set_hls(m_hls);
 
-   //   color.m_uchOpacity = 255;
+   //   color.m_u8Opacity = 255;
 
    //   return color;
 
@@ -171,7 +172,7 @@ namespace user
    //}
 
 
-   //void color_selector_impact::on_mouse(const ::int_point & point)
+   //void color_selector_impact::on_mouse(const ::i32_point & point)
    //{
 
    //   if (point.y >= m_rectangleColors.bottom)
@@ -195,18 +196,18 @@ namespace user
 
    //   }
 
-   //   int iColorsLeft = m_rectangleColors.left;
+   //   ::i32 iColorsLeft = m_rectangleColors.left;
 
-   //   int iColorsWidth = m_pimage->width();
+   //   ::i32 iColorsWidth = m_pimage->width();
 
-   //   int iColorsRight = iColorsLeft + iColorsWidth;
+   //   ::i32 iColorsRight = iColorsLeft + iColorsWidth;
 
    //   if (point.x < iColorsRight)
    //   {
 
-   //      int x = point.x - iColorsLeft;
+   //      ::i32 x = point.x - iColorsLeft;
 
-   //      int y = point.y - m_rectangleColors.top;
+   //      ::i32 y = point.y - m_rectangleColors.top;
 
    //      m_pointMouseColorBeam = point;
 
@@ -249,9 +250,9 @@ namespace user
    //   else if (point.x < m_rectangleColors.center().x + m_rectangleColors.width() / 8)
    //   {
 
-   //      auto pointLuminance = point - ::int_size(m_rectangleColors.center().x, m_rectangleColors.top);
+   //      auto pointLuminance = point - ::i32_size(m_rectangleColors.center().x, m_rectangleColors.top);
 
-   //      m_hls.m_dL = 1.0 - ((double)pointLuminance.y / (double) m_pimage->height());
+   //      m_hls.m_dL = 1.0 - ((::f64)pointLuminance.y / (::f64) m_pimage->height());
    //      
    //      if(has_handler())
    //      {
@@ -283,138 +284,138 @@ namespace user
    //}
 
 
-   //void color_selector_impact::draw_beam(::draw2d::graphics_pointer & pgraphics, const ::int_point & pointParam)
+   //void color_selector_impact::draw_beam(::draw2d::graphics_pointer & pdraw2dgraphics, const ::i32_point & pointParam)
    //{
 
-   //   double_point point(pointParam);
+   //   ::f64_point point(pointParam);
 
-   //   double dSize = 17.0;
+   //   ::f64 dSize = 17.0;
 
-   //   double_size sizeBeam(dSize,dSize);
+   //   ::f64_size sizeBeam(dSize,dSize);
 
-   //   double_rectangle rectangleOuter(point.x - sizeBeam.cx / 2.0, point.y - sizeBeam.cy / 2.0, point.x + sizeBeam.cx / 2.0, point.y + sizeBeam.cy / 2.0);
+   //   ::f64_rectangle rectangleOuter(point.x - sizeBeam.cx / 2.0, point.y - sizeBeam.cy / 2.0, point.x + sizeBeam.cx / 2.0, point.y + sizeBeam.cy / 2.0);
 
-   //   double_rectangle rectangleInner(rectangleOuter);
+   //   ::f64_rectangle rectangleInner(rectangleOuter);
 
    //   rectangleInner.deflate(sizeBeam.cx / 4.0, sizeBeam.cy / 4.0);
 
-   //   auto pbrush = createø < ::draw2d::brush > ();
+   //   auto pdraw2dbrush = createø < ::draw2d::brush > ();
 
-   //   pbrush->create_solid(argb(255, 0, 0, 0));
+   //   pdraw2dbrush->create_solid(argb(255, 0, 0, 0));
 
-   //   pgraphics->set(pbrush);
+   //   pdraw2dgraphics->set(pdraw2dbrush);
 
-   //   double dHalfTriBase = dSize / 8.0;
+   //   ::f64 dHalfTriBase = dSize / 8.0;
 
    //   {
 
-   //      double_point_array pointa;
+   //      f64_point_array pointa;
 
-   //      pointa.add(double_point(rectangleOuter.left, point.y - dHalfTriBase));
-   //      pointa.add(double_point(rectangleInner.left, point.y));
-   //      pointa.add(double_point(rectangleOuter.left, point.y + dHalfTriBase));
+   //      pointa.add(::f64_point(rectangleOuter.left, point.y - dHalfTriBase));
+   //      pointa.add(::f64_point(rectangleInner.left, point.y));
+   //      pointa.add(::f64_point(rectangleOuter.left, point.y + dHalfTriBase));
 
-   //      pgraphics->fill_polygon(pointa);
+   //      pdraw2dgraphics->fill_polygon(pointa);
 
    //   }
 
    //   {
 
-   //      double_point_array pointa;
+   //      f64_point_array pointa;
 
-   //      pointa.add(double_point(point.x - dHalfTriBase, rectangleOuter.top));
-   //      pointa.add(double_point(point.x, rectangleInner.top));
-   //      pointa.add(double_point(point.x + dHalfTriBase, rectangleOuter.top));
+   //      pointa.add(::f64_point(point.x - dHalfTriBase, rectangleOuter.top));
+   //      pointa.add(::f64_point(point.x, rectangleInner.top));
+   //      pointa.add(::f64_point(point.x + dHalfTriBase, rectangleOuter.top));
 
-   //      pgraphics->fill_polygon(pointa);
-
-   //   }
-
-   //   {
-
-   //      double_point_array pointa;
-
-   //      pointa.add(double_point(rectangleOuter.right, point.y - dHalfTriBase));
-   //      pointa.add(double_point(rectangleInner.right, point.y));
-   //      pointa.add(double_point(rectangleOuter.right, point.y + dHalfTriBase));
-
-   //      pgraphics->fill_polygon(pointa);
+   //      pdraw2dgraphics->fill_polygon(pointa);
 
    //   }
 
    //   {
 
-   //      double_point_array pointa;
+   //      f64_point_array pointa;
 
-   //      pointa.add(double_point(point.x - dHalfTriBase, rectangleOuter.bottom));
-   //      pointa.add(double_point(point.x, rectangleInner.bottom));
-   //      pointa.add(double_point(point.x + dHalfTriBase, rectangleOuter.bottom));
+   //      pointa.add(::f64_point(rectangleOuter.right, point.y - dHalfTriBase));
+   //      pointa.add(::f64_point(rectangleInner.right, point.y));
+   //      pointa.add(::f64_point(rectangleOuter.right, point.y + dHalfTriBase));
 
-   //      pgraphics->fill_polygon(pointa);
+   //      pdraw2dgraphics->fill_polygon(pointa);
+
+   //   }
+
+   //   {
+
+   //      f64_point_array pointa;
+
+   //      pointa.add(::f64_point(point.x - dHalfTriBase, rectangleOuter.bottom));
+   //      pointa.add(::f64_point(point.x, rectangleInner.bottom));
+   //      pointa.add(::f64_point(point.x + dHalfTriBase, rectangleOuter.bottom));
+
+   //      pdraw2dgraphics->fill_polygon(pointa);
 
    //   }
 
    //}
 
 
-   //void color_selector_impact::draw_level(::draw2d::graphics_pointer & pgraphics, const ::int_rectangle & rectangleW, int yParam)
+   //void color_selector_impact::draw_level(::draw2d::graphics_pointer & pdraw2dgraphics, const ::i32_rectangle & rectangleW, ::i32 yParam)
    //{
 
-   //   double y = yParam;
+   //   ::f64 y = yParam;
 
-   //   double dSize = 17.0;
+   //   ::f64 dSize = 17.0;
 
-   //   double_rectangle rectangleInner(rectangleW);
+   //   ::f64_rectangle rectangleInner(rectangleW);
 
-   //   double_rectangle rectangleOuter(rectangleInner);
+   //   ::f64_rectangle rectangleOuter(rectangleInner);
 
    //   rectangleOuter.inflate(dSize / 2.0, dSize / 2.0);
 
-   //   auto pbrush = createø < ::draw2d::brush > ();
+   //   auto pdraw2dbrush = createø < ::draw2d::brush > ();
 
-   //   pbrush->create_solid(argb(255, 0, 0, 0));
+   //   pdraw2dbrush->create_solid(argb(255, 0, 0, 0));
 
-   //   pgraphics->set(pbrush);
+   //   pdraw2dgraphics->set(pdraw2dbrush);
 
-   //   double dHalfTriBase = dSize / 8.0;
+   //   ::f64 dHalfTriBase = dSize / 8.0;
 
    //   {
 
-   //      double_point_array pointa;
+   //      f64_point_array pointa;
 
-   //      pointa.add(double_point(rectangleOuter.left, y - dHalfTriBase));
-   //      pointa.add(double_point(rectangleInner.left, y));
-   //      pointa.add(double_point(rectangleOuter.left, y + dHalfTriBase));
+   //      pointa.add(::f64_point(rectangleOuter.left, y - dHalfTriBase));
+   //      pointa.add(::f64_point(rectangleInner.left, y));
+   //      pointa.add(::f64_point(rectangleOuter.left, y + dHalfTriBase));
 
-   //      pgraphics->fill_polygon(pointa);
+   //      pdraw2dgraphics->fill_polygon(pointa);
 
    //   }
 
    //   {
 
-   //      double_point_array pointa;
+   //      f64_point_array pointa;
 
-   //      pointa.add(double_point(rectangleOuter.right, y - dHalfTriBase));
-   //      pointa.add(double_point(rectangleInner.right, y));
-   //      pointa.add(double_point(rectangleOuter.right, y + dHalfTriBase));
+   //      pointa.add(::f64_point(rectangleOuter.right, y - dHalfTriBase));
+   //      pointa.add(::f64_point(rectangleInner.right, y));
+   //      pointa.add(::f64_point(rectangleOuter.right, y + dHalfTriBase));
 
-   //      pgraphics->fill_polygon(pointa);
+   //      pdraw2dgraphics->fill_polygon(pointa);
 
    //   }
 
    //}
 
 
-   //void color_selector_impact::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   //void color_selector_impact::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    //{
 
-   //   ::int_rectangle rC;
+   //   ::i32_rectangle rC;
 
    //   rC = this->rectangle();
 
-   //   pgraphics->set_interpolation_mode(::draw2d::e_interpolation_mode_high_quality_bicubic);
+   //   pdraw2dgraphics->set_interpolation_mode(::draw2d::e_interpolation_mode_high_quality_bicubic);
 
-   //   ::int_rectangle rTarget;
+   //   ::i32_rectangle rTarget;
 
    //   rTarget.top_left() = m_rectangleColors.top_left();
 
@@ -427,9 +428,9 @@ namespace user
 
    //   rTarget.set_size(m_pimage->get_size());
 
-   //   ::int_rectangle rSource = m_pimage->rectangle();
+   //   ::i32_rectangle rSource = m_pimage->rectangle();
 
-   //   ::int_rectangle rCursor;
+   //   ::i32_rectangle rCursor;
 
    //   {
 
@@ -439,11 +440,11 @@ namespace user
 
    //      ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-   //      pgraphics->draw(imagedrawing);
+   //      pdraw2dgraphics->draw(imagedrawing);
 
    //   }
 
-   //   ::int_point point;
+   //   ::i32_point point;
 
    //   if (m_bMouseColorBeam)
    //   {
@@ -454,23 +455,23 @@ namespace user
    //   else
    //   {
 
-   //      point.x = (int)(rTarget.left + rTarget.width() * m_hls.m_dH);
+   //      point.x = (::i32)(rTarget.left + rTarget.width() * m_hls.m_dH);
 
-   //      point.y = (int)(rTarget.top + rTarget.height() * (1.0 - m_hls.m_dS));
+   //      point.y = (::i32)(rTarget.top + rTarget.height() * (1.0 - m_hls.m_dS));
 
    //   }
 
-   //   draw_beam(pgraphics, point);
+   //   draw_beam(pdraw2dgraphics, point);
 
-   //   ::int_rectangle rectangleLum1;
+   //   ::i32_rectangle rectangleLum1;
 
-   //   rectangleLum1.top_left() = m_rectangleColors.top_left() + ::int_size(m_pimage->width()-1, 0);
+   //   rectangleLum1.top_left() = m_rectangleColors.top_left() + ::i32_size(m_pimage->width()-1, 0);
 
    //   rectangleLum1.set_size(m_pimageLuminance->get_size());
 
    //   rSource = m_pimageLuminance->rectangle();
 
-   //   pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+   //   pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
    //   {
 
@@ -480,19 +481,19 @@ namespace user
 
    //      ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-   //      pgraphics->draw(imagedrawing);
+   //      pdraw2dgraphics->draw(imagedrawing);
 
    //   }
 
-   //   rTarget.top_left() = m_rectangleColors.top_left() + ::int_size(m_pimage->width() - 1 + m_pimageLuminance->get_size().cx - 1, 0);
+   //   rTarget.top_left() = m_rectangleColors.top_left() + ::i32_size(m_pimage->width() - 1 + m_pimageLuminance->get_size().cx - 1, 0);
 
    //   rTarget.set_size(m_rectangleColors.right - rTarget.left, m_pimage->height());
 
-   //   pgraphics->fill_rectangle(rTarget, get_color());
+   //   pdraw2dgraphics->fill_rectangle(rTarget, get_color());
 
-   //   int y = (int) (rectangleLum1.top + (1.0 - m_hls.m_dL)  * rectangleLum1.height());
+   //   ::i32 y = (::i32) (rectangleLum1.top + (1.0 - m_hls.m_dL)  * rectangleLum1.height());
 
-   //   draw_level(pgraphics, rectangleLum1, y);
+   //   draw_level(pdraw2dgraphics, rectangleLum1, y);
 
    //}
 
@@ -502,7 +503,7 @@ namespace user
    //   
    //   auto pmouse = pmessage->m_union.m_pmouse;
 
-   //   ::int_point point = pmouse->m_pointHost;
+   //   ::i32_point point = pmouse->m_pointHost;
 
    //   host_to_client()(point);
 
@@ -522,7 +523,7 @@ namespace user
 
    //   auto pmouse = pmessage->m_union.m_pmouse;
    //   
-   //   ::int_point point = pmouse->m_pointHost;
+   //   ::i32_point point = pmouse->m_pointHost;
    //   
    //   host_to_client()(point);
 
@@ -558,7 +559,7 @@ namespace user
    //   if (m_bLButtonPressed)
    //   {
 
-   //      ::int_point point = pmouse->m_pointHost;
+   //      ::i32_point point = pmouse->m_pointHost;
 
    //      host_to_client()(point);
 
@@ -571,10 +572,10 @@ namespace user
    //}
 
 
-   //void color_selector_impact::on_layout(::draw2d::graphics_pointer & pgraphics)
+   //void color_selector_impact::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    //{
 
-   //   ::user::impact::on_layout(pgraphics);
+   //   ::user::impact::on_layout(pdraw2dgraphics);
 
    //   auto rectangleX = this->rectangle();
 
@@ -585,7 +586,7 @@ namespace user
 
    //   }
 
-   //   ::int_rectangle rectangleColors;
+   //   ::i32_rectangle rectangleColors;
 
    //   rectangleColors = this->rectangle();
 
@@ -611,7 +612,7 @@ namespace user
 
    //      ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-   //      m_pimage->g()->draw(imagedrawing);
+   //      m_pgraphicsImage->draw(imagedrawing);
 
    //   }
 

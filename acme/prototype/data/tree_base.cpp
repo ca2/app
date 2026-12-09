@@ -1,5 +1,5 @@
 // From tree.cpp on 2025-03-28 22:36 <3ThomasBorregaardSorensen!!
-#include "framework.h" 
+#include "platform.h" 
 #include "tree_base.h"
 #include "tree_item_base.h"
 #include "listener.h"
@@ -172,7 +172,7 @@ namespace data
    void tree_base::_erase(::data::tree_item_base_ptr_array & itemptra)
    {
 
-      for(int i = 0; i < itemptra.get_count(); i++)
+      for(::i32 i = 0; i < itemptra.get_count(); i++)
       {
 
          _erase(itemptra[i]);
@@ -288,7 +288,7 @@ namespace data
    ::collection::index tree_base::_get_proper_item_index(::data::tree_item_base *pitemParam, ::collection::index * piLevel, ::collection::index * piCount)
    {
 
-      int iIndex = 0;
+      ::i32 iIndex = 0;
 
       ::collection::count iCount = 0;
 
@@ -755,7 +755,7 @@ namespace data
    }
 
 
-   void tree_base::_001OnItemContextMenu(::data::tree_item_base * pitem, const ::action_context & context, ::user::element * ptree, const ::int_point & point)
+   void tree_base::_001OnItemContextMenu(::data::tree_item_base * pitem, const ::action_context & context, ::user::element * ptree, const ::i32_point & point)
    {
 
 
@@ -913,9 +913,9 @@ namespace data
       try
       {
 
-         //auto pgraphics = ::draw2d::create_memory_graphics();
+         //auto pdraw2dgraphics = ::draw2d::create_memory_graphics();
 
-         //tree_layout(pgraphics);
+         //tree_layout(pdraw2dgraphics);
 
          on_tree_layout();
 
@@ -930,7 +930,7 @@ namespace data
    }
 
 
-   //void tree_base::tree_layout(::draw2d::graphics_pointer & pgraphics)
+   //void tree_base::tree_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    //{
 
    //}

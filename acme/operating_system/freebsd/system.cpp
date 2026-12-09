@@ -3,7 +3,7 @@
 // (as acme/os/linux/application_system_run.cpp)
 // Created by Camilo 2020-12-29 16:25 BRT <3TBS, Mummi and bilbo!!
 // (as acme/node/linux/system.cpp)
-#include "framework.h"
+#include "platform.h"
 //!!!#include "acme/operating_system/x11/_x11.h"
 #include <sys/utsname.h>
 
@@ -18,13 +18,13 @@
 //   }
 //
 //
-//   void system::system_construct(int argc, char** argv, char** envp)
+//   void system::system_construct(::i32 argc, char_pointer * argv, char_pointer * envp)
 //   {
 //
 //
 //   }
 //
-//   void system::system_construct(int argc, wchar_t** argv, wchar_t** envp)
+//   void system::system_construct(::i32 argc, wchar_t** argv, wchar_t** envp)
 //   {
 //
 //

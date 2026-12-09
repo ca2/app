@@ -28,12 +28,18 @@ namespace operating_system
 
       ::string          m_strName;
 
+      ::string          m_strFriendlyName;
+
       ::string          m_strSystemName;
       ::string          m_strSystemFamilyName;
       ::string          m_strSystemBranchName;
       ::string          m_strSystemReleaseName;
 
       ::string          m_strAmbientName;
+      ::string          m_strAmbientVersion;
+      ::string          m_strKernel;
+      ::string          m_strKernelName;
+      ::string          m_strKernelVersion;
 
       ::string          m_strSystem;
       ::string          m_strSystemFamily;
@@ -45,9 +51,9 @@ namespace operating_system
 
       ::string          m_strSystemAmbientReleaseArchitecture;
 
-      int               m_iMajor;
-      int               m_iMinor;
-      int               m_iPatch;
+      ::i32               m_iMajor;
+      ::i32               m_iMinor;
+      ::i32               m_iPatch;
       
       ::string          m_strIntegrationRelease;
       ::string          m_strStoreRelease;

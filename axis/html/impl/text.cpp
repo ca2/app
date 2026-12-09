@@ -1,8 +1,9 @@
-#include "framework.h"
+#include "platform.h"
 #include "text.h"
 #include "acme/parallelization/synchronous_lock.h"
 #include "acme/platform/keep.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/graphics/write_text/text_metric.h"
 //#include "acme/prototype/geometry2d/_enhanced.h"
 #include "aura/user/user/plain_edit.h"
@@ -103,21 +104,21 @@ namespace html
 
          }
 
-         ::draw2d::graphics_pointer & pgraphics = pdata->m_pcoredata->m_pgraphics;
+         ::draw2d::graphics_pointer & pdraw2dgraphics = pdata->m_pcoredata->m_pgraphics;
 
-         if(pgraphics == nullptr)
+         if(pdraw2dgraphics == nullptr)
          {
 
             return;
 
          }
 
-         font * pfont = pdata->get_font(m_pelemental);
+         font * pwritetextfont = pdata->get_font(m_pelemental);
 
-         if(pfont != nullptr)
+         if(pwritetextfont != nullptr)
          {
 
-            pgraphics->set(pfont->m_pfont);
+            pdraw2dgraphics->set(pwritetextfont->m_pwritetextfont);
 
          }
 
@@ -158,23 +159,23 @@ namespace html
 
 //         e_tag etag = m_pelemental->m_etag;
 
-         ::draw2d::graphics_pointer & pgraphics = pdata->m_pcoredata->m_pgraphics;
+         ::draw2d::graphics_pointer & pdraw2dgraphics = pdata->m_pcoredata->m_pgraphics;
 
-         if (pgraphics == nullptr)
+         if (pdraw2dgraphics == nullptr)
          {
 
             return;
 
          }
 
-         pgraphics->m_pdraw2dhost = pdata->m_pcoredata->m_puserinteraction;
+         pdraw2dgraphics->m_puserinteractionTopic = pdata->m_pcoredata->m_puserinteraction;
 
-         font * pfont = pdata->get_font(m_pelemental);
+         font * pwritetextfont = pdata->get_font(m_pelemental);
 
-         if (pfont != nullptr)
+         if (pwritetextfont != nullptr)
          {
 
-            pgraphics->set(pfont->m_pfont);
+            pdraw2dgraphics->set(pwritetextfont->m_pwritetextfont);
 
          }
 
@@ -189,21 +190,21 @@ namespace html
 
          }
 
-         pgraphics->m_puserinteractionDraw2dGraphics = pdata->m_pcoredata->m_puserinteraction;
+         pdraw2dgraphics->m_puserinteractionTopic = pdata->m_pcoredata->m_puserinteraction;
 
-         ::float_size size = pgraphics->get_text_extent(strMax);
+         ::f32_size size = pdraw2dgraphics->get_text_extent(strMax);
 
-         m_cxMax = (float) size.cx;
+         m_cxMax = (::f32) size.cx;
 
          //character_count iLastSpace = 0;
 
-         char ch;
+         ::i8 ch;
 
-         int iSpace = 0;
+         ::i32 iSpace = 0;
 
          string strLine;
 
-         for (int i = 0; i < str.length();)
+         for (::i32 i = 0; i < str.length();)
          {
 
             iSpace = 0;
@@ -274,7 +275,7 @@ namespace html
 
          m_cxMin = 0;
 
-         for (int i = 0; i < m_straWordSpace.get_size(); i++)
+         for (::i32 i = 0; i < m_straWordSpace.get_size(); i++)
          {
 
             ch = m_straWordSpace[i][0];
@@ -282,12 +283,12 @@ namespace html
             if (!character_isspace(ch))
             {
 
-               size = pgraphics->get_text_extent(m_straWordSpace[i]);
+               size = pdraw2dgraphics->get_text_extent(m_straWordSpace[i]);
 
                if (size.cx > m_cxMin)
                {
 
-                  m_cxMin = (float)size.cx;
+                  m_cxMin = (::f32)size.cx;
 
                }
 
@@ -319,9 +320,9 @@ namespace html
          if (etag == tag_br)
          {
 
-            ::draw2d::graphics_pointer & pgraphics = pdata->m_pcoredata->m_pgraphics;
+            ::draw2d::graphics_pointer & pdraw2dgraphics = pdata->m_pcoredata->m_pgraphics;
 
-            if (pgraphics == nullptr)
+            if (pdraw2dgraphics == nullptr)
             {
 
                return false;
@@ -331,25 +332,25 @@ namespace html
             if (pdata->m_pcoredata->m_layoutstate1.m_cy <= 0)
             {
 
-               pgraphics->set(pdata->get_font(m_pelemental)->m_pfont);
+               pdraw2dgraphics->set(pdata->get_font(m_pelemental)->m_pwritetextfont);
 
                m_box.set_width(0);
 
                ::write_text::text_metric textmetric;
 
-               pgraphics->get_text_metrics(&textmetric);
+               pdraw2dgraphics->get_text_metrics(&textmetric);
 
-               double dLineHeight = textmetric.get_line_height();
+               ::f64 dLineHeight = textmetric.get_line_height();
 
-               pdata->m_pcoredata->m_layoutstate1.m_cy = (float) dLineHeight;
+               pdata->m_pcoredata->m_layoutstate1.m_cy = (::f32) dLineHeight;
 
-               pdata->m_pcoredata->m_layoutstate1.m_cya.last() = (float) dLineHeight;
+               pdata->m_pcoredata->m_layoutstate1.m_cya.last() = (::f32) dLineHeight;
 
-               m_box.set_height((float) dLineHeight);
+               m_box.set_height((::f32) dLineHeight);
 
             }
 
-            m_box.set_height((float)pdata->m_pcoredata->m_layoutstate1.m_cy);
+            m_box.set_height((::f32)pdata->m_pcoredata->m_layoutstate1.m_cy);
 
             return true;
 
@@ -364,14 +365,14 @@ namespace html
                || etag == tag_tr)
             return false;
 
-         ::draw2d::graphics_pointer & pgraphics = pdata->m_pcoredata->m_pgraphics;
+         ::draw2d::graphics_pointer & pdraw2dgraphics = pdata->m_pcoredata->m_pgraphics;
 
-         if (pgraphics == nullptr)
+         if (pdraw2dgraphics == nullptr)
             return false;
 
-         pgraphics->m_puserinteractionDraw2dGraphics = pdata->m_pcoredata->m_puserinteraction;
+         pdraw2dgraphics->m_puserinteractionTopic = pdata->m_pcoredata->m_puserinteraction;
 
-         pgraphics->set(pdata->get_font(m_pelemental)->m_pfont);
+         pdraw2dgraphics->set(pdata->get_font(m_pelemental)->m_pwritetextfont);
 
          string str = m_pelemental->m_strBody;
 
@@ -383,13 +384,13 @@ namespace html
 
          m_sizea.erase_all();
 
-         ::float_size sizeText;
+         ::f32_size sizeText;
 
-         int iSpace;
+         ::i32 iSpace;
 
          string strLine;
 
-         char ch;
+         ::i8 ch;
 
          character_count iLastSpace = 0;
 
@@ -397,15 +398,15 @@ namespace html
 
          pointBound.x += m_margin.left + m_border.left + m_padding.left;
 
-         float x = pointBound.x;
+         ::f32 x = pointBound.x;
 
-         ::float_size sizeContent = ::float_size(get_bound_size());
+         ::f32_size sizeContent = ::f32_size(get_bound_size());
 
          sizeContent.cx = maximum(0.f, sizeContent.cx - m_padding.left - m_padding.right - m_border.left - m_border.right - m_margin.left - m_margin.right);
 
          sizeContent.cy = maximum(0.f, sizeContent.cy - m_padding.top - m_padding.bottom - m_border.top - m_border.bottom - m_margin.top - m_margin.bottom);
 
-         for (int i = 0; i < str.length();)
+         for (::i32 i = 0; i < str.length();)
          {
 
             iSpace = 0;
@@ -454,7 +455,7 @@ namespace html
 
             }
 
-            sizeText = pgraphics->get_text_extent(strLine);
+            sizeText = pdraw2dgraphics->get_text_extent(strLine);
 
             if ((x + sizeText.cx) > pointBound.x + sizeContent.cx)
             {
@@ -470,13 +471,13 @@ namespace html
                else if (iLastSpace > 0)
                {
 
-                  sizeText = pgraphics->get_text_extent(strLine.left(iLastSpace));
+                  sizeText = pdraw2dgraphics->get_text_extent(strLine.left(iLastSpace));
 
                   ::write_text::text_metric textmetric;
 
-                  pgraphics->get_text_metrics(&textmetric);
+                  pdraw2dgraphics->get_text_metrics(&textmetric);
 
-                  sizeText.cy = (float) textmetric.get_line_height();
+                  sizeText.cy = (::f32) textmetric.get_line_height();
 
                   m_straLines.add(strLine.left(iLastSpace));
 
@@ -492,7 +493,7 @@ namespace html
 
                }
 
-               m_sizea.add(::float_size(sizeText));
+               m_sizea.add(::f32_size(sizeText));
 
                iLastSpace = 0;
 
@@ -505,17 +506,17 @@ namespace html
          if (strLine.length() > 0)
          {
 
-            sizeText = pgraphics->get_text_extent(strLine);
+            sizeText = pdraw2dgraphics->get_text_extent(strLine);
 
             ::write_text::text_metric textmetric;
 
-            pgraphics->get_text_metrics(&textmetric);
+            pdraw2dgraphics->get_text_metrics(&textmetric);
 
-            sizeText.cy = (float) textmetric.get_line_height();
+            sizeText.cy = (::f32) textmetric.get_line_height();
 
             m_straLines.add(strLine);
 
-            m_sizea.add(::float_size(sizeText));
+            m_sizea.add(::f32_size(sizeText));
 
          }
 
@@ -524,7 +525,7 @@ namespace html
 
             m_straLines.add("");
 
-            m_sizea.add(::float_size(0.f, 0.f));
+            m_sizea.add(::f32_size(0.f, 0.f));
 
          }
 
@@ -532,7 +533,7 @@ namespace html
                || (!m_pelemental->m_bParent && m_pelemental->m_pstyle->m_edisplay != display_table_cell))
          {
 
-            float cx = 0.f;
+            ::f32 cx = 0.f;
 
             if (m_straLines.get_size() > 1)
             {
@@ -551,9 +552,9 @@ namespace html
 
          }
 
-         float cy = 0.f;
+         ::f32 cy = 0.f;
 
-         int i;
+         ::i32 i;
 
          for (i = 0; i < m_sizea.get_size(); i++)
          {
@@ -607,16 +608,16 @@ namespace html
 //            return;
 //         }
 
-         ::draw2d::graphics_pointer & pgraphics = pdata->m_pcoredata->m_pgraphics;
+         ::draw2d::graphics_pointer & pdraw2dgraphics = pdata->m_pcoredata->m_pgraphics;
 
-         ::draw2d::save_context savecontext(pgraphics);
+         ::draw2d::save_context savecontext(pdraw2dgraphics);
 
 
-         //::int_rectangle rectangleWindow;
+         //::i32_rectangle rectangleWindow;
          //m_pcheckbox->window_rectangle(rectangleWindow);
-         auto offsetcontext = pgraphics->offset_context();
+         auto targetscope = pdraw2dgraphics->target_scope();
 
-         offsetcontext += m_box;
+         targetscope.offset_and_set_size(m_box);
 
          if (::is_set(m_pedit) && m_pedit->is_window() && pdata->m_pcoredata->m_bEdit)
          {
@@ -627,24 +628,24 @@ namespace html
          else
          {
 
-            pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+            pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
             auto pform = m_pelemental->m_pdata->m_pcoredata->m_pform;
 
             if (pform)
             {
 
-               auto pstyle = pform->get_style(pgraphics);
+               auto pstyle = pform->get_style(pdraw2dgraphics);
 
                auto colorText = m_pelemental->get_color(pstyle, ::css::color_text);
 
-               pgraphics->set_text_color(colorText);
+               pdraw2dgraphics->set_solid_color(colorText);
 
-               auto pfont = m_pelemental->get_font();
+               auto pwritetextfont = m_pelemental->get_font();
 
-               pgraphics->set(pfont);
+               pdraw2dgraphics->set(pwritetextfont);
 
-               ::int_rectangle rectangleLine;
+               ::i32_rectangle rectangleLine;
 
                for (::collection::index i = 0; i < m_straLines.get_count(); i++)
                {
@@ -655,7 +656,7 @@ namespace html
 
                   rectangleLine.set_size(m_sizea[i]);
 
-                  pgraphics->text_out(rectangleLine.left, rectangleLine.top, str);
+                  pdraw2dgraphics->text_out(rectangleLine.left, rectangleLine.top, str);
 
                }
 
@@ -663,11 +664,11 @@ namespace html
 
          }
 
-         //pgraphics->shift_impact_area(pointPreviousContextOrg);
+         //pdraw2dgraphics->shift_impact_area(pointPreviousContextOrg);
 
          /*
 
-         ::draw2d::graphics_pointer & pgraphics = pdata->m_pcoredata->m_pgraphics;
+         ::draw2d::graphics_pointer & pdraw2dgraphics = pdata->m_pcoredata->m_pgraphics;
 
          ::color::color crBkSel = rgb(120, 240, 150);
 
@@ -678,7 +679,7 @@ namespace html
          if(etag == tag_body)
          {
 
-            ::int_rectangle rectangle;
+            ::i32_rectangle rectangle;
 
             if(!pdata->m_pcoredata->m_bDrawFirstBody)
             {
@@ -695,58 +696,58 @@ namespace html
 
             }
 
-            pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+            pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
             ::color32_t color32 = 0;
 
-            double d;
+            ::f64 d;
 
             if (m_pelemental->m_pstyle->get_alpha("", pdata, m_pelemental, d))
             {
                if(m_bHover && m_pelemental->m_pstyle->get_color("background-color", "hover", pdata, m_pelemental, color32))
                {
                   App(pdata->get_app()).imaging().color_blend(
-                  pgraphics,
+                  pdraw2dgraphics,
                   rectangle,
                   color32,
-                  maximum(0, minimum(255, (unsigned char)(d * 255))));
+                  maximum(0, minimum(255, (::u8)(d * 255))));
                }
                else if(has_link() && m_pelemental->m_pstyle->get_color("background-color", "link", pdata, m_pelemental, color32))
                {
                   App(pdata->get_app()).imaging().color_blend(
-                  pgraphics,
+                  pdraw2dgraphics,
                   rectangle,
                   color32,
-                  maximum(0, minimum(255, (unsigned char)(d * 255))));
+                  maximum(0, minimum(255, (::u8)(d * 255))));
                }
                else if (m_pelemental->m_pstyle->get_color("background-color", "", pdata, m_pelemental, color32))
                {
                   App(pdata->get_app()).imaging().color_blend(
-                  pgraphics,
+                  pdraw2dgraphics,
                   rectangle,
                   color32,
-                  maximum(0, minimum(255, (unsigned char)(d * 255))));
+                  maximum(0, minimum(255, (::u8)(d * 255))));
                }
             }
             else
             {
                if(m_bHover && m_pelemental->m_pstyle->get_color("background-color", "hover", pdata, m_pelemental, color32))
                {
-                  pgraphics->fill_rectangle(rectangle, color32);
+                  pdraw2dgraphics->fill_rectangle(rectangle, color32);
                }
                else if(has_link() && m_pelemental->m_pstyle->get_color("background-color", "link", pdata, m_pelemental, color32))
                {
-                  pgraphics->fill_rectangle(rectangle, color32);
+                  pdraw2dgraphics->fill_rectangle(rectangle, color32);
                }
                else if (m_pelemental->m_pstyle->get_color("background-color", "", pdata, m_pelemental, color32))
                {
-                  pgraphics->fill_rectangle(rectangle, color32);
+                  pdraw2dgraphics->fill_rectangle(rectangle, color32);
                }
             }
          }
          if(m_pelemental->m_elementalptra.get_size() > 0 || m_pelemental->m_strBody.is_empty())
             return;
-//       ::draw2d::graphics_pointer & pgraphics = pgraphics;
+//       ::draw2d::graphics_pointer & pdraw2dgraphics = pdraw2dgraphics;
          ::html::impl::element::_001OnDraw(pdata);
 
 
@@ -756,28 +757,28 @@ namespace html
          if(m_bHover && m_pelemental->m_pstyle->get_color("background-color", "hover", pdata, m_pelemental, color32))
          {
             bOpaque = true;
-            //pgraphics->SetBkMode(OPAQUE);
-            //pgraphics->SetBkColor(color32);
+            //pdraw2dgraphics->SetBkMode(OPAQUE);
+            //pdraw2dgraphics->SetBkColor(color32);
             crBkColor = color32;
          }
          else if(has_link() && m_pelemental->m_pstyle->get_color("background-color", "link", pdata, m_pelemental, color32))
          {
             bOpaque = true;
-            //pgraphics->SetBkMode(OPAQUE);
-            //pgraphics->SetBkColor(color32);
+            //pdraw2dgraphics->SetBkMode(OPAQUE);
+            //pdraw2dgraphics->SetBkColor(color32);
             crBkColor = color32;
          }
          else if (m_pelemental->m_pstyle->get_color("background-color", "", pdata, m_pelemental, color32))
          {
             bOpaque = true;
-            //pgraphics->SetBkMode(OPAQUE);
-            //pgraphics->SetBkColor(color32);
+            //pdraw2dgraphics->SetBkMode(OPAQUE);
+            //pdraw2dgraphics->SetBkColor(color32);
             crBkColor = color32;
          }
          else
          {
             bOpaque = false;
-            //pgraphics->SetBkMode(TRANSPARENT);
+            //pdraw2dgraphics->SetBkMode(TRANSPARENT);
          }
 
          auto pbrushText = createø < ::draw2d::brush > ();
@@ -808,28 +809,28 @@ namespace html
 
          character_count iSelStart;
          character_count iSelEnd;
-         ::float_size size3;
-         draw2d::graphics_extension(pdata->m_pcoredata->get_app()).get_text_extent(pgraphics, unitext("gGYIp"), size3);
-         int maxcy = size3.cy;
+         ::f32_size size3;
+         draw2d::graphics_extension(pdata->m_pcoredata->get_app()).get_text_extent(pdraw2dgraphics, unitext("gGYIp"), size3);
+         ::i32 maxcy = size3.cy;
 
          get_text_selection(iSelStart, iSelEnd);
          character_count iCursor = iSelEnd;
          sort::sort(iSelStart, iSelEnd);
 
-         ::html::font * pfont = pdata->get_font(m_pelemental);
+         ::html::font * pwritetextfont = pdata->get_font(m_pelemental);
 
-         if(pfont != nullptr)
+         if(pwritetextfont != nullptr)
          {
 
-            pgraphics->set(pfont->m_pfont);
+            pdraw2dgraphics->set(pwritetextfont->m_pwritetextfont);
 
          }
 
-         const ::float_point & point = get_content_xy();
+         const ::f32_point & point = get_content_xy();
 
-         float x = ::float_point.x;
+         ::f32 x = ::f32_point.x;
 
-         float y = ::float_point.y;
+         ::f32 y = ::f32_point.y;
 
          if(m_pelemental->m_pparent != nullptr)
          {
@@ -840,7 +841,7 @@ namespace html
 
          /*}
 
-         float cy = 0;
+         ::f32 cy = 0;
          string str1;
          string str2;
          string str3;
@@ -854,21 +855,21 @@ namespace html
          if(!pdata->m_pcoredata->m_bEdit)
          {
 //            pbrushText->create_solid(color32);
-            pgraphics->set(pbrushText);
+            pdraw2dgraphics->set(pbrushText);
          }
 
 
          if(m_straLines.get_size() == m_sizea.get_size())
          {
 
-            for(int i = 0; i < m_straLines.get_size(); i++)
+            for(::i32 i = 0; i < m_straLines.get_size(); i++)
             {
                string strLine = m_straLines[i];
-               float left = i == 0 ? x : m_bound.left;
-               float top = y + cy;
+               ::f32 left = i == 0 ? x : m_bound.left;
+               ::f32 top = y + cy;
                if(pdata->m_pcoredata->m_bEdit)
                {
-                  float y = top;
+                  ::f32 y = top;
                   string_array_base stra;
                   character_count i1 = iSelStart - lim;
                   character_count i2 = iSelEnd - lim;
@@ -884,63 +885,63 @@ namespace html
                   strExtent1.replace("\t","   ");
                   strExtent2.replace("\t","   ");
                   strExtent3.replace("\t","   ");
-                  //pgraphics->SetBkMode(TRANSPARENT);
+                  //pdraw2dgraphics->SetBkMode(TRANSPARENT);
                   pbrushText->create_solid(color32);
-                  pgraphics->set(pbrushText);
-                  //pgraphics->SetBkColor(crBkSel);
-                  pgraphics->text_out(left,y,strExtent1);
-                  ::float_size size1 = pgraphics->get_text_extent(strExtent1);
+                  pdraw2dgraphics->set(pbrushText);
+                  //pdraw2dgraphics->SetBkColor(crBkSel);
+                  pdraw2dgraphics->text_out(left,y,strExtent1);
+                  ::f32_size size1 = pdraw2dgraphics->get_text_extent(strExtent1);
 
                   pbrushBackground->create_solid(crBkSel);
-                  //pgraphics->SetBkMode(OPAQUE);
-                  pgraphics->set(pbrushBackground);
-                  ::float_size size2 = pgraphics->get_text_extent(strExtent2);
-                  pgraphics->fill_solid_rect_dim((int)(left + size1.cx),(int)y,size2.cx,size2.cy,crBkSel);
+                  //pdraw2dgraphics->SetBkMode(OPAQUE);
+                  pdraw2dgraphics->set(pbrushBackground);
+                  ::f32_size size2 = pdraw2dgraphics->get_text_extent(strExtent2);
+                  pdraw2dgraphics->fill_solid_rect_dim((::i32)(left + size1.cx),(::i32)y,size2.cx,size2.cy,crBkSel);
 
-                  //pgraphics->set_text_color(crSel);
+                  //pdraw2dgraphics->set_solid_color(crSel);
                   pbrushText->create_solid(crSel);
-                  pgraphics->set(pbrushText);
-                  pgraphics->text_out(left + size1.cx,y,strExtent2);
+                  pdraw2dgraphics->set(pbrushText);
+                  pdraw2dgraphics->text_out(left + size1.cx,y,strExtent2);
 
-                  //            pgraphics->set_text_color(color32);
+                  //            pdraw2dgraphics->set_solid_color(color32);
                   pbrushText->create_solid(color32);
-                  pgraphics->set(pbrushText);
-                  //pgraphics->SetBkColor(rgb(120, 240, 180));
-                  //          pgraphics->SetBkMode(TRANSPARENT);
-                  pgraphics->text_out(left + size1.cx + size2.cx,y,strExtent3);
+                  pdraw2dgraphics->set(pbrushText);
+                  //pdraw2dgraphics->SetBkColor(rgb(120, 240, 180));
+                  //          pdraw2dgraphics->SetBkMode(TRANSPARENT);
+                  pdraw2dgraphics->text_out(left + size1.cx + size2.cx,y,strExtent3);
 
                   maxcy = maximum(size1.cy,size2.cy);
                   maxcy = maximum(maxcy,size3.cy);
                   if(m_bFocus && bCaretOn && i3 == str1.length())
                   {
-                     pgraphics->set_current_point(left + size1.cx,y);
-                     pgraphics->line_to(left + size1.cx,y + maxcy);
+                     pdraw2dgraphics->set_current_point(left + size1.cx,y);
+                     pdraw2dgraphics->line_to(left + size1.cx,y + maxcy);
                   }
                   if(m_bFocus && bCaretOn && i3 == (str1.length() + str2.length()))
                   {
-                     pgraphics->set_current_point(left + size1.cx + size2.cx,y);
-                     pgraphics->line_to(left + size1.cx + size2.cx,y + maxcy);
+                     pdraw2dgraphics->set_current_point(left + size1.cx + size2.cx,y);
+                     pdraw2dgraphics->line_to(left + size1.cx + size2.cx,y + maxcy);
                   }
 
                }
                else
                {
-                  pgraphics->text_out(left,top,strLine);
-                  //pgraphics->fill_rectangle(left,top,50,50,argb(255,0,255,0));
+                  pdraw2dgraphics->text_out(left,top,strLine);
+                  //pdraw2dgraphics->fill_rectangle(left,top,50,50,argb(255,0,255,0));
                }
 
                cy += m_sizea[i].cy;
                lim += strLine.length();
             }
          }
-         //pgraphics->fill_rectangle(0, 0, 100, 100, rgb(0, 255, 0));
+         //pdraw2dgraphics->fill_rectangle(0, 0, 100, 100, rgb(0, 255, 0));
 
          */
 
       }
 
 
-      float text::get_first_line_height()
+      ::f32 text::get_first_line_height()
       {
 
          if(m_sizea.get_size() > 0)
@@ -959,7 +960,7 @@ namespace html
       }
 
 
-      float text::get_last_line_height()
+      ::f32 text::get_last_line_height()
       {
 
          if(m_sizea.get_size() > 0)
@@ -1054,17 +1055,17 @@ namespace html
       }
 
 
-      int text::hit_test(html_data * pdocument, const ::float_point & point)
+      ::i32 text::hit_test(html_data * pdocument, const ::f32_point & point)
       {
 
          __UNREFERENCED_PARAMETER(pdocument);
 
-         float x = this->left();
-         float cy = 0.f;
-         float x1;
-         float x2;
+         ::f32 x = this->left();
+         ::f32 cy = 0.f;
+         ::f32 x1;
+         ::f32 x2;
 
-         for(int i = 0; i < m_straLines.get_size(); i++)
+         for(::i32 i = 0; i < m_straLines.get_size(); i++)
          {
 
             x1 = i == 0 ? x : m_bound.left;
@@ -1173,18 +1174,18 @@ namespace html
       }
 
 
-      character_count text::char_hit_test(::draw2d::graphics_pointer & pgraphics, int px, int py)
+      character_count text::char_hit_test(::draw2d::graphics_pointer & pdraw2dgraphics, ::i32 px, ::i32 py)
       {
 
-         ::int_rectangle rectangle(m_box);
+         ::i32_rectangle rectangle(m_box);
 
-         pgraphics->set(m_pelemental->m_pdata->get_font(m_pelemental)->m_pfont);
+         pdraw2dgraphics->set(m_pelemental->m_pdata->get_font(m_pelemental)->m_pwritetextfont);
 
-         float x = this->left();
+         ::f32 x = this->left();
 
-         float y = this->top();
+         ::f32 y = this->top();
 
-         float cy = 0;
+         ::f32 cy = 0;
 
          if(py < y)
          {
@@ -1197,7 +1198,7 @@ namespace html
 
          character_count iLen = 0;
 
-         for(int i = 0; i < m_straLines.get_size(); i++)
+         for(::i32 i = 0; i < m_straLines.get_size(); i++)
          {
 
             string str = m_straLines[i];
@@ -1206,12 +1207,12 @@ namespace html
 
             const_char_pointer pszEnd = pszStart;
 
-            float cur_x = i == 0 ? x : m_bound.left;
-//            int cur_y = y + cy;
+            ::f32 cur_x = i == 0 ? x : m_bound.left;
+//            ::i32 cur_y = y + cy;
             if(py >= (y + cy) && py < (y + m_sizea[i].cy))
             {
 
-               ::float_size size;
+               ::f32_size size;
 
                character_count iChar = 0;
 
@@ -1225,7 +1226,7 @@ namespace html
 
                   }
 
-                  size = pgraphics->get_text_extent(string(pszStart, pszEnd - pszStart));
+                  size = pdraw2dgraphics->get_text_extent(string(pszStart, pszEnd - pszStart));
 
                   if(*pszEnd == '\0')
                   {
@@ -1265,10 +1266,10 @@ namespace html
       }
 
 
-      void text::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+      void text::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
       {
 
-         __UNREFERENCED_PARAMETER(pgraphics);
+         __UNREFERENCED_PARAMETER(pdraw2dgraphics);
 
       }
 

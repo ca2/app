@@ -1,5 +1,6 @@
-#include "framework.h"
+#include "platform.h"
 #include "frame.h"
+#include "aura/graphics/draw2d/domain.h"
 #include "aura/graphics/draw2d/draw2d.h"
 #include "aura/graphics/draw2d/pen.h"
 #include "aura/graphics/image/context.h"
@@ -8,6 +9,7 @@
 #include "aura/graphics/image/icon.h"
 #include "aura/graphics/image/image.h"
 #include "aura/graphics/image/imaging.h"
+#include "aura/user/user/redraw.h"
 #include "aura/windowing/windowing.h"
 #include "berg/user/experience/control_box.h"
 #include "berg/user/experience/frame_window.h"
@@ -65,43 +67,45 @@ namespace experience_core
    }
 
 
-   void frame::on_perform_top_down_layout(::draw2d::graphics_pointer & pgraphics)
+   void frame::on_perform_top_down_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::experience::frame::on_perform_top_down_layout(pgraphics);
+      ::experience::frame::on_perform_top_down_layout(pdraw2dgraphics);
 
       auto pointBottomRight = m_pframewindow->const_layout().layout().raw_rectangle().bottom_right();
 
       auto pointLastBottomRight = m_pframewindow->const_layout().window().raw_rectangle().bottom_right();
 
+      auto fDensity = pdraw2dgraphics->draw2d_domain()->get_density();
+
       if (pointBottomRight != pointLastBottomRight)
       {
 
-         auto pointInnerBottomRight = pointBottomRight - ::int_size(9, 9);
+         auto pointInnerBottomRight = pointBottomRight - ::i32_size(9 * fDensity, 9 * fDensity);
 
-         auto pointInnerLastBottomRight = pointLastBottomRight - ::int_size(9, 9);
+         auto pointInnerLastBottomRight = pointLastBottomRight - ::i32_size(9 * fDensity, 9 * fDensity);
 
          auto pointMinimumInnerBottomRight = pointInnerBottomRight.minimum(pointInnerLastBottomRight);
 
-         ::int_rectangle rectangleLeft;
+         ::i32_rectangle rectangleLeft;
 
          rectangleLeft.left = 0;
          rectangleLeft.right = pointBottomRight.x;
          rectangleLeft.top = 0;
-         rectangleLeft.bottom = 7;
+         rectangleLeft.bottom = 7 * fDensity;
 
-         pgraphics->user_redraw()->set_need_redraw(rectangleLeft);
+         pdraw2dgraphics->user_redraw()->set_need_redraw(rectangleLeft);
 
-         ::int_rectangle rectangleTop;
+         ::i32_rectangle rectangleTop;
 
          rectangleTop.left = 0;
-         rectangleTop.right = 7;
+         rectangleTop.right = 7 * fDensity;
          rectangleTop.top = 0;
          rectangleTop.bottom = pointBottomRight.y;
 
-         pgraphics->user_redraw()->set_need_redraw(rectangleTop);
+         pdraw2dgraphics->user_redraw()->set_need_redraw(rectangleTop);
 
-         ::int_rectangle rectangleRight;
+         ::i32_rectangle rectangleRight;
 
          rectangleRight.left = pointMinimumInnerBottomRight.x;
          rectangleRight.right = pointBottomRight.x;
@@ -110,9 +114,9 @@ namespace experience_core
 
          rectangleRight.normalize();
 
-         pgraphics->user_redraw()->set_need_redraw(rectangleRight);
+         pdraw2dgraphics->user_redraw()->set_need_redraw(rectangleRight);
 
-         ::int_rectangle rectangleBottom;
+         ::i32_rectangle rectangleBottom;
 
          rectangleBottom.left = 0;
          rectangleBottom.right = pointBottomRight.x;
@@ -121,7 +125,7 @@ namespace experience_core
 
          rectangleBottom.normalize();
 
-         pgraphics->user_redraw()->set_need_redraw(rectangleBottom);
+         pdraw2dgraphics->user_redraw()->set_need_redraw(rectangleBottom);
 
       }
 
@@ -135,7 +139,7 @@ namespace experience_core
    }
 
 
-   void frame::Glass(::draw2d::graphics_pointer & pgraphics, const ::int_rectangle & rectangleParam)
+   void frame::Glass(::draw2d::graphics_pointer & pdraw2dgraphics, const ::i32_rectangle & rectangleParam)
    {
 
       auto pframewindow = m_pframewindow;
@@ -144,9 +148,9 @@ namespace experience_core
 
       auto pimaging = psystem->imaging();
 
-      ::int_rectangle rectangleX(rectangleParam);
+      ::i32_rectangle rectangleX(rectangleParam);
 
-      ::int_rectangle rectangleInflate;
+      ::i32_rectangle rectangleInflate;
 
       if (rectangleX.is_empty())
       {
@@ -156,13 +160,13 @@ namespace experience_core
       }
 
 
-      int iInflate = 5; // raio 2 pixels + centro 1 pixel
+      ::i32 iInflate = 5; // raio 2 pixels + centro 1 pixel
 
       rectangleInflate = rectangleX;
 
       rectangleInflate.inflate(iInflate, iInflate);
 
-      ::int_rectangle rectangleScreen;
+      ::i32_rectangle rectangleScreen;
 
       pframewindow->best_monitor(&rectangleScreen);
 
@@ -170,15 +174,15 @@ namespace experience_core
 
       ::image::image_pointer pimage2;
 
-      pimage1 = image()->create_image({ rectangleX.width() + iInflate * 2,  rectangleX.height() + iInflate * 2 });
+      pimage1 = image()->create_image({ rectangleX.width() + iInflate * 2,  rectangleX.height() + iInflate * 2 }, pframewindow->draw2d_domain());
 
-      pimage2 = image()->create_image({ rectangleX.width() + iInflate * 2,  rectangleX.height() + iInflate * 2 });
+      pimage2 = image()->create_image({ rectangleX.width() + iInflate * 2,  rectangleX.height() + iInflate * 2 }, pframewindow->draw2d_domain());
 
-      ::int_rectangle rectangleWindow = rectangleX;
+      ::i32_rectangle rectangleWindow = rectangleX;
 
       pframewindow->client_to_screen()(rectangleWindow);
 
-      ::int_point pointInflate(iInflate, iInflate);
+      ::i32_point pointInflate(iInflate, iInflate);
 
       auto point = rectangleX.top_left();
 
@@ -188,11 +192,11 @@ namespace experience_core
 
       {
 
-         double_rectangle rectangleSource(point, pimage1->get_size());
+         ::f64_rectangle rectangleSource(point, pimage1->get_size());
 
-         ::image::image_source imagesource(pgraphics, rectangleSource);
+         ::image::image_source imagesource(pdraw2dgraphics, rectangleSource);
 
-         double_rectangle rectangleTarget(pimage1->get_size());
+         ::f64_rectangle rectangleTarget(pimage1->get_size());
 
          ::image::image_drawing_options imagedrawingoptions(rectangleTarget);
 
@@ -200,27 +204,31 @@ namespace experience_core
 
          //b = 
 
-         pimage2->g()->draw(imagedrawing);
+         auto pdraw2dgraphicsImage2 = pimage2->acquire_graphics();
+
+         pdraw2dgraphicsImage2->draw(imagedrawing);
 
       }
 
-      //b = 
+      //b =
 
-      pimaging->blur(pimage2, 2);
+      auto ppixmapImage2 = pimage2->map();
+
+      pimaging->blur(ppixmapImage2, 2);
 
       {
 
-         double_rectangle rectangleSource(pointInflate, rectangleX.size());
+         ::f64_rectangle rectangleSource(pointInflate, rectangleX.size());
 
          ::image::image_source imagesource(pimage2, rectangleSource);
 
-         double_rectangle rectangleTarget(rectangleX);
+         ::f64_rectangle rectangleTarget(rectangleX);
 
          ::image::image_drawing_options imagedrawingoptions(rectangleTarget);
 
          ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-         pgraphics->draw(imagedrawing);
+         pdraw2dgraphics->draw(imagedrawing);
 
       }
 
@@ -235,10 +243,10 @@ namespace experience_core
    }
 
 
-   void frame::ColorGlass(::draw2d::graphics_pointer & pgraphics, const ::int_rectangle & rectangle, const ::color::color & color32, unsigned char bAlpha)
+   void frame::ColorGlass(::draw2d::graphics_pointer & pdraw2dgraphics, const ::i32_rectangle & rectangle, const ::color::color & color32, ::u8 bAlpha)
    {
 
-      pgraphics->fill_rectangle(rectangle, color32 & ::opacity(bAlpha));
+      pdraw2dgraphics->fill_rectangle(rectangle, color32 & ::opacity(bAlpha));
 
    }
 
@@ -354,10 +362,10 @@ namespace experience_core
 
 
 
-   bool frame::get_element_rectangle(::int_rectangle & rectangle, enum_element eelement)
+   bool frame::get_element_rectangle(::i32_rectangle & rectangle, const ::e_element & eelement)
    {
 
-      switch (eelement)
+      switch (eelement.m_eenum)
       {
       case e_element_top_left_icon:
       {
@@ -371,10 +379,12 @@ namespace experience_core
 
          }
 
+         auto fDensity = m_pframewindow->draw2d_domain()->get_density();
+
          rectangle.left = m_pointWindowIcon.x;
          rectangle.top = m_pointWindowIcon.y;
-         rectangle.right = rectangle.left + m_sizeIcon.cx;
-         rectangle.bottom = rectangle.top + m_sizeIcon.cy;
+         rectangle.right = rectangle.left + m_sizeIcon.cx * fDensity;
+         rectangle.bottom = rectangle.top + m_sizeIcon.cy * fDensity;
 
          //rectangle.right = rectangle.left + pdrawicon->get_size().cx;
          //rectangle.bottom = rectangle.top + pdrawicon->get_size().cy;
@@ -407,12 +417,12 @@ namespace experience_core
    }
 
 
-   //   ::experience::enum_frame frame::experience_frame_hit_test(const ::int_point &point, ::user::e_zorder ezorder)
+   //   ::experience::enum_frame frame::experience_frame_hit_test(const ::i32_point &point, ::user::e_zorder ezorder)
    //   {
    //
    //      return ::experience::frame::experience_frame_hit_test(point, ezorder);
-   ////               ::int_rectangle rectangle;
-   ////               for(enum_element eelement = (enum_element)(::e_element_none + 1);
+   ////               ::i32_rectangle rectangle;
+   ////               for(const ::e_element & eelement = (enum_element)(::e_element_none + 1);
    ////                     eelement < ElementEnd;
    ////                     eelement++)
    ////               {
@@ -437,17 +447,17 @@ namespace experience_core
       color = colorMoveableBorder;
       color.hls_rate(0.0, 0.5, 0.0);
       m_colorMoveableBorderHilight = color;
-      m_colorMoveableBorderHilight.m_uchOpacity = 255;
+      m_colorMoveableBorderHilight.m_u8Opacity = 255;
 
       color = colorMoveableBorder;
       color.hls_rate(0.0, -0.3, 0.0);
       m_colorMoveableBorderShadow = color;
-      m_colorMoveableBorderShadow.m_uchOpacity = 255;
+      m_colorMoveableBorderShadow.m_u8Opacity = 255;
 
       color = colorMoveableBorder;
       color.hls_rate(8.0, -0.8, 0.0);
       m_colorMoveableBorderDkShadow = color;
-      m_colorMoveableBorderDkShadow.m_uchOpacity = 255;
+      m_colorMoveableBorderDkShadow.m_u8Opacity = 255;
 
       m_colorCaptionTextBk = m_colorMoveableBorderShadow;
 
@@ -493,7 +503,7 @@ namespace experience_core
    }
 
 
-   void frame::set_frame_color_system_default_001()
+   void frame::set_frame_color_system_default_001(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       auto pframewindow = m_pframewindow;
@@ -502,7 +512,7 @@ namespace experience_core
 
       //auto pdraw2d = psystem->draw2d();
 
-      //auto pgraphics = pdraw2d->create_memory_graphics(m_pframewindow);
+      //auto pdraw2dgraphics = pdraw2d->create_memory_graphics(m_pframewindow);
 
       auto pstyle = pframewindow->get_style();
 
@@ -517,12 +527,12 @@ namespace experience_core
    }
 
 
-   void frame::on_style_change_001_and_002(::draw2d::graphics_pointer & pgraphics)
+   void frame::on_style_change_001_and_002(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       auto pcontrolbox = get_control_box();
 
-      m_minSize = int_size(144, 48);
+      m_minSize = i32_size(144, 48);
 
       m_minSize.cy = 48;
 
@@ -533,7 +543,7 @@ namespace experience_core
 
       }
 
-      set_frame_color_system_default_001();
+      set_frame_color_system_default_001(pdraw2dgraphics);
 
       auto pframewindow = m_pframewindow;
 
@@ -608,35 +618,35 @@ namespace experience_core
    //}
 
 
-   void frame::Draw3dRectSide(::draw2d::graphics_pointer & pgraphics, const ::int_rectangle & rectangleParam, enum_border eborder, const ::color::color & colorTopLeft, const ::color::color & colorBottomRight)
+   void frame::Draw3dRectSide(::draw2d::graphics_pointer & pdraw2dgraphics, const ::i32_rectangle & rectangleParam, enum_border eborder, const ::color::color & colorTopLeft, const ::color::color & colorBottomRight)
    {
 
-      ::int_rectangle rectangle(rectangleParam);
+      ::i32_rectangle rectangle(rectangleParam);
 
-      int x = rectangle.left;
-      int y = rectangle.top;
-      int cx = rectangle.width();
-      int cy = rectangle.height();
+      ::i32 x = rectangle.left;
+      ::i32 y = rectangle.top;
+      ::i32 cx = rectangle.width();
+      ::i32 cy = rectangle.height();
 
-      pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-      ::draw2d::pen_pointer ppen;
+      ::draw2d::pen_pointer pdraw2dpen;
 
       if (eborder & e_border_top || eborder & e_border_left)
       {
 
-         constructø(ppen);
+         constructø(pdraw2dpen);
 
-         ppen->create_solid(1.0, colorTopLeft);
+         pdraw2dpen->create_solid(1.0, colorTopLeft);
 
-         pgraphics->set(ppen);
+         pdraw2dgraphics->set(pdraw2dpen);
 
       }
 
       if (eborder & e_border_top)
       {
 
-         pgraphics->line(
+         pdraw2dgraphics->line(
             x, y,
          x + cx, y);
 
@@ -645,27 +655,27 @@ namespace experience_core
       if (eborder & e_border_left)
       {
 
-         pgraphics->line(
+         pdraw2dgraphics->line(
             x, y,
 x, y + cy);
 
       }
 
-      if ((eborder & e_border_right || eborder & e_border_bottom) && (!ppen || ppen->m_color != colorBottomRight))
+      if ((eborder & e_border_right || eborder & e_border_bottom) && (!pdraw2dpen || pdraw2dpen->m_color != colorBottomRight))
       {
 
-         constructø(ppen);
+         constructø(pdraw2dpen);
 
-         ppen->create_solid(1.0, colorBottomRight);
+         pdraw2dpen->create_solid(1.0, colorBottomRight);
 
-         pgraphics->set(ppen);
+         pdraw2dgraphics->set(pdraw2dpen);
 
       }
 
       if (eborder & e_border_right)
       {
 
-         pgraphics->line(
+         pdraw2dgraphics->line(
             x + cx, y,
             x + cx, y + cy);
 
@@ -674,7 +684,7 @@ x, y + cy);
       if (eborder & e_border_bottom)
       {
 
-         pgraphics->line(x, y + cy,
+         pdraw2dgraphics->line(x, y + cy,
 x + cx, y + cy);
 
       }
@@ -682,18 +692,18 @@ x + cx, y + cy);
    }
 
 
-   void frame::_on_style_change(::draw2d::graphics_pointer & pgraphics)
+   void frame::_on_style_change(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
 
    }
 
 
-   void frame::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void frame::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       //return; // abcxxx
-
+      //informationf("experience_core::frame::_001OnDraw        enabled=%d", (int) m_pframewindow->is_frame_experience_enabled());
 
       if (!m_pframewindow->is_frame_experience_enabled())
       {
@@ -704,21 +714,25 @@ x + cx, y + cy);
 
       //
 
-      pgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias);
+      pdraw2dgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias);
 
       auto pframewindow = m_pframewindow;
 
       if (!pframewindow->layout().is_full_screen() && !pframewindow->layout().is_zoomed() && !pframewindow->layout().is_iconic() && !m_pframewindow->frame_is_transparent() && m_pframewindow->m_bShowControlBox)
       {
+         
+         //informationf("experience_core::frame::_001OnDraw        on_draw_frame");
 
-         on_draw_frame(pgraphics);
+         on_draw_frame(pdraw2dgraphics);
 
       }
 
       if (pframewindow->layout().is_minimal())
       {
+         
+         informationf("experience_core::frame::_001OnDraw        Draw Minimal Caption Bar");
 
-         ::int_rectangle rectangleIcon;
+         ::i32_rectangle rectangleIcon;
 
          if (get_element_rectangle(rectangleIcon, e_element_top_left_icon))
          {
@@ -734,25 +748,25 @@ x + cx, y + cy);
 
                ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-               pgraphics->draw(imagedrawing);
+               pdraw2dgraphics->draw(imagedrawing);
 
             }
 
          }
 
-         ::int_rectangle rectangleGrip;
+         ::i32_rectangle rectangleGrip;
 
          if (get_element_rectangle(rectangleGrip, e_element_move_grip_minimal))
          {
 
-            int i = 0;
+            ::i32 i = 0;
 
             while (i < rectangleGrip.width() - 5 + 1)
             {
 
-               ::double_rectangle rectangle(rectangleGrip.left + i, rectangleGrip.top, 3, rectangleGrip.height());
+               ::f64_rectangle rectangle(rectangleGrip.left + i, rectangleGrip.top, 3, rectangleGrip.height());
 
-               pgraphics->draw_inset_3d_rectangle(rectangle, argb(110, 230, 230, 230), argb(110, 130, 130, 130), 1.0);
+               pdraw2dgraphics->draw_inset_3d_rectangle(rectangle, argb(110, 230, 230, 230), argb(110, 130, 130, 130), 1.0);
 
                i += 5;
 
@@ -764,20 +778,26 @@ x + cx, y + cy);
       else if (!pframewindow->layout().is_full_screen() && !m_pframewindow->frame_is_transparent())
       {
 
-         _001DrawCaptionBar(pgraphics);
+         //informationf("experience_core::frame::_001OnDraw        DrawCaptionBar");
+         
+         //informationf("experience_core::frame::_001OnDraw        translation %s", pdraw2dgraphics->translation_friendly_text().c_str());
+         
+         //informationf("experience_core::frame::_001OnDraw        clipbox %s", pdraw2dgraphics->clip_box_friendly_text().c_str());
+
+         _001DrawCaptionBar(pdraw2dgraphics);
 
       }
 
    }
 
 
-   void frame::_001DrawCaptionBar(::draw2d::graphics_pointer& pgraphics)
+   void frame::_001DrawCaptionBar(::draw2d::graphics_pointer& pdraw2dgraphics)
    {
 
-      //pgraphics->fill_rectangle(m_rectangleCaptionTextBk, m_colorCaptionTextBk);
-      pgraphics->fill_rectangle(m_rectangleCaption, m_colorCaptionTextBk);
+      //pdraw2dgraphics->fill_rectangle(m_rectangleCaptionTextBk, m_colorCaptionTextBk);
+      pdraw2dgraphics->fill_rectangle(m_rectangleCaption, m_colorCaptionTextBk);
 
-      ::int_rectangle rectangleIcon;
+      ::i32_rectangle rectangleIcon;
 
       auto pframewindow = m_pframewindow;
 
@@ -804,7 +824,7 @@ x + cx, y + cy);
       else
       {
 
-         auto pstyle = pframewindow->get_style(pgraphics);
+         auto pstyle = pframewindow->get_style(pdraw2dgraphics);
 
          crMoveableBorder = pframewindow->get_color(pstyle, ::e_element_button_background);
 
@@ -816,7 +836,7 @@ x + cx, y + cy);
 
 #if !defined(UNIVERSAL_WINDOWS)
 
-      ::int_rectangle rectangle;
+      ::i32_rectangle rectangle;
 
       pframewindow->window_rectangle(rectangle);
 
@@ -830,7 +850,7 @@ x + cx, y + cy);
          if (::is_set(pdrawicon) && pdrawicon->is_ok())
          {
 
-            pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+            pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
             ::image::image_source imagesource(pdrawicon);
 
@@ -838,7 +858,7 @@ x + cx, y + cy);
 
             ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-            pgraphics->draw(imagedrawing);
+            pdraw2dgraphics->draw(imagedrawing);
 
          }
 
@@ -846,28 +866,28 @@ x + cx, y + cy);
 
       auto wstrWindowText = pframewindow->get_window_text();
 
-      pgraphics->set_text_color(m_colorCaptionText);
+      pdraw2dgraphics->set_solid_color(m_colorCaptionText);
 
-      pgraphics->set_font(pframewindow, ::e_element_window_title);
+      pdraw2dgraphics->set_font(pframewindow, ::e_element_window_title);
 
-      pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-      pgraphics->_DrawText(wstrWindowText, m_rectangleWindowText, { e_align_left, e_align_vertical_center }, e_draw_text_no_prefix);
+      pdraw2dgraphics->_DrawText(wstrWindowText, m_rectangleWindowText, { e_align_left, e_align_vertical_center }, e_draw_text_no_prefix);
 
 #endif
 
    }
 
 
-   void frame::on_draw_frame(::draw2d::graphics_pointer & pgraphics)
+   void frame::on_draw_frame(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      __UNREFERENCED_PARAMETER(pgraphics);
+      __UNREFERENCED_PARAMETER(pdraw2dgraphics);
 
    }
 
 
-   ::experience::enum_frame frame::experience_frame_hit_test(const ::int_point & pointCursor, ::user::e_zorder ezorder)
+   ::experience::enum_frame frame::experience_frame_hit_test(const ::i32_point & pointCursor, ::user::e_zorder ezorder)
    {
 
       //::experience::enum_frame etest = ::item_t{::e_element_client;
@@ -883,11 +903,11 @@ x + cx, y + cy);
 
          }
 
-         ::int_rectangle rectangle;
-         ::int_point pointCenter = rectangleEvent.center();
-         enum_grip egrip = m_pframewindow->size_manager()->GetGripMask();
+         ::i32_rectangle rectangle;
+         ::i32_point pointCenter = rectangleEvent.center();
+         auto egrip = m_pframewindow->size_manager()->GetGripMask();
 
-         ::int_point pointHitTest = pointCursor;
+         ::i32_point pointHitTest = pointCursor;
 
          //                  if(rectangleEvent.left < 0)
          //                     pointHitTest.x -= rectangleEvent.left;
@@ -1037,20 +1057,20 @@ x + cx, y + cy);
    }
 
 
-   //::item_pointer frame::experience_frame_hit_test(const ::int_point & point, ::user::e_zorder ezorder)
+   //::item_pointer frame::experience_frame_hit_test(const ::i32_point & point, ::user::e_zorder ezorder)
    //{
 
    //   //::experience::enum_frame etest = ::item_t{::e_element_client;
 
    //   {
    //      //      m_pframewindow->screen_to_client()(point);
-   //      ::int_rectangle rectangleEvent;
+   //      ::i32_rectangle rectangleEvent;
    //      m_pframewindow->window_rectangle(rectangleEvent);
-   //      ::int_rectangle rectangle;
-   //      ::int_point pointCenter = rectangleEvent.center();
-   //      enum_grip egrip = m_pframewindow->size_manager()->GetGripMask();
+   //      ::i32_rectangle rectangle;
+   //      ::i32_point pointCenter = rectangleEvent.center();
+   //      auto egrip = m_pframewindow->size_manager()->GetGripMask();
 
-   //      ::int_point pointHitTest = point;
+   //      ::i32_point pointHitTest = point;
 
    //      //if(rectangleEvent.left < 0)
    //      // pointHitTest.x -= rectangleEvent.left;
@@ -1190,24 +1210,24 @@ x + cx, y + cy);
    //}
 
    
-   void frame::place_set_need_redraw(const ::int_rectangle & rectangleAfter, const ::int_rectangle & rectangleBefore, ::draw2d::graphics * pgraphics)
+   void frame::place_set_need_redraw(const ::i32_rectangle & rectangleAfter, const ::i32_rectangle & rectangleBefore, ::draw2d::graphics * pdraw2dgraphics)
    {
 
       auto rectangle = rectangleAfter.get_union(rectangleBefore);
    
-      m_pframewindow->set_need_redraw({ rectangle }, pgraphics);
+      m_pframewindow->set_need_redraw({ rectangle }, pdraw2dgraphics);
 
    }
 
 
-   void frame::GetBorderRectangle(const ::int_rectangle & rectangleOuter, ::int_rectangle * lprect, enum_border eside)
+   void frame::GetBorderRectangle(const ::i32_rectangle & rectangleOuter, ::i32_rectangle * lprect, enum_border eside)
    {
 
-      ::int_rectangle rectangleHosting;
+      ::i32_rectangle rectangleHosting;
 
       rectangleHosting = m_pframewindow->hosting_rectangle();
 
-      ::int_rectangle rectangle;
+      ::i32_rectangle rectangle;
 
       if (eside == e_border_top)
       {
@@ -1251,12 +1271,12 @@ x + cx, y + cy);
    }
 
 
-   void frame::GetBorderRectangle(const ::int_rectangle & rectangleOuter, int iDeflate, ::int_rectangle * lprect, enum_border eside)
+   void frame::GetBorderRectangle(const ::i32_rectangle & rectangleOuter, ::i32 iDeflate, ::i32_rectangle * lprect, enum_border eside)
    {
 
-      enum_display edisplay = m_pframewindow->const_layout().design().display();
+      const ::e_display & edisplay = m_pframewindow->const_layout().design().display();
 
-      ::int_rectangle rectangleInner(rectangleOuter);
+      ::i32_rectangle rectangleInner(rectangleOuter);
 
       rectangleInner.deflate(
          edisplay & e_display_left ? 0 : 1,
@@ -1264,7 +1284,7 @@ x + cx, y + cy);
          edisplay & e_display_right ? 0 : 1,
          edisplay & e_display_bottom ? 0 : 1);
 
-      ::int_rectangle rectangle;
+      ::i32_rectangle rectangle;
 
       if (eside == e_border_top)
       {
@@ -1298,7 +1318,7 @@ x + cx, y + cy);
    }
 
 
-   ::int_rectangle frame::outer_frame()
+   ::i32_rectangle frame::outer_frame()
    {
 
       auto rectangle = m_pframewindow->raw_rectangle();

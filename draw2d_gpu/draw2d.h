@@ -3,7 +3,7 @@
 
 
 #include "bred/gpu/draw2d.h"
-#include "acme/platform/auto_pointer.h"
+//#include "acme/platform/auto_pointer.h"
 #include "aura/graphics/draw2d/draw2d.h"
 #include "bred/gpu/context.h"
 #include "face.h"
@@ -26,7 +26,7 @@ namespace draw2d_gpu
 
       //   auto_pointer < Gdiplus::PrivateFontCollection >    m_pcollection;
       //   raw_array < Gdiplus::FontFamily >                  m_familya;
-      //   int                                                m_iFamilyCount;
+      //   ::i32                                                m_iFamilyCount;
 
       //   private_font();
       //   ~private_font() override;
@@ -45,16 +45,16 @@ namespace draw2d_gpu
 
       //::pointer<::opengl::context>          m_popenglcontext;
 
-      ::string_map_base <::int_map<::pointer <face>>> m_mapFaceSize;
+      ::string_map_base <::i32_map<::pointer <face>>> m_mapFaceSize;
       draw2d();
       ~draw2d() override;
 
 
       void initialize(::particle * pparticle) override;
 
-      //face* get_face(::write_text::font * pfont);
+      //face* get_face(::write_text::font * pwritetextfont);
 
-      bool graphics_context_supports_single_buffer_mode() override;
+      //bool graphics_context_supports_single_buffer_mode() override;
       bool graphics_context_does_full_redraw() override;
 
       //void on_before_create_window(::windowing::window* pwindow) override;
@@ -66,10 +66,10 @@ namespace draw2d_gpu
 
 
       //virtual private_font * get_file_private_font(::platform::context * pcontext, const ::file::path & path);
-      //virtual int  opengl_init();
+      //virtual ::i32  opengl_init();
 
 
-      //void adjust_composited_window_styles(unsigned int& nExStyle, unsigned int& nStyle) override;
+      //void adjust_composited_window_styles(::u32& nExStyle, ::u32& nStyle) override;
 
 
    };

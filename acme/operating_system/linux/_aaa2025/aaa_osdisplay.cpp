@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "apex/platform/app_core.h"
 #include "_user.h"
 //#include <gdk/gdk.h>
@@ -17,7 +17,7 @@ void windowing_output_debug_string(const ::scoped_string & scopedstrDebugString)
 
 
 osdisplay_dataptra * osdisplay_data::s_pdataptra = nullptr;
-::pointer< ::mutex > osdisplay_data::s_pmutex = nullptr;
+::pointer< ::parallelization::mutex > osdisplay_data::s_pmutex = nullptr;
 
 osdisplay_data * g_posdisplaydataMain = nullptr;
 
@@ -40,7 +40,7 @@ osdisplay_data::osdisplay_data()
    m_atomNetWmState        = None;
    m_atomLongStyleEx       = 0;
    m_countReference        = 1;
-//   m_pmutexInput           = ___new ::pointer < ::mutex > ();
+//   m_pmutexInput           = ___new ::pointer < ::parallelization::mutex > ();
 
 }
 
@@ -55,12 +55,12 @@ osdisplay_data::~ osdisplay_data()
 }
 
 
-int osdisplay_find(Display * pdisplay)
+::i32 osdisplay_find(Display * pdisplay)
 {
 
    single_lock slOsWindow(::osdisplay_data::s_pmutex, true);
 
-   for(int i = 0; i < osdisplay_data::s_pdataptra->get_count(); i++)
+   for(::i32 i = 0; i < osdisplay_data::s_pdataptra->get_count(); i++)
    {
       if(osdisplay_data::s_pdataptra->element_at(i)->m_pdisplay == pdisplay)
       {
@@ -145,7 +145,7 @@ bool osdisplay_erase(Display * pdisplay)
 }
 
 
-Atom osdisplay_data::get_window_long_atom(int nIndex)
+Atom osdisplay_data::get_window_long_atom(::i32 nIndex)
 {
 
    if(::is_null(this))
@@ -166,7 +166,7 @@ Atom osdisplay_data::get_window_long_atom(int nIndex)
 
       string strProperty;
 
-      strProperty = CA2_X11_WINDOW_LONG + ansi_string_from_long_long(nIndex);
+      strProperty = CA2_X11_WINDOW_LONG + ansi_string_from_i64(nIndex);
 
       return XInternAtom(m_pdisplay, strProperty, False);
 

@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "button.h"
 #include "style.h"
 #include "acme/constant/id.h"
@@ -8,8 +8,10 @@
 #include "acme/handler/topic.h"
 #include "acme/platform/application.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/graphics/draw2d/draw2d.h"
 #include "aura/graphics/draw2d/pen.h"
+#include "aura/graphics/draw2d/stock_icon.h"
 #include "aura/graphics/image/image.h"
 #include "aura/graphics/image/drawing.h"
 #include "aura/graphics/image/list.h"
@@ -62,9 +64,9 @@ namespace user
 
       m_estockicon = e_stock_icon_none;
 
-      m_estyle = e_style_none;
+      m_ebuttonstyle = e_button_style_none;
 
-      m_pbitmap = nullptr;
+      m_pdraw2dbitmap = nullptr;
 
       m_plist = nullptr;
 
@@ -85,8 +87,15 @@ namespace user
    }
 
 
-   ::write_text::font_pointer button::get_font(style * pstyle, enum_element eelement, ::user::enum_state estate)
+   ::write_text::font_pointer button::get_font(style * pstyle, const ::e_element & eelement, const ::user::e_state & estate)
    {
+
+      if (m_pwritetextfont)
+      {
+
+         return m_pwritetextfont;
+
+      }
 
       if (pstyle)
       {
@@ -98,10 +107,10 @@ namespace user
 
          }
 
-         if (pstyle->m_pfont)
+         if (pstyle->m_pwritetextfont)
          {
 
-            return pstyle->m_pfont;
+            return pstyle->m_pwritetextfont;
 
          }
 
@@ -147,97 +156,89 @@ namespace user
    }
 
 
-   void button::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void button::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-      if (m_estyle == e_style_push || m_estyle == e_style_push_group)
+      if (m_ebuttonstyle == e_button_style_push || m_ebuttonstyle == e_button_style_push_group)
       {
 
-         _001OnButtonDrawPush(pgraphics);
+         _001OnButtonDrawPush(pdraw2dgraphics);
 
-         _001OnButtonDrawImageAndText(pgraphics, false);
+         _001OnButtonDrawImageAndText(pdraw2dgraphics, false);
 
       }
-      else if (m_estyle == e_style_list)
+      else if (m_ebuttonstyle == e_button_style_list)
       {
 
-         _001OnButtonDrawList(pgraphics);
+         _001OnButtonDrawList(pdraw2dgraphics);
 
-         _001OnButtonDrawImageAndText(pgraphics, false);
+         _001OnButtonDrawImageAndText(pdraw2dgraphics, false);
 
       }
-      else if (m_estyle == e_style_image)
+      else if (m_ebuttonstyle == e_button_style_image)
       {
 
-         _001OnButtonDrawBitmap(pgraphics);
+         _001OnButtonDrawBitmap(pdraw2dgraphics);
 
       }
-      else if (m_estyle == e_style_image_and_text)
+      else if (m_ebuttonstyle == e_button_style_image_and_text)
       {
 
-         _001OnButtonDrawImageAndText(pgraphics, true);
+         _001OnButtonDrawImageAndText(pdraw2dgraphics, true);
 
       }
       else
       {
 
-         _001OnButtonDrawNormal(pgraphics);
+         _001OnButtonDrawNormal(pdraw2dgraphics);
 
       }
 
    }
 
 
-   ::double_size button::get_fitting_size(::draw2d::graphics_pointer & pgraphics)
+   ::user::interaction_metrics button::get_fitting_size(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      if (pgraphics.is_null())
+      if (pdraw2dgraphics.is_null())
       {
 
          auto psystem = system();
 
          auto pdraw2d = psystem->draw2d();
 
-         pgraphics = pdraw2d->create_memory_graphics(this);
+         pdraw2dgraphics = pdraw2d->create_memory_graphics({}, draw2d_domain());
 
       }
 
-      pgraphics->set_font(this, ::e_element_none);
+      pdraw2dgraphics->set_font(this, ::e_element_none);
 
       string strText(get_window_text());
 
-      auto size = pgraphics->get_text_extent(strText);
+      auto size = pdraw2dgraphics->get_text_extent(strText);
 
-      ::write_text::text_metric tm;
+      auto textmetric = pdraw2dgraphics->get_text_metrics();
 
-      pgraphics->get_text_metrics(&tm);
-
-      ::double_size sizeTotal;
-
-      sizeTotal.cx = size.cx;
-
-      sizeTotal.cy = tm.get_line_height();
-
-      return sizeTotal;
+      return { size, textmetric.get_line_height() };
 
    }
 
 
-   ::double_size button::get_preferred_size(::draw2d::graphics_pointer & pgraphics)
+   ::f64_size button::get_preferred_size(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      if (m_estyle == e_style_simple)
+      if (m_ebuttonstyle == e_button_style_simple)
       {
 
-         return get_adjusted_fitting_size(pgraphics);
+         return get_adjusted_fitting_size(pdraw2dgraphics);
 
       }
-      else if (m_estyle == e_style_image)
+      else if (m_ebuttonstyle == e_button_style_image)
       {
 
-         ::int_size sizeTotal = m_pbitmap->m_pimage->size();
+         ::i32_size sizeTotal = m_pdraw2dbitmap->m_pimage->size();
 
          return sizeTotal;
 
@@ -251,7 +252,15 @@ namespace user
       else
       {
 
-         return get_adjusted_fitting_size(pgraphics);
+         auto interactionmetrics = get_fitting_size(pdraw2dgraphics);
+
+         auto size = interactionmetrics.m_sizeText;
+
+         size.cx += interactionmetrics.line_height() * 2.;
+
+         size.cy += interactionmetrics.line_height() * 1.25;
+
+         return size;
 
       }
 
@@ -308,10 +317,10 @@ namespace user
 
       __UNREFERENCED_PARAMETER(pmessage);
 
-      if (m_estyle == e_style_none)
+      if (m_ebuttonstyle == e_button_style_none)
       {
 
-         set_button_style(e_style_normal);
+         set_button_style(e_button_style_normal);
 
       }
 
@@ -343,10 +352,8 @@ namespace user
    }
 
 
-   bool button::on_perform_layout(::draw2d::graphics_pointer & pgraphics)
+   bool button::on_perform_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
-
-      auto rectangleX = this->rectangle();
 
       if (m_bNeedAutoResizePerformLayout)
       {
@@ -355,18 +362,23 @@ namespace user
 
          m_bNeedAutoResizePerformLayout = false;
 
-         auto sizeControl = get_preferred_size(pgraphics);
+         ::i32_size sizeControl;
 
-         //::int_rectangle rectangle;
-         //rectangle.left = (int)(rectangleX.left + (rectangleX.width() - sizeFitting.cx) / 2);
-         //rectangle.top = (int)(rectangleX.top + (rectangleX.height() - sizeFitting.cy) / 2);
-         //rectangle.right = (int)(rectangle.left + sizeFitting.cx);
-         //rectangle.bottom = (int)(rectangle.top + sizeFitting.cy);
+         if (m_sizeFixed.is_empty())
+            sizeControl = get_preferred_size(pdraw2dgraphics);
+         else
+            sizeControl = m_sizeFixed;
+
+         //::i32_rectangle rectangle;
+         //rectangle.left = (::i32)(rectangleX.left + (rectangleX.width() - sizeFitting.cx) / 2);
+         //rectangle.top = (::i32)(rectangleX.top + (rectangleX.height() - sizeFitting.cy) / 2);
+         //rectangle.right = (::i32)(rectangle.left + sizeFitting.cx);
+         //rectangle.bottom = (::i32)(rectangle.top + sizeFitting.cy);
          //if (rectangle != m_rectangleText)
          //{
          //   m_rectangleText = rectangle;
             
-         set_size(::ceil(sizeControl), ::user::e_layout_layout, pgraphics);
+         set_size(ceil(sizeControl), ::user::e_layout_layout, pdraw2dgraphics);
 
          return true;
 
@@ -379,7 +391,7 @@ namespace user
    }
 
 
-   void button::_002OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void button::_002OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       auto rectangleX = this->rectangle();
@@ -414,20 +426,20 @@ namespace user
 
       }
 
-      auto pstyle = get_style(pgraphics);
+      auto pstyle = get_style(pdraw2dgraphics);
 
       auto psystem = system();
 
       if (get_translucency(pstyle) >= e_translucency_present)
       {
 
-         pgraphics->fill_rectangle(rectangleX, ::color::color(crBk) & 127_opacity);
+         pdraw2dgraphics->fill_rectangle(rectangleX, ::color::color(crBk) & 127_opacity);
 
       }
       else
       {
 
-         pgraphics->fill_rectangle(rectangleX, crBk);
+         pdraw2dgraphics->fill_rectangle(rectangleX, crBk);
 
       }
 
@@ -461,46 +473,46 @@ namespace user
       //if (_001GetFlag(flag_border))
       {
 
-         pgraphics->draw_inset_rectangle(rectangleX, crBorder, 1.0);
+         pdraw2dgraphics->draw_inset_rectangle(rectangleX, crBorder, 1.0);
 
       }
 
-      //      pgraphics->SetBkMode(TRANSPARENT);
+      //      pdraw2dgraphics->SetBkMode(TRANSPARENT);
 
       rectangleX.left += 3;
       rectangleX.top += 3;
 
-      ::int_rectangle rectangleText;
+      ::i32_rectangle rectangleText;
 
       string strText(get_window_text());
 
-      pgraphics->set_font(this, ::e_element_none);
+      pdraw2dgraphics->set_font(this, ::e_element_none);
 
-      auto sizeFitting = get_fitting_size(pgraphics);
+      auto interactionmetrics = get_fitting_size(pdraw2dgraphics);
 
-      rectangleText.left = (int)(rectangleX.left + (rectangleX.width() - sizeFitting.cx) / 2);
+      rectangleText.left = (::i32)(rectangleX.left + (rectangleX.width() - interactionmetrics.width()) / 2);
 
-      rectangleText.top = (int)(rectangleX.top + (rectangleX.height() - sizeFitting.cy) / 2);
+      rectangleText.top = (::i32)(rectangleX.top + (rectangleX.height() - interactionmetrics.height()) / 2);
 
-      rectangleText.right = (int)(rectangleText.left + sizeFitting.cx);
+      rectangleText.right = (::i32)(rectangleText.left + interactionmetrics.width());
 
-      rectangleText.bottom = (int)(rectangleText.top + sizeFitting.cy);
+      rectangleText.bottom = (::i32)(rectangleText.top + interactionmetrics.height());
 
-      //::int_rectangle rectangleText = m_rectangleText;
+      //::i32_rectangle rectangleText = m_rectangleText;
       //      string str = utf8_to_unicode(str);
-      if (m_pbitmap->m_pimage->is_set())
+      if (m_pdraw2dbitmap->m_pimage->is_set())
       {
-         if (m_pbitmap->m_pimage->width() > 0 && m_pbitmap->m_pimage->height() > 0)
+         if (m_pdraw2dbitmap->m_pimage->width() > 0 && m_pdraw2dbitmap->m_pimage->height() > 0)
          {
-            ::int_rectangle rectangleDib;
+            ::i32_rectangle rectangleDib;
             rectangleDib = rectangleText;
-            rectangleDib.bottom = minimum(rectangleText.top + m_pbitmap->m_pimage->width(), rectangleText.bottom);
-            rectangleDib.right = minimum(rectangleText.left + m_pbitmap->m_pimage->height(), rectangleText.right);
-            //m_pimage->to(pgraphics, rectangleDib);
+            rectangleDib.bottom = minimum(rectangleText.top + m_pdraw2dbitmap->m_pimage->width(), rectangleText.bottom);
+            rectangleDib.right = minimum(rectangleText.left + m_pdraw2dbitmap->m_pimage->height(), rectangleText.right);
+            //m_pimage->to(pdraw2dgraphics, rectangleDib);
 
             {
 
-               ::image::image_source imagesource(m_pbitmap->m_pimage);
+               ::image::image_source imagesource(m_pdraw2dbitmap->m_pimage);
 
                auto rectangle = rectangleDib;
 
@@ -508,11 +520,11 @@ namespace user
 
                ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-               pgraphics->draw(imagedrawing);
+               pdraw2dgraphics->draw(imagedrawing);
 
             }
 
-            rectangleText.left += m_pbitmap->m_pimage->width();
+            rectangleText.left += m_pdraw2dbitmap->m_pimage->width();
 
          }
 
@@ -520,9 +532,9 @@ namespace user
 
       auto pbrushText = createø < ::draw2d::brush > ();
 
-      pgraphics->set(pbrushText);
+      pdraw2dgraphics->set(pbrushText);
 
-      pgraphics->draw_text(strText, rectangleText, e_align_top_left);
+      pdraw2dgraphics->draw_text(strText, rectangleText, e_align_top_left);
 
    }
 
@@ -540,10 +552,12 @@ namespace user
 
       auto pkey = pmessage->m_union.m_pkey;
 
-      ::user::enum_key iKey = pkey->m_ekey;
+      auto ekey = pkey->m_ekey;
 
-      if (iKey == ::user::e_key_return || iKey == ::user::e_key_space)
+      if (ekey == ::user::e_key_return || ekey == ::user::e_key_space)
       {
+
+         if (!is_window_enabled()) return;
 
          auto ptopic = create_topic(::id_click);
 
@@ -555,7 +569,7 @@ namespace user
 
          route(ptopic);
 
-         pmessage->m_bRet = ptopic->m_bRet;
+         pmessage->m_bRet = ptopic->m_bRet || on_action();
 
          if (pmessage->m_bRet)
          {
@@ -572,7 +586,7 @@ namespace user
    void button::on_message_key_up(::message::message * pmessage)
    {
 
-      if (m_estyle == e_style_push)
+      if (m_ebuttonstyle == e_button_style_push)
       {
 
          auto pkey = pmessage->m_union.m_pkey;
@@ -585,7 +599,7 @@ namespace user
          }
 
       }
-      else if (m_estyle == e_style_push_group)
+      else if (m_ebuttonstyle == e_button_style_push_group)
       {
 
          auto pkey = pmessage->m_union.m_pkey;
@@ -645,15 +659,15 @@ namespace user
    }
 
 
-   void button::_001OnNcDraw(::draw2d::graphics_pointer & pgraphics)
+   void button::_001OnNcDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
 
-      _001OnButtonDrawBackground(pgraphics);
+      _001OnButtonDrawBackground(pdraw2dgraphics);
 
-      auto rectangleX = this->rectangle();
+      ::i32_rectangle rectangleX(this->size());
 
-      auto pstyle = get_style(pgraphics);
+      auto pstyle = get_style(pdraw2dgraphics);
 
       auto colorBackground = get_color(pstyle, ::e_element_background, get_state());
 
@@ -676,7 +690,7 @@ namespace user
          if(windowing()->is_sandboxed())
          {
 
-            ::int_rectangle rectanglePush(rectangleX);
+            ::i32_rectangle rectanglePush(rectangleX);
             
             rectanglePush.inflate(2);
 
@@ -694,13 +708,13 @@ namespace user
 
             colorBottomRight = argb(1.0, 0.2, 0.5, 0.8);
 
-            pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+            pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-            pgraphics->draw_inset_3d_rectangle(rectanglePush, colorTopLeft, colorBottomRight, 1.0);
+            pdraw2dgraphics->draw_inset_3d_rectangle(rectanglePush, colorTopLeft, colorBottomRight, 1.0);
 
             rectanglePush.deflate(1, 1, 0, 1);
 
-            pgraphics->fill_rectangle(rectanglePush, colorBack);
+            pdraw2dgraphics->fill_rectangle(rectanglePush, colorBack);
 
          }
          
@@ -709,12 +723,12 @@ namespace user
    }
 
 
-   void button::_001OnButtonDrawBackground(::draw2d::graphics_pointer & pgraphics)
+   void button::_001OnButtonDrawBackground(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      auto rectangleX = this->rectangle();
+      ::i32_rectangle rectangleX(this->size());
 
-      auto pstyle = get_style(pgraphics);
+      auto pstyle = get_style(pdraw2dgraphics);
 
       auto colorBackground = get_color(pstyle, ::e_element_background, get_state());
 
@@ -736,7 +750,7 @@ namespace user
          else
          {
             
-            ::int_rectangle rectanglePush(rectangleX);
+            ::i32_rectangle rectanglePush(rectangleX);
 
             ::color::color colorBack(colorBackground);
 
@@ -752,21 +766,21 @@ namespace user
 
             colorBottomRight.hls_rate(0.0, 0.75, 0.0);
 
-            pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+            pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-            pgraphics->draw_inset_3d_rectangle(rectanglePush, colorTopLeft, colorBottomRight, 1.0);
-
-            rectanglePush.deflate(1, 1);
-
-            pgraphics->draw_inset_3d_rectangle(rectanglePush, colorTopLeft, colorBottomRight, 1.0);
+            pdraw2dgraphics->draw_inset_3d_rectangle(rectanglePush, colorTopLeft, colorBottomRight, 1.0);
 
             rectanglePush.deflate(1, 1);
 
-            pgraphics->draw_inset_3d_rectangle(rectanglePush, colorTopLeft, colorBottomRight, 1.0);
+            pdraw2dgraphics->draw_inset_3d_rectangle(rectanglePush, colorTopLeft, colorBottomRight, 1.0);
+
+            rectanglePush.deflate(1, 1);
+
+            pdraw2dgraphics->draw_inset_3d_rectangle(rectanglePush, colorTopLeft, colorBottomRight, 1.0);
 
             rectanglePush.deflate(1, 1, 0, 1);
 
-            pgraphics->fill_rectangle(rectanglePush, colorBack);
+            pdraw2dgraphics->fill_rectangle(rectanglePush, colorBack);
                
          }
 
@@ -777,9 +791,9 @@ namespace user
          if (colorBackground.non_transparent())
          {
 
-            pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+            pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-            pgraphics->fill_rectangle(rectangleX, colorBackground);
+            pdraw2dgraphics->fill_rectangle(rectangleX, colorBackground);
 
          }
 
@@ -788,10 +802,10 @@ namespace user
    }
 
 
-   void button::_001OnButtonDrawTextLayer(::draw2d::graphics_pointer & pgraphics, ::int_rectangle & rectText)
+   void button::_001OnButtonDrawTextLayer(::draw2d::graphics_pointer & pdraw2dgraphics, ::i32_rectangle & rectText)
    {
 
-      ::int_rectangle rectangleText(rectText);
+      ::i32_rectangle rectangleText(rectText);
 
       if (m_estockicon == e_stock_icon_none)
       {
@@ -803,19 +817,17 @@ namespace user
          if (strWindowText.has_character())
          {
 
-            auto pstyle = get_style(pgraphics);
+            auto pstyle = get_style(pdraw2dgraphics);
 
             auto estate = get_state();
 
             ::color::color colorText = get_color(pstyle, e_element_text, estate);
 
-            pgraphics->set_text_color(colorText);
+            pdraw2dgraphics->set_solid_color(colorText);
 
             ::e_align ealign;
 
-            ::e_draw_text edrawtext;
-
-            if (m_estyle == e_style_image_and_text)
+            if (m_ebuttonstyle == e_button_style_image_and_text)
             {
 
                if (m_ealignText)
@@ -849,11 +861,63 @@ namespace user
                }
             }
 
-            edrawtext = e_draw_text_single_line;
+            pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-            pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+            string strText(strWindowText);
 
-            pgraphics->draw_text(strWindowText, rectangleText, ealign, edrawtext);
+            strText.replace_with("", "\r");
+
+            strText.replace_with("", "\n");
+
+            auto sizeText = pdraw2dgraphics->get_text_extent(strText);
+
+            auto textmetric = pdraw2dgraphics->get_text_metrics();
+
+            auto dLineHeight = textmetric.get_line_height();
+
+            ::f64 x;
+
+            if (ealign & e_align_right)
+            {
+
+               x = rectangleText.right - sizeText.cx;
+
+            }
+            else if (ealign & e_align_horizontal_center)
+            {
+
+               x = rectangleText.left + (rectangleText.width() - sizeText.cx) / 2.;
+
+            }
+            else
+            {
+
+               x = rectangleText.left;
+
+            }
+
+            ::f64 y;
+
+            if (ealign & e_align_bottom)
+            {
+
+               y = rectangleText.bottom - dLineHeight;
+
+            }
+            else if (ealign & e_align_vertical_center)
+            {
+
+               y = rectangleText.top + (rectangleText.height() - dLineHeight) / 2.;
+
+            }
+            else
+            {
+
+               y = rectangleText.top;
+
+            }
+
+            pdraw2dgraphics->_005DrawText(strText, x, y);
 
          }
 
@@ -861,145 +925,149 @@ namespace user
       else
       {
 
-         auto pstyle = get_style(pgraphics);
+         auto pstyle = get_style(pdraw2dgraphics);
 
          ::color::color colorText = get_color(pstyle, e_element_text, get_state());
 
-         pgraphics->set_text_color(colorText);
+         pdraw2dgraphics->set_solid_color(colorText);
 
-         auto ppen = createø < ::draw2d::pen > ();
+         auto pdraw2dpen = createø < ::draw2d::pen > ();
 
-         ppen->create_solid(1.0, colorText);
+         pdraw2dpen->create_solid(1.0, colorText);
 
-         pgraphics->set(ppen);
+         pdraw2dgraphics->set(pdraw2dpen);
 
-         ::int_rectangle rectangleIcon(rectangleText);
+         ::i32_rectangle rectangleIcon(rectangleText);
 
          rectangleIcon.deflate(rectangleIcon.width() / 16, rectangleIcon.height() / 16);
+         
+         defer_construct_newø(m_pstockicon);
+         
+         m_pstockicon->m_estockiconNew = m_estockicon;
 
-         pgraphics->draw_stock_icon(rectangleIcon, m_estockicon);
+         pdraw2dgraphics->draw(rectangleIcon, m_pstockicon);
 
       }
 
    }
 
 
-   void button::_001OnButtonDrawNormal(::draw2d::graphics_pointer & pgraphics)
+   void button::_001OnButtonDrawNormal(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      auto rectangleX = this->rectangle();
+      ::i32_rectangle rectangleX(this->size());
 
-      pgraphics->set_font(this, ::e_element_none);
+      pdraw2dgraphics->set_font(this, ::e_element_none);
 
-      ::int_rectangle rectangleMargin(2, 2, 2, 2);
+      ::i32_rectangle rectangleMargin(2, 2, 2, 2);
 
-      ::int_rectangle rectangleBorder(2, 2, 2, 2);
+      ::i32_rectangle rectangleBorder(2, 2, 2, 2);
 
       rectangleX.deflate(rectangleMargin);
 
       rectangleX.deflate(rectangleBorder);
 
-      //if(m_estyle != e_style_stock_icon)
+      //if(m_ebuttonstyle != e_button_style_stock_icon)
       //{
 
-         //_001OnButtonDrawBackground(pgraphics);
+         //_001OnButtonDrawBackground(pdraw2dgraphics);
 
       //}
 
 //      if(m_pitemHover)
 //      {
 //
-//         pgraphics->fill_rectangle(::int_rectangle(0, 0, 20, 20), argb(255, 255, 0, 0));
+//         pdraw2dgraphics->fill_rectangle(::i32_rectangle(0, 0, 20, 20), argb(255, 255, 0, 0));
 //
 //      }
 
-      ::int_rectangle rectanglePadding(4, 4, 4,4);
+      ::i32_rectangle rectanglePadding(4, 4, 4,4);
 
       rectangleX.deflate(rectanglePadding);
 
-      _001OnButtonDrawTextLayer(pgraphics, rectangleX);
+      _001OnButtonDrawTextLayer(pdraw2dgraphics, rectangleX);
 
    }
 
 
-   void button::_001OnButtonDrawBitmap(::draw2d::graphics_pointer & pgraphics)
+   void button::_001OnButtonDrawBitmap(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      _001OnButtonDrawBackground(pgraphics);
+      _001OnButtonDrawBackground(pdraw2dgraphics);
 
-      if (!m_pbitmap->m_pimage)
+      if (!m_pdraw2dbitmap->m_pimage)
       {
 
          return;
 
       }
 
-      ASSERT(m_pbitmap->m_pimage); // required
+      ASSERT(m_pdraw2dbitmap->m_pimage); // required
 
       // use the main bitmap for up, the selected bitmap for down
-      ::image::image_pointer pimage = m_pbitmap->m_pimage;
+      ::image::image_pointer pimage = m_pdraw2dbitmap->m_pimage;
 
       //
 
-      if(echeck() == ::e_check_checked && m_pbitmap->m_pimageSel.ok())
-         pimage = m_pbitmap->m_pimageSel;
-      else if(::is_set(m_pitemHover) && is_window_enabled() && m_pbitmap->m_pimageHover.ok())
-         pimage = m_pbitmap->m_pimageHover;
-      else if(m_pbitmap->m_pimageFocus.ok() && has_keyboard_focus())
-         pimage = m_pbitmap->m_pimageFocus;   // third image for focused
-      else if(!is_window_enabled() && m_pbitmap->m_pimageDisabled.ok())
-         pimage = m_pbitmap->m_pimageDisabled;   // last image for disabled
+      if(echeck() == ::e_check_checked && m_pdraw2dbitmap->m_pimageSel.ok())
+         pimage = m_pdraw2dbitmap->m_pimageSel;
+      else if(::is_set(m_pitemHover) && is_window_enabled() && m_pdraw2dbitmap->m_pimageHover.ok())
+         pimage = m_pdraw2dbitmap->m_pimageHover;
+      else if(m_pdraw2dbitmap->m_pimageFocus.ok() && has_keyboard_focus())
+         pimage = m_pdraw2dbitmap->m_pimageFocus;   // third image for focused
+      else if(!is_window_enabled() && m_pdraw2dbitmap->m_pimageDisabled.ok())
+         pimage = m_pdraw2dbitmap->m_pimageDisabled;   // last image for disabled
 
       auto rectangleX = this->rectangle();
 
-      //::int_rectangle rectangleMargin(4, 4, 4, 4);
+      //::i32_rectangle rectangleMargin(4, 4, 4, 4);
 
-      //::int_rectangle rectangleBorder(2, 2,2 ,2);
+      //::i32_rectangle rectangleBorder(2, 2,2 ,2);
 
       //rectangleX.deflate(rectangleMargin);
 
       //rectangleX.deflate(rectangleBorder);
 
-      //::int_rectangle rectanglePadding(4, 4,4,4);
+      //::i32_rectangle rectanglePadding(4, 4,4,4);
 
       //rectangleX.deflate(rectanglePadding);
 
       if (pimage->area() > 0 && rectangleX.area() > 0)
       {
 
-         ::int_rectangle rectangleAspect;
+         ::i32_rectangle rectangleAspect;
 
          rectangleAspect.left = 0;
 
          rectangleAspect.top = 0;
 
-         double dW = (double) rectangleX.width() / (double)pimage->width();
+         ::f64 dW = (::f64) rectangleX.width() / (::f64)pimage->width();
 
-         double dH = (double) rectangleX.height() / (double) pimage->height();
+         ::f64 dH = (::f64) rectangleX.height() / (::f64) pimage->height();
 
-         double dMin = minimum(minimum(dW, dH), 1.0);
+         ::f64 dMin = minimum(minimum(dW, dH), 1.0);
 
-         rectangleAspect.right = (int) (pimage->width() * dMin);
+         rectangleAspect.right = (::i32) (pimage->width() * dMin);
 
-         rectangleAspect.bottom = (int) (pimage->height() * dMin);
+         rectangleAspect.bottom = (::i32) (pimage->height() * dMin);
 
          rectangleAspect.Align(e_align_center, rectangleX);
 
-         pgraphics->set_interpolation_mode(::draw2d::e_interpolation_mode_high_quality_bicubic);
+         pdraw2dgraphics->set_interpolation_mode(::draw2d::e_interpolation_mode_high_quality_bicubic);
 
-         pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+         pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
          {
 
-            ::image::image_source imagesource(pimage, ::int_rectangle(pimage->get_size()));
+            ::image::image_source imagesource(pimage, ::i32_rectangle(pimage->get_size()));
 
-            double_rectangle rectangle(rectangleAspect);
+            ::f64_rectangle rectangle(rectangleAspect);
 
             ::image::image_drawing_options imagedrawingoptions(rectangle);
 
             ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-            pgraphics->draw(imagedrawing);
+            pdraw2dgraphics->draw(imagedrawing);
 
          }
 
@@ -1008,46 +1076,46 @@ namespace user
    }
 
 
-   void button::_001OnButtonDrawImageAndText(::draw2d::graphics_pointer & pgraphics, bool bDecoration)
+   void button::_001OnButtonDrawImageAndText(::draw2d::graphics_pointer & pdraw2dgraphics, bool bDecoration)
    {
 
       if (bDecoration)
       {
 
-         _001OnButtonDrawBackground(pgraphics);
+         _001OnButtonDrawBackground(pdraw2dgraphics);
 
       }
 
       auto rectangleX = this->rectangle();
 
-      ::int_rectangle rectanglePadded(rectangleX);
+      ::i32_rectangle rectanglePadded(rectangleX);
 
-      int iPadding = 4;
+      ::i32 iPadding = 4;
 
       rectanglePadded.deflate(iPadding, iPadding);
 
-      ::int_rectangle rectangleAspect(rectanglePadded);
+      ::i32_rectangle rectangleAspect(rectanglePadded);
 
-      if (m_pbitmap)
+      if (m_pdraw2dbitmap)
       {
-         if (m_pbitmap->m_pimage)
+         if (m_pdraw2dbitmap->m_pimage)
          {
 
-            ASSERT(m_pbitmap->m_pimage); // required
+            ASSERT(m_pdraw2dbitmap->m_pimage); // required
 
             // use the main bitmap for up, the selected bitmap for down
-            ::image::image_pointer pimage = m_pbitmap->m_pimage;
+            ::image::image_pointer pimage = m_pdraw2dbitmap->m_pimage;
 
             //
 
-            if (echeck() == ::e_check_checked && m_pbitmap->m_pimageSel.ok())
-               pimage = m_pbitmap->m_pimageSel;
-            else if (::is_set(m_pitemHover) && is_window_enabled() && m_pbitmap->m_pimageHover.ok())
-               pimage = m_pbitmap->m_pimageHover;
-            else if (m_pbitmap->m_pimageFocus.ok() && has_keyboard_focus())
-               pimage = m_pbitmap->m_pimageFocus;   // third image for focused
-            else if (!is_window_enabled() && m_pbitmap->m_pimageDisabled.ok())
-               pimage = m_pbitmap->m_pimageDisabled;   // last image for disabled
+            if (echeck() == ::e_check_checked && m_pdraw2dbitmap->m_pimageSel.ok())
+               pimage = m_pdraw2dbitmap->m_pimageSel;
+            else if (::is_set(m_pitemHover) && is_window_enabled() && m_pdraw2dbitmap->m_pimageHover.ok())
+               pimage = m_pdraw2dbitmap->m_pimageHover;
+            else if (m_pdraw2dbitmap->m_pimageFocus.ok() && has_keyboard_focus())
+               pimage = m_pdraw2dbitmap->m_pimageFocus;   // third image for focused
+            else if (!is_window_enabled() && m_pdraw2dbitmap->m_pimageDisabled.ok())
+               pimage = m_pdraw2dbitmap->m_pimageDisabled;   // last image for disabled
 
             if (pimage->area() > 0 && rectangleX.area() > 0)
             {
@@ -1056,33 +1124,33 @@ namespace user
 
                rectangleAspect.top = 0;
 
-               double dW = (double)rectanglePadded.width() / (double)pimage->width();
+               ::f64 dW = (::f64)rectanglePadded.width() / (::f64)pimage->width();
 
-               double dH = (double)rectanglePadded.height() / (double)pimage->height();
+               ::f64 dH = (::f64)rectanglePadded.height() / (::f64)pimage->height();
 
-               double dMin = minimum(minimum(dW, dH), 1.0);
+               ::f64 dMin = minimum(minimum(dW, dH), 1.0);
 
-               rectangleAspect.right = (int)(pimage->width() * dMin);
+               rectangleAspect.right = (::i32)(pimage->width() * dMin);
 
-               rectangleAspect.bottom = (int)(pimage->height() * dMin);
+               rectangleAspect.bottom = (::i32)(pimage->height() * dMin);
 
                rectangleAspect.Align(e_align_bottom_left, rectanglePadded);
 
-               pgraphics->set_interpolation_mode(::draw2d::e_interpolation_mode_high_quality_bicubic);
+               pdraw2dgraphics->set_interpolation_mode(::draw2d::e_interpolation_mode_high_quality_bicubic);
 
-               pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+               pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
                {
 
-                  ::image::image_source imagesource(pimage, ::int_rectangle(pimage->get_size()));
+                  ::image::image_source imagesource(pimage, ::i32_rectangle(pimage->get_size()));
 
-                  double_rectangle rectangle(rectangleAspect);
+                  ::f64_rectangle rectangle(rectangleAspect);
 
                   ::image::image_drawing_options imagedrawingoptions(rectangle);
 
                   ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-                  pgraphics->draw(imagedrawing);
+                  pdraw2dgraphics->draw(imagedrawing);
 
                }
 
@@ -1097,15 +1165,15 @@ namespace user
 
       }
 
-      _001OnButtonDrawTextLayer(pgraphics, rectangleAspect);
+      _001OnButtonDrawTextLayer(pdraw2dgraphics, rectangleAspect);
 
    }
 
 
-   void button::_001OnButtonDrawPush(::draw2d::graphics_pointer & pgraphics)
+   void button::_001OnButtonDrawPush(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      auto pstyle = get_style(pgraphics);
+      auto pstyle = get_style(pdraw2dgraphics);
 
       auto rectangleX = this->rectangle();
 
@@ -1160,79 +1228,79 @@ namespace user
 
       auto psystem = system();
 
-      ::int_rectangle rectangle = rectangleX;
-      pgraphics->color_blend_3dRect(rectangle,colorExt1TL,215,colorExt1BR,215);
+      ::i32_rectangle rectangle = rectangleX;
+      pdraw2dgraphics->color_blend_3dRect(rectangle,colorExt1TL,215,colorExt1BR,215);
       rectangle.deflate(1,1,1,1);
-      pgraphics->color_blend_3dRect(rectangle,colorExt1TL,210,colorExt1BR,210);
+      pdraw2dgraphics->color_blend_3dRect(rectangle,colorExt1TL,210,colorExt1BR,210);
       rectangle.deflate(1,1,1,1);
-      pgraphics->color_blend_3dRect(rectangle,colorExt2TL,205,colorExt2BR,205);
+      pdraw2dgraphics->color_blend_3dRect(rectangle,colorExt2TL,205,colorExt2BR,205);
       rectangle.deflate(1,1,1,1);
-      pgraphics->color_blend_3dRect(rectangle,colorExt2TL,200,colorExt2BR,200);
+      pdraw2dgraphics->color_blend_3dRect(rectangle,colorExt2TL,200,colorExt2BR,200);
       rectangle.deflate(1,1,1,1);
-      pgraphics->fill_rectangle(rectangle,color32 & ::opacity(200));
+      pdraw2dgraphics->fill_rectangle(rectangle,color32 & ::opacity(200));
       rectangle.deflate(1,1,1,1);
 
-      int x1 = rectangle.left;
-      int x2 = x1 + rectangle.width() / 3;
+      ::i32 x1 = rectangle.left;
+      ::i32 x2 = x1 + rectangle.width() / 3;
 
       rectangle.left = x1;
       rectangle.right = x2;
       rectangle.bottom = rectangle.top + 5;
 
-      auto ppen = createø < ::draw2d::pen > ();
+      auto pdraw2dpen = createø < ::draw2d::pen > ();
 
-      ppen->create_solid(1, colorExt1TL);
+      pdraw2dpen->create_solid(1, colorExt1TL);
 
-      pgraphics->set(ppen);
+      pdraw2dgraphics->set(pdraw2dpen);
 
-      pgraphics->color_blend_3dRect(rectangle,colorExt1TL,220,colorExt1BR,220);
+      pdraw2dgraphics->color_blend_3dRect(rectangle,colorExt1TL,220,colorExt1BR,220);
 
 
    }
 
 
-   void button::set_button_style(enum_style estyle)
+   void button::set_button_style(enum_button_style ebuttonstyle)
    {
 
-      if (m_estyle == estyle)
+      if (m_ebuttonstyle == ebuttonstyle)
       {
 
          return;
 
       }
 
-      on_exit_button_style(m_estyle);
+      on_exit_button_style(m_ebuttonstyle);
 
-      m_estyle = estyle;
+      m_ebuttonstyle = ebuttonstyle;
 
-      on_enter_button_style(estyle);
+      on_enter_button_style(ebuttonstyle);
 
    }
 
 
-   void button::on_enter_button_style(enum_style estyle)
+   void button::on_enter_button_style(enum_button_style ebuttonstyle)
    {
 
-      if(estyle == e_style_image || estyle == e_style_image_and_text)
+      if(ebuttonstyle == e_button_style_image || ebuttonstyle == e_button_style_image_and_text)
       {
 
-         m_pbitmap = ___new bitmap();
+         m_pdraw2dbitmap = create_newø < ::user::button::bitmap>();
 
       }
-      else if(estyle == e_style_list)
+      else if(ebuttonstyle == e_button_style_list)
       {
 
-         m_plist = ___new list_base();
+         m_plist = create_newø < ::user::button::list_base>();
 
          //m_plist->m_pimagelistNormal         = nullptr;
          //m_plist->m_pimagelistItemHover      = nullptr;
          //m_plist->m_pimagelistSubItemHover   = nullptr;
 
       }
-      else if(estyle == e_style_push || estyle == e_style_push_group)
+      else if(ebuttonstyle == e_button_style_push || ebuttonstyle == e_button_style_push_group)
       {
 
-         set_timer(16384,100_ms,nullptr);
+         //set_timer(16384,100_ms);
 
          USER_MESSAGE_LINK(::user::e_message_key_up, this, this, &button::on_message_key_up);
 
@@ -1242,25 +1310,25 @@ namespace user
    }
 
 
-   void button::on_exit_button_style(enum_style estyle)
+   void button::on_exit_button_style(enum_button_style ebuttonstyle)
    {
 
-      if(estyle == e_style_image|| estyle == e_style_image_and_text)
+      if(ebuttonstyle == e_button_style_image|| ebuttonstyle == e_button_style_image_and_text)
       {
 
-         m_pbitmap.release();
+         m_pdraw2dbitmap.release();
 
       }
-      else if(estyle == e_style_list)
+      else if(ebuttonstyle == e_button_style_list)
       {
 
          m_plist.release();
 
       }
-      else if(estyle == e_style_push || estyle == e_style_push_group)
+      else if(ebuttonstyle == e_button_style_push || ebuttonstyle == e_button_style_push_group)
       {
 
-         kill_timer(16384);
+         //kill_timer(16384);
 
       }
 
@@ -1270,25 +1338,25 @@ namespace user
    bool button::LoadBitmaps(::payload payload,::payload varSel,::payload varFocus,::payload varDisabled,::payload varHover)
    {
 
-      if (m_estyle != e_style_image &&
-            m_estyle != e_style_image_and_text)
+      if (m_ebuttonstyle != e_button_style_image &&
+            m_ebuttonstyle != e_button_style_image_and_text)
       {
 
-         set_button_style(e_style_image);
+         set_button_style(e_button_style_image);
 
       }
 
       if(!payload.is_empty())
       {
 
-         m_pbitmap->m_pimage = image()->get_image(payload);
+         m_pdraw2dbitmap->m_pimage = image()->get_image(payload);
 
       }
 
       if(!varSel.is_empty())
       {
 
-         m_pbitmap->m_pimageSel = image()->get_image(varSel);
+         m_pdraw2dbitmap->m_pimageSel = image()->get_image(varSel);
 
       }
 
@@ -1296,7 +1364,7 @@ namespace user
       if(!varFocus.is_empty())
       {
 
-         m_pbitmap->m_pimageFocus = image()->get_image(varFocus);
+         m_pdraw2dbitmap->m_pimageFocus = image()->get_image(varFocus);
 
       }
 
@@ -1304,7 +1372,7 @@ namespace user
       if(!varDisabled.is_empty())
       {
          
-         m_pbitmap->m_pimageDisabled = image()->get_image(varDisabled);
+         m_pdraw2dbitmap->m_pimageDisabled = image()->get_image(varDisabled);
 
       }
 
@@ -1312,11 +1380,11 @@ namespace user
       if(!varHover.is_empty())
       {
 
-         m_pbitmap->m_pimageHover = image()->get_image(varHover);
+         m_pdraw2dbitmap->m_pimageHover = image()->get_image(varHover);
 
       }
 
-      return m_pbitmap->m_pimage->is_set() && m_pbitmap->m_pimage->area() > 0;
+      return m_pdraw2dbitmap->m_pimage->is_set() && m_pdraw2dbitmap->m_pimage->area() > 0;
 
    }
 
@@ -1332,30 +1400,30 @@ namespace user
    }
 
 
-   void button::BaseToolTipGetRect(::int_rectangle & rectangle)
+   void button::BaseToolTipGetRect(::i32_rectangle & rectangle)
    {
 
-      // use window client int_rectangle as the tool int_rectangle
+      // use window client i32_rectangle as the tool i32_rectangle
       rectangle = this->rectangle();
 
    }
 
 
-   int button::BaseToolTipGetIndex()
+   ::i32 button::BaseToolTipGetIndex()
    {
 
       // use window dialog control atom as the index
-      return GetDlgCtrlId().as_int();
+      return GetDlgCtrlId().as_i32();
    }
 
 
-   void button::_001OnButtonDrawList(::draw2d::graphics_pointer & pgraphics)
+   void button::_001OnButtonDrawList(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
-      ::int_rectangle rectangleX;
+      ::i32_rectangle rectangleX;
       bool bItemHover;
       bool bSubItemHover;
 
-      ::aura::draw_context * pdrawcontext = pgraphics->::aura::simple_chain < ::aura::draw_context >::get_last();
+      ::aura::draw_context * pdrawcontext = pdraw2dgraphics->::aura::simple_chain < ::aura::draw_context >::get_last();
 
       if(pdrawcontext != nullptr)
       {
@@ -1383,13 +1451,13 @@ namespace user
 
       rectangleX = this->rectangle();
 
-      ::int_point point = rectangleX.top_left();
+      ::i32_point point = rectangleX.top_left();
 
-      point += ::int_size(1, 1);
+      point += ::i32_size(1, 1);
 
       if(bSubItemHover)
       {
-         pgraphics->draw_inset_3d_rectangle(
+         pdraw2dgraphics->draw_inset_3d_rectangle(
          rectangleX,
          rgb(255,255,255),
          rgb(155,155,105),
@@ -1398,7 +1466,7 @@ namespace user
          if(m_plist->m_pimagelistSubItemHover != nullptr)
          {
             m_plist->m_pimagelistSubItemHover->draw(
-            pgraphics,
+            pdraw2dgraphics,
             m_plist->m_iImageSubItemHover,
             point,
             0);
@@ -1406,7 +1474,7 @@ namespace user
          else if(m_plist->m_pimagelistItemHover != nullptr)
          {
             m_plist->m_pimagelistItemHover->draw(
-            pgraphics,
+            pdraw2dgraphics,
             m_plist->m_iImageItemHover,
             point,
             0);
@@ -1414,7 +1482,7 @@ namespace user
          else if(m_plist->m_pimagelistNormal != nullptr)
          {
             m_plist->m_pimagelistNormal->draw(
-            pgraphics,
+            pdraw2dgraphics,
             m_plist->m_iImageNormal,
             point,
             0);
@@ -1425,7 +1493,7 @@ namespace user
          if(m_plist->m_pimagelistItemHover != nullptr)
          {
             m_plist->m_pimagelistItemHover->draw(
-            pgraphics,
+            pdraw2dgraphics,
             m_plist->m_iImageItemHover,
             point,
             0);
@@ -1433,7 +1501,7 @@ namespace user
          else if(m_plist->m_pimagelistSubItemHover != nullptr)
          {
             m_plist->m_pimagelistSubItemHover->draw(
-            pgraphics,
+            pdraw2dgraphics,
             m_plist->m_iImageSubItemHover,
             point,
             0);
@@ -1441,7 +1509,7 @@ namespace user
          else if(m_plist->m_pimagelistNormal != nullptr)
          {
             m_plist->m_pimagelistNormal->draw(
-            pgraphics,
+            pdraw2dgraphics,
             m_plist->m_iImageNormal,
             point,
             0);
@@ -1452,7 +1520,7 @@ namespace user
          if(m_plist->m_pimagelistNormal != nullptr)
          {
             m_plist->m_pimagelistNormal->draw(
-            pgraphics,
+            pdraw2dgraphics,
             m_plist->m_iImageNormal,
             point,
             0);
@@ -1461,7 +1529,7 @@ namespace user
          {
             
             m_plist->m_pimagelistItemHover->draw(
-            pgraphics,
+            pdraw2dgraphics,
             
                m_plist->m_iImageItemHover,
             point,
@@ -1472,7 +1540,7 @@ namespace user
          {
             
             m_plist->m_pimagelistSubItemHover->draw(
-            pgraphics,
+            pdraw2dgraphics,
             m_plist->m_iImageSubItemHover,
             point,
             0);
@@ -1493,7 +1561,7 @@ namespace user
    bool button::is_custom_draw()
    {
 
-      return m_estyle == e_style_list;
+      return m_ebuttonstyle == e_button_style_list;
 
    }
 
@@ -1517,13 +1585,13 @@ namespace user
    bool button::on_click_generation(::item * pitem, ::user::mouse * pmouse)
    {
 
-      if (m_estyle == e_style_push)
+      if (m_ebuttonstyle == e_button_style_push)
       {
 
          toggle_check(::e_source_user);
 
       }
-      else if (m_estyle == e_style_push_group)
+      else if (m_ebuttonstyle == e_button_style_push_group)
       {
 
          set_check(::e_check_checked, ::e_source_user);

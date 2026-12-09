@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "input_checkbox.h"
 #include "acme/constant/id.h"
 #include "acme/handler/extended_topic.h"
@@ -35,7 +35,7 @@ namespace html
             check_box(){}
             virtual ~check_box() {}
 
-            virtual void _001OnClip(::draw2d::graphics_pointer & pgraphics) {}
+            virtual void _001OnClip(::draw2d::graphics_pointer & pdraw2dgraphics) {}
 
 
          };
@@ -153,9 +153,9 @@ namespace html
       bool input_checkbox::layout_phase1(html_data * pdata)
       {
 
-         auto preferredDensity = m_pcheckbox->preferred_density();
+         auto fScaler = m_pcheckbox->scaler();
 
-         m_box.set_size(26 * preferredDensity, 26 * preferredDensity);
+         m_box.set_size(26 * fScaler, 26 * fScaler);
 
          return true;
 
@@ -181,17 +181,17 @@ namespace html
       void input_checkbox::_001OnDraw(html_data * pdata)
       {
 
-//         ::draw2d::graphics_pointer & pgraphics = pdata->m_pcoredata->m_pgraphics;
+//         ::draw2d::graphics_pointer & pdraw2dgraphics = pdata->m_pcoredata->m_pgraphics;
 
-         //::int_rectangle rectangleWindow;
+         //::i32_rectangle rectangleWindow;
          //m_pcheckbox->window_rectangle(rectangleWindow);
-  //       ::int_point pointPreviousContextOrg = pgraphics->get_origin();
+  //       ::i32_point pointPreviousContextOrg = pdraw2dgraphics->get_origin();
 
-    //     pgraphics->offset_origin((int) m_box.left, (int) m_box.top);
+    //     pdraw2dgraphics->offset_origin((::i32) m_box.left, (::i32) m_box.top);
 
          m_pcheckbox->_000CallOnDraw(pdata->m_pcoredata->m_pgraphics);
 
-      //   pgraphics->set_origin(pointPreviousContextOrg);
+      //   pdraw2dgraphics->set_origin(pointPreviousContextOrg);
 
       }
 

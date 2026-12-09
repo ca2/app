@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include <math.h>
 
 
@@ -19,11 +19,11 @@ namespace hellobase
    {
 
 
-      prop(FONTSEL_IMPACT) = true;
+      prop("font_selection_impact") = true;
 
 
-      m_flagNonClient.erase(e_non_client_background);
-      m_flagNonClient.erase(e_non_client_focus_rect);
+      m_enonclient.erase(::user::e_non_client_background);
+      m_enonclient.erase(::user::e_non_client_focus_rect);
 
       m_strNewFont = pnode->font_name(e_font_sans);
 
@@ -119,7 +119,7 @@ namespace hellobase
 
    }
 
-   void impact::on_layout(::draw2d::graphics_pointer & pgraphics)
+   void impact::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -159,7 +159,7 @@ namespace hellobase
       else
       {
 
-         on_layout(pgraphics);
+         on_layout(pdraw2dgraphics);
 
       }
 
@@ -179,10 +179,10 @@ namespace hellobase
 
 
 
-   void impact::_006OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void impact::_006OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      m_prender->_006OnDraw(pgraphics);
+      m_prender->_006OnDraw(pdraw2dgraphics);
 
    }
 
@@ -203,7 +203,7 @@ namespace hellobase
 
 
 
-   void impact::on_layout(::draw2d::graphics_pointer & pgraphics)
+   void impact::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       auto rectangleX = this->rectangle();
@@ -414,7 +414,7 @@ namespace hellobase
    }
 
 
-   void impact::on_draw_image_layer(::draw2d::graphics_pointer & pgraphics)
+   void impact::on_draw_image_layer(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       if (m_prender->m_bImageEnable && m_prender->m_pimageImage->is_set() && m_prender->m_pimageImage->area() > 0)
@@ -423,15 +423,15 @@ namespace hellobase
 
          //m_bFirstDone = true;
 
-         ::int_rectangle rectangleWork(0, 0, m_prender->m_pimageWork->get_size()->cx, m_prender->m_pimageWork->get_size()->cy);
-         ::int_rectangle rectangleImage(0, 0, m_prender->m_pimageImage->get_size()->cx, m_prender->m_pimageImage->get_size()->cy);
+         ::i32_rectangle rectangleWork(0, 0, m_prender->m_pimageWork->get_size()->cx, m_prender->m_pimageWork->get_size()->cy);
+         ::i32_rectangle rectangleImage(0, 0, m_prender->m_pimageImage->get_size()->cx, m_prender->m_pimageImage->get_size()->cy);
 
          rectangleImage.FitOnCenterOf(rectangleWork);
 
          m_pimagePost->get_graphics()->set_alpha_mode(::draw2d::e_alpha_mode_set);
 
          m_pimagePost->get_graphics()->StretchBlt(rectangleImage.left, rectangleImage->top, rectangleImage->width(), rectangleImage->height(),
-/*                                                m_prender->m_pimagepimage->g(), 0, 0,
+/*                                                m_prender->m_pgraphicsImagepimage->, 0, 0,
                                                 m_prender->m_pimageImage->get_size()->cx,
                                                 m_prender->m_pimageImage->get_size()->cy);
 

@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "draw2d.h"
 #include "graphics.h"
 #include "pen.h"
@@ -15,13 +15,15 @@
 #include "bred/gpu/_model.h"
 #include "bred/gpu/bred_approach.h"
 #include "bred/gpu/command_buffer.h"
-#include "bred/gpu/cpu_buffer.h"
+#include "bred/gpu/buffer.h"
 #include "bred/gpu/device.h"
-#include "bred/gpu/frame.h"
+#include "bred/gpu/window_attachment.h"
+#include "bred/gpu/layer.h"
 #include "bred/gpu/model_buffer.h"
-#include "bred/gpu/render.h"
+//#include "bred/gpu/render.h"
 #include "bred/gpu/render_target.h"
 #include "bred/gpu/renderer.h"
+#include "bred/gpu/texture_site.h"
 #include "bred/graphics3d/types.h"
 //#include "gpu_opengl/device_win32.h"
 //#include "gpu_opengl/lock.h"
@@ -45,12 +47,12 @@
 //#define WGL_CONTEXT_PROFILE_MASK_ARB 0x9126
 #define FONT_POINT_DENOMINATOR 28.0
 #define FONT_PIXEL_DENOMINATOR 35.0
-//int  opengl_init();
+//::i32  opengl_init();
 
 
 
 
-HGLRC initialize_opengl_version(HDC hdc, int iMajor, int iMinor);
+HGLRC initialize_opengl_version(HDC hdc, ::i32 iMajor, ::i32 iMinor);
 
 namespace opengl
 {
@@ -60,7 +62,7 @@ namespace opengl
 }
 
 
-BOOL CALLBACK draw2d_gpu_EnumFamCallBack(LPLOGFONT lplf, LPNEWTEXTMETRIC lpntm, unsigned int FontType, LPVOID p);
+BOOL CALLBACK draw2d_gpu_EnumFamCallBack(LPLOGFONT lplf, LPNEWTEXTMETRIC lpntm, ::u32 FontType, LPVOID p);
 
 
 class draw2d_gpu_enum_fonts
@@ -85,7 +87,7 @@ namespace draw2d_gpu
 {
 
 
-   const char proto_vert[] = R"vert(
+   const ::i8 proto_vert[] = R"vert(
 #version 330 core
 
 layout(location = 0) in vec2 inPos;
@@ -97,11 +99,11 @@ void main() {
     gl_Position = vec4(inPos, 0.0, 1.0);
     fragColor = inColor;
 })vert";
-   const char proto_frag[] = R"frag(
+   const ::i8 proto_frag[] = R"frag(
             #version 330 core
 
                in vec4 fragColor;      // Input from the vertex shader (location = 0)
-            out vec4 outColor;      // Output to framebuffer (location = 0)
+            out vec4 outColor;      // Output to pframebuffer (location = 0)
 
             void main() {
                outColor = fragColor;
@@ -118,7 +120,7 @@ void main() {
       //m_hrc = nullptr;
       //m_hwnd = nullptr;
       //m_hglrc = nullptr;
-      //m_pointTranslate = ::int_point();
+      //m_pointTranslate = ::i32_point();
       m_bPrinting = false;
       m_pimageAlphaBlend = nullptr;
       m_size.set(0, 0);
@@ -163,7 +165,7 @@ void main() {
 
 #ifdef _DEBUG
 
-   long long graphics::increment_reference_count()
+   ::i64 graphics::increment_reference_count()
    {
 
       return ::particle::increment_reference_count();
@@ -171,7 +173,7 @@ void main() {
    }
 
 
-   long long graphics::decrement_reference_count()
+   ::i64 graphics::decrement_reference_count()
    {
 
       return ::particle::decrement_reference_count();
@@ -189,135 +191,44 @@ void main() {
    //}
 
 
-   //bool graphics::CreateDC(const ::scoped_string& lpszDriverName, const ::scoped_string& lpszDeviceName, const_char_pointer lpszOutput, const void* lpInitData)
+   //bool graphics::CreateDC(const ::scoped_string& lpszDriverName, const ::scoped_string& lpszDeviceName, const_char_pointer pszOutput, const void* lpInitData)
    //{
    //   //return Attach(::CreateDC(lpszDriverName, lpszDeviceName, lpszOutput, (const DEVMODE*)lpInitData));
    //   return false;
    //}
 
 
-   //bool graphics::CreateIC(const ::scoped_string& lpszDriverName, const ::scoped_string& lpszDeviceName, const_char_pointer lpszOutput, const void* lpInitData)
+   //bool graphics::CreateIC(const ::scoped_string& lpszDriverName, const ::scoped_string& lpszDeviceName, const_char_pointer pszOutput, const void* lpInitData)
    //{
    //   //return Attach(::CreateIC(lpszDriverName, lpszDeviceName, lpszOutput, (const DEVMODE*) lpInitData));
    //   return false;
    //}
 
-   void graphics::create_memory_graphics(const ::int_size& sizeParam)
+   //void graphics::create_memory_graphics(const ::i32_size& sizeParam)
+   //void graphics::create_memory_graphics(const ::i2_size & sizeParameter, ::acme::user::interaction * pacmeuserinteractionAffinity)
+   void graphics::create_memory_graphics(const ::i32_size & sizeParameter, ::draw2d::domain * pdraw2ddomain)
    {
 
-      ::int_size size(sizeParam);
+      if (!pdraw2ddomain)
+      {
 
-      if (sizeParam.is_empty())
+         throw ::exception(error_bad_argument, "No user interaction available for OpenGL offscreen buffer creation.");
+
+         return;
+
+      }
+
+
+      ::i32_size size(sizeParameter);
+
+      if (sizeParameter.is_empty())
       {
 
          size = { 1920, 1080 };
 
       }
 
-      opengl_create_offscreen_buffer(size);
-
-      set_ok_flag();
-
-   }
-
-
-   //void graphics::set_hint_window_output()
-   //{
-
-   //   if(!m_pgpucontextCompositor)
-   //   {
-
-   //      throw ::exception(error_wrong_state, "No GPU context available for setting hint window output.");
-
-   //   }
-
-   //   m_pgpucontextCompositor->m_pgpucontextCompositor->m_pgpurenderer->m_eoutputOnEndDraw = ::gpu::e_output_swap_chain;
-
-   //}
-
-
-   void graphics::create_window_graphics(::windowing::window* pwindow)
-   {
-
-      m_pwindow = pwindow;
-
-      opengl_defer_create_window_context(pwindow);
-
-      set_ok_flag();
-
-   }
-
-
-   void graphics::create_compatible_graphics(::draw2d::graphics* pgraphics)
-   {
-
-      opengl_create_offscreen_buffer({ 1920, 1080 });
-      //opengl_create_offscreen_buffer(pgraphics->m_pimage->size());
-
-   }
-
-
-   void graphics::create_for_window_draw2d(::user::interaction * puserinteraction, const ::int_size& size)
-   {
-
-      ::draw2d_gpu::graphics::create_for_window_draw2d(puserinteraction, size);
-
-      if (m_puserinteraction == nullptr)
-      {
-
-         m_puserinteraction = dynamic_cast <::user::interaction*>(application()->m_pacmeuserinteractionMain.m_p);
-
-         if (m_puserinteraction == nullptr)
-         {
-
-            informationf("No user interaction available for OpenGL offscreen buffer creation.");
-
-            return;
-
-         }
-
-      }
-
-      auto pgpuapproach = application()->get_gpu_approach();
-
-      auto pgpudevice = pgpuapproach->get_gpu_device(m_puserinteraction->m_pacmewindowingwindow);
-
-      auto pgpucontextMain =
-         m_papplication->get_gpu_approach()->get_gpu_device(m_puserinteraction->m_pacmewindowingwindow)->main_context();
-
-      auto pgpucontextNew = pgpudevice->create_draw2d_context(
-         ::gpu::e_output_gpu_buffer,
-         size);
-
-      if (!pgpucontextNew)
-      {
-
-         return;
-
-      }
-
-      set_gpu_context(pgpucontextNew);
-
-      auto pcontext = gpu_context();
-
-      pcontext->m_pgpucompositor = this;
-
-      if (!pcontext->m_pgpurenderer)
-      {
-
-         pcontext->get_gpu_renderer();
-
-      }
-
-      bool bYSwap = m_papplication->m_gpu.m_bUseSwapChainWindow;
-
-      //opengl::resize(size, bYSwap);
-
-   }
-
-
-   bool graphics::opengl_create_offscreen_buffer(const ::int_size & size)
-   {
+      //opengl_create_offscreen_buffer(size);
 
       //if (!draw2d_gpu()->m_popenglcontext) {
       //   informationf("MS GDI - RegisterClass failed");
@@ -325,31 +236,44 @@ void main() {
       //   return false;
       //}
 
-      if (m_puserinteraction == nullptr)
-      {
+      //if (m_puserinteractionDraw2dGraphics == nullptr)
+      //{
 
-         m_puserinteraction = dynamic_cast <::user::interaction*>(application()->m_pacmeuserinteractionMain.m_p);
+      //   m_puserinteractionDraw2dGraphics = dynamic_cast <::user::interaction*>(pacmeuserinteractionMain.m_p);
 
-         if (m_puserinteraction == nullptr)
-         {
+      //   if (m_puserinteractionDraw2dGraphics == nullptr)
+      //   {
 
-            informationf("No user interaction available for OpenGL offscreen buffer creation.");
+      //      informationf("No user interaction available for OpenGL offscreen buffer creation.");
 
-            return false;
+      //      return false;
 
-         }
+      //   }
 
-      }
+      //}
 
       auto pgpuapproach = application()->get_gpu_approach();
 
-      //   ASSERT(m_puserinteraction);
+      //   ASSERT(m_puserinteractionDraw2dGraphics);
 
-      auto pgpudevice = pgpuapproach->get_gpu_device(m_puserinteraction->m_pacmewindowingwindow);
+      //auto pgpudevice = pgpuapproach->get_gpu_device(m_puserinteractionTopic->m_pacmewindowingwindow);
 
-      auto pgpucontextNew = pgpudevice->create_draw2d_context(
-         ::gpu::e_output_gpu_buffer,
-         size);
+      auto pgpudevice = pgpuapproach->get_gpu_device(pdraw2ddomain);
+
+      //::i32_rectangle rectanglePlacement(size);
+
+      ::i32_size sizeRaw = m_puserinteractionTopic->m_pacmewindowingwindow->get_raw_buffer_size().maximum(size);
+
+      auto pgpucontextNew = pgpudevice->allocate_gpu_context();
+
+      pgpucontextNew->create_draw2d_gpu_context(
+         pgpudevice,
+         m_puserinteractionTopic->draw2d_domain(),
+         this,
+         {},
+         {},
+         size,
+         sizeRaw);
 
       pgpucontextNew->m_pgpucompositor = this;  
 
@@ -362,7 +286,7 @@ void main() {
 
       //   auto pgpu = application()->get_gpu();
 
-      //   ASSERT(m_puserinteraction);
+      //   ASSERT(m_puserinteractionDraw2dGraphics);
 
       //   auto pgpudevice = pgpu->get_device();
 
@@ -383,26 +307,26 @@ void main() {
 
       //}
 
-      auto pcontext = gpu_context();
+      //auto pcontext = gpu_context();
 
-      if (!pcontext)
-      {
+      //if (!pcontext)
+      //{
 
-         return false;
-         //auto psystem = system();
+      //   return false;
+      //   //auto psystem = system();
 
-         //auto pgpu = application()->get_gpu();
+      //   //auto pgpu = application()->get_gpu();
 
-         //m_pgpucontextOpenGL = pgpu->create_context(this);
+      //   //m_pgpucontextOpenGL = pgpu->create_context(this);
 
-         //if (m_pgpucontextOpenGL)
-         //{
+      //   //if (m_pgpucontextOpenGL)
+      //   //{
 
-         //   m_pgpucontextOpenGL->initialize(this);
+      //   //   m_pgpucontextOpenGL->initialize(this);
 
-         //}
+      //   //}
 
-      }
+      //}
 
       //if (defer_constructø(m_pgpucontextOpenGL))
       //{
@@ -425,9 +349,9 @@ void main() {
 
       //LPCTSTR lpClassName = L"draw2d_gpu_offscreen_buffer_window";
       //LPCTSTR lpWindowName = L"draw2d_gpu_offscreen_buffer_window";
-      ////unsigned int dwStyle = WS_CAPTION | WS_POPUPWINDOW; // | WS_VISIBLE
-      //unsigned int dwExStyle = 0;
-      //unsigned int dwStyle = WS_OVERLAPPEDWINDOW;
+      ////::u32 dwStyle = WS_CAPTION | WS_POPUPWINDOW; // | WS_VISIBLE
+      //::u32 dwExStyle = 0;
+      //::u32 dwStyle = WS_OVERLAPPEDWINDOW;
       //dwStyle |= WS_POPUP;
       ////dwStyle |= WS_VISIBLE;
       ////dwStyle |= WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX;
@@ -435,10 +359,10 @@ void main() {
       ////dwStyle = 0;
       //dwStyle &= ~WS_THICKFRAME;
       //dwStyle &= ~WS_BORDER;
-      //int x = 0;
-      //int y = 0;
-      //int nWidth = size.cx;
-      //int nHeight = size.cy;
+      //::i32 x = 0;
+      //::i32 y = 0;
+      //::i32 nWidth = size.cx;
+      //::i32 nHeight = size.cy;
       //HWND hWndParent = nullptr;
       //HMENU hMenu = nullptr;
       /////HINSTANCE hInstance = psystem->m_hinstance;
@@ -457,7 +381,7 @@ void main() {
       //// create WGL context, make current
 
       //PIXELFORMATDESCRIPTOR pixformat;
-      //int chosenformat;
+      //::i32 chosenformat;
       //HDC hdc = GetDC(window);
       //if (hdc == nullptr)
       //{
@@ -529,7 +453,7 @@ void main() {
       //   return false;
 
       //}
-      //int attribs[] =
+      //::i32 attribs[] =
       //{
       //   WGL_CONTEXT_MAJOR_VERSION_ARB, 3,
       //   WGL_CONTEXT_MINOR_VERSION_ARB, 1,
@@ -559,68 +483,434 @@ void main() {
 
       //::opengl::resize(size, bYSwap);
 
-      return true;
+      //return true;
+
+
+      set_ok_flag();
 
    }
 
 
-   bool graphics::opengl_delete_offscreen_buffer()
+   //void graphics::set_hint_window_output()
+   //{
+
+   //   if(!m_pgpucontextCompositor)
+   //   {
+
+   //      throw ::exception(error_wrong_state, "No GPU context available for setting hint window output.");
+
+   //   }
+
+   //   m_pgpucontextCompositor->m_pgpucontextCompositor->m_pgpurenderer->m_eoutputOnEndDraw = ::gpu::e_output_swap_chain;
+
+   //}
+
+
+   //void graphics::create_window_graphics(::windowing::window* pwindow)
+   //{
+
+   //   m_pwindow = pwindow;
+
+   //   opengl_defer_create_window_context(pwindow);
+
+   //   set_ok_flag();
+
+   //}
+
+
+   //void graphics::create_compatible_graphics(::draw2d::graphics * pdraw2dgraphics)
+   //{
+
+   //   opengl_create_offscreen_buffer({ 1920, 1080 });
+   //   //opengl_create_offscreen_buffer(pdraw2dgraphics->m_pimage->size());
+
+   //}
+
+
+   void graphics::create_for_window_draw2d(::user::interaction * puserinteraction, const ::i32_size& size)
    {
 
-      //if (m_hglrc == NULL && m_hdc == NULL && m_hwnd == NULL)
+      if (!puserinteraction)
+      {
+
+         throw ::exception(error_bad_argument, "No user interaction available for OpenGL offscreen buffer creation.");
+
+         return;
+
+      }
+
+
+      ::gpu::graphics::create_for_window_draw2d(puserinteraction, size);
+
+      m_puserinteractionTopic = puserinteraction;
+
+      //if (m_pacmeuserinteractionAffinity == nullptr)
       //{
 
-      //   return true;
+      //   m_puserinteractionDraw2dGraphics = dynamic_cast <::user::interaction*>(pacmeuserinteractionMain.m_p);
+
 
       //}
 
-      //wglMakeCurrent(nullptr, nullptr);
-      //wglDeleteContext(m_hglrc);
-      //::ReleaseDC(m_hwnd, m_hdc);
-      //::DestroyWindow(m_hwnd);
-      m_size.set(0, 0);
-      //m_hglrc = NULL;
-      //m_hwnd = NULL;
-      //m_hdc = NULL;
-      return true;
+      auto pgpuapproach = application()->get_gpu_approach();
 
-   }
+      //auto pgpudevice = pgpuapproach->get_gpu_device(m_pacmeuserinteractionAffinity->m_pacmewindowingwindow);
 
+      auto pgpudevice = pgpuapproach->get_gpu_device(m_puserinteractionTopic->draw2d_domain());
 
-   bool graphics::opengl_defer_create_window_context(::windowing::window* pwindow)
-   {
+      auto pgpuwindowattachment = ::gpu::window_attachment::get(m_puserinteractionTopic);
 
-      //if (!m_pgpucontextCompositor)
-      //{
+      auto pgpucontextWindow = pgpuwindowattachment->window_context();
 
-      //   return false;
+      auto pgpucontextNew = pgpudevice->allocate_gpu_context();
 
-      //}
+      //::i32_rectangle rectanglePlacement(size);
 
-      //if (!pgpucontext)
-      //{
+      ::i32_size sizeRaw = m_puserinteractionTopic->m_pacmewindowingwindow->get_raw_buffer_size().maximum(size);
 
-      //   auto pgpu = application()->get_gpu();
+      pgpucontextNew->create_draw2d_gpu_context(
+         pgpudevice,
+         puserinteraction->draw2d_domain(),
+         // rectanglePlacement,
+         this,
+         {},
+         {},
+         size,
+         sizeRaw);
 
-      //   auto pgpudevice = pgpu->get_device();
+      if (!pgpucontextNew)
+      {
 
-      //   pgpucontext = pgpudevice->start_swap_chain_context(this, pwindow);
+         return;
 
-      //}
+      }
+
+      set_gpu_context(pgpucontextNew);
 
       auto pcontext = gpu_context();
 
-      pcontext->defer_create_window_context(pwindow);
+      pcontext->m_pgpucompositor = this;
 
-      //      ::opengl::resize(size);
+      if (!pcontext->m_pgpurenderer)
+      {
 
-      return true;
+         pcontext->get_gpu_renderer();
+
+      }
+
+      bool bYSwap = m_papplication->m_gpu.m_bUseSwapChainWindow;
+
+      //opengl::resize(size, bYSwap);
 
    }
 
 
+   //bool graphics::opengl_create_offscreen_buffer(const ::i32_size & size)
+   //{
 
-   int graphics::ExcludeUpdateRgn(::user::interaction_base* pwindow)
+   //   //if (!draw2d_gpu()->m_popenglcontext) {
+   //   //   informationf("MS GDI - RegisterClass failed");
+   //   //   informationf("last-error code: %d\n", GetLastError());
+   //   //   return false;
+   //   //}
+
+   //   if (m_puserinteractionDraw2dGraphics == nullptr)
+   //   {
+
+   //      m_puserinteractionDraw2dGraphics = dynamic_cast <::user::interaction*>(pacmeuserinteractionMain.m_p);
+
+   //      if (m_puserinteractionDraw2dGraphics == nullptr)
+   //      {
+
+   //         informationf("No user interaction available for OpenGL offscreen buffer creation.");
+
+   //         return false;
+
+   //      }
+
+   //   }
+
+   //   auto pgpuapproach = application()->get_gpu_approach();
+
+   //   //   ASSERT(m_puserinteractionDraw2dGraphics);
+
+   //   auto pgpudevice = pgpuapproach->get_gpu_device(m_puserinteractionDraw2dGraphics->m_pacmewindowingwindow);
+
+   //   auto pgpucontextNew = pgpudevice->create_draw2d_context(
+   //      ::gpu::e_output_gpu_buffer,
+   //      m_puserinteractionDraw2dGraphics->m_pacmewindowingwindow,
+   //      size);
+
+   //   pgpucontextNew->m_pgpucompositor = this;  
+
+   //   set_gpu_context(pgpucontextNew);
+
+   //   //auto pgpucontext = pgpudevice->get_main_context();
+
+   //   //if (!m_pgpucontextCompositor->m_pgpurenderer)
+   //   //{
+
+   //   //   auto pgpu = application()->get_gpu();
+
+   //   //   ASSERT(m_puserinteractionDraw2dGraphics);
+
+   //   //   auto pgpudevice = pgpu->get_device();
+
+   //   //   ::cast < ::gpu_opengl::device_win32> pdeviceWin32 = pgpudevice;
+
+   //   //   if (callbackOnImagePixels)
+   //   //   {
+
+   //   //      pgpucontext = pgpudevice->start_cpu_buffer_context(this, callbackOnImagePixels, rectanglePlacement);
+
+   //   //   }
+   //   //   else
+   //   //   {
+
+   //   //      pgpucontext = pgpudevice->start_gpu_output_context(this, ::gpu::e_output_gpu_buffer, rectanglePlacement);
+
+   //   //   }
+
+   //   //}
+
+   //   auto pcontext = gpu_context();
+
+   //   if (!pcontext)
+   //   {
+
+   //      return false;
+   //      //auto psystem = system();
+
+   //      //auto pgpu = application()->get_gpu();
+
+   //      //m_pgpucontextOpenGL = pgpu->create_context(this);
+
+   //      //if (m_pgpucontextOpenGL)
+   //      //{
+
+   //      //   m_pgpucontextOpenGL->initialize(this);
+
+   //      //}
+
+   //   }
+
+   //   //if (defer_constructø(m_pgpucontextOpenGL))
+   //   //{
+
+   //   //if (!m_pgpucontextCompositor)
+   //   //{
+
+   //   //   m_pgpucontextCompositor = pgpudevice->create_draw2d_context(::gpu::e_output_gpu_buffer, size);
+
+   //   //}
+
+   //   //if (pgpucontext->m_eoutput == ::gpu::e_output_cpu_buffer)
+   //   //{
+
+   //   //   pgpucontext->create_cpu_buffer(rectanglePlacement.size());
+
+   //   //}
+
+   //   //}
+
+   //   //LPCTSTR lpClassName = L"draw2d_gpu_offscreen_buffer_window";
+   //   //LPCTSTR lpWindowName = L"draw2d_gpu_offscreen_buffer_window";
+   //   ////::u32 dwStyle = WS_CAPTION | WS_POPUPWINDOW; // | WS_VISIBLE
+   //   //::u32 dwExStyle = 0;
+   //   //::u32 dwStyle = WS_OVERLAPPEDWINDOW;
+   //   //dwStyle |= WS_POPUP;
+   //   ////dwStyle |= WS_VISIBLE;
+   //   ////dwStyle |= WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX;
+   //   //dwStyle &= ~WS_CAPTION;
+   //   ////dwStyle = 0;
+   //   //dwStyle &= ~WS_THICKFRAME;
+   //   //dwStyle &= ~WS_BORDER;
+   //   //::i32 x = 0;
+   //   //::i32 y = 0;
+   //   //::i32 nWidth = size.cx;
+   //   //::i32 nHeight = size.cy;
+   //   //HWND hWndParent = nullptr;
+   //   //HMENU hMenu = nullptr;
+   //   /////HINSTANCE hInstance = psystem->m_hinstance;
+   //   //LPVOID lpParam = nullptr;
+
+   //   ////HWND window = CreateWindowExW(dwExStyle, lpClassName, lpWindowName, dwStyle, x, y,  nWidth, nHeight, hWndParent, hMenu, hInstance, lpParam);
+   //   //HWND window = CreateWindowExW(dwExStyle, lpClassName, lpWindowName, dwStyle, x, y, nWidth, nHeight, hWndParent, hMenu, nullptr, lpParam);
+
+   //   //if (window == nullptr) 
+   //   //{
+   //   //   informationf("MS GDI - CreateWindow failed");
+   //   //   informationf("last-error code: %d\n", GetLastError());
+   //   //   return false;
+   //   //}
+
+   //   //// create WGL context, make current
+
+   //   //PIXELFORMATDESCRIPTOR pixformat;
+   //   //::i32 chosenformat;
+   //   //HDC hdc = GetDC(window);
+   //   //if (hdc == nullptr)
+   //   //{
+   //   //   informationf("MS GDI - GetDC failed");
+   //   //   informationf("last-error code: %d\n", GetLastError());
+   //   //   return false;
+   //   //}
+
+   //   //ZeroMemory(&pixformat, sizeof(pixformat));
+   //   //pixformat.nSize = sizeof(pixformat);
+   //   //pixformat.nVersion = 1;
+   //   //pixformat.dwFlags = PFD_DRAW_TO_WINDOW | PFD_SUPPORT_OPENGL | PFD_DOUBLEBUFFER;
+   //   //pixformat.iPixelType = PFD_TYPE_RGBA;
+   //   //pixformat.cColorBits = 24;
+   //   //pixformat.cAlphaBits = 8;
+   //   //pixformat.cDepthBits = 24;
+   //   //pixformat.cStencilBits = 8;
+
+   //   //chosenformat = ChoosePixelFormat(hdc, &pixformat);
+   //   //if (chosenformat == 0) 
+   //   //{
+   //   //   informationf("MS GDI - ChoosePixelFormat failed");
+   //   //   informationf("last-error code: %d\n", GetLastError());
+   //   //   return false;
+   //   //}
+
+   //   //bool spfok = SetPixelFormat(hdc, chosenformat, &pixformat);
+   //   //if (!spfok) 
+   //   //{
+   //   //   informationf("MS GDI - SetPixelFormat failed");
+   //   //   informationf("last-error code: %d\n", GetLastError());
+   //   //   return false;
+   //   //}
+
+   //   //HGLRC hglrcTime = wglCreateContext(hdc);
+   //   //if (hglrcTime == nullptr)
+   //   //{
+   //   //   informationf("MS WGL - wglCreateContext failed");
+   //   //   informationf("last-error code: %d\n", GetLastError());
+   //   //   ReleaseDC(m_hwnd, m_hdc);
+   //   //   return false;
+   //   //}
+
+   //   //bool okMakeCurrent = wglMakeCurrent(hdc, hglrcTime);
+   //   //if (!okMakeCurrent)
+   //   //{
+   //   //   informationf("MS WGL - wglMakeCurrent failed");
+   //   //   informationf("last-error code: %d\n", GetLastError());
+   //   //   return false;
+   //   //}
+   //   ////glfwInit();
+   //   //// ... <snip> ... setup a window and a context
+   //   //
+   //   //auto wglCurrentContext = wglGetCurrentContext();
+
+   //   //// Load all OpenGL functions using the glfw loader function
+   //   //// If you use SDL you can use: https://wiki.libsdl.org/SDL_GL_GetProcAddress
+   //   ////if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
+   //   ////   std::cout << "Failed to initialize OpenGL context" << std::endl;
+   //   ////   return -1;
+   //   ////}
+   //   //if (!gladLoadWGL(hdc))
+   //   //{
+   //   //   // Problem: glewInit failed, something is seriously wrong.
+   //   //   informationf("gladLoadWGL failed");
+   //   //   //return false;
+   //   //   //throw resource_exception();
+
+   //   //   return false;
+
+   //   //}
+   //   //::i32 attribs[] =
+   //   //{
+   //   //   WGL_CONTEXT_MAJOR_VERSION_ARB, 3,
+   //   //   WGL_CONTEXT_MINOR_VERSION_ARB, 1,
+   //   //   WGL_CONTEXT_FLAGS_ARB, 0,
+   //   //   WGL_CONTEXT_PROFILE_MASK_ARB,
+   //   //   WGL_CONTEXT_COREPROFILE_BIT_ARB, 0
+   //   //};
+
+   //   ////PFNWGLCREATECONTEXTATTRIBSARBPROC wglCreateContextAttribsARB = NULL;
+   //   ////wglCreateContextAttribsARB = (PFNWGLCREATECONTEXTATTRIBSARBPROC)wglGetProcAddress("wglCreateContextAttribsARB");
+
+   //   //auto hglrc =  wglCreateContextAttribsARB(hdc, 0, attribs);
+   //   //wglMakeCurrent(nullptr, nullptr);
+   //   //wglDeleteContext(hglrcTime);
+   //   //   wglMakeCurrent(hdc, m_hglrc);
+   //   ////draw2d_gpu()->defer_initialize_glew();
+   //   //
+   //   ////draw2d_gpu()->defer_initialize_glew();
+
+
+   //   //m_hwnd = window;
+   //   //m_hdc = hdc;
+   //   //m_hglrc = hglrc;
+   //   //m_size = size;
+
+   //   bool bYSwap = m_papplication->m_gpu.m_bUseSwapChainWindow;
+
+   //   //::opengl::resize(size, bYSwap);
+
+   //   return true;
+
+   //}
+
+
+   //bool graphics::opengl_delete_offscreen_buffer()
+   //{
+
+   //   //if (m_hglrc == NULL && m_hdc == NULL && m_hwnd == NULL)
+   //   //{
+
+   //   //   return true;
+
+   //   //}
+
+   //   //wglMakeCurrent(nullptr, nullptr);
+   //   //wglDeleteContext(m_hglrc);
+   //   //::ReleaseDC(m_hwnd, m_hdc);
+   //   //::DestroyWindow(m_hwnd);
+   //   m_size.set(0, 0);
+   //   //m_hglrc = NULL;
+   //   //m_hwnd = NULL;
+   //   //m_hdc = NULL;
+   //   return true;
+
+   //}
+
+
+   //bool graphics::opengl_defer_create_window_context(::windowing::window* pwindow)
+   //{
+
+   //   //if (!m_pgpucontextCompositor)
+   //   //{
+
+   //   //   return false;
+
+   //   //}
+
+   //   //if (!pgpucontext)
+   //   //{
+
+   //   //   auto pgpu = application()->get_gpu();
+
+   //   //   auto pgpudevice = pgpu->get_device();
+
+   //   //   pgpucontext = pgpudevice->start_swap_chain_context(this, pwindow);
+
+   //   //}
+
+   //   auto pcontext = gpu_context();
+
+   //   pcontext->defer_create_window_context(pwindow);
+
+   //   //      ::opengl::resize(size);
+
+   //   return true;
+
+   //}
+
+
+
+   ::i32 graphics::ExcludeUpdateRgn(::user::interaction_base* pwindow)
    {
       // ASSERT(m_hdc != nullptr);
       //throw ::interface_only();
@@ -628,30 +918,30 @@ void main() {
       return 0;
    }
 
-   //double graphics::GetDeviceCaps(double nIndex) const
+   //::f64 graphics::GetDeviceCaps(::f64 nIndex) const
    //{
    //   // ASSERT(m_hdc != nullptr);
    //   //return ::GetDeviceCaps(m_hdc, nIndex);
    //   return 0;
    //}
 
-   int_point graphics::GetBrushOrg() const
+   i32_point graphics::GetBrushOrg() const
    {
       // ASSERT(m_hdc != nullptr);
-      ::int_point point;
+      ::i32_point point;
       //VERIFY(::GetBrushOrgEx(m_hdc, &point));
       return point;
    }
 
-   int_point graphics::SetBrushOrg(int x, int y)
+   i32_point graphics::SetBrushOrg(::i32 x, ::i32 y)
    {
       // ASSERT(m_hdc != nullptr);
-      ::int_point point;
+      ::i32_point point;
       //VERIFY(::SetBrushOrgEx(m_hdc, x, y, &point));
       return point;
    }
 
-   int_point graphics::SetBrushOrg(const ::int_point& point)
+   i32_point graphics::SetBrushOrg(const ::i32_point& point)
    {
       // ASSERT(m_hdc != nullptr);
       //VERIFY(::SetBrushOrgEx(m_hdc, point.x, point.y, &point));
@@ -659,41 +949,41 @@ void main() {
    }
 
 
-   //int graphics::EnumObjects(int nObjectType, int (CALLBACK* lpfn)(LPVOID, LPARAM), LPARAM lpData)
+   //::i32 graphics::EnumObjects(::i32 nObjectType, ::i32 (CALLBACK* lpfn)(LPVOID, LPARAM), LPARAM lpData)
    //{
    //   // ASSERT(m_hdc != nullptr);
    //   //return ::EnumObjects(m_hdc, nObjectType, (GOBJENUMPROC)lpfn, lpData);
    //   return 0;
    //}
 
-   ::draw2d::bitmap* graphics::SelectObject(::draw2d::bitmap* pbitmap)
+   ::draw2d::bitmap* graphics::SelectObject(::draw2d::bitmap* pdraw2dbitmap)
    {
 
-      if (m_pbitmap == pbitmap)
+      if (m_pdraw2dbitmap == pdraw2dbitmap)
       {
 
-         return m_pbitmap;
+         return m_pdraw2dbitmap;
 
       }
 
-      opengl_delete_offscreen_buffer();
+      //opengl_delete_offscreen_buffer();
 
-      if (!opengl_create_offscreen_buffer(pbitmap->get_size()))
-      {
+      //if (!opengl_create_offscreen_buffer(pdraw2dbitmap->get_size()))
+      //{
 
-         return NULL;
+      //   return NULL;
 
-      }
+      //}
 
       bool bYSwap = m_papplication->m_gpu.m_bUseSwapChainWindow;
 
-      //::opengl::resize(pbitmap->get_size(), bYSwap);
+      //::opengl::resize(pdraw2dbitmap->get_size(), bYSwap);
 
       //glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-      m_pbitmap = pbitmap;
+      m_pdraw2dbitmap = pdraw2dbitmap;
 
-      return m_pbitmap;
+      return m_pdraw2dbitmap;
 
    }
 
@@ -710,20 +1000,20 @@ void main() {
    //HGDIOBJ graphics::SelectObject(HGDIOBJ hObject) // Safe for nullptr handles
    //{
 
-   //   unsigned int uType = GetObjectType(hObject);
+   //   ::u32 uType = GetObjectType(hObject);
 
    //   if(uiType == OBJ_BITMAP)
    //   {
 
    //      HBITMAP hbitmap = (HBITMAP) hObject;
 
-   //      if(m_pbitmap.is_null())
-   //         m_pbitmap.create();
+   //      if(m_pdraw2dbitmap.is_null())
+   //         m_pdraw2dbitmap.create();
 
-   //      if(m_pbitmap.is_null())
+   //      if(m_pdraw2dbitmap.is_null())
    //         return nullptr;
 
-   //      //(dynamic_cast < ::draw2d_gpu::bitmap * > (m_pbitmap.m_p))->m_pbitmap = ___new plusplus::Bitmap (hbitmap, nullptr);
+   //      //(dynamic_cast < ::draw2d_gpu::bitmap * > (m_pdraw2dbitmap.m_p))->m_pdraw2dbitmap = ___new plusplus::Bitmap (hbitmap, nullptr);
 
    //      //if(m_pgraphics != nullptr)
    //      //{
@@ -745,7 +1035,7 @@ void main() {
 
    //      //}
 
-   //      //m_pgraphics = allocateø< plusplus::Graphics((plusplus::Bitmap *) m_pbitmap->get_os_data >());
+   //      //m_pgraphics = allocateø< plusplus::Graphics((plusplus::Bitmap *) m_pdraw2dbitmap->get_os_data >());
 
    //      //m_pgraphics->SetPageUnit(plusplus::UnitPixel);
 
@@ -770,7 +1060,7 @@ void main() {
    }
 
 
-   unsigned int graphics::RealizePalette()
+   ::u32 graphics::RealizePalette()
    {
       //return ::RealizePalette(m_hdc);
       return 0;
@@ -782,35 +1072,35 @@ void main() {
    }
 
 
-   int graphics::GetPolyFillMode() const
+   ::i32 graphics::GetPolyFillMode() const
    {
       //return ::GetPolyFillMode(m_hdc);
       return 0;
    }
 
 
-   int graphics::GetROP2() const
+   ::i32 graphics::GetROP2() const
    {
       //return ::GetROP2(m_hdc);
       return 0;
    }
 
 
-   int graphics::GetStretchBltMode() const
+   ::i32 graphics::GetStretchBltMode() const
    {
       //return ::GetStretchBltMode(m_hdc);
       return 0;
    }
 
 
-   int graphics::GetMapMode() const
+   ::i32 graphics::GetMapMode() const
    {
       //return ::GetMapMode(m_hdc);
       return 0;
    }
 
 
-   int graphics::GetGraphicsMode() const
+   ::i32 graphics::GetGraphicsMode() const
    {
       //return ::GetGraphicsMode(m_hdc);
       return 0;
@@ -824,85 +1114,85 @@ void main() {
 
    //   //m_pgraphics->GetTransform(((graphics *)this)->m_pm);
 
-   //   //plusplus::REAL ::double_rectangle[6];
+   //   //plusplus::REAL ::f64_rectangle[6];
 
    //   //m_pm->GetElements(rectangle);
 
-   //   //pXform->eM11 = ::double_rectangle[0];
-   //   //pXform->eM12 = ::double_rectangle[1];
-   //   //pXform->eM21 = ::double_rectangle[2];
-   //   //pXform->eM22 = ::double_rectangle[3];
+   //   //pXform->eM11 = ::f64_rectangle[0];
+   //   //pXform->eM12 = ::f64_rectangle[1];
+   //   //pXform->eM21 = ::f64_rectangle[2];
+   //   //pXform->eM22 = ::f64_rectangle[3];
 
-   //   //pXform->eDx = ::double_rectangle[4];
-   //   //pXform->eDy = ::double_rectangle[5];
+   //   //pXform->eDx = ::f64_rectangle[4];
+   //   //pXform->eDy = ::f64_rectangle[5];
 
 
    //   return true;
 
    //}
 
-   int_size graphics::get_context_extents() const
+   i32_size graphics::get_context_extents() const
    {
-      ::int_size size;
+      ::i32_size size;
       //::Get_wiewportExtEx(m_hdc, &size);
       return size;
    }
 
-   int_point graphics::GetWindowOrg() const
+   i32_point graphics::GetWindowOrg() const
    {
-      ::int_point point;
+      ::i32_point point;
       //::GetWindowOrgEx(m_hdc, &point);
       return point;
    }
 
-   int_size graphics::GetWindowExt() const
+   i32_size graphics::GetWindowExt() const
    {
-      ::int_size size;
+      ::i32_size size;
       //::GetWindowExtEx(m_hdc, &size);
       return size;
    }
 
    //// non-virtual helpers calling virtual mapping functions
-   //int_point graphics::set_origin(const ::int_point& point)
+   //i32_point graphics::set_origin(const ::i32_point& point)
    //{
 
    //   return set_origin(point.x, point.y);
 
    //}
 
-   //int_size graphics::set_context_extents(const ::int_size & size)
+   //i32_size graphics::set_context_extents(const ::i32_size & size)
    //{
    //   return set_context_extents(size.cx, size.cy);
    //}
 
-   int_point graphics::SetWindowOrg(const ::int_point& point)
+   i32_point graphics::SetWindowOrg(const ::i32_point& point)
    {
       return SetWindowOrg(point.x, point.y);
    }
 
-   int_size graphics::set_window_ext(const ::int_size& size)
+   i32_size graphics::set_window_ext(const ::i32_size& size)
    {
       return set_window_ext(size.cx, size.cy);
    }
 
-   void graphics::DPtoLP(::double_point* lpPoints, ::collection::count nCount)
+   void graphics::DPtoLP(::f64_point* lpPoints, ::collection::count nCount)
    {
-      //::DPtoLP(m_hdc, lpPoints, (int) nCount);
+      //::DPtoLP(m_hdc, lpPoints, (::i32) nCount);
    }
 
-   void graphics::DPtoLP(::double_rectangle* prectangle)
+   void graphics::DPtoLP(::f64_rectangle* prectangle)
    {
-      //::DPtoLP(m_hdc, (::double_point *)rectangle, 2);
+      //::DPtoLP(m_hdc, (::f64_point *)rectangle, 2);
    }
 
-   void graphics::LPtoDP(::double_point* lpPoints, ::collection::count nCount)
+   void graphics::LPtoDP(::f64_point* lpPoints, ::collection::count nCount)
    {
-      //::LPtoDP(m_hdc, lpPoints, (int)  nCount);
+      //::LPtoDP(m_hdc, lpPoints, (::i32)  nCount);
    }
 
-   void graphics::LPtoDP(::double_rectangle* prectangle)
+   void graphics::LPtoDP(::f64_rectangle* prectangle)
    {
-      //::LPtoDP(m_hdc, (::double_point *)rectangle, 2);
+      //::LPtoDP(m_hdc, (::f64_point *)rectangle, 2);
    }
 
    bool graphics::FillRgn(::draw2d::region* pRgn, ::draw2d::brush* pBrush)
@@ -914,7 +1204,7 @@ void main() {
    }
 
 
-   bool graphics::FrameRgn(::draw2d::region* pRgn, ::draw2d::brush* pBrush, int nWidth, int nHeight)
+   bool graphics::FrameRgn(::draw2d::region* pRgn, ::draw2d::brush* pBrush, ::i32 nWidth, ::i32 nHeight)
    {
 
       //return ::FrameRgn(m_hdc, (HRGN)pRgn->get_os_data(), (HBRUSH)pBrush->get_os_data(), nWidth, nHeight) != false;
@@ -944,7 +1234,7 @@ void main() {
    //}
 
 
-   bool graphics::PtVisible(int x, int y) const
+   bool graphics::PtVisible(::i32 x, ::i32 y) const
    {
 
       // ASSERT(m_hdc != nullptr);
@@ -957,7 +1247,7 @@ void main() {
    }
 
 
-   bool graphics::PtVisible(const ::int_point& point) const
+   bool graphics::PtVisible(const ::i32_point& point) const
    {
 
       // ASSERT(m_hdc != nullptr);   // call virtual
@@ -966,7 +1256,7 @@ void main() {
    }
 
 
-   //bool graphics::rectVisible(const ::double_rectangle & ::double_rectangle) const
+   //bool graphics::rectVisible(const ::f64_rectangle & rectangle) const
    //{
 
    //   // ASSERT(m_hdc != nullptr);
@@ -977,16 +1267,16 @@ void main() {
    //}
 
 
-   //int_point graphics::GetCurrentPosition() const
+   //i32_point graphics::GetCurrentPosition() const
    //{
    //   // ASSERT(m_hdc != nullptr);
-   //   //::int_point point(m_po;
+   //   //::i32_point point(m_po;
    //   //VERIFY(::GetCurrentPositionEx(m_hdc, &point));
    //   //return point;
    //   return ::draw2d::graphics::G;
    //}
 
-   void graphics::polyline(const ::double_point* lpPoints, ::collection::count nCount)
+   void graphics::polyline(const ::f64_point* lpPoints, ::collection::count nCount)
    {
 
       if (nCount <= 0)
@@ -1005,13 +1295,13 @@ void main() {
       //try
       //{
 
-      //   for(double i = 0; i < nCount; i++)
+      //   for(::f64 i = 0; i < nCount; i++)
       //   {
       //      ppoints[i].X = lpPoints[i].x;
       //      ppoints[i].Y = lpPoints[i].y;
       //   }
 
-      //   bOk1 = m_pgraphics->DrawLines(gl2d_pen(),ppoints,(::double) nCount) == plusplus::Status::Ok;
+      //   bOk1 = m_pgraphics->DrawLines(gl2d_pen(),ppoints,(::::f64) nCount) == plusplus::Status::Ok;
 
       //}
       //catch(...)
@@ -1031,17 +1321,17 @@ void main() {
    }
 
 
-   void graphics::arc(double x1, double y1, double x2, double y2, double x3, double y3, double x4, double y4)
+   void graphics::arc(::f64 x1, ::f64 y1, ::f64 x2, ::f64 y2, ::f64 x3, ::f64 y3, ::f64 x4, ::f64 y4)
    {
 
       auto pmathematics = mathematics();
 
-      double centerx = (x2 + x1) / 2.0;
-      double centery = (y2 + y1) / 2.0;
+      ::f64 centerx = (x2 + x1) / 2.0;
+      ::f64 centery = (y2 + y1) / 2.0;
 
-      double start = atan2(y3 - centery, x3 - centerx) * 180.0 / π;
-      double end = atan2(y4 - centery, x4 - centerx) * 180.0 / π;
-      double sweep = fabs(end - start);
+      ::f64 start = atan2(y3 - centery, x3 - centerx) * 180.0 / π;
+      ::f64 end = atan2(y4 - centery, x4 - centerx) * 180.0 / π;
+      ::f64 sweep = fabs(end - start);
 
       /*if(GetArcDirection() == AD_COUNTERCLOCKWISE)
       {
@@ -1054,15 +1344,15 @@ void main() {
    }
 
 
-   //void graphics::arc(double x1,double y1,double x2,double y2,double x3,double y3,double x4,double y4)
+   //void graphics::arc(::f64 x1,::f64 y1,::f64 x2,::f64 y2,::f64 x3,::f64 y3,::f64 x4,::f64 y4)
    //{
 
-   //   double centerx    = (x2 + x1) / 2.0;
-   //   double centery    = (y2 + y1) / 2.0;
+   //   ::f64 centerx    = (x2 + x1) / 2.0;
+   //   ::f64 centery    = (y2 + y1) / 2.0;
 
-   //   double start      = atan2(y3 - centery,x3 - centerx) * 180.0 / π;
-   //   double end        = atan2(y4 - centery,x4 - centerx) * 180.0 / π;
-   //   double sweep      = fabs(end - start);
+   //   ::f64 start      = atan2(y3 - centery,x3 - centerx) * 180.0 / π;
+   //   ::f64 end        = atan2(y4 - centery,x4 - centerx) * 180.0 / π;
+   //   ::f64 sweep      = fabs(end - start);
 
    //   /*if(GetArcDirection() == AD_COUNTERCLOCKWISE)
    //   {
@@ -1075,10 +1365,10 @@ void main() {
    //}
 
 
-   void graphics::arc(double x1, double y1, double w, double h, double start, double extends)
+   void graphics::arc(::f64 x1, ::f64 y1, ::f64 w, ::f64 h, ::f64 start, ::f64 extends)
    {
 
-      //::plusplus::double_rectangle ::double_rectangle(x1,y1,w,h);
+      //::plusplus::f64_rectangle ::f64_rectangle(x1,y1,w,h);
 
       //return m_pgraphics->DrawArc(gl2d_pen(),rectangle,(plusplus::REAL) start,(plusplus::REAL) extends) == plusplus::Status::Ok;
 
@@ -1087,29 +1377,29 @@ void main() {
    }
 
 
-   //void graphics::arc(double x1,double y1,double w,double h,double start,double extends)
+   //void graphics::arc(::f64 x1,::f64 y1,::f64 w,::f64 h,::f64 start,::f64 extends)
    //{
 
-   //   //::plusplus::rectF float_rectangle((plusplus::REAL) x1,(plusplus::REAL) y1,(plusplus::REAL) w,(plusplus::REAL) h);
+   //   //::plusplus::rectF ::f32_rectangle((plusplus::REAL) x1,(plusplus::REAL) y1,(plusplus::REAL) w,(plusplus::REAL) h);
 
-   //   //return m_pgraphics->DrawArc(gl2d_pen(),float_rectangle,(plusplus::REAL) start,(plusplus::REAL) extends) == plusplus::Status::Ok;
+   //   //return m_pgraphics->DrawArc(gl2d_pen(),::f32_rectangle,(plusplus::REAL) start,(plusplus::REAL) extends) == plusplus::Status::Ok;
 
    //   return true;
 
    //}
 
-   //void vertex2f(const ::double_rectangle& rectangle, float fZ)
+   //void vertex2f(const ::f64_rectangle& rectangle, ::f32 fZ)
    //{
 
-   //   glVertex3f((GLfloat)rectangle.left, (GLfloat)rectangle.top, fZ);
-   //   glVertex3f((GLfloat)rectangle.right, (GLfloat)rectangle.top, fZ);
-   //   glVertex3f((GLfloat)rectangle.right, (GLfloat)rectangle.bottom, fZ);
-   //   glVertex3f((GLfloat)rectangle.left, (GLfloat)rectangle.bottom, fZ);
+   //   glVertex3f((GLf32)rectangle.left, (GLf32)rectangle.top, fZ);
+   //   glVertex3f((GLf32)rectangle.right, (GLf32)rectangle.top, fZ);
+   //   glVertex3f((GLf32)rectangle.right, (GLf32)rectangle.bottom, fZ);
+   //   glVertex3f((GLf32)rectangle.left, (GLf32)rectangle.bottom, fZ);
 
    //}
 
 
-   void graphics::fill_rectangle(const ::double_rectangle& rectangle, const ::color::color& color)
+   void graphics::fill_rectangle(const ::f64_rectangle& rectangle, const ::color::color& color)
    {
 
       auto pcontext = gpu_context();
@@ -1125,7 +1415,7 @@ void main() {
       //if (!m_psetdescriptorlayoutRectangle)
       //{
 
-      //   int iFrameCount = prenderer->get_frame_count();
+      //   ::i32 iFrameCount = prenderer->get_frame_count();
 
       //   m_psetdescriptorlayoutRectangle = ::gpu_vulkan::descriptor_set_layout::Builder(m_pgpucontextCompositor)
       //      .addBinding(0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT)
@@ -1145,7 +1435,7 @@ void main() {
       //if (!m_psetdescriptorlayoutRectangle)
       //{
 
-      //   int iFrameCount = prenderer->get_frame_count();
+      //   ::i32 iFrameCount = prenderer->get_frame_count();
 
       //   m_psetdescriptorlayoutRectangle = ::gpu_vulkan::descriptor_set_layout::Builder(m_pgpucontextCompositor)
       //      .addBinding(0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT)
@@ -1261,7 +1551,7 @@ void main() {
       if (pmodelbufferRectangle->is_new())
       {
 
-         //pmodelbufferRectangle->sequence2_color_create_rectangle(::gpu::current_frame());
+         //pmodelbufferRectangle->sequence2_color_create_rectangle(::gpu::current_layer());
          pmodelbufferRectangle->sequence2_color_create_rectangle(gpu_context());
 
       }
@@ -1286,14 +1576,14 @@ void main() {
 
       //}
 
-      double_point points[4] = {
+      ::f64_point points[4] = {
    {rectangle.top_left()},
    {rectangle.top_right()},
    {rectangle.bottom_right()},
    {rectangle.bottom_left()}
       };
 
-      double_point quad[4];
+      ::f64_point quad[4];
 
       quad[0] = points[0];
       m_m1.transform(quad[0]);
@@ -1309,21 +1599,23 @@ void main() {
       //editQuadVertexBuffer(
       //   pgpucontext->logicalDevice(),
       //   pmodel->m_vertexMemory,
-      //   quad, color, pgpucontext->rectangle().size());
+      //   quad, color, pgpucontext->size());
 
       pmodelbufferRectangle->sequence2_color_set_rectangle(
          quad,
          color,
-         pgpucontext->m_rectangle.size());
+         pgpucontext->size());
 
       // vkCmdBeginRenderPass(cmd, &renderPassInfo, VK_SUBPASS_CONTENTS_INLINE);
-      auto pcommandbuffer = prenderer->getCurrentCommandBuffer2(::gpu::current_frame());
+      auto pcommandbuffer = prenderer->getCurrentCommandBuffer2(::gpu::current_layer());
 
       auto pgpurendertarget = prenderer->render_target();
 
-      auto ptextureTarget = pgpurendertarget->current_texture(::gpu::current_frame());
+      auto ptexturesiteTarget = pgpurendertarget->current_texture(::gpu::current_layer(), true);
 
-      pshader->bind(pcommandbuffer, ptextureTarget);
+      auto ptextureTarget = ptexturesiteTarget->gpu_texture();
+
+      pshader->bind(pcommandbuffer, ptexturesiteTarget);
 
       //VkDeviceSize offset = 0;
       ///vkCmdBindPipeline(pcommandbuffer->m_vkcommandbuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, graphicsPipeline);
@@ -1350,7 +1642,7 @@ void main() {
 
    }
 
-   void graphics::fill_rectangle_2025_06(const ::double_rectangle& rectangle, ::draw2d::brush* pbrush)
+   void graphics::fill_rectangle_2025_06(const ::f64_rectangle& rectangle, ::draw2d::brush* pdraw2dbrush)
    {
 
       auto pcontext = gpu_context();
@@ -1358,9 +1650,9 @@ void main() {
       //// gpu::draw2d
       //thread_select();
 
-      ::opengl::color(pbrush->m_color);
+      ::opengl::color(pdraw2dbrush->m_color);
 
-      ::double_polygon polygon;
+      ::f64_polygon polygon;
 
       polygon = rectangle;
 
@@ -1383,16 +1675,15 @@ void main() {
    }
 
 
-   void graphics::fill_rectangle(const ::double_rectangle& rectangle, ::draw2d::brush* pbrush)
+   void graphics::fill_rectangle(const ::f64_rectangle& rectangle, ::draw2d::brush* pdraw2dbrush)
    {
 
-
-      fill_rectangle(rectangle, pbrush->m_color);
+      ::gpu::graphics::fill_rectangle(rectangle, pdraw2dbrush);
 
    }
 
 
-   void graphics::frame_rectangle(const ::double_rectangle& rectangleParam, ::draw2d::brush* pBrush)
+   void graphics::frame_rectangle(const ::f64_rectangle& rectangleParam, ::draw2d::brush* pBrush)
    {
 
       //// ASSERT(m_hdc != nullptr);
@@ -1402,7 +1693,7 @@ void main() {
    }
 
 
-   void graphics::invert_rectangle(const ::double_rectangle& rectangleParam)
+   void graphics::invert_rectangle(const ::f64_rectangle& rectangleParam)
    {
 
       // ASSERT(m_hdc != nullptr);
@@ -1412,7 +1703,7 @@ void main() {
    }
 
 
-   //bool graphics::DrawIcon(double x, double y, ::image::icon * picon)
+   //bool graphics::DrawIcon(::f64 x, ::f64 y, ::image::icon * picon)
    //{
 
    //   // ASSERT(m_hdc != nullptr);
@@ -1426,7 +1717,7 @@ void main() {
 
    //}
 
-   //bool graphics::DrawIcon(const ::int_point & point, ::image::icon * picon)
+   //bool graphics::DrawIcon(const ::i32_point & point, ::image::icon * picon)
    //{
 
    //   // ASSERT(m_hdc != nullptr);
@@ -1440,7 +1731,7 @@ void main() {
 
    //}
 
-   //bool graphics::DrawIcon(double x, double y, ::image::icon * picon, double cx, double cy, unsigned int istepIfAniCur, HBRUSH hbrFlickerFreeDraw, unsigned int diFlags)
+   //bool graphics::DrawIcon(::f64 x, ::f64 y, ::image::icon * picon, ::f64 cx, ::f64 cy, ::u32 istepIfAniCur, HBRUSH hbrFlickerFreeDraw, ::u32 diFlags)
    //{
 
    //   //try
@@ -1502,18 +1793,18 @@ void main() {
    //   //   {
 
    //   //      bool bAllZeroAlpha = true;
-   //   //      bool bTheresunsigned int = false;
+   //   //      bool bTheresunsigned ::i32 = false;
 
-   //   //      int area = cx * cy;
+   //   //      ::i32 area = cx * cy;
 
    //   //      color32_t * pc = pimage32;
-   //   //      unsigned char * pA = &((unsigned char *) pimage32)[3];
+   //   //      ::u8 * pA = &((::u8 *) pimage32)[3];
 
-   //   //      for(int i = 0; i < area; i++)
+   //   //      for(::i32 i = 0; i < area; i++)
    //   //      {
    //   //         if(*pc != 0)
    //   //         {
-   //   //            bTheresunsigned int = true;
+   //   //            bTheresunsigned ::i32 = true;
    //   //         }
    //   //         if(*pA != 0)
    //   //         {
@@ -1524,13 +1815,13 @@ void main() {
    //   //         pA +=4;
    //   //      }
 
-   //   //      if(bAllZeroAlpha && bTheresunsigned int)
+   //   //      if(bAllZeroAlpha && bTheresunsigned ::i32)
    //   //      {
 
    //   //         pc = pimage32;
-   //   //         pA = &((unsigned char *)pimage32)[3];
+   //   //         pA = &((::u8 *)pimage32)[3];
 
-   //   //         for(int i = 0; i < area; i++)
+   //   //         for(::i32 i = 0; i < area; i++)
    //   //         {
    //   //            if(*pc != 0)
    //   //            {
@@ -1546,7 +1837,7 @@ void main() {
    //   //      try
    //   //      {
 
-   //   //         plusplus::Bitmap b(cx, cy, cx * 4 , PixelFormat32bppARGB, (unsigned char *) pimage32);
+   //   //         plusplus::Bitmap b(cx, cy, cx * 4 , PixelFormat32bppARGB, (::u8 *) pimage32);
 
    //   //         bOk = m_pgraphics->DrawImage(&b, x, y, 0, 0, cx, cy, plusplus::UnitPixel) == plusplus::Ok;
 
@@ -1575,7 +1866,7 @@ void main() {
 
    //}
 
-//   bool graphics::DrawState(const ::int_point & point, const ::int_size & size, HBITMAP hBitmap, unsigned int nFlags, HBRUSH hBrush)
+//   bool graphics::DrawState(const ::i32_point & point, const ::i32_size & size, HBITMAP hBitmap, ::u32 nFlags, HBRUSH hBrush)
 //   {
 //
 //      // ASSERT(m_hdc != nullptr);
@@ -1584,7 +1875,7 @@ void main() {
 //
 //   }
 
-//   bool graphics::DrawState(const ::int_point & point, const ::int_size & size, ::draw2d::bitmap* pBitmap, unsigned int nFlags, ::draw2d::brush* pBrush)
+//   bool graphics::DrawState(const ::i32_point & point, const ::i32_size & size, ::draw2d::bitmap* pBitmap, ::u32 nFlags, ::draw2d::brush* pBrush)
 //   {
 //
 //      // ASSERT(m_hdc != nullptr);
@@ -1594,7 +1885,7 @@ void main() {
 //
 //   }
 //
-//   bool graphics::DrawState(const ::int_point & point, const ::int_size & size, HICON hIcon, unsigned int nFlags, HBRUSH hBrush)
+//   bool graphics::DrawState(const ::i32_point & point, const ::i32_size & size, HICON hIcon, ::u32 nFlags, HBRUSH hBrush)
 //   {
 //
 //      // ASSERT(m_hdc != nullptr);
@@ -1605,7 +1896,7 @@ void main() {
 //   }
 //
 //
-//   bool graphics::DrawState(const ::int_point & point, const ::int_size & size, HICON hIcon, unsigned int nFlags, ::draw2d::brush* pBrush)
+//   bool graphics::DrawState(const ::i32_point & point, const ::i32_size & size, HICON hIcon, ::u32 nFlags, ::draw2d::brush* pBrush)
 //   {
 //
 //      // ASSERT(m_hdc != nullptr);
@@ -1615,7 +1906,7 @@ void main() {
 //   }
 //
 //
-//   bool graphics::DrawState(const ::int_point & point, const ::int_size & size, const ::scoped_string & scopedstrText, unsigned int nFlags, bool bPrefixText, double nTextLen, HBRUSH hBrush)
+//   bool graphics::DrawState(const ::i32_point & point, const ::i32_size & size, const ::scoped_string & scopedstrText, ::u32 nFlags, bool bPrefixText, ::f64 nTextLen, HBRUSH hBrush)
 //   {
 //
 //      // ASSERT(m_hdc != nullptr);
@@ -1625,7 +1916,7 @@ void main() {
 //   }
 //
 //
-//   bool graphics::DrawState(const ::int_point & point, const ::int_size & size, const ::scoped_string & scopedstrText, unsigned int nFlags, bool bPrefixText, double nTextLen, ::draw2d::brush* pBrush)
+//   bool graphics::DrawState(const ::i32_point & point, const ::i32_size & size, const ::scoped_string & scopedstrText, ::u32 nFlags, bool bPrefixText, ::f64 nTextLen, ::draw2d::brush* pBrush)
 //   {
 //
 //      // ASSERT(m_hdc != nullptr);
@@ -1635,7 +1926,7 @@ void main() {
 //   }
 //
 //
-//   bool graphics::DrawState(const ::int_point & point, const ::int_size & size, DRAWSTATEPROC lpDrawProc, LPARAM lData, unsigned int nFlags, HBRUSH hBrush)
+//   bool graphics::DrawState(const ::i32_point & point, const ::i32_size & size, DRAWSTATEPROC lpDrawProc, LPARAM lData, ::u32 nFlags, HBRUSH hBrush)
 //   {
 //      // ASSERT(m_hdc != nullptr);
 //      //return ::DrawState(m_hdc, hBrush,
@@ -1645,7 +1936,7 @@ void main() {
 //   }
 //
 //
-//   bool graphics::DrawState(const ::int_point & point, const ::int_size & size, DRAWSTATEPROC lpDrawProc, LPARAM lData, unsigned int nFlags, ::draw2d::brush* pBrush)
+//   bool graphics::DrawState(const ::i32_point & point, const ::i32_size & size, DRAWSTATEPROC lpDrawProc, LPARAM lData, ::u32 nFlags, ::draw2d::brush* pBrush)
 //   {
 //      // ASSERT(m_hdc != nullptr);
 //      //return ::DrawState(m_hdc, (HBRUSH)pBrush->get_os_data(),
@@ -1655,26 +1946,26 @@ void main() {
 //   }
 //
 
-//   bool graphics::DrawEdge(const ::double_rectangle & rectangleParam,unsigned int nEdge,unsigned int nFlags)
+//   bool graphics::DrawEdge(const ::f64_rectangle & rectangleParam,::u32 nEdge,::u32 nFlags)
 //   {
 //
 //      // ASSERT(m_hdc != nullptr);
-//      //return ::DrawEdge(m_hdc,(::double_rectangle *)&rectangleParam,nEdge,nFlags) != false;
+//      //return ::DrawEdge(m_hdc,(::f64_rectangle *)&rectangleParam,nEdge,nFlags) != false;
 //      return false;
 //
 //   }
 //
 
-//   bool graphics::DrawFrameControl(const ::double_rectangle & rectangleParam,unsigned int nType,unsigned int nState)
+//   bool graphics::DrawFrameControl(const ::f64_rectangle & rectangleParam,::u32 nType,::u32 nState)
 //   {
 //      // ASSERT(m_hdc != nullptr);
-//      //return ::DrawFrameControl(m_hdc,(::double_rectangle *) &rectangleParam,nType,nState) != false;
+//      //return ::DrawFrameControl(m_hdc,(::f64_rectangle *) &rectangleParam,nType,nState) != false;
 //      return false;
 //
 //   }
 
 
-   bool graphics::Chord(int x1, int y1, int x2, int y2, int x3, int y3, int x4, int y4)
+   bool graphics::Chord(::i32 x1, ::i32 y1, ::i32 x2, ::i32 y2, ::i32 x3, ::i32 y3, ::i32 x4, ::i32 y4)
    {
       // ASSERT(m_hdc != nullptr);
       //return ::Chord(m_hdc, x1, y1, x2, y2, x3, y3, x4, y4) != false;
@@ -1683,7 +1974,7 @@ void main() {
    }
 
 
-   bool graphics::Chord(const ::int_rectangle& rectangleParam, const ::int_point& pointStart, const ::int_point& pointEnd)
+   bool graphics::Chord(const ::i32_rectangle& rectangleParam, const ::i32_point& pointStart, const ::i32_point& pointEnd)
    {
 
       // ASSERT(m_hdc != nullptr);
@@ -1696,7 +1987,7 @@ void main() {
    }
 
 
-   void graphics::DrawFocusRect(const ::int_rectangle& rectangleParam)
+   void graphics::DrawFocusRect(const ::i32_rectangle& rectangleParam)
    {
       // ASSERT(m_hdc != nullptr);
       //::DrawFocusRect(m_hdc,&rectangleParam);
@@ -1704,7 +1995,7 @@ void main() {
    }
 
 
-   //bool graphics::DrawEllipse(double x1, double y1, double x2, double y2)
+   //bool graphics::DrawEllipse(::f64 x1, ::f64 y1, ::f64 x2, ::f64 y2)
    //{
 
    //   //set_smooth_mode(::draw2d::e_smooth_mode_high);
@@ -1715,7 +2006,7 @@ void main() {
    //}
 
 
-   void graphics::draw_ellipse(const ::double_rectangle& rectangleParam)
+   void graphics::draw_ellipse(const ::f64_rectangle& rectangleParam)
    {
 
       //set_smooth_mode(::draw2d::e_smooth_mode_high);
@@ -1727,7 +2018,7 @@ void main() {
    }
 
 
-   //bool graphics::FillEllipse(double x1, double y1, double x2, double y2)
+   //bool graphics::FillEllipse(::f64 x1, ::f64 y1, ::f64 x2, ::f64 y2)
    //{
 
    //   //set_smooth_mode(::draw2d::e_smooth_mode_high);
@@ -1739,19 +2030,15 @@ void main() {
    //}
 
 
-   void graphics::fill_ellipse(const ::double_rectangle& rectangleParam)
+   void graphics::fill_ellipse(const ::f64_rectangle& rectangleParam)
    {
 
-      //set_smooth_mode(::draw2d::e_smooth_mode_high);
-
-//      return (m_pgraphics->FillEllipse(gl2d_brush(), rectangleParam.left, rectangleParam.top, rectangleParam.right - rectangleParam.left, rectangleParam.bottom - rectangleParam.top)) == plusplus::Status::Ok;
-
-      //return true;
+      ::gpu::graphics::fill_ellipse(rectangleParam);
 
    }
 
 
-   //bool graphics::draw_ellipse(double x1,double y1,double x2,double y2)
+   //bool graphics::draw_ellipse(::f64 x1,::f64 y1,::f64 x2,::f64 y2)
    //{
 
    //   //set_smooth_mode(::draw2d::e_smooth_mode_high);
@@ -1763,7 +2050,7 @@ void main() {
    //}
 
 
-   //bool graphics::draw_ellipse(const ::double_rectangle & rectectParam)
+   //bool graphics::draw_ellipse(const ::f64_rectangle & rectectParam)
    //{
 
    //   //set_smooth_mode(::draw2d::e_smooth_mode_high);
@@ -1777,7 +2064,7 @@ void main() {
    //}
 
 
-   //bool graphics::FillEllipse(double x1,double y1,double x2,double y2)
+   //bool graphics::FillEllipse(::f64 x1,::f64 y1,::f64 x2,::f64 y2)
    //{
 
    //   //set_smooth_mode(::draw2d::e_smooth_mode_high);
@@ -1789,7 +2076,7 @@ void main() {
    //}
 
 
-   //bool graphics::FillEllipse(const ::double_rectangle & rectectParam)
+   //bool graphics::FillEllipse(const ::f64_rectangle & rectectParam)
    //{
 
    //   //set_smooth_mode(::draw2d::e_smooth_mode_high);
@@ -1803,7 +2090,7 @@ void main() {
    //}
 
 
-   //bool graphics::Pie(double x1, double y1, double x2, double y2, double x3, double y3, double x4, double y4)
+   //bool graphics::Pie(::f64 x1, ::f64 y1, ::f64 x2, ::f64 y2, ::f64 x3, ::f64 y3, ::f64 x4, ::f64 y4)
    //{
    //
    //   // ASSERT(m_hdc != nullptr);
@@ -1813,7 +2100,7 @@ void main() {
    //}
 
 
-   //bool graphics::Pie(const ::double_rectangle & rectangleParam,const ::int_point & pointStart,const ::int_point & pointEnd)
+   //bool graphics::Pie(const ::f64_rectangle & rectangleParam,const ::i32_point & pointStart,const ::i32_point & pointEnd)
    //{
 
    //   // ASSERT(m_hdc != nullptr);
@@ -1826,54 +2113,15 @@ void main() {
    //}
 
 
-   void graphics::fill_polygon(const ::double_point* lpPoints, ::collection::count nCount)
+   void graphics::fill_polygon(const ::f64_point* lpPoints, ::collection::count nCount)
    {
 
-      //   if(nCount <= 0)
-      //      return true;
-
-      //   bool bOk1 = false;
-
-      //   plusplus::PointF * ppoints = ___new plusplus::PointF[nCount];
-
-      //   try
-      //   {
-
-      //      for(double i = 0; i < nCount; i++)
-      //      {
-      //         ppoints[i].X = (plusplus::REAL) lpPoints[i].x;
-      //         ppoints[i].Y = (plusplus::REAL) lpPoints[i].y;
-      //      }
-
-      //      m_pgraphics->SetInterpolationMode(plusplus::InterpolationModeHighQualityBicubic);
-
-      //      set_smooth_mode(::draw2d::e_smooth_mode_high);
-
-
-      //      bOk1 = m_pgraphics->FillPolygon(gl2d_brush(), ppoints, (::double) nCount, gl2d_get_fill_mode()) == plusplus::Status::Ok;
-
-      //   }
-      //   catch(...)
-      //   {
-      //   }
-
-      //   try
-      //   {
-      //      delete ppoints;
-      //   }
-      //   catch(...)
-      //   {
-      //   }
-
-
-      //   return bOk1;
-
-      //return true;
+      ::gpu::graphics::fill_polygon(lpPoints, nCount);
 
    }
 
 
-   //void graphics::fill_polygon(const ::double_point* lpPoints,::collection::count nCount)
+   //void graphics::fill_polygon(const ::f64_point* lpPoints,::collection::count nCount)
    //{
 
    //   //   if(nCount <= 0)
@@ -1886,7 +2134,7 @@ void main() {
    //   //   try
    //   //   {
 
-   //   //      for(double i = 0; i < nCount; i++)
+   //   //      for(::f64 i = 0; i < nCount; i++)
    //   //      {
    //   //         ppoints[i].X = lpPoints[i].x;
    //   //         ppoints[i].Y = lpPoints[i].y;
@@ -1894,7 +2142,7 @@ void main() {
 
    //   //      m_pgraphics->SetInterpolationMode(plusplus::InterpolationModeHighQualityBicubic);
 
-   //   //      bOk1 = m_pgraphics->FillPolygon(gl2d_brush(), ppoints, (::double)  nCount, gl2d_get_fill_mode()) == plusplus::Status::Ok;
+   //   //      bOk1 = m_pgraphics->FillPolygon(gl2d_brush(), ppoints, (::::f64)  nCount, gl2d_get_fill_mode()) == plusplus::Status::Ok;
 
    //   //   }
    //   //   catch(...)
@@ -1917,7 +2165,7 @@ void main() {
    //}
 
 
-   void graphics::draw_polygon(const ::double_point* lpPoints, ::collection::count nCount)
+   void graphics::draw_polygon(const ::f64_point* lpPoints, ::collection::count nCount)
    {
 
       //if (nCount <= 0)
@@ -1930,7 +2178,7 @@ void main() {
       //try
       //{
 
-      //   for (double i = 0; i < nCount; i++)
+      //   for (::f64 i = 0; i < nCount; i++)
       //   {
       //      ppoints[i].X = lpPoints[i].x;
       //      ppoints[i].Y = lpPoints[i].y;
@@ -1940,7 +2188,7 @@ void main() {
 
       //   set_smooth_mode(::draw2d::e_smooth_mode_high);
 
-      //   bOk1 = m_pgraphics->DrawPolygon(gl2d_pen(), ppoints, (::double) nCount) == plusplus::Status::Ok;
+      //   bOk1 = m_pgraphics->DrawPolygon(gl2d_pen(), ppoints, (::::f64) nCount) == plusplus::Status::Ok;
 
       //}
       //catch (...)
@@ -1962,7 +2210,7 @@ void main() {
    }
 
 
-   //void graphics::draw_polygon(const ::double_point* lpPoints,::collection::count nCount)
+   //void graphics::draw_polygon(const ::f64_point* lpPoints,::collection::count nCount)
    //{
 
    //   //if(nCount <= 0)
@@ -1975,7 +2223,7 @@ void main() {
    //   //try
    //   //{
 
-   //   //   for(double i = 0; i < nCount; i++)
+   //   //   for(::f64 i = 0; i < nCount; i++)
    //   //   {
    //   //      ppoints[i].X = (plusplus::REAL) lpPoints[i].x;
    //   //      ppoints[i].Y = (plusplus::REAL) lpPoints[i].y;
@@ -1983,7 +2231,7 @@ void main() {
 
    //   //   m_pgraphics->SetInterpolationMode(plusplus::InterpolationModeHighQualityBicubic);
 
-   //   //   bOk1 = m_pgraphics->DrawPolygon(gl2d_pen(),ppoints,(::double) nCount) == plusplus::Status::Ok;
+   //   //   bOk1 = m_pgraphics->DrawPolygon(gl2d_pen(),ppoints,(::::f64) nCount) == plusplus::Status::Ok;
 
    //   //}
    //   //catch(...)
@@ -2006,7 +2254,7 @@ void main() {
    //}
 
 
-   void graphics::polygon(const ::double_point* lpPoints, ::collection::count nCount)
+   void graphics::polygon(const ::f64_point* lpPoints, ::collection::count nCount)
    {
 
       //if(nCount <= 0)
@@ -2021,7 +2269,7 @@ void main() {
       //try
       //{
 
-      //   for(double i = 0; i < nCount; i++)
+      //   for(::f64 i = 0; i < nCount; i++)
       //   {
       //      ppoints[i].X = lpPoints[i].x;
       //      ppoints[i].Y = lpPoints[i].y;
@@ -2033,9 +2281,9 @@ void main() {
       //   m_pgraphics->SetInterpolationMode(plusplus::InterpolationModeHighQualityBicubic);
 
 
-      //   bOk1 = m_pgraphics->FillPolygon(gl2d_brush(), ppoints, (::double) nCount, gl2d_get_fill_mode()) == plusplus::Status::Ok;
+      //   bOk1 = m_pgraphics->FillPolygon(gl2d_brush(), ppoints, (::::f64) nCount, gl2d_get_fill_mode()) == plusplus::Status::Ok;
 
-      //   bOk2 = m_pgraphics->DrawPolygon(gl2d_pen(), ppoints, (::double) nCount) == plusplus::Status::Ok;
+      //   bOk2 = m_pgraphics->DrawPolygon(gl2d_pen(), ppoints, (::::f64) nCount) == plusplus::Status::Ok;
 
       //}
       //catch(...)
@@ -2058,26 +2306,26 @@ void main() {
    }
 
 
-   void graphics::poly_polygon(const ::double_point* lpPoints, const int* lpPolyCounts, ::collection::count nCount)
+   void graphics::poly_polygon(const ::f64_point* lpPoints, const ::i32* lpPolyCounts, ::collection::count nCount)
    {
 
       // ASSERT(m_hdc != nullptr);
 
 
-      //return ::PolyPolygon(m_hdc, lpPoints, (const ::double *) lpPolyCounts, (int) nCount) != false;
+      //return ::PolyPolygon(m_hdc, lpPoints, (const ::::f64 *) lpPolyCounts, (::i32) nCount) != false;
       //return false;
 
    }
 
 
-   //bool graphics::double_rectangle(double x1, double y1, double x2, double y2)
+   //bool graphics::f64_rectangle(::f64 x1, ::f64 y1, ::f64 x2, ::f64 y2)
    //{
 
-   //   //plusplus::rectF float_rectangle((plusplus::REAL) x1, (plusplus::REAL) y1, (plusplus::REAL) (x2 - x1), (plusplus::REAL) (y2 - y1));
+   //   //plusplus::rectF ::f32_rectangle((plusplus::REAL) x1, (plusplus::REAL) y1, (plusplus::REAL) (x2 - x1), (plusplus::REAL) (y2 - y1));
 
-   //   //bool bOk1 = m_pgraphics->FillRectangle(gl2d_brush(), float_rectangle) == plusplus::Status::Ok;
+   //   //bool bOk1 = m_pgraphics->FillRectangle(gl2d_brush(), ::f32_rectangle) == plusplus::Status::Ok;
 
-   //   //bool bOk2 = m_pgraphics->DrawRectangle(gl2d_pen(), float_rectangle) == plusplus::Status::Ok;
+   //   //bool bOk2 = m_pgraphics->DrawRectangle(gl2d_pen(), ::f32_rectangle) == plusplus::Status::Ok;
 
    //   //return bOk1 && bOk2;
 
@@ -2086,7 +2334,7 @@ void main() {
    //}
 
 
-   //void graphics::polygon(const ::double_point* lpPoints,::collection::count nCount)
+   //void graphics::polygon(const ::f64_point* lpPoints,::collection::count nCount)
    //{
 
    //   //if(nCount <= 0)
@@ -2101,7 +2349,7 @@ void main() {
    //   //try
    //   //{
 
-   //   //   for(double i = 0; i < nCount; i++)
+   //   //   for(::f64 i = 0; i < nCount; i++)
    //   //   {
    //   //      ppoints[i].X = (plusplus::REAL) lpPoints[i].x;
    //   //      ppoints[i].Y = (plusplus::REAL) lpPoints[i].y;
@@ -2123,9 +2371,9 @@ void main() {
    //   //   }
 
 
-   //   //   bOk1 = m_pgraphics->FillPolygon(gl2d_brush(),ppoints,(::double) nCount,gl2d_get_fill_mode()) == plusplus::Status::Ok;
+   //   //   bOk1 = m_pgraphics->FillPolygon(gl2d_brush(),ppoints,(::::f64) nCount,gl2d_get_fill_mode()) == plusplus::Status::Ok;
 
-   //   //   bOk2 = m_pgraphics->DrawPolygon(gl2d_pen(),ppoints,(::double) nCount) == plusplus::Status::Ok;
+   //   //   bOk2 = m_pgraphics->DrawPolygon(gl2d_pen(),ppoints,(::::f64) nCount) == plusplus::Status::Ok;
 
    //   //}
    //   //catch(...)
@@ -2148,36 +2396,36 @@ void main() {
    //}
 
 
-   void graphics::rectangle(const ::double_rectangle& rectangleParam)
+   void graphics::rectangle(const ::f64_rectangle& rectangleParam)
    {
 
       fill_rectangle(rectangleParam);
 
       draw_rectangle(rectangleParam);
 
-      //return ::double_rectangle(rectangleParam.left, rectangleParam.top, rectangleParam.right, rectangleParam.bottom);
+      //return ::f64_rectangle(rectangleParam.left, rectangleParam.top, rectangleParam.right, rectangleParam.bottom);
 
       //return bOk1 && bOk2;
 
    }
 
 
-   void graphics::draw_rectangle(const ::double_rectangle& rectangle, ::draw2d::pen* ppen)
+   void graphics::draw_rectangle(const ::f64_rectangle& rectangle, ::draw2d::pen* pdraw2dpen)
    {
 
-      if (::is_set(ppen))
+      if (::is_set(pdraw2dpen))
       {
 
-         //glLineWidth((float)(ppen->m_dWidth));
+         //glLineWidth((::f32)(pdraw2dpen->m_dWidth));
 
       }
 
       //glBegin(GL_LINE_LOOP);
 
-      //if (::is_set(ppen))
+      //if (::is_set(pdraw2dpen))
       //{
 
-      //   ::opengl::color(ppen->m_color);
+      //   ::opengl::color(pdraw2dpen->m_color);
 
       //}
 
@@ -2190,25 +2438,25 @@ void main() {
    }
 
 
-   void graphics::draw_rectangle(const ::double_rectangle& rectangle)
+   void graphics::draw_rectangle(const ::f64_rectangle& rectangle)
    {
 
-      draw_rectangle(rectangle, m_ppen);
+      draw_rectangle(rectangle, m_pdraw2dpen);
 
       //return true;
 
    }
 
 
-   void graphics::fill_rectangle(const ::double_rectangle& rectangle)
+   void graphics::fill_rectangle(const ::f64_rectangle& rectangle)
    {
 
-      fill_rectangle(rectangle, m_pbrush);
+      fill_rectangle(rectangle, m_pdraw2dbrush);
 
    }
 
 
-   //void graphics::round_rectangle(double x1, double y1, double x2, double y2, double x3, double y3)
+   //void graphics::round_rectangle(::f64 x1, ::f64 y1, ::f64 x2, ::f64 y2, ::f64 x3, ::f64 y3)
    //{
    //
    //   //// ASSERT(m_hdc != nullptr);
@@ -2219,7 +2467,7 @@ void main() {
    //}
 
 
-   void graphics::round_rectangle(const ::double_rectangle& rectangleParam, const ::int_point& point)
+   void graphics::round_rectangle(const ::f64_rectangle& rectangleParam, const ::i32_point& point)
    {
       //// ASSERT(m_hdc != nullptr);
       //return ::RoundRect(m_hdc, rectangleParam.left, rectangleParam.top,
@@ -2230,7 +2478,7 @@ void main() {
    }
 
 
-   //   bool graphics::PatBlt(double x, double y, double nWidth, double nHeight)
+   //   bool graphics::PatBlt(::f64 x, ::f64 y, ::f64 nWidth, ::f64 nHeight)
    //   {
    //      //// ASSERT(m_hdc != nullptr);
    //      //return ::PatBlt(m_hdc, x, y, nWidth, nHeight, dwRop) != false;
@@ -2240,7 +2488,7 @@ void main() {
    //   }
    //
    //
-   //   bool graphics::BitBltRaw(double x, double y, double nWidth, double nHeight, ::draw2d::graphics * pgraphicsSrc, double xSrc, double ySrc)
+   //   bool graphics::BitBltRaw(::f64 x, ::f64 y, ::f64 nWidth, ::f64 nHeight, ::draw2d::graphics * pgraphicsSrc, ::f64 xSrc, ::f64 ySrc)
    //   {
    ////      if (m_pgraphics == nullptr)
    ////         return false;
@@ -2257,12 +2505,12 @@ void main() {
    //         if (pgraphicsSrc->get_current_bitmap() == nullptr)
    //            return false;
    //
-   //         if (pgraphicsSrc->get_current_bitmap()->get_os_data() == nullptr)
+   //         if (pgraphicsSrc->get_current_bitmap()->nok())
    //            return false;
    //
-   //         ::pointer<bitmap>pbitmap = pgraphicsSrc->get_current_bitmap();
+   //         ::pointer<bitmap>pdraw2dbitmap = pgraphicsSrc->get_current_bitmap();
    //
-   //         //pbitmap->create_texture(0);
+   //         //pdraw2dbitmap->create_texture(0);
    //
    //         //glBegin(GL_QUADS);
    //         //// Front Face
@@ -2317,13 +2565,13 @@ void main() {
    //   }
    //
    //
-   //   bool graphics::StretchBltRaw(double xDst, double yDst, double nDstWidth, double nDstHeight, ::draw2d::graphics * pgraphicsSrc, double xSrc, double ySrc, double nSrcWidth, double nSrcHeight)
+   //   bool graphics::StretchBltRaw(::f64 xDst, ::f64 yDst, ::f64 nDstWidth, ::f64 nDstHeight, ::draw2d::graphics * pgraphicsSrc, ::f64 xSrc, ::f64 ySrc, ::f64 nSrcWidth, ::f64 nSrcHeight)
    //   {
    //
    //      //if(pgraphicsSrc == nullptr)
    //      //   return false;
    //
-   //      //plusplus::rectF dstRect((plusplus::REAL) xDst, (plusplus::REAL) yDst, (plusplus::REAL) nDstWidth, (plusplus::REAL) nDstHeight);
+   //      //plusplus::rectF rectangleTarget((plusplus::REAL) xDst, (plusplus::REAL) yDst, (plusplus::REAL) nDstWidth, (plusplus::REAL) nDstHeight);
    //
    //      //plusplus::rectF srcRect((plusplus::REAL) xSrc, (plusplus::REAL) ySrc, (plusplus::REAL) nSrcWidth, (plusplus::REAL) nSrcHeight);
    //
@@ -2332,7 +2580,7 @@ void main() {
    //
    //      //try
    //      //{
-   //      //   return m_pgraphics->DrawImage((plusplus::Bitmap *) pgraphicsSrc->get_current_bitmap()->get_os_data(),  dstRect, srcRect, plusplus::UnitPixel) == plusplus::Status::Ok;
+   //      //   return m_pgraphics->DrawImage((plusplus::Bitmap *) pgraphicsSrc->get_current_bitmap()->get_os_data(),  rectangleTarget, srcRect, plusplus::UnitPixel) == plusplus::Status::Ok;
    //      //}
    //      //catch(...)
    //      //{
@@ -2348,7 +2596,7 @@ void main() {
    //   }
 
 
-   ::color::color graphics::GetPixel(int x, int y) const
+   ::color::color graphics::GetPixel(::i32 x, ::i32 y) const
    {
       // ASSERT(m_hdc != nullptr);
       //return ::GetPixel(m_hdc, x, y);
@@ -2357,7 +2605,7 @@ void main() {
    }
 
 
-   ::color::color graphics::GetPixel(const ::int_point& point) const
+   ::color::color graphics::GetPixel(const ::i32_point& point) const
    {
       // ASSERT(m_hdc != nullptr);
       //return ::GetPixel(m_hdc, point.x, point.y);
@@ -2366,7 +2614,7 @@ void main() {
    }
 
 
-   ::color::color graphics::SetPixel(double x, double y, ::color::color crColor)
+   ::color::color graphics::SetPixel(::f64 x, ::f64 y, ::color::color crColor)
    {
 
       return color::transparent;
@@ -2374,7 +2622,7 @@ void main() {
    }
 
 
-   ::color::color graphics::SetPixel(const ::int_point& point, ::color::color crColor)
+   ::color::color graphics::SetPixel(const ::i32_point& point, ::color::color crColor)
    {
 
       //fill_solid_rect_coord(point.x,point.y,1,1,crColor);
@@ -2384,7 +2632,7 @@ void main() {
    }
 
 
-   //   bool graphics::FloodFill(double x, double y, color32_t crColor)
+   //   bool graphics::FloodFill(::f64 x, ::f64 y, color32_t crColor)
    //   {
    //
    //      // ASSERT(m_hdc != nullptr);
@@ -2394,7 +2642,7 @@ void main() {
    //   }
    //
    //
-   //   bool graphics::ExtFloodFill(double x, double y, color32_t crColor, unsigned int nFillType)
+   //   bool graphics::ExtFloodFill(::f64 x, ::f64 y, color32_t crColor, ::u32 nFillType)
    //   {
    //
    //      // ASSERT(m_hdc != nullptr);
@@ -2405,7 +2653,7 @@ void main() {
    //   }
 
 
-      //int_size graphics::GetTabbedTextExtent(const ::scoped_string & scopedstrString, character_count nCount, ::collection::count nTabPositions, LPINT lpnTabStopPositions)
+      //i32_size graphics::GetTabbedTextExtent(const ::scoped_string & scopedstrString, character_count nCount, ::collection::count nTabPositions, LPINT lpnTabStopPositions)
       //{
 
       //   // ASSERT(m_hdc != nullptr);
@@ -2415,7 +2663,7 @@ void main() {
       //}
 
 
-      //int_size graphics::GetTabbedTextExtent(const ::scoped_string & scopedstr, ::collection::count nTabPositions, LPINT lpnTabStopPositions)
+      //i32_size graphics::GetTabbedTextExtent(const ::scoped_string & scopedstr, ::collection::count nTabPositions, LPINT lpnTabStopPositions)
       //{
 
       //   // ASSERT(m_hdc != nullptr);
@@ -2425,29 +2673,29 @@ void main() {
       //}
 
 
-      //int_size graphics::GetOutputTabbedTextExtent(const ::scoped_string & scopedstrString, character_count nCount, ::collection::count nTabPositions, LPINT lpnTabStopPositions)
+      //i32_size graphics::GetOutputTabbedTextExtent(const ::scoped_string & scopedstrString, character_count nCount, ::collection::count nTabPositions, LPINT lpnTabStopPositions)
       //{
 
       //   // ASSERT(m_hdc != nullptr);
 
-      //   //return ::GetTabbedTextExtent(m_hdc, lpszString, (double) nCount, (int) nTabPositions, lpnTabStopPositions);
+      //   //return ::GetTabbedTextExtent(m_hdc, lpszString, (::f64) nCount, (::i32) nTabPositions, lpnTabStopPositions);
       //   return nullptr;
 
       //}
 
 
-      //int_size graphics::GetOutputTabbedTextExtent(const ::scoped_string & scopedstr, ::collection::count nTabPositions, LPINT lpnTabStopPositions)
+      //i32_size graphics::GetOutputTabbedTextExtent(const ::scoped_string & scopedstr, ::collection::count nTabPositions, LPINT lpnTabStopPositions)
       //{
 
       //   // ASSERT(m_hdc != nullptr);
 
-      //   //return ::GetTabbedTextExtent(m_hdc, str, (double) str.length(), (int) nTabPositions, lpnTabStopPositions);
+      //   //return ::GetTabbedTextExtent(m_hdc, str, (::f64) str.length(), (::i32) nTabPositions, lpnTabStopPositions);
       //   return nullptr;
 
       //}
 
 
-      //bool graphics::GrayString(::draw2d::brush* pBrush, bool (CALLBACK* lpfnOutput)(HDC, LPARAM, double), LPARAM lpData, double nCount,double x, double y, double nWidth, double nHeight)
+      //bool graphics::GrayString(::draw2d::brush* pBrush, bool (CALLBACK* lpfnOutput)(HDC, LPARAM, ::f64), LPARAM lpData, ::f64 nCount,::f64 x, ::f64 y, ::f64 nWidth, ::f64 nHeight)
       //{
 
       //   // ASSERT(m_hdc != nullptr);
@@ -2458,7 +2706,7 @@ void main() {
       //}
 
 
-   unsigned int graphics::GetTextAlign()
+   ::u32 graphics::GetTextAlign()
    {
 
       // ASSERT(m_hdc != nullptr);
@@ -2469,23 +2717,23 @@ void main() {
    }
 
 
-   //double graphics::GetTextFace(::collection::count nCount, char * lpszFacename)
+   //::f64 graphics::GetTextFace(::collection::count nCount, char_pointer lpszFacename)
    //{
 
    //   // ASSERT(m_hdc != nullptr);
 
-   //   //return ::GetTextFace(m_hdc, (int) nCount, lpszFacename);
+   //   //return ::GetTextFace(m_hdc, (::i32) nCount, lpszFacename);
    //   return -1;
 
    //}
 
 
-   //double graphics::GetTextFace(string & rString)
+   //::f64 graphics::GetTextFace(string & rString)
    //{
 
    //   // ASSERT(m_hdc != nullptr);
 
-   //   //double nResult = ::GetTextFace(m_hdc, 256, rString.GetBuffer(256));
+   //   //::f64 nResult = ::GetTextFace(m_hdc, 256, rString.GetBuffer(256));
    //   //rString.ReleaseBuffer();
 
    //   //return nResult;
@@ -2498,19 +2746,19 @@ void main() {
    {
      
 
-      set(m_pfont);
-      //if (!set(m_pfont))
+      set(m_pwritetextfont);
+      //if (!set(m_pwritetextfont))
       //{
 
       //   return false;
 
       //}
 
-      //::pointer<font>pfont = m_pfont;
+      //::pointer<font>pwritetextfont = m_pwritetextfont;
 
       //TEXTMETRIC tm;
 
-      //GetTextMetrics(pfont->m_hdcFont, &tm);
+      //GetTextMetrics(pwritetextfont->m_hdcFont, &tm);
 
       //lpMetrics->m_dAscent = tm.tmAscent;
       //lpMetrics->m_dHeight = tm.tmHeight;
@@ -2520,50 +2768,50 @@ void main() {
       ////if (m_pgraphics == nullptr)
       //   return false;
 
-      //graphics * pgraphics = ((graphics *)this);
+      //graphics * pdraw2dgraphics = ((graphics *)this);
 
-      //if(pgraphics->gl2d_font() == nullptr)
+      //if(pdraw2dgraphics->gl2d_font() == nullptr)
       //   return false;
 
-      //plusplus::Font * pfont = pgraphics->gl2d_font();
+      //plusplus::Font * pwritetextfont = pdraw2dgraphics->gl2d_font();
 
       //plusplus::FontFamily family;
 
-      //pfont->GetFamily(&family);
+      //pwritetextfont->GetFamily(&family);
 
-      //::double iStyle = pfont->GetStyle();
+      //::::f64 iStyle = pwritetextfont->GetStyle();
 
-      //double dHeight = family.GetEmHeight(iStyle);
+      //::f64 dHeight = family.GetEmHeight(iStyle);
 
-      //double dSize = pfont->GetSize();
+      //::f64 dSize = pwritetextfont->GetSize();
 
-      //double dFontHeight = pfont->GetHeight((plusplus::REAL) pgraphics->get_dpiy());
+      //::f64 dFontHeight = pwritetextfont->GetHeight((plusplus::REAL) pdraw2dgraphics->get_dpiy());
 
-      //lpMetrics->tmAscent              = (::double) (dSize * family.GetCellAscent(iStyle) / dHeight);
-      //lpMetrics->tmDescent             = (::double) (dSize * family.GetCellDescent(iStyle) / dHeight);
-      //lpMetrics->tmHeight              = (::double)dFontHeight;
+      //lpMetrics->tmAscent              = (::::f64) (dSize * family.GetCellAscent(iStyle) / dHeight);
+      //lpMetrics->tmDescent             = (::::f64) (dSize * family.GetCellDescent(iStyle) / dHeight);
+      //lpMetrics->tmHeight              = (::::f64)dFontHeight;
 
-      //double dLineSpacing = maximum(dFontHeight, dSize * family.GetLineSpacing(iStyle) / dHeight);
+      //::f64 dLineSpacing = maximum(dFontHeight, dSize * family.GetLineSpacing(iStyle) / dHeight);
 
-      //lpMetrics->tmInternalLeading     = (::double) (lpMetrics->tmAscent + lpMetrics->tmDescent - lpMetrics->tmHeight);
-      //lpMetrics->tmExternalLeading     = (::double) (dLineSpacing - (lpMetrics->tmAscent + lpMetrics->tmDescent));
+      //lpMetrics->tmInternalLeading     = (::::f64) (lpMetrics->tmAscent + lpMetrics->tmDescent - lpMetrics->tmHeight);
+      //lpMetrics->tmExternalLeading     = (::::f64) (dLineSpacing - (lpMetrics->tmAscent + lpMetrics->tmDescent));
 
       //const plusplus::FontFamily * pfamilyMono = family.GenericMonospace();
 
       //::plusplus::Font font2(pfamilyMono, pfamilyMono->GetEmHeight(((graphics * )this)->gl2d_font()->GetStyle()));
 
       //wstring wstr(L"123AWZwmc123AWZwmcpQg");
-      //plusplus::rectF ::double_rectangle(0.f, 0.f, 1024.f * 1024.f, 1024.f * 1024.f);
+      //plusplus::rectF ::f64_rectangle(0.f, 0.f, 1024.f * 1024.f, 1024.f * 1024.f);
       //plusplus::rectF rect2;
       //plusplus::PointF origin(0, 0);
 
-      //m_pgraphics->MeasureString(wstr, (::double) wstr.get_length(), ((graphics * )this)->gl2d_font(), origin, &rectangle);
+      //m_pgraphics->MeasureString(wstr, (::::f64) wstr.get_length(), ((graphics * )this)->gl2d_font(), origin, &rectangle);
 
 
       ///*wstr = L"";
-      //m_pgraphics->MeasureString(wstr.m_pwsz, -1, (plusplus::Font *) m_pfont->get_os_data(), origin, &rect2);*/
+      //m_pgraphics->MeasureString(wstr.m_pwsz, -1, (plusplus::Font *) m_pwritetextfont->get_os_data(), origin, &rect2);*/
 
-      //lpMetrics->tmAveCharWidth = (::double) (rectangle.Width * get_current_font()->m_dFontWidth / (double) wstr.get_length());
+      //lpMetrics->tmAveCharWidth = (::::f64) (rectangle.Width * get_current_font()->m_dFontWidth / (::f64) wstr.get_length());
 
       //return true;
 
@@ -2584,7 +2832,7 @@ void main() {
    }
 
 
-   //double graphics::GetTextCharacterExtra()
+   //::f64 graphics::GetTextCharacterExtra()
    //{
    //   // ASSERT(m_hdc != nullptr);
    //   //return ::GetTextCharacterExtra(m_hdc);
@@ -2593,7 +2841,7 @@ void main() {
    //}
 
 
-   //bool graphics::GetCharWidth(unsigned int nFirstChar, unsigned int nLastChar, LPINT lpBuffer) const
+   //bool graphics::GetCharWidth(::u32 nFirstChar, ::u32 nLastChar, LPINT lpBuffer) const
    //{
    //   // ASSERT(m_hdc != nullptr);
    //   //return ::GetCharWidth(m_hdc, nFirstChar, nLastChar, lpBuffer) != false;
@@ -2603,7 +2851,7 @@ void main() {
    //}
 
 
-   //bool graphics::GetOutputCharWidth(unsigned int nFirstChar, unsigned int nLastChar, LPINT lpBuffer) const
+   //bool graphics::GetOutputCharWidth(::u32 nFirstChar, ::u32 nLastChar, LPINT lpBuffer) const
    //{
    //   // ASSERT(m_hdc != nullptr);
    //   //return ::GetCharWidth(m_hdc, nFirstChar, nLastChar, lpBuffer) != false;
@@ -2612,7 +2860,7 @@ void main() {
    //}
 
 
-   unsigned int graphics::GetFontLanguageInfo() const
+   ::u32 graphics::GetFontLanguageInfo() const
    {
       // ASSERT(m_hdc != nullptr);
       //return ::GetFontLanguageInfo(m_hdc);
@@ -2622,41 +2870,41 @@ void main() {
    }
 
 
-   //unsigned int graphics::GetCharacterPlacement(const ::string & lpString, character_count nCount, character_count nMaxExtent, LPGCP_RESULTS lpResults, unsigned int dwFlags) const
+   //::u32 graphics::GetCharacterPlacement(const ::string & lpString, character_count nCount, character_count nMaxExtent, LPGCP_RESULTS lpResults, ::u32 dwFlags) const
    //{
 
    //   // ASSERT(m_hdc != nullptr);
 
-   //   // return ::GetCharacterPlacement(m_hdc, lpString, (int)nCount, (int)nMaxExtent, lpResults, dwFlags);
+   //   // return ::GetCharacterPlacement(m_hdc, lpString, (::i32)nCount, (::i32)nMaxExtent, lpResults, dwFlags);
    //   return false;
 
    //}
 
 
-   //unsigned int graphics::GetCharacterPlacement(string & str, character_count nMaxExtent, LPGCP_RESULTS lpResults, unsigned int dwFlags) const
+   //::u32 graphics::GetCharacterPlacement(string & str, character_count nMaxExtent, LPGCP_RESULTS lpResults, ::u32 dwFlags) const
    //{
 
    //   // ASSERT(m_hdc != nullptr);
 
-   //   //return ::GetCharacterPlacement(m_hdc, (const ::string &)str, (double) str.length(), (int) nMaxExtent, lpResults, dwFlags);
+   //   //return ::GetCharacterPlacement(m_hdc, (const ::string &)str, (::f64) str.length(), (::i32) nMaxExtent, lpResults, dwFlags);
    //   return false;
 
    //}
 
 
-   //int_size graphics::GetAspectRatioFilter() const
+   //i32_size graphics::GetAspectRatioFilter() const
    //{
    //   // ASSERT(m_hdc != nullptr);
-   //   ::int_size size;
+   //   ::i32_size size;
    //   // VERIFY(::GetAspectRatioFilterEx(m_hdc, &size));
    //   return size;
 
    //}
 
 
-   //bool graphics::ScrollDC(double Δx, double Δy,
-   //                        const ::double_rectangle & lpRectScroll,const ::double_rectangle & rectangleClip,
-   //                        ::draw2d::region* pRgnUpdate, ::double_rectangle * lpRectUpdate)
+   //bool graphics::ScrollDC(::f64 Δx, ::f64 Δy,
+   //                        const ::f64_rectangle & lpRectScroll,const ::f64_rectangle & rectangleClip,
+   //                        ::draw2d::region* pRgnUpdate, ::f64_rectangle * lpRectUpdate)
    //{
    //   
    //   // ASSERT(m_hdc != nullptr);
@@ -2668,7 +2916,7 @@ void main() {
 
 
    //// Printer Escape Functions
-   //int graphics::Escape(int nEscape, int nCount, const ::scoped_string& lpszInData, LPVOID lpOutData)
+   //::i32 graphics::Escape(::i32 nEscape, ::i32 nCount, const ::scoped_string& lpszInData, LPVOID lpOutData)
    //{
    //   // ASSERT(m_hdc != nullptr);
    //   //return ::Escape(m_hdc, nEscape, nCount, lpszInData, lpOutData);
@@ -2678,7 +2926,7 @@ void main() {
 
 
    // graphics 3.1 Specific functions
-   unsigned int graphics::SetBoundsRect(const ::double_rectangle& rectangleBounds, unsigned int flags)
+   ::u32 graphics::SetBoundsRect(const ::f64_rectangle& rectangleBounds, ::u32 flags)
    {
       // ASSERT(m_hdc != nullptr);
       //return ::SetBoundsRect(m_hdc, &rectangleBounds, flags);
@@ -2687,7 +2935,7 @@ void main() {
    }
 
 
-   unsigned int graphics::GetBoundsRect(::double_rectangle* rectangleBounds, unsigned int flags)
+   ::u32 graphics::GetBoundsRect(::f64_rectangle* rectangleBounds, ::u32 flags)
    {
       // ASSERT(m_hdc != nullptr);
       //return ::GetBoundsRect(m_hdc, rectangleBounds, flags);
@@ -2696,7 +2944,7 @@ void main() {
    }
 
 
-   void graphics::resize(const ::int_size& sizeWindow)
+   void graphics::resize(const ::i32_size& sizeWindow)
    {
 
       m_sizeWindow = sizeWindow;
@@ -2718,7 +2966,7 @@ void main() {
    //}
 
 
-   //unsigned int graphics::GetOutlineTextMetrics(unsigned int cbData, LPOUTLINETEXTMETRICW lpotm) const
+   //::u32 graphics::GetOutlineTextMetrics(::u32 cbData, LPOUTLINETEXTMETRICW lpotm) const
    //{
    //   // ASSERT(m_hdc != nullptr);
    //   //return ::GetOutlineTextMetricsW(m_hdc, cbData, lpotm);
@@ -2726,7 +2974,7 @@ void main() {
    //}
 
 
-   //bool graphics::GetCharABCWidths(unsigned int nFirstChar, unsigned int nLastChar, LPABC lpabc) const
+   //bool graphics::GetCharABCWidths(::u32 nFirstChar, ::u32 nLastChar, LPABC lpabc) const
    //{
    //   // ASSERT(m_hdc != nullptr);
    //   //return ::GetCharABCWidths(m_hdc, nFirstChar, nLastChar, lpabc) != false;
@@ -2735,8 +2983,8 @@ void main() {
    //}
 
 
-   //unsigned int graphics::GetFontData(unsigned int dwTable, unsigned int dwOffset, LPVOID lpData,
-   //                               unsigned int cbData) const
+   //::u32 graphics::GetFontData(::u32 dwTable, ::u32 dwOffset, LPVOID lpData,
+   //                               ::u32 cbData) const
    //{
    //   // ASSERT(m_hdc != nullptr);
    //   //return ::GetFontData(m_hdc, dwTable, dwOffset, lpData, cbData);
@@ -2745,7 +2993,7 @@ void main() {
    //}
 
 
-   //double graphics::GetKerningPairs(double nPairs, LPKERNINGPAIR lpkrnpair) const
+   //::f64 graphics::GetKerningPairs(::f64 nPairs, LPKERNINGPAIR lpkrnpair) const
    //{
    //   // ASSERT(m_hdc != nullptr);
    //   //return ::GetKerningPairs(m_hdc, nPairs, lpkrnpair);
@@ -2754,8 +3002,8 @@ void main() {
    //}
 
 
-   //unsigned int graphics::GetGlyphOutline(unsigned int nChar, const ::e_align & ealign, const ::e_draw_text & edrawtext, LPGLYPHMETRICS lpgm,
-   //                                   unsigned int cbBuffer, LPVOID lpBuffer, const MAT2* lpmat2) const
+   //::u32 graphics::GetGlyphOutline(::u32 nChar, const ::e_align & ealign, const ::e_draw_text & edrawtext, LPGLYPHMETRICS lpgm,
+   //                                   ::u32 cbBuffer, LPVOID lpBuffer, const MAT2* lpmat2) const
    //{
    //   // ASSERT(m_hdc != nullptr);
    //   //return ::GetGlyphOutline(m_hdc, nChar, nFormat,
@@ -2766,7 +3014,7 @@ void main() {
 
 
    //// ::user::document handling functions
-   //int graphics::StartDoc(LPDOCINFO lpDocInfo)
+   //::i32 graphics::StartDoc(LPDOCINFO lpDocInfo)
    //{
 
    //   //ASSERT(m_hdc != nullptr);
@@ -2777,7 +3025,7 @@ void main() {
    //}
 
 
-   int graphics::StartPage()
+   ::i32 graphics::StartPage()
    {
 
       //ASSERT(m_hdc != nullptr);
@@ -2793,7 +3041,7 @@ void main() {
    }
 
 
-   int graphics::EndPage()
+   ::i32 graphics::EndPage()
    {
 
       /* ASSERT(m_hdc != nullptr);
@@ -2807,7 +3055,7 @@ void main() {
    }
 
 
-   //int graphics::SetAbortProc(bool (CALLBACK* lpfn)(HDC, int))
+   //::i32 graphics::SetAbortProc(bool (CALLBACK* lpfn)(HDC, ::i32))
    //{
 
    //   //ASSERT(m_hdc != nullptr);
@@ -2818,7 +3066,7 @@ void main() {
    //}
 
 
-   int graphics::AbortDoc()
+   ::i32 graphics::AbortDoc()
    {
 
       //ASSERT(m_hdc != nullptr);
@@ -2829,7 +3077,7 @@ void main() {
    }
 
 
-   int graphics::EndDoc()
+   ::i32 graphics::EndDoc()
    {
 
       //ASSERT(m_hdc != nullptr);
@@ -2840,8 +3088,8 @@ void main() {
    }
 
 
-   //   bool graphics::MaskBlt(double x, double y, double nWidth, double nHeight, ::draw2d::graphics * pgraphicsSrc,
-   //                          double xSrc, double ySrc, ::draw2d::bitmap& maskBitmap, double xMask, double yMask)
+   //   bool graphics::MaskBlt(::f64 x, ::f64 y, ::f64 nWidth, ::f64 nHeight, ::draw2d::graphics * pgraphicsSrc,
+   //                          ::f64 xSrc, ::f64 ySrc, ::draw2d::bitmap& maskBitmap, ::f64 xMask, ::f64 yMask)
    //   {
    //      // ASSERT(m_hdc != nullptr);
    //      //return ::MaskBlt(m_hdc, x, y, nWidth, nHeight, GL2D_HDC(pgraphicsSrc),
@@ -2851,8 +3099,8 @@ void main() {
    //   }
    //
    //
-   //   bool graphics::PlgBlt(::double_point * lpPoint, ::draw2d::graphics * pgraphicsSrc, double xSrc, double ySrc,
-   //                         double nWidth, double nHeight, ::draw2d::bitmap& maskBitmap, double xMask, double yMask)
+   //   bool graphics::PlgBlt(::f64_point * lpPoint, ::draw2d::graphics * pgraphicsSrc, ::f64 xSrc, ::f64 ySrc,
+   //                         ::f64 nWidth, ::f64 nHeight, ::draw2d::bitmap& maskBitmap, ::f64 xMask, ::f64 yMask)
    //   {
    //
    //      /*try
@@ -2864,7 +3112,7 @@ void main() {
    //         if(pgraphicsSrc->get_current_bitmap() == nullptr)
    //            return false;
    //
-   //         if(pgraphicsSrc->get_current_bitmap()->get_os_data() == nullptr)
+   //         if(pgraphicsSrc->get_current_bitmap()->nok())
    //            return false;
    //
    //         plusplus::Point p[3];
@@ -2890,7 +3138,7 @@ void main() {
 
 
 
-   void graphics::SetPixelV(int x, int y, ::color::color crColor)
+   void graphics::SetPixelV(::i32 x, ::i32 y, ::color::color crColor)
    {
       // ASSERT(m_hdc != nullptr);
       //return ::SetPixelV(m_hdc, x, y, crColor) != false;
@@ -2899,7 +3147,7 @@ void main() {
    }
 
 
-   void graphics::SetPixelV(const ::int_point& point, ::color::color crColor)
+   void graphics::SetPixelV(const ::i32_point& point, ::color::color crColor)
    {
       // ASSERT(m_hdc != nullptr);
       //return ::SetPixelV(m_hdc, point.x, point.y, crColor) != false;
@@ -2908,7 +3156,7 @@ void main() {
    }
 
 
-   void graphics::angle_arc(double x, double y, double nRadius, ::double_angle fStartAngle, ::double_angle fSweepAngle)
+   void graphics::angle_arc(::f64 x, ::f64 y, ::f64 nRadius, ::f64_angle fStartAngle, ::f64_angle fSweepAngle)
    {
       // ASSERT(m_hdc != nullptr);
       //return ::AngleArc(m_hdc, x, y, nRadius, fStartAngle, fSweepAngle) != false;
@@ -2918,7 +3166,7 @@ void main() {
 
 
 
-   void graphics::arc_to(const ::int_rectangle& rectangleParam, const ::int_point& pointStart, const ::int_point& pointEnd)
+   void graphics::arc_to(const ::i32_rectangle& rectangleParam, const ::i32_point& pointStart, const ::i32_point& pointEnd)
    {
       // ASSERT(m_hdc != nullptr);
       //return ArcTo(rectangleParam.left, rectangleParam.top, rectangleParam.right,
@@ -2929,7 +3177,7 @@ void main() {
    }
 
 
-   //int graphics::GetArcDirection() const
+   //::i32 graphics::GetArcDirection() const
    //{
    //   // ASSERT(m_hdc != nullptr);
    //   // return ::GetArcDirection(m_hdc);
@@ -2938,12 +3186,12 @@ void main() {
    //}
 
 
-   void graphics::poly_polyline(const ::double_point* lpPoints, const int* lpPolyPoints, ::collection::count nCount)
+   void graphics::poly_polyline(const ::f64_point* lpPoints, const ::i32* lpPolyPoints, ::collection::count nCount)
    {
 
       // ASSERT(m_hdc != nullptr);
 
-      //return ::poly_polyline(m_hdc, lpPoints, (LPDWORD) lpPolyPoints, (unsigned int) nCount) != false;
+      //return ::poly_polyline(m_hdc, lpPoints, (LPDWORD) lpPolyPoints, (::u32) nCount) != false;
       //return false;
 
    }
@@ -2961,14 +3209,14 @@ void main() {
    ::draw2d::pen* graphics::get_current_pen()
    {
 
-      return m_ppen;
+      return m_pdraw2dpen;
 
    }
 
    ::draw2d::brush* graphics::get_current_brush()
    {
 
-      return m_pbrush;
+      return m_pdraw2dbrush;
 
    }
 
@@ -2982,30 +3230,30 @@ void main() {
    ::write_text::font* graphics::get_current_font()
    {
 
-      return m_pfont;
+      return m_pwritetextfont;
 
    }
 
    ::draw2d::bitmap* graphics::get_current_bitmap()
    {
 
-      return m_pbitmap;
+      return m_pdraw2dbitmap;
 
    }
 
 
-   void graphics::poly_bezier(const ::double_point* lpPoints, ::collection::count nCount)
+   void graphics::poly_bezier(const ::f64_point* lpPoints, ::collection::count nCount)
    {
 
       // ASSERT(m_hdc != nullptr);
 
-      //return ::poly_bezier(m_hdc, lpPoints, (unsigned int) nCount) != false;
+      //return ::poly_bezier(m_hdc, lpPoints, (::u32) nCount) != false;
       //return false;
 
    }
 
 
-   //int graphics::DrawEscape(int nEscape, int nInputSize, const ::scoped_string& lpszInputData)
+   //::i32 graphics::DrawEscape(::i32 nEscape, ::i32 nInputSize, const ::scoped_string& lpszInputData)
    //{
 
    //   // ASSERT(m_hdc != nullptr);
@@ -3017,7 +3265,7 @@ void main() {
    //}
 
 
-   //int graphics::Escape(int nEscape, int nInputSize, __in_bcount(nInputSize) const_char_pointer lpszInputData, int nOutputSize, __out_bcount(nOutputSize) char* lpszOutputData)
+   //::i32 graphics::Escape(::i32 nEscape, ::i32 nInputSize, __in_bcount(nInputSize) const_char_pointer pszInputData, ::i32 nOutputSize, __out_bcount(nOutputSize) char_pointer lpszOutputData)
    //{
    //   // ASSERT(m_hdc != nullptr);
    //   //return ::ExtEscape(m_hdc, nEscape, nInputSize, lpszInputData, nOutputSize, lpszOutputData);
@@ -3026,7 +3274,7 @@ void main() {
    //}
 
 
-   //bool graphics::GetCharABCWidths(unsigned int nFirstChar, unsigned int nLastChar,
+   //bool graphics::GetCharABCWidths(::u32 nFirstChar, ::u32 nLastChar,
    //                                LPABCFLOAT lpABCF) const
    //{
    //   // ASSERT(m_hdc != nullptr);
@@ -3035,7 +3283,7 @@ void main() {
    //}
 
 
-   //bool graphics::GetCharWidth(unsigned int nFirstChar, unsigned int nLastChar, float* lpFloatBuffer) const
+   //bool graphics::GetCharWidth(::u32 nFirstChar, ::u32 nLastChar, ::f32* lpFloatBuffer) const
    //{
    //   // ASSERT(m_hdc != nullptr);
    //   //return ::GetCharWidthFloat(m_hdc, nFirstChar, nLastChar, lpFloatBuffer) != false;
@@ -3132,10 +3380,10 @@ void main() {
    }
 
 
-   float graphics::GetMiterLimit()
+   ::f32 graphics::GetMiterLimit()
    {
       // ASSERT(m_hdc != nullptr);
-      //float fMiterLimit;
+      //::f32 fMiterLimit;
       //VERIFY(::GetMiterLimit(m_hdc, &fMiterLimit));
       //::GetMiterLimit(m_hdc, &fMiterLimit);
       //;;; return fMiterLimit;
@@ -3143,19 +3391,19 @@ void main() {
    }
 
 
-   //void graphics::GetPath(::double_point * lpPoints, unsigned char * lpTypes, ::collection::count nCount)
+   //void graphics::GetPath(::f64_point * lpPoints, ::u8 * lpTypes, ::collection::count nCount)
    //{
 
    //   // ASSERT(m_hdc != nullptr);
 
-   //   //return ::GetPath(m_hdc, lpPoints, lpTypes, (int) nCount);
+   //   //return ::GetPath(m_hdc, lpPoints, lpTypes, (::i32) nCount);
 
-   //   ::GetPath(m_hdc, lpPoints, lpTypes, (int)nCount);
+   //   ::GetPath(m_hdc, lpPoints, lpTypes, (::i32)nCount);
 
    //}
 
 
-   void graphics::SetMiterLimit(float fMiterLimit)
+   void graphics::SetMiterLimit(::f32 fMiterLimit)
    {
       // ASSERT(m_hdc != nullptr);
       ///return ::SetMiterLimit(m_hdc, fMiterLimit, nullptr) != false;
@@ -3198,27 +3446,27 @@ void main() {
    //}
 
 
-   void graphics::draw(::draw2d::path* ppath)
+   void graphics::draw(::draw2d::path* pdraw2dpath)
    {
 
-      draw(ppath, m_ppen);
+      draw(pdraw2dpath, m_pdraw2dpen);
       //m_pgraphics->SetSmoothingMode(plusplus::SmoothingModeAntiAlias);
       //m_pgraphics->SetInterpolationMode(plusplus::InterpolationModeHighQualityBicubic);
 
 
-      //return m_pgraphics->DrawPath(gl2d_pen(),(dynamic_cast < ::draw2d_gpu::path * > (ppath))->get_os_path(m_pgraphics)) == plusplus::Status::Ok;
+      //return m_pgraphics->DrawPath(gl2d_pen(),(dynamic_cast < ::draw2d_gpu::path * > (pdraw2dpath))->get_os_path(m_pgraphics)) == plusplus::Status::Ok;
       //return true;
 
    }
 
 
-   void graphics::draw(::draw2d::path* ppath, ::draw2d::pen* ppen)
+   void graphics::draw(::draw2d::path* pdraw2dpath, ::draw2d::pen* pdraw2dpen)
    {
       bool bLastPoint = false;
-      ::double_point pointLast;
-      for (int i = 0; i < ppath->m_itema.size(); i++)
+      ::f64_point pointLast;
+      for (::i32 i = 0; i < pdraw2dpath->m_itema.size(); i++)
       {
-         auto& pitem = ppath->m_itema[i];
+         auto& pitem = pdraw2dpath->m_itema[i];
 
          auto etype = pitem->type();
 
@@ -3231,13 +3479,13 @@ void main() {
             //if (!bLastPoint || !pointLast.is_same_by(0.00001, plineitem->m_item.m_p1))
             //{
             //   glVertex3f(
-            //      (float)plineitem->m_item.m_p1.x,
-            //      (float)plineitem->m_item.m_p1.y,
+            //      (::f32)plineitem->m_item.m_p1.x,
+            //      (::f32)plineitem->m_item.m_p1.y,
             //      0.0f);
             //}
             //glVertex3f(
-            //   (float)plineitem->m_item.m_p2.x,
-            //   (float)plineitem->m_item.m_p2.y,
+            //   (::f32)plineitem->m_item.m_p2.x,
+            //   (::f32)plineitem->m_item.m_p2.y,
             //   0.0f);
             pointLast = plineitem->m_item.m_p2;
          }
@@ -3248,34 +3496,30 @@ void main() {
          }
 
       }
-      //return m_pgraphics->DrawPath((::plusplus::Pen *) ppen->get_os_data(),(dynamic_cast < ::draw2d_gpu::path * > (ppath))->get_os_path(m_pgraphics)) == plusplus::Status::Ok;
+      //return m_pgraphics->DrawPath((::plusplus::Pen *) pdraw2dpen->get_os_data(),(dynamic_cast < ::draw2d_gpu::path * > (pdraw2dpath))->get_os_path(m_pgraphics)) == plusplus::Status::Ok;
 
       //return true;
 
    }
 
 
-   void graphics::fill(::draw2d::path* ppath)
+   void graphics::fill(::draw2d::path* pdraw2dpath)
    {
 
-      //return m_pgraphics->FillPath(gl2d_brush(),(dynamic_cast < ::draw2d_gpu::path * > (ppath))->get_os_path(m_pgraphics)) == plusplus::Status::Ok;
-
-      //return true;
+      ::gpu::graphics::fill(pdraw2dpath);
 
    }
 
 
-   void graphics::fill(::draw2d::path* ppath, ::draw2d::brush* pbrush)
+   void graphics::fill(::draw2d::path* pdraw2dpath, ::draw2d::brush* pdraw2dbrush)
    {
 
-      //return m_pgraphics->FillPath((::plusplus::Brush *) pbrush->get_os_data(),(dynamic_cast < ::draw2d_gpu::path * > (ppath))->get_os_path(m_pgraphics)) == plusplus::Status::Ok;
-
-      //return true;
+      ::gpu::graphics::fill(pdraw2dpath, pdraw2dbrush);
 
    }
 
 
-   //void graphics::AddMetaFileComment(unsigned int nDataSize, const unsigned char* pCommentData)
+   //void graphics::AddMetaFileComment(::u32 nDataSize, const ::u8* pCommentData)
    //{
    //   // ASSERT(m_hdc != nullptr);
    //   //return ::GdiComment(m_hdc, nDataSize, pCommentData) != false;
@@ -3286,9 +3530,9 @@ void main() {
 
    /*bool CALLBACK metaCallback(
       EmfPlusRecordType recordType,
-      unsigned int flags,
-      unsigned int dataSize,
-      const uchar* pStr,
+      ::u32 flags,
+      ::u32 dataSize,
+      const ::u8 * pStr,
       void* callbackData)
    {
       // Play only EmfPlusRecordTypeFillEllipse records.
@@ -3307,7 +3551,7 @@ void main() {
       // Create a Metafile object from an existing disk metafile.
       Metafile* pMeta = ___new Metafile(L"SampleMetafile.emf", hdc);
       {
-         // Fill a ::double_rectangle and an ellipse in pMeta.
+         // Fill a ::f64_rectangle and an ellipse in pMeta.
          Graphics metaGraphics(pMeta);
          metaGraphics.FillRectangle(&SolidBrush(Color(255, 0, 0, 0)), 0, 0, 100, 100);
      metaGraphics.FillEllipse(&SolidBrush(Color(255, 255, 0, 0)), 100, 0, 200, 100);
@@ -3324,10 +3568,10 @@ void main() {
    }*/
 
 
-   //bool graphics::PlayMetaFile(HENHMETAFILE hEnhMF, const ::double_rectangle & rectangleBounds)
+   //bool graphics::PlayMetaFile(HENHMETAFILE hEnhMF, const ::f64_rectangle & rectangleBounds)
    //{
 
-   //   //plusplus::rectF ::double_rectangle((plusplus::REAL) rectangleBounds.left,(plusplus::REAL) rectangleBounds.top,(plusplus::REAL) width(rectangleBounds),(plusplus::REAL) height(rectangleBounds));
+   //   //plusplus::rectF ::f64_rectangle((plusplus::REAL) rectangleBounds.left,(plusplus::REAL) rectangleBounds.top,(plusplus::REAL) width(rectangleBounds),(plusplus::REAL) height(rectangleBounds));
 
    //   //plusplus::Metafile* pMeta = ___new plusplus::Metafile (hEnhMF, false);
 
@@ -3347,7 +3591,7 @@ void main() {
    // true blend
    // COLOR_DEST = SRC_ALPHA * COLOR_SRC  + (1 - SRC_ALPHA) * COLOR_DST
 
-   // double blend
+   // ::f64 blend
    // COLOR_DEST = SRC_ALPHA * BLEND_ALPHA * COLOR_SRC  + (1 - SRC_ALPHA * BLEND_ALPHA) * COLOR_DST
 
 // Thank you
@@ -3357,7 +3601,7 @@ void main() {
 // Member
 
 
-//   void graphics::alpha_blend(double xDest, double yDest, double nDestWidth, double nDestHeight, ::draw2d::graphics * pgraphicsSrc, double xSrc, double ySrc, double nSrcWidth, double nSrcHeight, double dRate)
+//   void graphics::alpha_blend(::f64 xDest, ::f64 yDest, ::f64 nDestWidth, ::f64 nDestHeight, ::draw2d::graphics * pgraphicsSrc, ::f64 xSrc, ::f64 ySrc, ::f64 nSrcWidth, ::f64 nSrcHeight, ::f64 dRate)
 //   {
 //
 ////      if (m_pgraphics == nullptr)
@@ -3367,7 +3611,7 @@ void main() {
 ////      {
 ////
 ////
-////         ::double_rectangle rectangleIntersect(m_pointAlphaBlend, m_pimageAlphaBlend->size());
+////         ::f64_rectangle rectangleIntersect(m_pointAlphaBlend, m_pimageAlphaBlend->size());
 ////
 ////
 ////         ::image::image_pointer pimageWork = nullptr;
@@ -3376,23 +3620,23 @@ void main() {
 ////         ::image::image_pointer pimageWork4 = nullptr;
 ////
 ////
-////         ::int_point pointSrc(xSrc, ySrc);
-////         ::int_point ptDest(xDest, yDest);
-////         ::int_size size(nDestWidth, nDestHeight);
+////         ::i32_point pointSrc(xSrc, ySrc);
+////         ::i32_point ptDest(xDest, yDest);
+////         ::i32_size size(nDestWidth, nDestHeight);
 ////
 ////
 ////
 ////         ::image::image_pointer pimage;
 ////         if(imageWork == nullptr)
 ////         {
-////            pimage->create(this);
+////            pimage->create_as_descriptor(this);
 ////            imageWork = pimage;
 ////         }
 ////         if(imageWork == nullptr)
 ////            return false;
 ////         if(!imageWork = create_image(size))
 ////            return false;
-////         if(!imageWork.from(::int_point(), pgraphicsSrc, pointSrc, size))
+////         if(!imageWork.from(::i32_point(), pgraphicsSrc, pointSrc, size))
 ////            return false;
 ////
 ////
@@ -3401,7 +3645,7 @@ void main() {
 ////         ::image::image_pointer pimage2;
 ////         if(imageWork2 == nullptr)
 ////         {
-////            pimage2->create(this);
+////            pimage2->create_as_descriptor(this);
 ////            imageWork2 = pimage2;
 ////         }
 ////
@@ -3420,8 +3664,8 @@ void main() {
 ////
 ////         imageWork4.Fill(255, 0, 0, 0);
 ////
-////         imageWork4.from(int_point(maximum(0, m_pointAlphaBlend.x - xDest), maximum(0, m_pointAlphaBlend.y - yDest)),
-////                         m_pimageAlphaBlend->get_graphics(), int_point(maximum(0, xDest - m_pointAlphaBlend.x), maximum(0, yDest - m_pointAlphaBlend.y)), size);
+////         imageWork4.from(i32_point(maximum(0, m_pointAlphaBlend.x - xDest), maximum(0, m_pointAlphaBlend.y - yDest)),
+////                         m_pimageAlphaBlend->get_graphics(), i32_point(maximum(0, xDest - m_pointAlphaBlend.x), maximum(0, yDest - m_pointAlphaBlend.y)), size);
 ////
 ////         imageWork.channel_multiply(::color::e_channel_opacity, imageWork4);
 ////
@@ -3435,7 +3679,7 @@ void main() {
 ////      }
 ////
 ////
-////      float fA = (float) dRate;
+////      ::f32 fA = (::f32) dRate;
 ////
 ////      plusplus::ColorMatrix matrix = {
 ////         1.0f, 0.0f, 0.0f, 0.0f, 0.0f,
@@ -3449,7 +3693,7 @@ void main() {
 ////
 ////      attributes.SetColorMatrix(&matrix, plusplus::ColorMatrixFlagsDefault, plusplus::ColorAdjustTypeBitmap);
 ////
-////      plusplus::rectF dstRect((plusplus::REAL) xDest, (plusplus::REAL) yDest, (plusplus::REAL) nDestWidth, (plusplus::REAL) nDestHeight);
+////      plusplus::rectF rectangleTarget((plusplus::REAL) xDest, (plusplus::REAL) yDest, (plusplus::REAL) nDestWidth, (plusplus::REAL) nDestHeight);
 ////
 ////      if(pgraphicsSrc == nullptr)
 ////         return false;
@@ -3457,22 +3701,22 @@ void main() {
 ////      if(pgraphicsSrc->get_current_bitmap() == nullptr)
 ////         return false;
 ////
-////      plusplus::Bitmap * pbitmap = nullptr;
+////      plusplus::Bitmap * pdraw2dbitmap = nullptr;
 ////
 ////      try
 ////      {
 ////
-////         pbitmap = (plusplus::Bitmap *) pgraphicsSrc->get_current_bitmap()->get_os_data();
+////         pdraw2dbitmap = (plusplus::Bitmap *) pgraphicsSrc->get_current_bitmap()->get_os_data();
 ////
 ////      }
 ////      catch(...)
 ////      {
 ////      }
 ////
-////      if(pbitmap != nullptr)
+////      if(pdraw2dbitmap != nullptr)
 ////      {
 ////
-////         m_pgraphics->DrawImage(pbitmap,dstRect,(plusplus::REAL) xSrc,(plusplus::REAL) ySrc,(plusplus::REAL) nSrcWidth,(plusplus::REAL) nSrcHeight,plusplus::UnitPixel,&attributes);
+////         m_pgraphics->DrawImage(pdraw2dbitmap,rectangleTarget,(plusplus::REAL) xSrc,(plusplus::REAL) ySrc,(plusplus::REAL) nSrcWidth,(plusplus::REAL) nSrcHeight,plusplus::UnitPixel,&attributes);
 ////
 ////      }
 ////
@@ -3481,8 +3725,8 @@ void main() {
 //   }
 
 
-   /*bool graphics::alpha_blend(double xDest, double yDest, double nDestWidth, double nDestHeight,
-      ::draw2d::graphics * pgraphicsSrc, double xSrc, double ySrc, double nSrcWidth, double nSrcHeight, BLENDFUNCTION blend)
+   /*bool graphics::alpha_blend(::f64 xDest, ::f64 yDest, ::f64 nDestWidth, ::f64 nDestHeight,
+      ::draw2d::graphics * pgraphicsSrc, ::f64 xSrc, ::f64 ySrc, ::f64 nSrcWidth, ::f64 nSrcHeight, BLENDFUNCTION blend)
    {
 
       throw ::interface_only();
@@ -3494,7 +3738,7 @@ void main() {
       {
 
 
-         ::double_rectangle rectangleIntersect(m_pointAlphaBlend, m_pimageAlphaBlend->size());
+         ::f64_rectangle rectangleIntersect(m_pointAlphaBlend, m_pimageAlphaBlend->size());
 
 
          ::image::image_pointer pimageWork = nullptr;
@@ -3503,23 +3747,23 @@ void main() {
          ::image::image_pointer pimageWork4 = nullptr;
 
 
-         ::int_point pointSrc(xSrc, ySrc);
-         ::int_point ptDest(xDest, yDest);
-         ::int_size size(nDestWidth, nDestHeight);
+         ::i32_point pointSrc(xSrc, ySrc);
+         ::i32_point ptDest(xDest, yDest);
+         ::i32_size size(nDestWidth, nDestHeight);
 
 
 
          ::image::image_pointer pimage;
          if(imageWork == nullptr)
          {
-            pimage->create(this);
+            pimage->create_as_descriptor(this);
             imageWork = pimage;
          }
          if(imageWork == nullptr)
             return false;
          if(!imageWork = create_image(size))
             return false;
-         if(!imageWork.from(::int_point(), pgraphicsSrc, pointSrc, size))
+         if(!imageWork.from(::i32_point(), pgraphicsSrc, pointSrc, size))
             return false;
 
 
@@ -3528,7 +3772,7 @@ void main() {
          ::image::image_pointer pimage2;
          if(imageWork2 == nullptr)
          {
-            pimage2->create(this);
+            pimage2->create_as_descriptor(this);
             imageWork2 = pimage2;
          }
 
@@ -3547,8 +3791,8 @@ void main() {
 
          imageWork4.Fill(255, 0, 0, 0);
 
-         imageWork4.from(int_point(maximum(0, m_pointAlphaBlend.x - xDest), maximum(0, m_pointAlphaBlend.y - yDest)),
-            m_pimageAlphaBlend->get_graphics(), int_point(maximum(0, xDest - m_pointAlphaBlend.x), maximum(0, yDest - m_pointAlphaBlend.y)), size);
+         imageWork4.from(i32_point(maximum(0, m_pointAlphaBlend.x - xDest), maximum(0, m_pointAlphaBlend.y - yDest)),
+            m_pimageAlphaBlend->get_graphics(), i32_point(maximum(0, xDest - m_pointAlphaBlend.x), maximum(0, yDest - m_pointAlphaBlend.y)), size);
 
          imageWork.channel_multiply(::color::e_channel_opacity, imageWork4);
 
@@ -3567,7 +3811,7 @@ void main() {
    }*/
 
 
-   //bool graphics::TransparentBlt(double xDest, double yDest, double nDestWidth, double nDestHeight, ::draw2d::graphics * pgraphicsSrc, double xSrc, double ySrc, double nSrcWidth, double nSrcHeight, unsigned int crTransparent)
+   //bool graphics::TransparentBlt(::f64 xDest, ::f64 yDest, ::f64 nDestWidth, ::f64 nDestHeight, ::draw2d::graphics * pgraphicsSrc, ::f64 xSrc, ::f64 ySrc, ::f64 nSrcWidth, ::f64 nSrcHeight, ::u32 crTransparent)
    //{
 
    //   // ASSERT(m_hdc != nullptr);
@@ -3579,7 +3823,7 @@ void main() {
    //}
 
 
-   //bool graphics::GradientFill(TRIVERTEX* pVertices, ULONG nVertices, void * pMesh, ULONG nMeshElements, unsigned int dwMode)
+   //bool graphics::GradientFill(TRIVERTEX* pVertices, ULONG nVertices, void * pMesh, ULONG nMeshElements, ::u32 dwMode)
    //{
 
    //   // ASSERT(m_hdc != nullptr);
@@ -3638,7 +3882,7 @@ void main() {
    }
 
 
-   //inline bool graphics::GetCharABCWidthsI(unsigned int giFirst, unsigned int cgi, LPWORD pgi, LPABC lpabc) const
+   //inline bool graphics::GetCharABCWidthsI(::u32 giFirst, ::u32 cgi, LPWORD pgi, LPABC lpabc) const
    //{
    //   // ASSERT(m_hdc != nullptr);
    //   //return ::GetCharABCWidthsI(m_hdc, giFirst, cgi, pgi, lpabc) != false;
@@ -3647,7 +3891,7 @@ void main() {
    //}
 
 
-   //inline bool graphics::GetCharWidthI(unsigned int giFirst, unsigned int cgi, LPWORD pgi, LPINT lpBuffer) const
+   //inline bool graphics::GetCharWidthI(::u32 giFirst, ::u32 cgi, LPWORD pgi, LPINT lpBuffer) const
    //{
    //   // ASSERT(m_hdc != nullptr);
    //   //return ::GetCharWidthI(m_hdc, giFirst, cgi, pgi, lpBuffer) != false;
@@ -3656,7 +3900,7 @@ void main() {
    //}
 
 
-   //inline bool graphics::GetTextExtentExPointI(LPWORD pgiIn, double cgi, double nMaxExtent, LPINT lpnFit, LPINT alpDx, LPSIZE32 LPSIZE32) const
+   //inline bool graphics::GetTextExtentExPointI(LPWORD pgiIn, ::f64 cgi, ::f64 nMaxExtent, LPINT lpnFit, LPINT alpDx, LPSIZE32 LPSIZE32) const
    //{
    //   ENSURE(LPSIZE32 != nullptr);
    //   // ASSERT(m_hdc != nullptr);
@@ -3666,7 +3910,7 @@ void main() {
    //}
 
 
-   //inline bool graphics::GetTextExtentPointI(LPWORD pgiIn, double cgi, LPSIZE32 LPSIZE32) const
+   //inline bool graphics::GetTextExtentPointI(LPWORD pgiIn, ::f64 cgi, LPSIZE32 LPSIZE32) const
    //{
    //   ENSURE(LPSIZE32 != nullptr);
    //   // ASSERT(m_hdc != nullptr);
@@ -3678,11 +3922,11 @@ void main() {
 
 #define HIMETRIC_INCH   2540    // HIMETRIC units per inch
 
-   void graphics::DPtoHIMETRIC(::double_size* psize)
+   void graphics::DPtoHIMETRIC(::f64_size* psize)
    {
-      //      ASSERT(is_memory_segment_ok(LPSIZE32, sizeof(::int_size)));
+      //      ASSERT(is_memory_segment_ok(LPSIZE32, sizeof(::i32_size)));
       //
-      //      double nMapMode;
+      //      ::f64 nMapMode;
       //      if (this != nullptr && (nMapMode = GetMapMode()) < MM_ISOTROPIC &&
       //            nMapMode != MM_TEXT)
       //      {
@@ -3694,7 +3938,7 @@ void main() {
       //      else
       //      {
       //         
-      //         double cxPerInch, cyPerInch;
+      //         ::f64 cxPerInch, cyPerInch;
       //         if (this != nullptr)
       //         {
       //            ASSERT_OK(this);
@@ -3713,11 +3957,11 @@ void main() {
    }
 
 
-   void graphics::HIMETRICtoDP(::double_size* psize)
+   void graphics::HIMETRICtoDP(::f64_size* psize)
    {
-      //      ASSERT(is_memory_segment_ok(LPSIZE32, sizeof(::int_size)));
+      //      ASSERT(is_memory_segment_ok(LPSIZE32, sizeof(::i32_size)));
       //
-      //      double nMapMode;
+      //      ::f64 nMapMode;
       //      if (this != nullptr && (nMapMode = GetMapMode()) < MM_ISOTROPIC &&
       //            nMapMode != MM_TEXT)
       //      {
@@ -3729,7 +3973,7 @@ void main() {
       //      else
       //      {
       //         
-      //         double cxPerInch, cyPerInch;
+      //         ::f64 cxPerInch, cyPerInch;
       //         if (this != nullptr)
       //         {
       //            ASSERT_OK(this);
@@ -3748,18 +3992,18 @@ void main() {
    }
 
 
-   void graphics::LPtoHIMETRIC(::double_size* psize)
+   void graphics::LPtoHIMETRIC(::f64_size* psize)
    {
-      //ASSERT(is_memory_segment_ok(LPSIZE32, sizeof(::int_size)));
+      //ASSERT(is_memory_segment_ok(LPSIZE32, sizeof(::i32_size)));
 
       //LPtoDP(LPSIZE32);
       //DPtoHIMETRIC(LPSIZE32);
    }
 
 
-   void graphics::HIMETRICtoLP(::double_size* psize)
+   void graphics::HIMETRICtoLP(::f64_size* psize)
    {
-      //ASSERT(is_memory_segment_ok(LPSIZE32, sizeof(::int_size)));
+      //ASSERT(is_memory_segment_ok(LPSIZE32, sizeof(::i32_size)));
 
       //HIMETRICtoDP(LPSIZE32);
       //DPtoLP(LPSIZE32);
@@ -3774,9 +4018,9 @@ void main() {
       /*      ::aura::LockGlobals(CRIT_HALFTONEBRUSH);
             if (gen_HalftoneBrush == nullptr)
             {
-               unsigned short grayPattern[8];
-               for (double i = 0; i < 8; i++)
-                  grayPattern[i] = (unsigned short)(0x5555 << (i & 1));
+               ::u16 grayPattern[8];
+               for (::f64 i = 0; i < 8; i++)
+                  grayPattern[i] = (::u16)(0x5555 << (i & 1));
                HBITMAP grayBitmap = CreateBitmap(8, 8, 1, 1, grayPattern);
                if (grayBitmap != nullptr)
                {
@@ -3785,7 +4029,7 @@ void main() {
                }
             }
             if (!gen_WingdixTerm)
-               gen_WingdixTerm = (char)!atexit(&__win_gdi_x_term);
+               gen_WingdixTerm = (::i8)!atexit(&__win_gdi_x_term);
             ::aura::UnlockGlobals(CRIT_HALFTONEBRUSH);
 
       //      return ::draw2d_gpu::brush::from_handle(papp, gen_HalftoneBrush);*/
@@ -3793,22 +4037,22 @@ void main() {
    }
 
 
-   //void graphics::DrawDragRect(const ::double_rectangle & rectangle, const ::int_size & size, const ::double_rectangle & lpRectLast, const ::int_size & sizeLast, ::draw2d::brush* pBrush, ::draw2d::brush* pBrushLast)
+   //void graphics::DrawDragRect(const ::f64_rectangle & rectangle, const ::i32_size & size, const ::f64_rectangle & lpRectLast, const ::i32_size & sizeLast, ::draw2d::brush* pBrush, ::draw2d::brush* pBrushLast)
    //{
 
    //   //throw ::interface_only();
 
    //   /*
 
-   //         ASSERT(is_memory_segment_ok(rectangle, sizeof(::double_rectangle), false));
+   //         ASSERT(is_memory_segment_ok(rectangle, sizeof(::f64_rectangle), false));
    //         ASSERT(lpRectLast == nullptr ||
-   //            is_memory_segment_ok(lpRectLast, sizeof(::double_rectangle), false));
+   //            is_memory_segment_ok(lpRectLast, sizeof(::f64_rectangle), false));
 
    //         // first, determine the update region and select it
    //         ::draw2d::region rgnNew;
    //         ::draw2d::region rgnOutside, rgnInside;
    //         rgnOutside.create_rect(rectangle);
-   //         const ::double_rectangle & rectangle = *rectangle;
+   //         const ::f64_rectangle & rectangle = *rectangle;
    //         rectangle.inflate(-size.cx, -size.cy);
    //         rectangle.intersect(rectangle, rectangle);
    //         rgnInside.create_rect(rectangle);
@@ -3872,15 +4116,15 @@ void main() {
    //   */
    //}
 
-   /*void graphics::FillSolidRect(const ::double_rectangle & rectangle, color32_t clr)
+   /*void graphics::FillSolidRect(const ::f64_rectangle & rectangle, color32_t clr)
    {
       ::SetBkColor(m_hdc, clr);
       ::ExtTextOut(m_hdc, 0, 0, ETO_OPAQUE, rectangle, nullptr, 0, nullptr);
    }*/
 
-   /*void graphics::fill_rectangle(const double_rectangle & rectangle, color32_t clr)
+   /*void graphics::fill_rectangle(const ::f64_rectangle & rectangle, color32_t clr)
    {
-      ::double_rectangle rect32;
+      ::f64_rectangle rect32;
       copy(rect32, rectangle);
       FillSolidRect(rect32, clr);
    }
@@ -3888,17 +4132,17 @@ void main() {
 
 /*
 
-void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t clr)
+void graphics::FillSolidRect(::f64 x, ::f64 y, ::f64 cx, ::f64 cy, color32_t clr)
 {
    ::SetBkColor(m_hdc, clr);
-   ::double_rectangle rectangle(x, y, x + cx, y + cy);
+   ::f64_rectangle rectangle(x, y, x + cx, y + cy);
    ::ExtTextOut(m_hdc, 0, 0, ETO_OPAQUE, &rectangle, nullptr, 0, nullptr);
 }
 
 */
 
 
-//void graphics::draw_inset_3d_rectangle(const ::double_rectangle & rectangleParam,
+//void graphics::draw_inset_3d_rectangle(const ::f64_rectangle & rectangleParam,
 //                          const ::color::color & clrTopLeft, const ::color::color & clrBottomRight,
 //   const ::e_border & eborder)
 //{
@@ -3909,14 +4153,14 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
 //}
 
 //
-//void graphics::draw_inset_rectangle(const ::double_rectangle & rectangle, const ::color::color & color, const ::e_border & eborder)
+//void graphics::draw_inset_rectangle(const ::f64_rectangle & rectangle, const ::color::color & color, const ::e_border & eborder)
 //{
 
 
 //}
 
 
-//void graphics::Draw3dRect(double x, double y, double cx, double cy,
+//void graphics::Draw3dRect(::f64 x, ::f64 y, ::f64 cx, ::f64 cy,
 //                          color32_t clrTopLeft, color32_t clrBottomRight)
 //{
 //   fill_solid_rect_coord(x, y, cx - 1, 1, clrTopLeft);
@@ -3933,9 +4177,9 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
 //{
 //hdc_map* pMap = ::windows_definition::MapHDC(true); //create map_base if not exist
 //ASSERT(pMap != nullptr);
-//      ::draw2d::graphics * pgraphics = (::draw2d::graphics *)pMap->from_handle(hDC);
-   //    ASSERT(pgraphics == nullptr || (dynamic_cast<::draw2d_gpu::graphics * >(pgraphics))->m_hdc == hDC);
-   //  return pgraphics;
+//      ::draw2d::graphics * pdraw2dgraphics = (::draw2d::graphics *)pMap->from_handle(hDC);
+   //    ASSERT(pdraw2dgraphics == nullptr || (dynamic_cast<::draw2d_gpu::graphics * >(pdraw2dgraphics))->m_hdc == hDC);
+   //  return pdraw2dgraphics;
    // return nullptr;
    //}
 
@@ -4197,7 +4441,7 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
       /////////////////////////////////////////////////////////////////////////////
       // Out-of-line routines
 
-   //int graphics::StartDoc(const ::scoped_string& lpszDocName)
+   //::i32 graphics::StartDoc(const ::scoped_string& lpszDocName)
    //{
    //   //DOCINFO di;
    //   //memory_set(&di, 0, sizeof(DOCINFO));
@@ -4208,7 +4452,7 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    //}
 
 
-   int graphics::save_graphics_context()
+   ::i32 graphics::save_graphics_context()
    {
       //      return m_pgraphics->Save();
       return 0;
@@ -4216,7 +4460,7 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    }
 
 
-   void graphics::restore_graphics_context(int iSavedContext)
+   void graphics::restore_graphics_context(::i32 iSavedContext)
    {
 
       //return m_pgraphics->Restore(nSavedDC) != false;
@@ -4235,7 +4479,7 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
 
    }
 
-   ::draw2d::object* graphics::SelectStockObject(int nIndex)
+   ::draw2d::object* graphics::SelectStockObject(::i32 nIndex)
    {
       /*      HGDIOBJ hObject = ::GetStockObject(nIndex);
             HGDIOBJ hOldObj = nullptr;
@@ -4261,8 +4505,8 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
       if(m_hdc != nullptr)
          hOldObj = ::SelectObject(m_hdc, pPen->get_os_data());
       return dynamic_cast < pen * > (::draw2d_gpu::object::from_handle(get_app(), hOldObj));*/
-      m_ppen = pPen;
-      return m_ppen;
+      m_pdraw2dpen = pPen;
+      return m_pdraw2dpen;
 
    }
 
@@ -4277,14 +4521,14 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
             if(m_hdc != nullptr)
                hOldObj = ::SelectObject(m_hdc, pBrush->get_os_data());
             return dynamic_cast < ::draw2d::brush * > (::draw2d_gpu::object::from_handle(get_app(), hOldObj));*/
-      m_pbrush = pBrush;
+      m_pdraw2dbrush = pBrush;
 
-      return m_pbrush;
+      return m_pdraw2dbrush;
 
    }
 
 
-   ::write_text::font* graphics::SelectObject(::write_text::font* pfont)
+   ::write_text::font* graphics::SelectObject(::write_text::font* pwritetextfont)
    {
       /*      HGDIOBJ hOldObj = nullptr;
             if(pFont == nullptr)
@@ -4303,23 +4547,23 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
             m_fontxyz = *pFont;
             return &m_fontxyz;*/
 
-            //if(!set(pfont))
+            //if(!set(pwritetextfont))
               // return nullptr;
 
-      set(pfont);
+      set(pwritetextfont);
 
-      return m_pfont;
+      return m_pwritetextfont;
 
    }
 
 
-   int graphics::SelectObject(::draw2d::region* pRgn)
+   ::i32 graphics::SelectObject(::draw2d::region* pRgn)
    {
-      int nRetVal = GDI_ERROR;
+      ::i32 nRetVal = GDI_ERROR;
       //if(m_hdc != nullptr && m_hdc != m_hdc)
-      //   nRetVal = (double)(iptr)::SelectObject(m_hdc, (HGDIOBJ) pRgn->get_os_data());
+      //   nRetVal = (::f64)(iptr)::SelectObject(m_hdc, (HGDIOBJ) pRgn->get_os_data());
       //if(m_hdc != nullptr)
-      //   nRetVal = (double)(iptr)::SelectObject(m_hdc, (HGDIOBJ) pRgn->get_os_data());
+      //   nRetVal = (::f64)(iptr)::SelectObject(m_hdc, (HGDIOBJ) pRgn->get_os_data());
       return nRetVal;
 
    }
@@ -4332,9 +4576,9 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    }
 
 
-   int graphics::SetPolyFillMode(int nPolyFillMode)
+   ::i32 graphics::SetPolyFillMode(::i32 nPolyFillMode)
    {
-      int nRetVal = 0;
+      ::i32 nRetVal = 0;
       //if(m_hdc != nullptr && m_hdc != m_hdc)
       //   nRetVal = ::SetPolyFillMode(m_hdc, nPolyFillMode);
       //if(m_hdc != nullptr)
@@ -4344,9 +4588,9 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    }
 
 
-   int graphics::SetROP2(int nDrawMode)
+   ::i32 graphics::SetROP2(::i32 nDrawMode)
    {
-      int nRetVal = 0;
+      ::i32 nRetVal = 0;
       //if(m_hdc != nullptr && m_hdc != m_hdc)
       //   nRetVal = ::SetROP2(m_hdc, nDrawMode);
       //if(m_hdc != nullptr)
@@ -4356,7 +4600,7 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    }
 
 
-   int graphics::set_interpolation_mode(int nStretchMode)
+   ::i32 graphics::set_interpolation_mode(::i32 nStretchMode)
    {
 
       //if(m_pgraphics == nullptr)
@@ -4382,7 +4626,7 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
 
       return true;
 
-      /*double nRetVal = 0;
+      /*::f64 nRetVal = 0;
       if(m_hdc != nullptr && m_hdc != m_hdc)
          nRetVal = ::set_interpolation_mode(m_hdc, nStretchMode);
       if(m_hdc != nullptr)
@@ -4391,10 +4635,10 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    }
 
 
-   int graphics::SetGraphicsMode(int iMode)
+   ::i32 graphics::SetGraphicsMode(::i32 iMode)
    {
 
-      int nRetVal = 0;
+      ::i32 nRetVal = 0;
       //if(m_hdc != nullptr && m_hdc != m_hdc)
       //{
       //   nRetVal = ::SetGraphicsMode(m_hdc, iMode);
@@ -4411,19 +4655,19 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    //bool graphics::SetWorldTransform(const XFORM* pXform)
    //{
 
-   //   //plusplus::REAL ::double_rectangle[6];
+   //   //plusplus::REAL ::f64_rectangle[6];
 
-   //   //::double_rectangle[0] = pXform->eDx;
-   //   //::double_rectangle[1] = pXform->eDy;
+   //   //::f64_rectangle[0] = pXform->eDx;
+   //   //::f64_rectangle[1] = pXform->eDy;
 
-   //   //::double_rectangle[2] = pXform->eM11;
-   //   //::double_rectangle[3] = pXform->eM12;
-   //   //::double_rectangle[4] = pXform->eM21;
-   //   //::double_rectangle[5] = pXform->eM22;
+   //   //::f64_rectangle[2] = pXform->eM11;
+   //   //::f64_rectangle[3] = pXform->eM12;
+   //   //::f64_rectangle[4] = pXform->eM21;
+   //   //::f64_rectangle[5] = pXform->eM22;
 
    //   //plusplus::Matrix m;
 
-   //   //m.SetElements(::double_rectangle[2],::double_rectangle[3],::double_rectangle[4],::double_rectangle[5],::double_rectangle[0],::double_rectangle[1]);
+   //   //m.SetElements(::f64_rectangle[2],::f64_rectangle[3],::f64_rectangle[4],::f64_rectangle[5],::f64_rectangle[0],::f64_rectangle[1]);
 
    //   //m_pgraphics->SetTransform(&m);
 
@@ -4432,7 +4676,7 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    //}
 
 
-   //bool graphics::ModifyWorldTransform(const XFORM* pXform, unsigned int iMode)
+   //bool graphics::ModifyWorldTransform(const XFORM* pXform, ::u32 iMode)
    //{
    //   bool nRetVal = 0;
    //   //if(m_hdc != nullptr && m_hdc != m_hdc)
@@ -4448,9 +4692,9 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    //}
 
 
-   int graphics::SetMapMode(int nMapMode)
+   ::i32 graphics::SetMapMode(::i32 nMapMode)
    {
-      int nRetVal = 0;
+      ::i32 nRetVal = 0;
       //if(m_hdc != nullptr && m_hdc != m_hdc)
       //   nRetVal = ::SetMapMode(m_hdc, nMapMode);
       //if(m_hdc != nullptr)
@@ -4460,18 +4704,18 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    }
 
 
-   //int_point graphics::get_origin() const
+   //i32_point graphics::get_origin() const
    //{
 
    //   return ::draw2d::graphics::get_origin();
 
-   //   //::int_point point;
+   //   //::i32_point point;
    //   //::GetContextOrgEx(m_hdc, &point);
 
    //   //if (m_pgraphics == nullptr)
    //   //{
 
-   //   //   return ::int_point();
+   //   //   return ::i32_point();
 
    //   //}
 
@@ -4483,7 +4727,7 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    //   //   &origin,
    //   //   1);
 
-   //   //return point((long long) origin.X, (long long) origin.Y);
+   //   //return point((::i64) origin.X, (::i64) origin.Y);
 
    //   //return m_pointTranslate;
 
@@ -4493,14 +4737,14 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    void graphics::_set(const ::geometry2d::matrix& matrix)
    {
 
-      ::draw2d_gpu::graphics::_set(matrix);
+      ::gpu::graphics::_set(matrix);
       
       //thread_select();
 
       //glMatrixMode(GL_MODELVIEW);
       //glLoadIdentity();
 
-      ///      GLdouble m[16];
+      ///      GLf64 m[16];
 
             //glGetDoublev(GL_MODELVIEW_MATRIX, m);
 
@@ -4509,7 +4753,7 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
             //glGetDoublev(GL_MODELVIEW_MATRIX, m);
 
 
-      //GLdouble m[16];
+      //GLf64 m[16];
 
       //m[0] = matrix.a1;
       //m[1] = matrix.b1;
@@ -4533,14 +4777,14 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
       //m[14] = 0.0;
       //m[15] = 1.0;
 
-      //glLoadMatrixd((const GLdouble*)m);
+      //glLoadMatrixd((const GLf64*)m);
 
       ////return false;
 
    }
 
 
-   //int_point graphics::set_origin(int x, int y)
+   //i32_point graphics::set_origin(::i32 x, ::i32 y)
    //{
 
    //   return ::draw2d::graphics::set_origin(x, y);
@@ -4548,7 +4792,7 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    //}
 
 
-   //int_point graphics::offset_origin(int nWidth, int nHeight)
+   //i32_point graphics::offset_origin(::i32 nWidth, ::i32 nHeight)
    //{
 
    //   return ::draw2d_gpu::graphics::offset_origin(nWidth, nHeight);
@@ -4557,12 +4801,12 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    //}
 
 
-   //int_size graphics::set_context_extents(int x, int y)
+   //i32_size graphics::set_context_extents(::i32 x, ::i32 y)
    //{
 
    //   return ::draw2d::graphics::set_context_extents(x, y);
 
-   //   //int_size size(0, 0);
+   //   //i32_size size(0, 0);
    //   ////if(m_hdc != nullptr && m_hdc != m_hdc)
    //   ////   ::Set_wiewportExtEx(m_hdc, x, y, &size);
    //   ////if(m_hdc != nullptr)
@@ -4572,12 +4816,12 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    //}
 
 
-   //int_size graphics::scale_context_extents(int xNum, int xDenom, int yNum, int yDenom)
+   //i32_size graphics::scale_context_extents(::i32 xNum, ::i32 xDenom, ::i32 yNum, ::i32 yDenom)
    //{
 
    //   return ::draw2d::graphics::scale_context_extents(xNum, xDenom, yNum, yDenom);
 
-   //   //int_size size(0, 0);
+   //   //i32_size size(0, 0);
    //   ////if(m_hdc != nullptr && m_hdc != m_hdc)
    //   ////   ::scale_context_extentsEx(m_hdc, xNum, xDenom, yNum, yDenom, &size);
    //   ////if(m_hdc != nullptr)
@@ -4586,10 +4830,10 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    //}
 
 
-   int_point graphics::SetWindowOrg(int x, int y)
+   i32_point graphics::SetWindowOrg(::i32 x, ::i32 y)
    {
 
-      ::int_point point;
+      ::i32_point point;
       //if(m_hdc != nullptr && m_hdc != m_hdc)
       //   ::SetWindowOrgEx(m_hdc, x, y, &point);
       //if(m_hdc != nullptr)
@@ -4599,10 +4843,10 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    }
 
 
-   int_point graphics::offset_window_org(int nWidth, int nHeight)
+   i32_point graphics::offset_window_org(::i32 nWidth, ::i32 nHeight)
    {
 
-      ::int_point point;
+      ::i32_point point;
       //if(m_hdc != nullptr && m_hdc != m_hdc)
       //   ::OffsetWindowOrgEx(m_hdc, nWidth, nHeight, &point);
       //if(m_hdc != nullptr)
@@ -4612,10 +4856,10 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    }
 
 
-   int_size graphics::set_window_ext(int x, int y)
+   i32_size graphics::set_window_ext(::i32 x, ::i32 y)
    {
 
-      int_size size(0, 0);
+      i32_size size(0, 0);
       //if(m_hdc != nullptr && m_hdc != m_hdc)
       //   ::SetWindowExtEx(m_hdc, x, y, &size);
       //if(m_hdc != nullptr)
@@ -4625,10 +4869,10 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    }
 
 
-   int_size graphics::scale_window_ext(int xNum, int xDenom, int yNum, int yDenom)
+   i32_size graphics::scale_window_ext(::i32 xNum, ::i32 xDenom, ::i32 yNum, ::i32 yDenom)
    {
 
-      int_size size(0, 0);
+      i32_size size(0, 0);
       //if(m_hdc != nullptr && m_hdc != m_hdc)
       //   ::ScaleWindowExtEx(m_hdc, xNum, xDenom, yNum, yDenom, &size);
       //if(m_hdc != nullptr)
@@ -4638,10 +4882,10 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    }
 
 
-   int graphics::get_clip_box(::double_rectangle* prectangle) const
+   ::i32 graphics::get_clip_box(::f64_rectangle* prectangle) const
    {
 
-      //plusplus::double_rectangle ::double_rectangle;
+      //plusplus::f64_rectangle ::f64_rectangle;
 
       //m_pgraphics->GetClipBounds(rectangle);
 
@@ -4655,7 +4899,7 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    }
 
 
-   int graphics::SelectClipRgn(::draw2d::region* pregion)
+   ::i32 graphics::SelectClipRgn(::draw2d::region* pregion)
    {
 
       //if(pregion == nullptr)
@@ -4669,7 +4913,7 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
 
       return 0;
 
-      /*      double nRetVal = ERROR;
+      /*      ::f64 nRetVal = ERROR;
             if(m_hdc != nullptr && m_hdc != m_hdc)
                nRetVal = ::SelectClipRgn(m_hdc, pRgn == nullptr ? nullptr : (HRGN) pRgn->get_os_data());
             if(m_hdc != nullptr)
@@ -4678,10 +4922,10 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    }
 
 
-   int graphics::ExcludeClipRect(int x1, int y1, int x2, int y2)
+   ::i32 graphics::ExcludeClipRect(::i32 x1, ::i32 y1, ::i32 x2, ::i32 y2)
    {
 
-      //double nRetVal = ERROR;
+      //::f64 nRetVal = ERROR;
       //if(m_hdc != nullptr && m_hdc != m_hdc)
       //   nRetVal = ::ExcludeClipRect(m_hdc, x1, y1, x2, y2);
       //if(m_hdc != nullptr)
@@ -4694,10 +4938,10 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    }
 
 
-   int graphics::ExcludeClipRect(const ::int_rectangle& rectangleParam)
+   ::i32 graphics::ExcludeClipRect(const ::i32_rectangle& rectangleParam)
    {
 
-      //double nRetVal = ERROR;
+      //::f64 nRetVal = ERROR;
 
       //if(m_hdc != nullptr && m_hdc != m_hdc)
       //   nRetVal = ::ExcludeClipRect(m_hdc, rectangleParam.left, rectangleParam.top,
@@ -4713,12 +4957,12 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    }
 
 
-   int graphics::IntersectClipRect(int x1, int y1, int x2, int y2)
+   ::i32 graphics::IntersectClipRect(::i32 x1, ::i32 y1, ::i32 x2, ::i32 y2)
    {
 
-      //double nRetVal = ERROR;
+      //::f64 nRetVal = ERROR;
 
-      int nRetVal = 0;
+      ::i32 nRetVal = 0;
 
       //if(m_hdc != nullptr && m_hdc != m_hdc)
       //   nRetVal = ::IntersectClipRect(m_hdc, x1, y1, x2, y2);
@@ -4730,10 +4974,10 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    }
 
 
-   int graphics::IntersectClipRect(const ::int_rectangle& rectangleBounds)
+   ::i32 graphics::IntersectClipRect(const ::i32_rectangle& rectangleBounds)
    {
 
-      int nRetVal = 0;
+      ::i32 nRetVal = 0;
 
       //if(m_hdc != nullptr && m_hdc != m_hdc)
       //   nRetVal = ::IntersectClipRect(m_hdc,rectangleBounds.left,rectangleBounds.top,rectangleBounds.right,rectangleBounds.bottom);
@@ -4745,10 +4989,10 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    }
 
 
-   int graphics::OffsetClipRgn(int x, int y)
+   ::i32 graphics::OffsetClipRgn(::i32 x, ::i32 y)
    {
 
-      int nRetVal = 0;
+      ::i32 nRetVal = 0;
 
       //if(m_hdc != nullptr && m_hdc != m_hdc)
       //   nRetVal = ::OffsetClipRgn(m_hdc, x, y);
@@ -4760,10 +5004,10 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    }
 
 
-   int graphics::OffsetClipRgn(const ::int_size& size)
+   ::i32 graphics::OffsetClipRgn(const ::i32_size& size)
    {
 
-      int nRetVal = 0;
+      ::i32 nRetVal = 0;
 
       //if(m_hdc != nullptr && m_hdc != m_hdc)
       //   nRetVal = ::OffsetClipRgn(m_hdc, size.cx, size.cy);
@@ -4775,10 +5019,10 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    }
 
 
-   unsigned int graphics::SetTextAlign(unsigned int nFlags)
+   ::u32 graphics::SetTextAlign(::u32 nFlags)
    {
 
-      unsigned int nRetVal = GDI_ERROR;
+      ::u32 nRetVal = GDI_ERROR;
 
       //if(m_hdc != nullptr && m_hdc != m_hdc)
       //   ::SetTextAlign(m_hdc, nFlags);
@@ -4790,10 +5034,10 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    }
 
 
-   //int graphics::SetTextJustification(int nBreakExtra, int nBreakCount)
+   //::i32 graphics::SetTextJustification(::i32 nBreakExtra, ::i32 nBreakCount)
    //{
    // 
-   //   double nRetVal = 0;
+   //   ::f64 nRetVal = 0;
 
    //   //if(m_hdc != nullptr && m_hdc != m_hdc)
    //   //   nRetVal = ::SetTextJustification(m_hdc, nBreakExtra, nBreakCount);
@@ -4805,12 +5049,12 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    //}
 
 
-   //double graphics::SetTextCharacterExtra(double nCharExtra)
+   //::f64 graphics::SetTextCharacterExtra(::f64 nCharExtra)
    //{
    //   
    //   // ASSERT(m_hdc != nullptr);
 
-   //   double nRetVal = 0x8000000;
+   //   ::f64 nRetVal = 0x8000000;
    //   
    //   //if(m_hdc != nullptr && m_hdc != m_hdc)
    //   //   nRetVal = ::SetTextCharacterExtra(m_hdc, nCharExtra);
@@ -4822,12 +5066,12 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    //}
 
 
-   //unsigned int graphics::SetMapperFlags(unsigned int dwFlag)
+   //::u32 graphics::SetMapperFlags(::u32 dwFlag)
    //{
    //   
    //   // ASSERT(m_hdc != nullptr);
 
-   //   unsigned int dwRetVal = GDI_ERROR;
+   //   ::u32 dwRetVal = GDI_ERROR;
 
    //   //if(m_hdc != nullptr && m_hdc != m_hdc)
    //   //   dwRetVal = ::SetMapperFlags(m_hdc, dwFlag);
@@ -4839,17 +5083,17 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    //}
 
 
-   typedef unsigned int (CALLBACK* __GDIGETLAYOUTPROC)(HDC);
-   typedef unsigned int (CALLBACK* __GDISETLAYOUTPROC)(HDC, unsigned int);
+   typedef ::u32 (CALLBACK* __GDIGETLAYOUTPROC)(HDC);
+   typedef ::u32 (CALLBACK* __GDISETLAYOUTPROC)(HDC, ::u32);
 
-   unsigned int graphics::GetLayout() const
+   ::u32 graphics::GetLayout() const
    {
 
       HINSTANCE hInst = ::GetModuleHandleA("GDI32.DLL");
 
       ASSERT(hInst != nullptr);
 
-      /*      unsigned int dwGetLayout = LAYOUT_LTR;
+      /*      ::u32 dwGetLayout = LAYOUT_LTR;
             __GDIGETLAYOUTPROC pfn;
             pfn = (__GDIGETLAYOUTPROC) GetProcAddress(hInst, "GetLayout");
             // if they API is available, just call it. If it is not
@@ -4869,11 +5113,11 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    }
 
 
-   unsigned int graphics::SetLayout(unsigned int dwSetLayout)
+   ::u32 graphics::SetLayout(::u32 dwSetLayout)
    {
       /*HINSTANCE hInst = ::GetModuleHandleA("GDI32.DLL");
       ASSERT(hInst != nullptr);
-      unsigned int dwGetLayout = LAYOUT_LTR;
+      ::u32 dwGetLayout = LAYOUT_LTR;
       __GDISETLAYOUTPROC pfn;
       pfn = (__GDISETLAYOUTPROC) GetProcAddress(hInst, "SetLayout");
       // If the API is availalbe, just call it. If it's not available,
@@ -4891,36 +5135,36 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
 
    }
    /*
-   void window::screen_to_client(::double_rectangle * prectangle)
+   void window::screen_to_client(::f64_rectangle * prectangle)
    {
    ASSERT(::IsWindow(m_hdc));
-   ::screen_to_client(m_hdc, (::double_point *)::double_rectangle);
-   ::screen_to_client(m_hdc, ((::double_point *)::double_rectangle)+1);
+   ::screen_to_client(m_hdc, (::f64_point *)::f64_rectangle);
+   ::screen_to_client(m_hdc, ((::f64_point *)::f64_rectangle)+1);
    if (GetExStyle() & WS_EX_LAYOUTRTL)
-   ::double_rectangle::swap_left_right(rectangle);
+   ::f64_rectangle::swap_left_right(rectangle);
    }
 
-   void window::client_to_screen(::double_rectangle * prectangle)
+   void window::client_to_screen(::f64_rectangle * prectangle)
    {
    ASSERT(::IsWindow(m_hdc));
-   ::client_to_screen(m_hdc, (::double_point *)::double_rectangle);
-   ::client_to_screen(m_hdc, ((::double_point *)::double_rectangle)+1);
+   ::client_to_screen(m_hdc, (::f64_point *)::f64_rectangle);
+   ::client_to_screen(m_hdc, ((::f64_point *)::f64_rectangle)+1);
    if (GetExStyle() & WS_EX_LAYOUTRTL)
-   ::double_rectangle::swap_left_right(rectangle);
+   ::f64_rectangle::swap_left_right(rectangle);
    }*/
 
 
    /////////////////////////////////////////////////////////////////////////////
    // Advanced Win32 GDI functions
 
-   void graphics::arc_to(double x1, double y1, double x2, double y2, double x3, double y3, double x4, double y4)
+   void graphics::arc_to(::f64 x1, ::f64 y1, ::f64 x2, ::f64 y2, ::f64 x3, ::f64 y3, ::f64 x4, ::f64 y4)
    {
       // ASSERT(m_hdc != nullptr);
       bool bResult = false;
       //bool bResult = ::ArcTo(m_hdc, x1, y1, x2, y2, x3, y3, x4, y4) != false;
       //if (m_hdc != m_hdc)
       //{
-      //   ::int_point point;
+      //   ::i32_point point;
       //   VERIFY(::GetCurrentPositionEx(m_hdc, &point));
       //   VERIFY(::MoveToEx(m_hdc, point.x, point.y, nullptr));
       //}
@@ -4928,10 +5172,10 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    }
 
 
-   //double graphics::SetArcDirection(double nArcDirection)
+   //::f64 graphics::SetArcDirection(::f64 nArcDirection)
    //{
    //   // ASSERT(m_hdc != nullptr);
-   //   double nResult = 0;
+   //   ::f64 nResult = 0;
    //   //if (m_hdc != m_hdc)
    //   //   nResult = ::SetArcDirection(m_hdc, nArcDirection);
    //   //if (m_hdc != nullptr)
@@ -4939,31 +5183,31 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    //   return nResult;
    //}
 
-   //bool graphics::PolyDraw(const ::double_point* lpPoints, const unsigned char* lpTypes, ::collection::count nCount)
+   //bool graphics::PolyDraw(const ::f64_point* lpPoints, const ::u8* lpTypes, ::collection::count nCount)
    //{
 
    //   // ASSERT(m_hdc != nullptr);
 
    //   bool bResult = false;
-   //   //bool bResult = ::PolyDraw(m_hdc, lpPoints, lpTypes, (int) nCount) != false;
+   //   //bool bResult = ::PolyDraw(m_hdc, lpPoints, lpTypes, (::i32) nCount) != false;
 
    //   //if (m_hdc != m_hdc)
    //   //{
-   //   //   ::int_point point;
+   //   //   ::i32_point point;
    //   //   VERIFY(::GetCurrentPositionEx(m_hdc, &point));
    //   //   VERIFY(::MoveToEx(m_hdc, point.x, point.y, nullptr));
    //   //}
    //   return bResult;
    //}
 
-   void graphics::polyline_to(const ::double_point* lpPoints, ::collection::count nCount)
+   void graphics::polyline_to(const ::f64_point* lpPoints, ::collection::count nCount)
    {
       // ASSERT(m_hdc != nullptr);
       //bool bResult = false;
-      //bool bResult = ::polyline_to(m_hdc, lpPoints, (unsigned int) nCount) != false;
+      //bool bResult = ::polyline_to(m_hdc, lpPoints, (::u32) nCount) != false;
       //if (m_hdc != m_hdc)
       //{
-      //   ::int_point point;
+      //   ::i32_point point;
       //   VERIFY(::GetCurrentPositionEx(m_hdc, &point));
       //   VERIFY(::MoveToEx(m_hdc, point.x, point.y, nullptr));
       //}
@@ -4983,13 +5227,13 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    //}
 
 
-   void graphics::poly_bezier_to(const ::double_point* lpPoints, ::collection::count nCount)
+   void graphics::poly_bezier_to(const ::f64_point* lpPoints, ::collection::count nCount)
    {
       // ASSERT(m_hdc != nullptr);
-      //bool bResult = false;      //bool bResult = ::poly_bezier_to(m_hdc, lpPoints, (unsigned int) nCount) != false;
+      //bool bResult = false;      //bool bResult = ::poly_bezier_to(m_hdc, lpPoints, (::u32) nCount) != false;
       //if (m_hdc != m_hdc)
       //{
-      //   ::int_point point;
+      //   ::i32_point point;
       //   VERIFY(::GetCurrentPositionEx(m_hdc, &point));
       //   VERIFY(::MoveToEx(m_hdc, point.x, point.y, nullptr));
       //}
@@ -4997,7 +5241,7 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    }
 
 
-   void graphics::SelectClipPath(int nMode)
+   void graphics::SelectClipPath(::i32 nMode)
    {
       // ASSERT(m_hdc != nullptr);
 
@@ -5023,7 +5267,7 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    }
 
 
-   int graphics::SelectClipRgn(::draw2d::region* pregion, int nMode)
+   ::i32 graphics::SelectClipRgn(::draw2d::region* pregion, ::i32 nMode)
    {
 
       //if(pregion == nullptr)
@@ -5076,67 +5320,67 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    /////////////////////////////////////////////////////////////////////////////
    // Special handling for metafile playback
 
-   double CALLBACK __enum_meta_file_procedure(HDC hDC,
-      HANDLETABLE* pHandleTable, METARECORD* pMetaRec, double nHandles, LPARAM lParam)
+   ::f64 CALLBACK __enum_meta_file_procedure(HDC hDC,
+      HANDLETABLE* pHandleTable, METARECORD* pMetaRec, ::f64 nHandles, LPARAM lParam)
    {
       return 1;
-      //      ::draw2d::graphics * pgraphics = (::draw2d::graphics *)lParam;
-      //      ASSERT_OK(pgraphics);
+      //      ::draw2d::graphics * pdraw2dgraphics = (::draw2d::graphics *)lParam;
+      //      ASSERT_OK(pdraw2dgraphics);
       //
       //      switch (pMetaRec->rdFunction)
       //      {
       //      // these records have effects different for each graphics derived class
       //      case META_SETMAPMODE:
-      //         (dynamic_cast<::draw2d_gpu::graphics * >(pgraphics))->SetMapMode((double)(short)pMetaRec->rdParm[0]);
+      //         (dynamic_cast<::draw2d_gpu::graphics * >(pdraw2dgraphics))->SetMapMode((::f64)(::i16)pMetaRec->rdParm[0]);
       //         break;
       //      case META_SETWINDOWEXT:
-      //         (dynamic_cast<::draw2d_gpu::graphics * >(pgraphics))->set_window_ext(
-      //         (double)(short)pMetaRec->rdParm[1], (double)(short)pMetaRec->rdParm[0]);
+      //         (dynamic_cast<::draw2d_gpu::graphics * >(pdraw2dgraphics))->set_window_ext(
+      //         (::f64)(::i16)pMetaRec->rdParm[1], (::f64)(::i16)pMetaRec->rdParm[0]);
       //         break;
       //      case META_SETWINDOWORG:
-      //         (dynamic_cast<::draw2d_gpu::graphics * >(pgraphics))->SetWindowOrg(
-      //         (double)(short)pMetaRec->rdParm[1], (double)(short)pMetaRec->rdParm[0]);
+      //         (dynamic_cast<::draw2d_gpu::graphics * >(pdraw2dgraphics))->SetWindowOrg(
+      //         (::f64)(::i16)pMetaRec->rdParm[1], (::f64)(::i16)pMetaRec->rdParm[0]);
       //         break;
       //      case META_SETVIEWPORTEXT:
-      //         (dynamic_cast<::draw2d_gpu::graphics * >(pgraphics))->set_context_extents(
-      //         (double)(short)pMetaRec->rdParm[1], (double)(short)pMetaRec->rdParm[0]);
+      //         (dynamic_cast<::draw2d_gpu::graphics * >(pdraw2dgraphics))->set_context_extents(
+      //         (::f64)(::i16)pMetaRec->rdParm[1], (::f64)(::i16)pMetaRec->rdParm[0]);
       //         break;
       //      case META_SETVIEWPORTORG:
-      //         (dynamic_cast<::draw2d_gpu::graphics * >(pgraphics))->set_origin(
-      //         (double)(short)pMetaRec->rdParm[1], (double)(short)pMetaRec->rdParm[0]);
+      //         (dynamic_cast<::draw2d_gpu::graphics * >(pdraw2dgraphics))->set_origin(
+      //         (::f64)(::i16)pMetaRec->rdParm[1], (::f64)(::i16)pMetaRec->rdParm[0]);
       //         break;
       //      case META_SCALEWINDOWEXT:
-      //         (dynamic_cast<::draw2d_gpu::graphics * >(pgraphics))->scale_window_ext(
-      //         (double)(short)pMetaRec->rdParm[3], (double)(short)pMetaRec->rdParm[2],
-      //         (double)(short)pMetaRec->rdParm[1], (double)(short)pMetaRec->rdParm[0]);
+      //         (dynamic_cast<::draw2d_gpu::graphics * >(pdraw2dgraphics))->scale_window_ext(
+      //         (::f64)(::i16)pMetaRec->rdParm[3], (::f64)(::i16)pMetaRec->rdParm[2],
+      //         (::f64)(::i16)pMetaRec->rdParm[1], (::f64)(::i16)pMetaRec->rdParm[0]);
       //         break;
       //      case META_SCALEVIEWPORTEXT:
-      //         (dynamic_cast<::draw2d_gpu::graphics * >(pgraphics))->scale_context_extents(
-      //         (double)(short)pMetaRec->rdParm[3], (double)(short)pMetaRec->rdParm[2],
-      //         (double)(short)pMetaRec->rdParm[1], (double)(short)pMetaRec->rdParm[0]);
+      //         (dynamic_cast<::draw2d_gpu::graphics * >(pdraw2dgraphics))->scale_context_extents(
+      //         (::f64)(::i16)pMetaRec->rdParm[3], (::f64)(::i16)pMetaRec->rdParm[2],
+      //         (::f64)(::i16)pMetaRec->rdParm[1], (::f64)(::i16)pMetaRec->rdParm[0]);
       //         break;
       //      case META_OFFSETVIEWPORTORG:
-      //         (dynamic_cast<::draw2d_gpu::graphics * >(pgraphics))->offset_origin(
-      //         (double)(short)pMetaRec->rdParm[1], (double)(short)pMetaRec->rdParm[0]);
+      //         (dynamic_cast<::draw2d_gpu::graphics * >(pdraw2dgraphics))->offset_origin(
+      //         (::f64)(::i16)pMetaRec->rdParm[1], (::f64)(::i16)pMetaRec->rdParm[0]);
       //         break;
       //      case META_SAVEDC:
-      //         (dynamic_cast<::draw2d_gpu::graphics * >(pgraphics))->SaveDC();
+      //         (dynamic_cast<::draw2d_gpu::graphics * >(pdraw2dgraphics))->SaveDC();
       //         break;
       //      case META_RESTOREDC:
-      //         (dynamic_cast<::draw2d_gpu::graphics * >(pgraphics))->RestoreDC((double)(short)pMetaRec->rdParm[0]);
+      //         (dynamic_cast<::draw2d_gpu::graphics * >(pdraw2dgraphics))->RestoreDC((::f64)(::i16)pMetaRec->rdParm[0]);
       //         break;
       //      case META_SETBKCOLOR:
       //      {
-      //         auto pbrush = createø < ::draw2d::brush >();
+      //         auto pdraw2dbrush = createø < ::draw2d::brush >();
       //         
-      //         pbrush->create_solid(*(UNALIGNED color32_t*)& pMetaRec->rdParm[0]);
-      //         (dynamic_cast<::draw2d_gpu::graphics * >(pgraphics))->SelectObject(brush);
+      //         pdraw2dbrush->create_solid(*(UNALIGNED color32_t*)& pMetaRec->rdParm[0]);
+      //         (dynamic_cast<::draw2d_gpu::graphics * >(pdraw2dgraphics))->SelectObject(brush);
       //      }
       //      break;
       //      case META_SETTEXTCOLOR:
       //      {
-      //         ::draw2d::brush_pointer brush((dynamic_cast<::draw2d_gpu::graphics * >(pgraphics))->create_new, this, *(UNALIGNED color32_t*)&pMetaRec->rdParm[0]);
-      //         (dynamic_cast<::draw2d_gpu::graphics * >(pgraphics))->SelectObject(brush);
+      //         ::draw2d::brush_pointer brush((dynamic_cast<::draw2d_gpu::graphics * >(pdraw2dgraphics))->create_new, this, *(UNALIGNED color32_t*)&pMetaRec->rdParm[0]);
+      //         (dynamic_cast<::draw2d_gpu::graphics * >(pdraw2dgraphics))->SelectObject(brush);
       //      }
       //      break;
       //
@@ -5144,32 +5388,32 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
       //      case META_SELECTOBJECT:
       //      {
       //         HGDIOBJ hObject = pHandleTable->objectHandle[pMetaRec->rdParm[0]];
-      //         unsigned int nObjType = GetObjectType(hObject);
+      //         ::u32 nObjType = GetObjectType(hObject);
       //         if (nObjType == 0)
       //         {
       //            // object type is unknown, determine if it is a font
       //            HFONT hStockFont = (HFONT)::GetStockObject(SYSTEM_FONT);
-      //            HFONT hFontOld = (HFONT)::SelectObject((dynamic_cast<::draw2d_gpu::graphics * >(pgraphics))->m_hdc, hStockFont);
-      //            HGDIOBJ hObjOld = ::SelectObject((dynamic_cast<::draw2d_gpu::graphics * >(pgraphics))->m_hdc, hObject);
+      //            HFONT hFontOld = (HFONT)::SelectObject((dynamic_cast<::draw2d_gpu::graphics * >(pdraw2dgraphics))->m_hdc, hStockFont);
+      //            HGDIOBJ hObjOld = ::SelectObject((dynamic_cast<::draw2d_gpu::graphics * >(pdraw2dgraphics))->m_hdc, hObject);
       //            if (hObjOld == hStockFont)
       //            {
       //               // got the stock object back, so must be selecting a font
       //               throw ::not_implemented();
-      ////                  (dynamic_cast<::draw2d_gpu::graphics * >(pgraphics))->SelectObject(::draw2d_gpu::font::from_handle(pgraphics->get_app(), (HFONT)hObject));
+      ////                  (dynamic_cast<::draw2d_gpu::graphics * >(pdraw2dgraphics))->SelectObject(::draw2d_gpu::font::from_handle(pdraw2dgraphics->get_app(), (HFONT)hObject));
       //               break;  // don't play the default record
       //            }
       //            else
       //            {
       //               // didn't get the stock object back, so restore everything
-      //               ::SelectObject((dynamic_cast<::draw2d_gpu::graphics * >(pgraphics))->m_hdc, hFontOld);
-      //               ::SelectObject((dynamic_cast<::draw2d_gpu::graphics * >(pgraphics))->m_hdc, hObjOld);
+      //               ::SelectObject((dynamic_cast<::draw2d_gpu::graphics * >(pdraw2dgraphics))->m_hdc, hFontOld);
+      //               ::SelectObject((dynamic_cast<::draw2d_gpu::graphics * >(pdraw2dgraphics))->m_hdc, hObjOld);
       //            }
       //            // and fall through to PlayMetaFileRecord...
       //         }
       //         else if (nObjType == OBJ_FONT)
       //         {
       //            // play back as graphics::SelectObject(::write_text::font*)
-      ////               (dynamic_cast<::draw2d_gpu::graphics * >(pgraphics))->SelectObject(::draw2d_gpu::font::from_handle(pgraphics->get_app(), (HFONT)hObject));
+      ////               (dynamic_cast<::draw2d_gpu::graphics * >(pdraw2dgraphics))->SelectObject(::draw2d_gpu::font::from_handle(pdraw2dgraphics->get_app(), (HFONT)hObject));
       //            throw ::not_implemented();
       //            break;  // don't play the default record
       //         }
@@ -5193,7 +5437,7 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    //   //   return ::PlayMetaFile(m_hdc, hMF) != false;
    //   //}
 
-   //   //// for special playback, lParam == pgraphics
+   //   //// for special playback, lParam == pdraw2dgraphics
    //   //return ::EnumMetaFile(m_hdc, hMF, __enum_meta_file_procedure, (LPARAM)this) != false;
    //   return false;
 
@@ -5204,36 +5448,36 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    // Coordinate transforms
 
 
-   void graphics::LPtoDP(::double_size* LPSIZE32)
+   void graphics::LPtoDP(::f64_size* LPSIZE32)
    {
 
-      //ASSERT(is_memory_segment_ok(LPSIZE32, sizeof(::int_size)));
+      //ASSERT(is_memory_segment_ok(LPSIZE32, sizeof(::i32_size)));
 
-      //int_size sizeWinExt = GetWindowExt();
-      //int_size sizeVpExt = get_context_extents();
+      //i32_size sizeWinExt = GetWindowExt();
+      //i32_size sizeVpExt = get_context_extents();
       //LPSIZE32->cx = MulDiv(LPSIZE32->cx, abs(sizeVpExt.cx), abs(sizeWinExt.cx));
       //LPSIZE32->cy = MulDiv(LPSIZE32->cy, abs(sizeVpExt.cy), abs(sizeWinExt.cy));
 
    }
 
 
-   void graphics::DPtoLP(::double_size* psize)
+   void graphics::DPtoLP(::f64_size* psize)
    {
 
-      //ASSERT(is_memory_segment_ok(LPSIZE32, sizeof(::int_size)));
+      //ASSERT(is_memory_segment_ok(LPSIZE32, sizeof(::i32_size)));
 
-      //int_size sizeWinExt = GetWindowExt();
-      //int_size sizeVpExt = get_context_extents();
+      //i32_size sizeWinExt = GetWindowExt();
+      //i32_size sizeVpExt = get_context_extents();
       //LPSIZE32->cx = MulDiv(LPSIZE32->cx, abs(sizeWinExt.cx), abs(sizeVpExt.cx));
       //LPSIZE32->cy = MulDiv(LPSIZE32->cy, abs(sizeWinExt.cy), abs(sizeVpExt.cy));
 
    }
 
 
-   void graphics::draw_text(const ::scoped_string& str, const ::double_rectangle& rectangle, const ::e_align& ealign, const ::e_draw_text& edrawtext)
+   void graphics::draw_text(const ::scoped_string& str, const ::f64_rectangle& rectangle, const ::e_align& ealign, const ::e_draw_text& edrawtext)
    {
 
-      //::double_rectangle rectangle;
+      //::f64_rectangle rectangle;
 
       //copy(rectangle,&rectangleParam);
 
@@ -5243,7 +5487,7 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    }
 
 
-   void graphics::draw_text(const ::scoped_string& str, const ::int_rectangle& rectangle, const ::e_align& ealign, const ::e_draw_text& edrawtext)
+   void graphics::draw_text(const ::scoped_string& str, const ::i32_rectangle& rectangle, const ::e_align& ealign, const ::e_draw_text& edrawtext)
    {
       text_out(rectangle.left, rectangle.top, str);
       //try
@@ -5341,13 +5585,13 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
 
 
       //   pmNew->Translate((plusplus::REAL) rectangleParam.left,(plusplus::REAL) rectangleParam.top);
-      //   pmNew->Scale((plusplus::REAL) m_pfont->m_dFontWidth,(plusplus::REAL) 1.0,plusplus::MatrixOrderAppend);
+      //   pmNew->Scale((plusplus::REAL) m_pwritetextfont->m_dFontWidth,(plusplus::REAL) 1.0,plusplus::MatrixOrderAppend);
 
-      //   plusplus::rectF float_rectangle(0,0,(plusplus::REAL) ((rectangleParam.right - rectangleParam.left) * m_pfont->m_dFontWidth),(plusplus::REAL) (rectangleParam.bottom - rectangleParam.top));
+      //   plusplus::rectF ::f32_rectangle(0,0,(plusplus::REAL) ((rectangleParam.right - rectangleParam.left) * m_pwritetextfont->m_dFontWidth),(plusplus::REAL) (rectangleParam.bottom - rectangleParam.top));
 
       //   m_pgraphics->SetTransform(pmNew);
 
-      //   m_pgraphics->DrawString(utf8_to_unicode(str),-1,gl2d_font(),float_rectangle,&format,gl2d_brush());
+      //   m_pgraphics->DrawString(utf8_to_unicode(str),-1,gl2d_font(),::f32_rectangle,&format,gl2d_brush());
       //}
       //catch(...)
       //{
@@ -5362,7 +5606,7 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    }
 
 
-   //void graphics::draw_text_ex(const ::scoped_string & str, const ::int_rectangle & rectangleParam, const ::e_align & ealign, const ::e_draw_text & edrawtext, LPDRAWTEXTPARAMS lpDTParams)
+   //void graphics::draw_text_ex(const ::scoped_string & str, const ::i32_rectangle & rectangleParam, const ::e_align & ealign, const ::e_draw_text & edrawtext, LPDRAWTEXTPARAMS lpDTParams)
    //{
 
    //   // ASSERT(m_hdc != nullptr);
@@ -5371,14 +5615,14 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    //   //ASSERT((nFormat & (DT_END_ELLIPSIS | DT_MODIFYSTRING)) != (DT_END_ELLIPSIS | DT_MODIFYSTRING));
    //   //ASSERT((nFormat & (DT_PATH_ELLIPSIS | DT_MODIFYSTRING)) != (DT_PATH_ELLIPSIS | DT_MODIFYSTRING));
    //   //wstring wstr = utf8_to_unicode(str);
-   //   //return ::DrawTextExW(m_hdc,const_cast<wchar_t *>((const wchar_t *)wstr),(double)wcslen(wstr),(::double_rectangle *) &rectangleParam,nFormat,lpDTParams);
+   //   //return ::DrawTextExW(m_hdc,const_cast<wchar_t *>((const wchar_t *)wstr),(::f64)wcslen(wstr),(::f64_rectangle *) &rectangleParam,nFormat,lpDTParams);
    //   
    //   //return false;
 
    //}
 
 
-   //void graphics::draw_text_ex(const ::scoped_string & str,const ::int_rectangle & rectangleParam, const ::e_align & ealign, const ::e_draw_text & edrawtext,LPDRAWTEXTPARAMS lpDTParams)
+   //void graphics::draw_text_ex(const ::scoped_string & str,const ::i32_rectangle & rectangleParam, const ::e_align & ealign, const ::e_draw_text & edrawtext,LPDRAWTEXTPARAMS lpDTParams)
    //{
 
    //   ::draw2d::graphics::draw_text_ex(str,rectangleParam,ealign, edrawtext,lpDTParams);
@@ -5386,8 +5630,8 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    //}
 
 
-   //double_size graphics::get_text_extent(const ::scoped_string & lpszString, character_count nCount, character_count iIndex)
-   double_size graphics::get_text_extent(const ::scoped_string& lpszString)
+   //::f64_size graphics::get_text_extent(const ::scoped_string & lpszString, character_count nCount, character_count iIndex)
+   ::f64_size graphics::get_text_extent(const ::scoped_string& lpszString)
    {
 
       auto pcontext = gpu_context();
@@ -5397,22 +5641,22 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
       //return{};
 
       //if(lpszString.is_empty())
-      //   return int_size(0, 0);
-      set(m_pfont);
+      //   return i32_size(0, 0);
+      set(m_pwritetextfont);
 
-      ::pointer<font>pfont = m_pfont;
+      ::pointer<font>pwritetextfont = m_pwritetextfont;
 
-      ::pointer <face> pface = get_face(pfont);
+      ::pointer <face> pface = get_face(pwritetextfont);
 
-      //glBindVertexArray(pfont->m_VAO);
+      //glBindVertexArray(pwritetextfont->m_VAO);
 
       // iterate through all characters
       ::string strChar;
       ::string str(lpszString);
       auto psz = str.c_str();
   
-      float x = 0.0f;
-      float y = 0.0f;
+      ::f32 x = 0.0f;
+      ::f32 y = 0.0f;
       //glEnable(GL_CULL_FACE);
       //glEnable(GL_BLEND);
       //glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -5421,14 +5665,14 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
 
          auto & ch = pface->get_character(strChar);
 
-         //float xpos = x + ch.Bearing.x * scale;
-         //float ypos = y - (ch.Size.y - ch.Bearing.y) * scale;
+         //::f32 xpos = x + ch.Bearing.x * scale;
+         //::f32 ypos = y - (ch.Size.y - ch.Bearing.y) * scale;
 
-         float w = ch.Size.x;
-         float h = ch.Size.y;
+         ::f32 w = (::f32)ch.Size.x;
+         ::f32 h = (::f32)ch.Size.y;
          y = maximum(h, y);
          //// update VBO for each character
-         //float vertexes[6][4] = {
+         //::f32 vertexes[6][4] = {
          //    { xpos,     ypos + h,   0.0f, 0.0f },
          //    { xpos,     ypos,       0.0f, 1.0f },
          //    { xpos + w, ypos,       1.0f, 1.0f },
@@ -5442,7 +5686,7 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
          {
             //glBindTexture(GL_TEXTURE_2D, ch.TextureID);
             //// update content of VBO memory
-            //glBindBuffer(GL_ARRAY_BUFFER, pfont->m_VBO);
+            //glBindBuffer(GL_ARRAY_BUFFER, pwritetextfont->m_VBO);
             //glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertexes), vertexes); // be sure to use glBufferSubData and not glBufferData
 
             //glBindBuffer(GL_ARRAY_BUFFER, 0);
@@ -5454,7 +5698,7 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
          }
       }
 
-      return int_size(x, y);
+      return i32_size(x, y);
 
       //wstring wstr = lpszString;
 
@@ -5474,87 +5718,87 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
       //      break;
       //}
 
-      //set(m_pfont);
+      //set(m_pwritetextfont);
 
-      //::pointer<font>pfont = m_pfont;
+      //::pointer<font>pwritetextfont = m_pwritetextfont;
 
-      //::int_size s = { 0 };
+      //::i32_size s = { 0 };
 
-      //::GetTextExtentPointW(pfont->m_hdcFont, wstr, wstr.get_length(), &s);
+      //::GetTextExtentPointW(pwritetextfont->m_hdcFont, wstr, wstr.get_length(), &s);
 
       //return s;
 
    }
 
 
-   //double_size graphics::get_text_extent(const ::scoped_string & scopedstrString, character_count nCount)
+   //::f64_size graphics::get_text_extent(const ::scoped_string & scopedstrString, character_count nCount)
    //{
 
-   //   ::double_size size;
+   //   ::f64_size size;
 
    //   if (!get_text_extent(size, lpszString, nCount, 0))
-   //      return ::int_size(0, 0);
+   //      return ::i32_size(0, 0);
 
-   //   return ::int_size(size.cx, size.cy);
+   //   return ::i32_size(size.cx, size.cy);
 
    //}
 
 
-  /* double_size graphics::get_text_extent(const ::scoped_string & str)
+  /* ::f64_size graphics::get_text_extent(const ::scoped_string & str)
    {
 
-      ::double_size size;
+      ::f64_size size;
 
-      if(!get_text_extent(size, str, (double) str.length(), 0))
-         return ::int_size(0, 0);
+      if(!get_text_extent(size, str, (::f64) str.length(), 0))
+         return ::i32_size(0, 0);
 
-      return ::int_size((long) size.cx, (long) size.cy);
+      return ::i32_size((long) size.cx, (long) size.cy);
 
    }*/
 
 
-   //int_size graphics::GetOutputTextExtent(const ::scoped_string & scopedstrString, character_count nCount)
+   //i32_size graphics::GetOutputTextExtent(const ::scoped_string & scopedstrString, character_count nCount)
    //{
    //   // ASSERT(m_hdc != nullptr);
-   //   ::int_size size;
+   //   ::i32_size size;
    //   //string str(lpszString, nCount);
    //   //wstring wstr = utf8_to_unicode(str);
-   //   //VERIFY(::GetTextExtentPoint32W(m_hdc, wstr, (double)wstr.get_length(), &size));
+   //   //VERIFY(::GetTextExtentPoint32W(m_hdc, wstr, (::f64)wstr.get_length(), &size));
    //   return size;
 
    //}
 
 
-   //int_size graphics::GetOutputTextExtent(const ::scoped_string & scopedstr)
+   //i32_size graphics::GetOutputTextExtent(const ::scoped_string & scopedstr)
    //{
 
    //   // ASSERT(m_hdc != nullptr);
 
-   //   ::int_size size;
+   //   ::i32_size size;
 
    //   wstring wstr = utf8_to_unicode(str);
 
-   //   //::GetTextExtentPoint32W(m_hdc, wstr, (double)wstr.get_length(), &size);
+   //   //::GetTextExtentPoint32W(m_hdc, wstr, (::f64)wstr.get_length(), &size);
 
    //   return size;
 
    //}
 
 //
-//   bool graphics::get_text_extent(double_size & size, const ::scoped_string & scopedstrString, character_count nCount, character_count iIndex)
+//   bool graphics::get_text_extent(::f64_size & size, const ::scoped_string & scopedstrString, character_count nCount, character_count iIndex)
 //   {
 //
 //      //// ASSERT(m_hdc != nullptr);
 //
-//      set(m_pfont);
+//      set(m_pwritetextfont);
 //
-//      ::pointer<font>pfont = m_pfont;
+//      ::pointer<font>pwritetextfont = m_pwritetextfont;
 //
-//      ::int_size s;
+//      ::i32_size s;
 //
 //      wstring wstr = utf8_to_unicode(string(&lpszString[iIndex], nCount));
 //
-//      //if (!::GetTextExtentPoint32W(pfont->m_hdcFont, wstr, (double)wstr.get_length(), &s))
+//      //if (!::GetTextExtentPoint32W(pwritetextfont->m_hdcFont, wstr, (::f64)wstr.get_length(), &s))
 ////         return false;
 //
 //      //// FreeType
@@ -5568,10 +5812,10 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
 //      //if (FT_New_Face(ft, "fonts/arial.ttf", 0, &face))
 //      //   std::cout << "ERROR::FREETYPE: Failed to load font" << std::endl;
 //
-//      //// Set int_size to load glyphs as
+//      //// Set i32_size to load glyphs as
 //      //FT_Set_Pixel_Sizes(face, 0, 48);
 //
-//      //// Disable unsigned char-alignment restriction
+//      //// Disable ::u8-alignment restriction
 //      //glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 //
 //      //// Load first 128 characters of ASCII set
@@ -5626,20 +5870,20 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
 //   }
 //
 //
-//   bool graphics::get_text_extent(double_size & size, const ::scoped_string & scopedstrString, character_count nCount)
+//   bool graphics::get_text_extent(::f64_size & size, const ::scoped_string & scopedstrString, character_count nCount)
 //   {
 //
 //      //// ASSERT(m_hdc != nullptr);
 //
-//      set(m_pfont);
+//      set(m_pwritetextfont);
 //
-//      ::pointer<font>pfont = m_pfont;
+//      ::pointer<font>pwritetextfont = m_pwritetextfont;
 //
-//      ::int_size s;
+//      ::i32_size s;
 //
 //      wstring wstr = utf8_to_unicode(lpszString, nCount);
 //
-//      //if (!::GetTextExtentPoint32W(pfont->m_hdcFont, wstr, (double)wstr.get_length(), &s))
+//      //if (!::GetTextExtentPoint32W(pwritetextfont->m_hdcFont, wstr, (::f64)wstr.get_length(), &s))
 //        // return false;
 //
 //      size.cx = s.cx;
@@ -5651,20 +5895,20 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
 //   }
 //
 //
-//   bool graphics::get_text_extent(double_size & size, const ::scoped_string & scopedstr)
+//   bool graphics::get_text_extent(::f64_size & size, const ::scoped_string & scopedstr)
 //   {
 //
 //      //// ASSERT(m_hdc != nullptr);
 //
-//      set(m_pfont);
+//      set(m_pwritetextfont);
 //
-//      ::pointer<font>pfont = m_pfont;
+//      ::pointer<font>pwritetextfont = m_pwritetextfont;
 //
-//      ::int_size s;
+//      ::i32_size s;
 //
 //      wstring wstr = utf8_to_unicode(str);
 //
-//      //if (::GetTextExtentPoint32W(pfont->m_hdcFont, wstr, (double)wstr.get_length(), &s))
+//      //if (::GetTextExtentPoint32W(pwritetextfont->m_hdcFont, wstr, (::f64)wstr.get_length(), &s))
 //        // return false;
 //
 //      size.cx = s.cx;
@@ -5676,17 +5920,17 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
 //   }
 
 
-   //void graphics::fill_rectangle(const double_rectangle& rectangle, color32_t color32)
+   //void graphics::fill_rectangle(const ::f64_rectangle& rectangle, color32_t color32)
    //{
 
    //   try
    //   {
 
-   //      if (m_pbitmap.is_set())
+   //      if (m_pdraw2dbitmap.is_set())
    //      {
 
 
-   //         ::int_size s = m_pbitmap.cast < bitmap>()->m_sizeOut;
+   //         ::i32_size s = m_pdraw2dbitmap.cast < bitmap>()->m_sizeOut;
 
    //         if (s.area() <= 0)
    //         {
@@ -5714,61 +5958,61 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
    //}
 
 
-   void graphics::draw_line(const int_point& point1, const int_point& point2, ::draw2d::pen* ppen)
+   void graphics::draw_line(const i32_point& point1, const i32_point& point2, ::draw2d::pen* pdraw2dpen)
    {
 
       auto pcontext = gpu_context();
 
       // gpu::draw2d
 
-      //::opengl::line(point1.x, point1.y, point2.x, point2.y, (float)(ppen->m_dWidth),
-      //   ppen->m_color.f32_red(), ppen->m_color.f32_green(),
-      //   ppen->m_color.f32_blue(),
-      //   ppen->m_color.f32_opacity(), 0.f, 0.f, true);
+      //::opengl::line(point1.x, point1.y, point2.x, point2.y, (::f32)(pdraw2dpen->m_dWidth),
+      //   pdraw2dpen->m_color.f32_red(), pdraw2dpen->m_color.f32_green(),
+      //   pdraw2dpen->m_color.f32_blue(),
+      //   pdraw2dpen->m_color.f32_opacity(), 0.f, 0.f, true);
 
-      /*glLineWidth(ppen->m_dWidth);
+      /*glLineWidth(pdraw2dpen->m_dWidth);
 
       glBegin(GL_LINES);
 
-      ::opengl::color(ppen->m_color);
+      ::opengl::color(pdraw2dpen->m_color);
 
       glVertex2f(point1.x, point1.y);
       glVertex2f(point2.x, point2.y);
 
       glEnd();*/
 
-      m_point.x = point2.x;
-      m_point.y = point2.y;
+      m_pointCurrent.x = point2.x;
+      m_pointCurrent.y = point2.y;
 
       //return true;
 
    }
 
 
-   void graphics::line(double x1, double y1, double x2, double y2)
+   void graphics::line(::f64 x1, ::f64 y1, ::f64 x2, ::f64 y2)
    {
 
       auto pcontext = gpu_context();
 
       //// gpu::draw2d
 
-      //if (::is_set(m_ppen))
+      //if (::is_set(m_pdraw2dpen))
       //{
 
-      //   glLineWidth((float)(m_ppen->m_dWidth));
+      //   glLineWidth((::f32)(m_pdraw2dpen->m_dWidth));
 
       //}
 
       //glBegin(GL_LINES);
 
-      //if (::is_set(m_ppen))
+      //if (::is_set(m_pdraw2dpen))
       //{
 
-      //   ::opengl::color(m_ppen->m_color);
+      //   ::opengl::color(m_pdraw2dpen->m_color);
 
       //}
 
-      //::double_polygon polygon;
+      //::f64_polygon polygon;
 
       //polygon.add(m_point);
       //polygon.add({ x, y });
@@ -5784,15 +6028,15 @@ void graphics::FillSolidRect(double x, double y, double cx, double cy, color32_t
 
       //glEnd();
 
-      m_point.x = x2;
-      m_point.y = y2;
+      m_pointCurrent.x = x2;
+      m_pointCurrent.y = y2;
 
       //return true;
 
    }
 
 
-   void graphics::text_out(double x, double yParam, const ::scoped_string& scopedstr)
+   void graphics::text_out(::f64 x, ::f64 yParam, const ::scoped_string& scopedstr)
    {
 
       auto pcontext = gpu_context();
@@ -5846,35 +6090,37 @@ color = vec4(c.r,c.g, c.b, c.a);
          
       }
 
-      auto pcommandbuffer = pcontext->m_pgpurenderer->getCurrentCommandBuffer2(::gpu::current_frame());
+      auto pcommandbuffer = pcontext->m_pgpurenderer->getCurrentCommandBuffer2(::gpu::current_layer());
 
       auto pgpurendertarget = pcontext->m_pgpurenderer->render_target();
 
-      auto ptextureTarget = pgpurendertarget->current_texture(::gpu::current_frame());
+      auto ptexturesiteTarget = pgpurendertarget->current_texture(::gpu::current_layer(), true);
 
-      m_pgpushaderTextOut->bind(pcommandbuffer, ptextureTarget);
+      auto ptextureTarget = ptexturesiteTarget->gpu_texture();
 
-      auto color = m_pbrush->m_color;
+      m_pgpushaderTextOut->bind(pcommandbuffer, ptexturesiteTarget);
+
+      auto color = m_pdraw2dbrush->m_color;
       //shader.use();
       ::cast<::gpu::shader>pshader = m_pgpushaderTextOut;
-      pshader->set_sequence4("textColor", { __expand_float_pre_rgba(color) });
+      pshader->set_sequence4("textColor", { __expand_f32_pre_rgba(color) });
       // glUniform3f(glGetUniformLocation(shader.ID, "textColor"), color.x, color.y, color.z);
 
       //auto pcontext = gpu_context();
 
       floating_matrix4 projection = pcontext->ortho(
          0.0f, 
-         static_cast<float>(pcontext->m_rectangle.width()),
+         static_cast<::f32>(pcontext->width()),
          0.0f,
-         static_cast<float>(pcontext->m_rectangle.height()));
+         static_cast<::f32>(pcontext->height()));
       pshader->set_matrix4("projection", projection);
 
-      set(m_pfont);
+      set(m_pwritetextfont);
       
-      ::pointer<font>pfont = m_pfont;
+      ::pointer<font>pwritetextfont = m_pwritetextfont;
       
 
-      auto pgpuface = get_face(pfont);
+      auto pgpuface = get_face(pwritetextfont);
       ::cast < draw2d_gpu::face>pface = pgpuface;
 
       //glActiveTexture(GL_TEXTURE0);
@@ -5899,26 +6145,26 @@ color = vec4(c.r,c.g, c.b, c.a);
 
          warning() << "draw_text: " << str;
       }
-      // float scale;
-      //if (pfont->m_fontsize.eunit() == e_unit_point)
+      // ::f32 scale;
+      //if (pwritetextfont->m_fontsize.eunit() == e_unit_point)
       //{
-      //   scale = pfont->m_fontsize.as_float() / FONT_POINT_DENOMINATOR;
+      //   scale = pwritetextfont->m_fontsize.as_f32() / FONT_POINT_DENOMINATOR;
       //}
       //else
       //{
-      //   scale = pfont->m_fontsize.as_float() / FONT_PIXEL_DENOMINATOR;
+      //   scale = pwritetextfont->m_fontsize.as_f32() / FONT_PIXEL_DENOMINATOR;
       //}
       //auto y = m_pgpucontextCompositor->m_rectangle.height() - yParam - pface->m_iPixelSize;
       auto y = yParam;
 
 
-      ::int_point point(x, y);
-      int Δx = 0;
+      ::i32_point point(x, y);
+      ::i32 Δx = 0;
       m_m1.transform(point);
 
       //auto pcontext = gpu_context();
 
-      point.y = pcontext->m_rectangle.height() - point.y - pface->m_iPixelSize;
+      point.y = pcontext->height() - point.y - pface->m_iPixelSize;
       //auto pcommandbuffer = ::gpu::current_command_buffer();
       //glEnable(GL_CULL_FACE);
       //::opengl::check_error("");
@@ -5929,11 +6175,11 @@ color = vec4(c.r,c.g, c.b, c.a);
 
          auto & ch = pface->get_character(strChar);
 
-         float xpos = point.x + Δx + ch.Bearing.x;
-         float ypos = point.y - (ch.Size.y - ch.Bearing.y);
+         ::f32 xpos = (::f32)(point.x + Δx + ch.Bearing.x);
+         ::f32 ypos = (::f32)(point.y - (ch.Size.y - ch.Bearing.y));
 
-         float w = ch.Size.x;
-         float h = ch.Size.y;
+         ::f32 w = (::f32) ch.Size.x;
+         ::f32 h = (::f32) ch.Size.y;
          // update VBO for each character
          array< ::graphics3d::sequence2_uv> vertexes = {
              {{ xpos,     ypos + h},{   0.0f, 0.0f} },
@@ -5961,7 +6207,7 @@ color = vec4(c.r,c.g, c.b, c.a);
             //glBindTexture(GL_TEXTURE_2D, ch.TextureID);
             //::opengl::check_error("");
             //// update content of VBO memory
-            //int iVbo = pface->m_FaceVBO;
+            //::i32 iVbo = pface->m_FaceVBO;
             //glBindBuffer(GL_ARRAY_BUFFER, iVbo);
             //::opengl::check_error("");
             //glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertexes), vertexes); // be sure to use glBufferSubData and not glBufferData
@@ -5976,7 +6222,7 @@ color = vec4(c.r,c.g, c.b, c.a);
             //glBindTexture(GL_TEXTURE_2D, ch.TextureID);
             //::opengl::check_error("");
             //// update content of VBO memory
-            //int iVbo = pface->m_FaceVBO;
+            //::i32 iVbo = pface->m_FaceVBO;
             //glBindBuffer(GL_ARRAY_BUFFER, iVbo);
             //::opengl::check_error("");
             //glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(vertexes), vertexes); // be sure to use glBufferSubData and not glBufferData
@@ -6001,10 +6247,10 @@ color = vec4(c.r,c.g, c.b, c.a);
    }
 
 
-   //void graphics::text_out_2024_and_before(double x, double y, const ::scoped_string& scopedstr)
+   //void graphics::text_out_2024_and_before(::f64 x, ::f64 y, const ::scoped_string& scopedstr)
    //{
 
-   //   if (m_pfont.is_null())
+   //   if (m_pwritetextfont.is_null())
    //   {
 
    //      return;
@@ -6021,27 +6267,27 @@ color = vec4(c.r,c.g, c.b, c.a);
 
    //   //return true;
 
-   //   set(m_pfont);
+   //   set(m_pwritetextfont);
 
-   //   ::pointer<font>pfont = m_pfont;
+   //   ::pointer<font>pwritetextfont = m_pwritetextfont;
 
-   //   float length = 0.f;
+   //   ::f32 length = 0.f;
 
-   //   for (unsigned int loop = 0; loop < scopedstr.size(); loop++)	// Loop To Find Text Length
+   //   for (::u32 loop = 0; loop < scopedstr.size(); loop++)	// Loop To Find Text Length
    //   {
 
-   //      length += pfont->m_gmf[scopedstr[loop]].gmfCellIncX;			// Increase Length By Each Characters Width
+   //      length += pwritetextfont->m_gmf[scopedstr[loop]].gmfCellIncX;			// Increase Length By Each Characters Width
 
    //   }
 
-   //   glTranslatef((float)(x), (float)(y), 0.0f);					// Center Our Text On The Screen
+   //   glTranslatef((::f32)(x), (::f32)(y), 0.0f);					// Center Our Text On The Screen
 
    //   glPushAttrib(GL_LIST_BIT);							// Pushes The Display List Bits
-   //   glListBase(pfont->m_baseFont);									// Sets The Base Character to 0
+   //   glListBase(pwritetextfont->m_baseFont);									// Sets The Base Character to 0
    //   glCallLists((GLsizei)scopedstr.size(), GL_UNSIGNED_BYTE, scopedstr.begin());	// Draws The Display List Text
    //   glPopAttrib();										// Pops The Display List Bits      }
 
-   //   glTranslatef((float)(-x), (float)(-y), 0.0f);					// Center Our Text On The Screen
+   //   glTranslatef((::f32)(-x), (::f32)(-y), 0.0f);					// Center Our Text On The Screen
 
    //   //return true;
 
@@ -6056,13 +6302,13 @@ color = vec4(c.r,c.g, c.b, c.a);
    }
 
 
-   void graphics::set(::draw2d::pen* ppen)
+   void graphics::set(::draw2d::pen* pdraw2dpen)
    {
 
-      ::draw2d::graphics::set(ppen);
-      //glLineWidth(ppen->m_dWidth);
+      ::draw2d::graphics::set(pdraw2dpen);
+      //glLineWidth(pdraw2dpen->m_dWidth);
 
-      //::opengl::color(ppen->m_color);
+      //::opengl::color(pdraw2dpen->m_color);
 
       //return ::success;
 
@@ -6070,11 +6316,11 @@ color = vec4(c.r,c.g, c.b, c.a);
 
 
 
-   void graphics::set(::draw2d::brush* pbrush)
+   void graphics::set(::draw2d::brush* pdraw2dbrush)
    {
 
-      ::gpu::graphics::set(pbrush);
-      //::opengl::color(pbrush->m_color);
+      ::gpu::graphics::set(pdraw2dbrush);
+      //::opengl::color(pdraw2dbrush->m_color);
 
       //return ::success;
 
@@ -6082,10 +6328,10 @@ color = vec4(c.r,c.g, c.b, c.a);
 
 
 
-   void graphics::set(::write_text::font* pfont)
+   void graphics::set(::write_text::font* pwritetextfont)
    {
 
-      if (::is_null(pfont))
+      if (::is_null(pwritetextfont))
       {
 
          //return ::error_failed;
@@ -6093,16 +6339,16 @@ color = vec4(c.r,c.g, c.b, c.a);
 
       }
 
-      ::draw2d::graphics::set(pfont);
+      ::draw2d::graphics::set(pwritetextfont);
 
-      //pfont->get_os_data(this);
+      //pwritetextfont->get_os_data(this);
 
       //return ::success;
 
    }
 
 
-   void graphics::set(::draw2d::bitmap* pbitmap)
+   void graphics::set(::draw2d::bitmap* pdraw2dbitmap)
    {
 
       //return ::success;
@@ -6110,7 +6356,7 @@ color = vec4(c.r,c.g, c.b, c.a);
    }
 
 
-   ::draw2d::object* graphics::set_stock_object(int nIndex)
+   ::draw2d::object* graphics::set_stock_object(::i32 nIndex)
    {
 
       return nullptr;
@@ -6215,7 +6461,7 @@ color = vec4(c.r,c.g, c.b, c.a);
    }
 
 
-   void graphics::_draw_raw(const ::double_rectangle& rectangleTarget, ::image::image* pimage, const ::image::image_drawing_options& imagedrawingoptionsParam, const ::double_point& pointSrc)
+   void graphics::_draw_raw(const ::f64_rectangle& rectangleTarget, ::image::image* pimage, const ::image::image_drawing_options& imagedrawingoptionsParam, const ::f64_point& pointSrc)
    {
 
 
@@ -6247,14 +6493,14 @@ color = vec4(c.r,c.g, c.b, c.a);
    //   }
 
 
-      //void graphics::fill_rectangle(const double_rectangle& rectangle, color32_t color32)
+      //void graphics::fill_rectangle(const ::f64_rectangle& rectangle, color32_t color32)
       //{
 
 
 
       //}
 
-   //   void * graphics::get_os_data_ex(int i) const
+   //   void * graphics::get_os_data_ex(::i32 i) const
    //   {
    //
    //      if(i == 1)
@@ -6271,7 +6517,7 @@ color = vec4(c.r,c.g, c.b, c.a);
    //   }
 
 
-   //   void graphics::release_os_data_ex(int i,void * p)
+   //   void graphics::release_os_data_ex(::i32 i,void * p)
    //   {
    //      if(i == 1)
    //      {
@@ -6342,13 +6588,13 @@ color = vec4(c.r,c.g, c.b, c.a);
    void* graphics::detach()
    {
 
-      //plusplus::Graphics * pgraphics = m_pgraphics;
+      //plusplus::Graphics * pdraw2dgraphics = m_pgraphics;
 
       //m_pgraphics = nullptr;
 
       //m_hdc = nullptr;
 
-      //return pgraphics;
+      //return pdraw2dgraphics;
 
       return nullptr;
 
@@ -6356,36 +6602,36 @@ color = vec4(c.r,c.g, c.b, c.a);
 
    //plusplus::Font * graphics::gl2d_font()
    //{
-   //   if(m_pfont.is_null())
+   //   if(m_pwritetextfont.is_null())
    //   {
-   //      m_pfont.create(this);
-   //      if(m_pfont.is_set())
+   //      m_pwritetextfont.create(this);
+   //      if(m_pwritetextfont.is_set())
    //      {
-   //         m_pfont->m_powner = this;
+   //         m_pwritetextfont->m_powner = this;
    //      }
    //   }
-   //   if(m_pfont.is_null())
+   //   if(m_pwritetextfont.is_null())
    //   {
    //      return nullptr;
    //   }
-   //   return (plusplus::Font *) m_pfont->get_os_data();
+   //   return (plusplus::Font *) m_pwritetextfont->get_os_data();
    //}
 
    //plusplus::Brush * graphics::gl2d_brush()
    //{
-   //   if(m_pbrush.is_null())
+   //   if(m_pdraw2dbrush.is_null())
    //   {
-   //      m_pbrush.create(this);
-   //      if(m_pbrush.is_set())
+   //      m_pdraw2dbrush.create(this);
+   //      if(m_pdraw2dbrush.is_set())
    //      {
-   //         m_pbrush->m_powner = this;
+   //         m_pdraw2dbrush->m_powner = this;
    //      }
    //   }
-   //   if(m_pbrush.is_null())
+   //   if(m_pdraw2dbrush.is_null())
    //   {
    //      return nullptr;
    //   }
-   //   return (plusplus::Brush *) m_pbrush->get_os_data();
+   //   return (plusplus::Brush *) m_pdraw2dbrush->get_os_data();
    //}
 
    //plusplus::Pen * graphics::gl2d_pen()
@@ -6393,19 +6639,19 @@ color = vec4(c.r,c.g, c.b, c.a);
 
    //   synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-   //   if(m_ppen.is_null())
+   //   if(m_pdraw2dpen.is_null())
    //   {
-   //      m_ppen.create(this);
-   //      if(m_ppen.is_set())
+   //      m_pdraw2dpen.create(this);
+   //      if(m_pdraw2dpen.is_set())
    //      {
-   //         m_ppen->m_powner = this;
+   //         m_pdraw2dpen->m_powner = this;
    //      }
    //   }
-   //   if(m_ppen.is_null())
+   //   if(m_pdraw2dpen.is_null())
    //   {
    //      return nullptr;
    //   }
-   //   return (plusplus::Pen *) m_ppen->get_os_data();
+   //   return (plusplus::Pen *) m_pdraw2dpen->get_os_data();
    //}
 
    //plusplus::FillMode graphics::gl2d_get_fill_mode()
@@ -6414,18 +6660,18 @@ color = vec4(c.r,c.g, c.b, c.a);
    //}
 
 
-   bool graphics::blur(bool bExpand, double dRadius, const ::int_rectangle& rectangleParam)
+   bool graphics::blur(bool bExpand, ::f64 dRadius, const ::i32_rectangle& rectangleParam)
    {
 
       //   // Commented Out for Running in cosan machine running Windows 2008
 
-      //   //if(m_pbitmap.is_null() || m_pbitmap->get_os_data() == nullptr)
+      //   //if(m_pdraw2dbitmap.is_null() || m_pdraw2dbitmap->nok())
       //   //   return false;
 
       //   //plusplus::BlurParams myBlurParams;
 
       //   //myBlurParams.expandEdge    = bExpand ? 1 : 0;
-      //   //myBlurParams.radius        = (float) dRadius;
+      //   //myBlurParams.radius        = (::f32) dRadius;
 
       //   //plusplus::Blur myBlur;
       //   //myBlur.SetParameters(&myBlurParams);
@@ -6444,18 +6690,18 @@ color = vec4(c.r,c.g, c.b, c.a);
 
       //   //m.TransformPoints(points, 2);
 
-      //   ////plusplus::rectF float_rectangle(points[0].X, points[0].Y, points[1].X - points[0].X, points[1].Y - points[0].Y);
+      //   ////plusplus::rectF ::f32_rectangle(points[0].X, points[0].Y, points[1].X - points[0].X, points[1].Y - points[0].Y);
 
-      //   //::double_rectangle ::double_rectangle;
+      //   //::f64_rectangle ::f64_rectangle;
 
-      //   //rectangle.left      = (::double) points[0].X;
-      //   //rectangle.top       = (::double) points[0].Y;
-      //   //rectangle.right     = (::double) points[1].X;
-      //   //rectangle.bottom    = (::double) points[1].Y;
+      //   //rectangle.left      = (::::f64) points[0].X;
+      //   //rectangle.top       = (::::f64) points[0].Y;
+      //   //rectangle.right     = (::::f64) points[1].X;
+      //   //rectangle.bottom    = (::::f64) points[1].Y;
 
-      //   //plusplus::Bitmap * pbitmap = ((plusplus::Bitmap *) m_pbitmap->get_os_data());
+      //   //plusplus::Bitmap * pdraw2dbitmap = ((plusplus::Bitmap *) m_pdraw2dbitmap->get_os_data());
 
-      //   //pbitmap->ApplyEffect(&myBlur, &rectangle);
+      //   //pdraw2dbitmap->ApplyEffect(&myBlur, &rectangle);
 
       //   return true;
 
@@ -6463,7 +6709,7 @@ color = vec4(c.r,c.g, c.b, c.a);
    }
 
 
-   double graphics::get_dpix() const
+   ::f64 graphics::get_dpix() const
    {
 
       //if (m_pgraphics == nullptr)
@@ -6476,7 +6722,7 @@ color = vec4(c.r,c.g, c.b, c.a);
    }
 
 
-   double graphics::get_dpiy() const
+   ::f64 graphics::get_dpiy() const
    {
 
       //if (m_pgraphics == nullptr)
@@ -6568,84 +6814,84 @@ color = vec4(c.r,c.g, c.b, c.a);
 
 
 
-   void graphics::create_window_graphics(const ::operating_system::window & operatingsystemwindow)
-   {
-
-      // http://stackoverflow.com/questions/4052940/how-to-make-an-opengl-rendering-context-with-transparent-background
-      //
-
-      //PIXELFORMATDESCRIPTOR pfd =
-      //{
-      //   sizeof(PIXELFORMATDESCRIPTOR),
-      //   1,                                // Version Number
-      //   PFD_DRAW_TO_WINDOW |         // Format Must Support Window
-      //   PFD_SUPPORT_OPENGL |         // Format Must Support OpenGL
-      //   PFD_SUPPORT_COMPOSITION |         // Format Must Support Composition
-      //   PFD_DOUBLEBUFFER,                 // Must Support Double Buffering
-      //   PFD_TYPE_RGBA,                    // Request An RGBA Format
-      //   32,                               // Select Our Color Depth
-      //   0, 0, 0, 0, 0, 0,                 // Color Bits Ignored
-      //   8,                                // An Alpha Buffer
-      //   0,                                // Shift Bit Ignored
-      //   0,                                // No Accumulation Buffer
-      //   0, 0, 0, 0,                       // Accumulation Bits Ignored
-      //   24,                               // 16Bit Z-Buffer (Depth Buffer)
-      //   8,                                // Some Stencil Buffer
-      //   0,                                // No Auxiliary Buffer
-      //   PFD_MAIN_PLANE,                   // Main Drawing Layer
-      //   0,                                // Reserved
-      //   0, 0, 0                           // Layer Masks Ignored
-      //};
-
-
-      //DWM_BLURBEHIND bb = { 0 };
-      ////HRGN hRgn = CreateRectRgn(0, 0, -1, -1);
-      ////bb.dwFlags = DWM_BB_ENABLE | DWM_BB_BLURREGION;
-      //bb.dwFlags = DWM_BB_ENABLE;
-      ////bb.hRgnBlur = hRgn;
-      //bb.fEnable = true;
-      //DwmEnableBlurBehindWindow(wnd, &bb);
-
-
-      //m_hdc = GetDC(wnd);
-      //int PixelFormat = ChoosePixelFormat(m_hdc, &pfd);
-      //if (PixelFormat == 0)
-      //{
-      //   ASSERT(0);
-      //   return false;
-      //}
-
-      //BOOL bResult = SetPixelFormat(m_hdc, PixelFormat, &pfd);
-      //if (bResult == false)
-      //{
-      //   ASSERT(0);
-      //   return false;
-      //}
-
-      //m_hglrc = wglCreateContext(m_hdc);
-      //if (!m_hglrc)
-      //{
-      //   ASSERT(0);
-      //   return false;
-      //}
-
-//      return true;
-      //return false;
-
-   }
+//   void graphics::create_window_graphics(const ::operating_system::window & operatingsystemwindow)
+//   {
+//
+//      // http://stackoverflow.com/questions/4052940/how-to-make-an-opengl-rendering-context-with-transparent-background
+//      //
+//
+//      //PIXELFORMATDESCRIPTOR pfd =
+//      //{
+//      //   sizeof(PIXELFORMATDESCRIPTOR),
+//      //   1,                                // Version Number
+//      //   PFD_DRAW_TO_WINDOW |         // Format Must Support Window
+//      //   PFD_SUPPORT_OPENGL |         // Format Must Support OpenGL
+//      //   PFD_SUPPORT_COMPOSITION |         // Format Must Support Composition
+//      //   PFD_DOUBLEBUFFER,                 // Must Support Double Buffering
+//      //   PFD_TYPE_RGBA,                    // Request An RGBA Format
+//      //   32,                               // Select Our Color Depth
+//      //   0, 0, 0, 0, 0, 0,                 // Color Bits Ignored
+//      //   8,                                // An Alpha Buffer
+//      //   0,                                // Shift Bit Ignored
+//      //   0,                                // No Accumulation Buffer
+//      //   0, 0, 0, 0,                       // Accumulation Bits Ignored
+//      //   24,                               // 16Bit Z-Buffer (Depth Buffer)
+//      //   8,                                // Some Stencil Buffer
+//      //   0,                                // No Auxiliary Buffer
+//      //   PFD_MAIN_PLANE,                   // Main Drawing Layer
+//      //   0,                                // Reserved
+//      //   0, 0, 0                           // Layer Masks Ignored
+//      //};
+//
+//
+//      //DWM_BLURBEHIND bb = { 0 };
+//      ////HRGN hRgn = CreateRectRgn(0, 0, -1, -1);
+//      ////bb.dwFlags = DWM_BB_ENABLE | DWM_BB_BLURREGION;
+//      //bb.dwFlags = DWM_BB_ENABLE;
+//      ////bb.hRgnBlur = hRgn;
+//      //bb.fEnable = true;
+//      //DwmEnableBlurBehindWindow(wnd, &bb);
+//
+//
+//      //m_hdc = GetDC(wnd);
+//      //::i32 PixelFormat = ChoosePixelFormat(m_hdc, &pfd);
+//      //if (PixelFormat == 0)
+//      //{
+//      //   ASSERT(0);
+//      //   return false;
+//      //}
+//
+//      //BOOL bResult = SetPixelFormat(m_hdc, PixelFormat, &pfd);
+//      //if (bResult == false)
+//      //{
+//      //   ASSERT(0);
+//      //   return false;
+//      //}
+//
+//      //m_hglrc = wglCreateContext(m_hdc);
+//      //if (!m_hglrc)
+//      //{
+//      //   ASSERT(0);
+//      //   return false;
+//      //}
+//
+////      return true;
+//      //return false;
+//
+//   }
 
 
    //oswindow graphics::get_window_handle() const
    //{
 
-   //   if (::is_null(m_puserinteraction))
+   //   if (::is_null(m_puserinteractionDraw2dGraphics))
    //   {
 
    //      return nullptr;
 
    //   }
 
-   //   return m_puserinteraction->get_handle();
+   //   return m_puserinteractionDraw2dGraphics->get_handle();
 
    //}
 
@@ -6659,59 +6905,59 @@ color = vec4(c.r,c.g, c.b, c.a);
    }
 
 
-   //void graphics::_add_clipping_shape(const ::double_rectangle & rectangle, ::draw2d::region * pregion)
+   //void graphics::_add_clipping_shape(const ::f64_rectangle & rectangle, ::draw2d::region * pregion)
    //{
 
 
    //}
 
-   void graphics::send_on_context(::draw2d::graphics_context *pgraphicscontext, const ::procedure &procedure)
+   void graphics::send(const ::procedure &procedure)
    {
 
-      ::draw2d_gpu::graphics::send_on_context(pgraphicscontext, procedure);
+      ::gpu::graphics::send(procedure);
 
       //m_pgpucontextCompositor->send(procedure);
 
    }
 
 
-   void graphics::start_gpu_layer(::gpu::frame * pgpuframe)
-   {
+   //void graphics::start_gpu_layer(::gpu::layer * pgpulayer)
+   //{
 
-      auto pcontext = gpu_context();
+   //   auto pcontext = gpu_context();
 
-      // gpu::draw2d
+   //   // gpu::draw2d
 
-      ::draw2d_gpu::graphics::start_gpu_layer(pgpuframe);
+   //   ::draw2d_gpu::graphics::start_gpu_layer(pgpulayer);
 
-      //glglgl  glClearColor(0.0f, 0.0f, 0.0f, 0.0f); // Clear the background to transparent
-      //glglgl  ::opengl::check_error("");
-      //glglgl  glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); // Clear the color and depth buffers
-      //glglgl  ::opengl::check_error("");
-      //glglgl  glDepthMask(GL_FALSE); // Disable writing to depth buffer
-      //glglgl  ::opengl::check_error("");
-      //glglgl  glDisable(GL_DEPTH_TEST); // Disable depth testing
-      //glglgl  ::opengl::check_error("");
+   //   //glglgl  glClearColor(0.0f, 0.0f, 0.0f, 0.0f); // Clear the background to transparent
+   //   //glglgl  ::opengl::check_error("");
+   //   //glglgl  glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); // Clear the color and depth buffers
+   //   //glglgl  ::opengl::check_error("");
+   //   //glglgl  glDepthMask(GL_FALSE); // Disable writing to depth buffer
+   //   //glglgl  ::opengl::check_error("");
+   //   //glglgl  glDisable(GL_DEPTH_TEST); // Disable depth testing
+   //   //glglgl  ::opengl::check_error("");
 
-      auto ealphamode = m_ealphamode;
-      m_ealphamode = ::draw2d::e_alpha_mode_none; // Set alpha mode to blend for GPU layer
-      set_alpha_mode(m_ealphamode);
+   //   auto ealphamode = m_ealphamode;
+   //   m_ealphamode = ::draw2d::e_alpha_mode_none; // Set alpha mode to blend for GPU layer
+   //   set_alpha_mode(m_ealphamode);
 
-   }
+   //}
 
 
-   ::gpu::frame * graphics::end_gpu_layer(::gpu::frame * pgpuframe)
-   {
+   //::gpu::frame * graphics::end_gpu_layer(::gpu::layer * pgpulayer)
+   //{
 
-      return ::draw2d_gpu::graphics::end_gpu_layer(pgpuframe);
+   //   return ::draw2d_gpu::graphics::end_gpu_layer(pgpulayer);
 
-   }
+   //}
 
 
    ::gpu::context* graphics::gpu_context()
    {
 
-      return ::draw2d_gpu::graphics::gpu_context();
+      return ::gpu::graphics::gpu_context();
 
    }
 
@@ -6733,25 +6979,25 @@ color = vec4(c.r,c.g, c.b, c.a);
    }
 
 
-   ////void graphics::on_begin_draw(::acme::windowing::window * pacmewindowingwindow, const ::int_size & sz)
+   ////void graphics::on_begin_draw(::acme::windowing::window * pacmewindowingwindow, const ::i32_size & sz)
    //void graphics::on_begin_draw()
    //{
 
    //   //thread_select();
 
-   //   ::int_size size;
+   //   ::i32_size size;
 
-   //   if (!m_puserinteraction && m_papplication->m_bUseSwapChainWindow)
+   //   if (!m_puserinteractionDraw2dGraphics && m_papplication->m_bUseSwapChainWindow)
    //   {
 
-   //      m_puserinteraction = dynamic_cast <::user::interaction*>(m_pwindow->m_pacmeuserinteraction.m_p);
+   //      m_puserinteractionDraw2dGraphics = dynamic_cast <::user::interaction*>(m_pwindow->m_pacmeuserinteraction.m_p);
 
    //   }
 
-   //   if (m_puserinteraction && !m_puserinteraction->size().is_empty())
+   //   if (m_puserinteractionDraw2dGraphics && !m_puserinteractionDraw2dGraphics->size().is_empty())
    //   {
 
-   //      size = m_puserinteraction->size();
+   //      size = m_puserinteractionDraw2dGraphics->size();
 
    //   }
    //   else
@@ -6765,7 +7011,7 @@ color = vec4(c.r,c.g, c.b, c.a);
 
    //   ::cast < ::gpu_opengl::renderer >prenderer = m_pgpucontextCompositor->get_renderer();
 
-   //   m_pgpucontextCompositor->set_placement({ int_point{}, size });
+   //   m_pgpucontextCompositor->set_placement({ i32_point{}, size });
 
    //   if (m_egraphics & e_graphics_draw)
    //   {
@@ -6830,11 +7076,11 @@ color = vec4(c.r,c.g, c.b, c.a);
 
    //         //m_pgpucontextCompositor->m_prenderer->on_end_draw();
 
-   //         //::double_rectangle r{ 0.0, 0.0, 1920.0, 1080.0 };
+   //         //::f64_rectangle r{ 0.0, 0.0, 1920.0, 1080.0 };
 
    //         //fill_solid_rectangle(r, argb(255, 100, 200, 240));
 
-   //         //::double_rectangle r2{ 100.0, 100.0, 1920.0, 1980.0 };
+   //         //::f64_rectangle r2{ 100.0, 100.0, 1920.0, 1980.0 };
 
    //         //set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
@@ -6852,7 +7098,7 @@ color = vec4(c.r,c.g, c.b, c.a);
 
    //         prenderer->endFrame();
 
-   //         prenderer->endDraw(m_puserinteraction);
+   //         prenderer->endDraw(m_puserinteractionDraw2dGraphics);
 
    //      }
 
@@ -6979,7 +7225,7 @@ color = vec4(c.r,c.g, c.b, c.a);
    {
 
 
-      ::draw2d_gpu::graphics::thread_select();
+      ::gpu::graphics::thread_select();
 
 
       ////if (thread_graphics() == this)
@@ -7012,14 +7258,14 @@ color = vec4(c.r,c.g, c.b, c.a);
    }
 
 
-   void graphics::intersect_clip(const ::double_rectangle& rectangle)
+   void graphics::intersect_clip(const ::f64_rectangle& rectangle)
    {
 
 
    }
 
 
-   void graphics::intersect_clip(const ::draw2d::clip_group& clipgroup)
+   void graphics::intersect_clip(::draw2d::clip_group * pclipgroup)
    {
 
 
@@ -7033,7 +7279,7 @@ color = vec4(c.r,c.g, c.b, c.a);
 
 
 
-BOOL CALLBACK draw2d_gpu_EnumFamCallBack(LPLOGFONT lplf, LPNEWTEXTMETRIC lpntm, unsigned int FontType, LPVOID p)
+BOOL CALLBACK draw2d_gpu_EnumFamCallBack(LPLOGFONT lplf, LPNEWTEXTMETRIC lpntm, ::u32 FontType, LPVOID p)
 {
 
    draw2d_gpu_enum_fonts* pfonts = (draw2d_gpu_enum_fonts*)p;
@@ -7065,12 +7311,12 @@ namespace opengl
 {
 
 
-   void resize(const ::int_size& size, bool bYSwap)
+   void resize(const ::i32_size& size, bool bYSwap)
    {
 
-      //double d = 200.0 / 72.0;
+      //::f64 d = 200.0 / 72.0;
 
-      //double d = 1.0;
+      //::f64 d = 1.0;
       ////glViewport(0, 0, size.cx * d, size.cy * d);
       //glglgl glViewport(0, 0, size.cx, size.cy);
       //glMatrixMode(GL_PROJECTION);
@@ -7091,15 +7337,15 @@ namespace opengl
       //glMatrixMode(GL_MODELVIEW);
       //glLoadIdentity();
       //auto left = 0.;
-      //auto right = (double) size.cx;
+      //auto right = (::f64) size.cx;
       //auto bottom = 0.;
-      //auto top = (double)size.cy;
-      //double dFar = 1.0;
-      //double dNear = -1.0;
-      //double tx = -(right + left) / (right - left);
-      //double ty = -(top + bottom) / (top - bottom);
-      //double tz = -(dFar + dNear) / (dFar - dNear);
-      //double a[] =
+      //auto top = (::f64)size.cy;
+      //::f64 dFar = 1.0;
+      //::f64 dNear = -1.0;
+      //::f64 tx = -(right + left) / (right - left);
+      //::f64 ty = -(top + bottom) / (top - bottom);
+      //::f64 tz = -(dFar + dNear) / (dFar - dNear);
+      //::f64 a[] =
       //{
       //   2.0/(right - left),0.0,0.0,tx,
       //   0.0,2.0/(top - bottom),0.0,ty,
@@ -7130,25 +7376,25 @@ namespace opengl
 
 
    ////https://community.khronos.org/t/draw-an-arc-in-opengl/57994/2
-   //inline void draw_arc(float cx, float cy, float r, float start_angle, float arc_angle, int num_segments, float fZ)
+   //inline void draw_arc(::f32 cx, ::f32 cy, ::f32 r, ::f32 start_angle, ::f32 arc_angle, ::i32 num_segments, ::f32 fZ)
    //{
-   //   float theta = arc_angle / float(num_segments - 1);//theta is now calculated from the arc angle instead, the - 1 bit comes from the fact that the arc is open
+   //   ::f32 theta = arc_angle / ::f32(num_segments - 1);//theta is now calculated from the arc angle instead, the - 1 bit comes from the fact that the arc is open
 
-   //   float tangetial_factor = tanf(theta);
+   //   ::f32 tangetial_factor = tanf(theta);
 
-   //   float radial_factor = cosf(theta);
+   //   ::f32 radial_factor = cosf(theta);
 
 
-   //   float x = r * cosf(start_angle);//we now start at the start angle
-   //   float y = r * sinf(start_angle);
+   //   ::f32 x = r * cosf(start_angle);//we now start at the start angle
+   //   ::f32 y = r * sinf(start_angle);
 
    //   glBegin(GL_LINE_STRIP);//since the arc is not a closed curve, this is a strip now
-   //   for (int ii = 0; ii < num_segments; ii++)
+   //   for (::i32 ii = 0; ii < num_segments; ii++)
    //   {
    //      glVertex3f(x + cx, y + cy, fZ);
 
-   //      float tx = -y;
-   //      float ty = x;
+   //      ::f32 tx = -y;
+   //      ::f32 ty = x;
 
    //      x += tx * tangetial_factor;
    //      y += ty * tangetial_factor;

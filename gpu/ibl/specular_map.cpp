@@ -1,20 +1,24 @@
 // From github:/tristancalderbank/OpenGL-PBR-Renderer/specular_map.cpp by
 // camilo on 2025-09-26 19:55 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "specular_map.h"
 #include "bred/gpu/binding.h"
 #include "bred/gpu/command_buffer.h"
 #include "bred/gpu/context_lock.h"
-#include "bred/gpu/texture.h"
-#include "gpu/full_screen_quad.h"
 #include "bred/gpu/device.h"
+#include "bred/gpu/render_target.h"
+#include "bred/gpu/renderer.h"
 #include "bred/gpu/types.h"
 #include "bred/platform/timer.h"
 #include "bred/gpu/context.h"
 #include "bred/gpu/shader.h"
-#include "bred/graphics3d/engine.h"
+#include "bred/gpu/texture.h"
+#include "bred/gpu/texture_site.h"
+#include "bred/graphics3d/engine_instance.h"
+#include "bred/graphics3d/immersion_layer.h"
 #include "bred/graphics3d/scene_base.h"
 #include "bred/graphics3d/skybox.h"
+#include "gpu/full_screen_quad.h"
 
 
 namespace gpu
@@ -70,10 +74,10 @@ namespace gpu
       }
 
 
-      void specular_map::initialize_specular_map(::graphics3d::scene_base * pscenebase)
+      void specular_map::initialize_specular_map(::graphics3d::scene_base * pscenebase, ::gpu::context * pgpucontext)
       {
 
-         initialize_scene_object(pscenebase);
+         initialize_scene_object(pscenebase->m_pimmersionlayer->m_pgraphics3dengineinstance->m_pgraphics3d);
          
          constructø(m_pshaderPrefilteredEnvMap);
 
@@ -91,20 +95,22 @@ namespace gpu
 
          auto pgpupropertiesVertex = ::gpu_properties<::graphics3d::shape_factory::Vertex>();
 
-         auto pinputlayoutVertex = m_pgpucontext->input_layout(pgpupropertiesVertex);
+         auto pinputlayoutVertex = pgpucontext->input_layout(pgpupropertiesVertex);
 
          m_pshaderPrefilteredEnvMap->m_propertiesPushShared.set_properties(
             ::gpu_properties<prefiltered_env_map_push_constants>());
          
-         m_pgpucontext->layout_push_constants(m_pshaderPrefilteredEnvMap->m_propertiesPushShared, false);
+         pgpucontext->layout_push_constants(m_pshaderPrefilteredEnvMap->m_propertiesPushShared, false);
 
-         m_pshaderPrefilteredEnvMap->initialize_shader_with_block(m_pgpucontext->m_pgpurenderer, blockVert, blockFrag,
+         m_pshaderPrefilteredEnvMap->initialize_shader_with_block(pgpucontext->m_pgpurenderer, blockVert, blockFrag,
                                                                   pinputlayoutVertex);
 
-         constructø(m_ptexturePrefilteredEnvMapCubemap);
+         construct_newø(m_ptexturesitePrefilteredEnvMapCubemap);
+
+         constructø(m_ptexturesitePrefilteredEnvMapCubemap->m_pgputextureSite);
 
          ::gpu::texture_attributes textureattributesPrefilteredEnvMap(
-            ::int_rectangle{API_CHANGED_ARGUMENT, m_uPrefilteredEnvMapWidth, m_uPrefilteredEnvMapHeight});
+           ::i32_size(m_uPrefilteredEnvMapWidth, m_uPrefilteredEnvMapHeight ));
 
          textureattributesPrefilteredEnvMap.set_cubemap_all_mips();
 
@@ -116,12 +122,12 @@ namespace gpu
          textureflagsPrefilteredEnvMap.m_bShaderResource = true;
          textureflagsPrefilteredEnvMap.m_bRenderTarget = true;
 
-         m_ptexturePrefilteredEnvMapCubemap->initialize_texture(
-            m_pgpucontext, 
+         m_ptexturesitePrefilteredEnvMapCubemap->gpu_texture()->create_texture(
+            pgpucontext, 
             textureattributesPrefilteredEnvMap, 
             textureflagsPrefilteredEnvMap);
 
-         m_prenderableCube = m_pgpucontext->m_pengine->shape_factory()->create_cube_001(m_pgpucontext, 1.f);
+         m_prenderableCube = pgpucontext->m_pgraphics3dengineinstance->shape_factory()->create_cube_001(pgpucontext, 1.f);
 
          constructø(m_pshaderBrdfConvolution);
 
@@ -130,12 +136,14 @@ namespace gpu
          m_pshaderBrdfConvolution->m_ecullmode = ::gpu::e_cull_mode_none;
 
          m_pshaderBrdfConvolution->initialize_shader_with_block(
-            m_pgpucontext->m_pgpurenderer, brdf_convolution_vert_memory(), brdf_convolution_frag_memory(), 
-            m_pgpucontext->input_layout(::gpu_properties<::gpu::position2_uv>()));
+            pgpucontext->m_pgpurenderer, brdf_convolution_vert_memory(), brdf_convolution_frag_memory(), 
+            pgpucontext->input_layout(::gpu_properties<::gpu::position2_uv>()));
 
-         constructø(m_ptextureBrdfConvolutionMap);
+         construct_newø(m_ptexturesiteBrdfConvolutionMap);
+         constructø(m_ptexturesiteBrdfConvolutionMap->m_pgputextureSite);
 
-         ::gpu::texture_attributes textureattributesBrdfConvMap(int_rectangle{API_CHANGED_ARGUMENT, m_uBrdfConvolutionMapWidth, m_uBrdfConvolutionMapHeight});
+         ::gpu::texture_attributes textureattributesBrdfConvMap(
+            ::i32_size(m_uBrdfConvolutionMapWidth, m_uBrdfConvolutionMapHeight ));
          textureattributesBrdfConvMap.m_iBitsPerChannel = 16;
          textureattributesBrdfConvMap.m_iChannelCount = 2;
          textureattributesBrdfConvMap.m_iFloat = 1;
@@ -144,20 +152,22 @@ namespace gpu
          textureflagsBrdfConvMap.m_bRenderTarget = true;
          textureflagsBrdfConvMap.m_bShaderResource = true;
 
-         m_ptextureBrdfConvolutionMap->initialize_texture(
-            m_pgpucontext, 
+         m_ptexturesiteBrdfConvolutionMap->gpu_texture()->create_texture(
+            pgpucontext, 
             textureattributesBrdfConvMap,
             textureflagsBrdfConvMap);
 
       }
 
 
-      void specular_map::computePrefilteredEnvMap(::gpu::command_buffer *pgpucommandbuffer)
+      void specular_map::computePrefilteredEnvMap(::gpu::command_buffer *pgpucommandbuffer, ::graphics3d::scene_base * pscenebase)
       {
 
          ::bred::Timer timer;
 
-         ::gpu::context_lock contextlock(m_pgpucontext);
+         auto pgpucontext = pgpucommandbuffer->m_pgpurendertarget->m_pgpurenderer->m_pgpucontext;
+
+         ::gpu::context_lock contextlock(pgpucontext);
 
          using namespace graphics3d;
 
@@ -168,35 +178,37 @@ namespace gpu
                                             lookAt(origin, unitZ, -unitY), lookAt(origin, -unitZ, -unitY)};
 
          floating_matrix4 projection =
-            m_pgpucontext->m_pengine->perspective(90.0_f_degrees, // 90 degrees to cover one face
+            pgpucontext->m_pgraphics3dengineinstance->perspective(90.0_f_degrees, // 90 degrees to cover one face
                                                   1.0f, // its a square
                                                   0.1f, 2.0f);
 
-         auto pskybox = m_pscene->current_skybox();
+         auto pskybox = pscenebase->current_skybox();
 
-         auto ptextureSource = pskybox->m_ptexture;
+         auto ptextureSource = pskybox->m_ptexturesite->gpu_texture();
 
-         auto ptextureTarget = m_ptexturePrefilteredEnvMapCubemap;
+         auto ptexturePrefilteredEnvMapCubemap = m_ptexturesitePrefilteredEnvMapCubemap->gpu_texture();
+
+         auto ptextureTarget = m_ptexturesitePrefilteredEnvMapCubemap->gpu_texture();
 
          auto pshaderPrefilteredEnvMap = m_pshaderPrefilteredEnvMap;
 
          auto mipCount = m_iPrefilteredEnvMapMipCount;
 
-         m_pshaderPrefilteredEnvMap->set_int("numSamples", 1);
+         m_pshaderPrefilteredEnvMap->set_i32("numSamples", 1);
 
          for (auto iCurrentMip = 0; iCurrentMip < mipCount; iCurrentMip++)
          {
 
-            m_ptexturePrefilteredEnvMapCubemap->set_current_mip(iCurrentMip);
+            ptexturePrefilteredEnvMapCubemap->set_current_mip(iCurrentMip);
 
-            auto mipWidth = m_ptexturePrefilteredEnvMapCubemap->mip_width();
+            auto mipWidth = ptexturePrefilteredEnvMapCubemap->mip_width();
 
-            auto mipHeight = m_ptexturePrefilteredEnvMapCubemap->mip_height();
+            auto mipHeight = ptexturePrefilteredEnvMapCubemap->mip_height();
 
             // each mip level has increasing roughness
-            float roughness = (float)iCurrentMip / (float)(mipCount - 1);
+            ::f32 roughness = (::f32)iCurrentMip / (::f32)(mipCount - 1);
 
-            m_pshaderPrefilteredEnvMap->set_float("roughness", roughness);
+            m_pshaderPrefilteredEnvMap->set_f32("roughness", roughness);
 
             for (auto iLayer = 0; iLayer < 6; iLayer++)
             {
@@ -205,15 +217,15 @@ namespace gpu
 
                strMessage.format("prefiltered_env_map mip {} layer {}", iCurrentMip, iLayer);
 
-               m_pgpucontext->start_debug_happening(pgpucommandbuffer, strMessage);
+               pgpucontext->start_debug_happening(pgpucommandbuffer, strMessage);
 
-               m_ptexturePrefilteredEnvMapCubemap->set_current_layer(iLayer);
+               ptexturePrefilteredEnvMapCubemap->set_current_layer(iLayer);
 
-               pgpucommandbuffer->begin_render(m_pshaderPrefilteredEnvMap, ptextureTarget);
+               pgpucommandbuffer->begin_render(m_pshaderPrefilteredEnvMap, m_ptexturesitePrefilteredEnvMapCubemap);
 
-               pgpucommandbuffer->set_source(ptextureSource);
+               pgpucommandbuffer->set_source(pskybox->m_ptexturesite);
 
-               ::int_rectangle r(0, 0, mipWidth, mipHeight);
+               ::i32_rectangle r(0, 0, mipWidth, mipHeight);
 
                pgpucommandbuffer->set_viewport(r);
 
@@ -231,7 +243,7 @@ namespace gpu
 
                pgpucommandbuffer->end_render();
 
-               m_pgpucontext->end_debug_happening(pgpucommandbuffer);
+               pgpucontext->end_debug_happening(pgpucommandbuffer);
 
             }
 
@@ -263,11 +275,13 @@ namespace gpu
 
          m_pfullscreenquadBrdf = createø<::gpu::full_screen_quad>();
 
-         m_pfullscreenquadBrdf->initialize_full_screen_quad(m_pgpucontext);
-         
-         pcommandbuffer->begin_render(m_pshaderBrdfConvolution, m_ptextureBrdfConvolutionMap);
+         auto pgpucontext = pgpucommandbuffer->m_pgpurendertarget->m_pgpurenderer->m_pgpucontext;
 
-         ::int_rectangle rectangleViewport;
+         m_pfullscreenquadBrdf->initialize_full_screen_quad(pgpucontext);
+         
+         pcommandbuffer->begin_render(m_pshaderBrdfConvolution, m_ptexturesiteBrdfConvolutionMap);
+
+         ::i32_rectangle rectangleViewport;
 
          rectangleViewport.set(0, 0, m_uBrdfConvolutionMapWidth, m_uBrdfConvolutionMapHeight);
 
@@ -275,7 +289,7 @@ namespace gpu
 
          pcommandbuffer->set_scissor(rectangleViewport);
 
-         m_pgpucontext->clear(m_ptextureBrdfConvolutionMap, ::color::transparent);
+         pgpucontext->clear(m_ptexturesiteBrdfConvolutionMap->gpu_texture(), ::color::transparent);
 
          pcommandbuffer->draw(m_pfullscreenquadBrdf);
          
@@ -283,9 +297,9 @@ namespace gpu
 
          pcommandbuffer->end_render();
 
-         m_ptextureBrdfConvolutionMap->set_state(pcommandbuffer, ::gpu::e_texture_state_shader_read);
+         m_ptexturesiteBrdfConvolutionMap->gpu_texture()->set_state(pcommandbuffer, ::gpu::e_texture_state_shader_read);
 
-         m_ptextureBrdfConvolutionMap->set_ok_flag();
+         m_ptexturesiteBrdfConvolutionMap->gpu_texture()->set_ok_flag();
 
          //m_pgpucontext->endSingleTimeCommands(pcommandbuffer);
 
@@ -306,8 +320,8 @@ BEGIN_GPU_PROPERTIES(::gpu::ibl::specular_map::prefiltered_env_map_push_constant
 GPU_PROPERTY("mvp", ::gpu::e_type_mat4)
 //GPU_PROPERTY("view", ::gpu::e_type_mat4)
 //GPU_PROPERTY("projection", ::gpu::e_type_mat4)
-GPU_PROPERTY("roughness", ::gpu::e_type_float)
-GPU_PROPERTY("numSamples", ::gpu::e_type_int)
+GPU_PROPERTY("roughness", ::gpu::e_type_f32)
+GPU_PROPERTY("numSamples", ::gpu::e_type_i32)
 END_GPU_PROPERTIES()
 
 

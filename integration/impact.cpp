@@ -1,5 +1,5 @@
 // From impact.cpp on 2023-01-15 09:46 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "impact.h"
 #include "application.h"
 //#include "render.h"
@@ -9,6 +9,7 @@
 #include "acme/filesystem/filesystem/directory_system.h"
 #include "acme/platform/node.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/message/user.h"
 #include "berg/user/user/impact_system.h"
 #include "berg/user/user/split_impact.h"
@@ -21,9 +22,9 @@ namespace app_integration
    impact::impact()
    {
 
-      m_flagNonClient.erase(e_non_client_background);
+      m_enonclient.erase(::user::e_non_client_background);
 
-      m_flagNonClient.erase(e_non_client_focus_rect);
+      m_enonclient.erase(::user::e_non_client_focus_rect);
 
    }
 
@@ -53,7 +54,7 @@ namespace app_integration
 #ifdef _DEBUG
 
 
-   long long impact::increment_reference_count()
+   ::i64 impact::increment_reference_count()
    {
 
       return  ::user::impact::increment_reference_count();
@@ -61,7 +62,7 @@ namespace app_integration
    }
 
 
-   long long impact::decrement_reference_count()
+   ::i64 impact::decrement_reference_count()
    {
 
       return  ::user::impact::decrement_reference_count();
@@ -90,7 +91,7 @@ namespace app_integration
 
       m_pathIntegration = directory_system()->module() / "shared_console_integration.exe";
 
-      payload(FONTSEL_IMPACT) = true;
+      payload("font_selection_impact") = true;
 
       ::pointer<::message::create> pcreate(pmessage);
 
@@ -233,7 +234,7 @@ namespace app_integration
          fork([strName, pstraOutput, this]()
    {
 
-      int iExitCode = 0;
+      ::i32 iExitCode = 0;
 
          node()->command_system(*pstraOutput, iExitCode, m_pathIntegration + " " + strName);
 
@@ -309,18 +310,18 @@ namespace app_integration
    }
 
 
-   void impact::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void impact::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       if (get_app()->application_properties().m_echeckNoClientFrame != ::e_check_checked)
       {
 
-         ::int_rectangle rectangle = this->rectangle();
+         ::i32_rectangle rectangle = this->rectangle();
 
          for (::collection::index i = 0; i < 11; i++)
          {
 
-            pgraphics->draw_inset_rectangle(rectangle, argb(180, 80, 80, 80));
+            pdraw2dgraphics->draw_inset_rectangle(rectangle, argb(180, 80, 80, 80));
 
             rectangle.deflate(1, 1);
 
@@ -329,14 +330,14 @@ namespace app_integration
       }
       auto rect = this->rectangle();
 
-      int y = rect.bottom - 50;
-      for (int i = m_straaOutput.get_upper_bound(); i >= 0; i--)
+      ::i32 y = rect.bottom - 50;
+      for (::i32 i = m_straaOutput.get_upper_bound(); i >= 0; i--)
       {
-         for (int j = 0; j < minimum(3, m_straaOutput[i]->size()); j++)
+         for (::i32 j = 0; j < minimum(3, m_straaOutput[i]->size()); j++)
          {
 
 
-            pgraphics->text_out({ (double)20, (double)y }, m_straName[i] + " > " + m_straaOutput[i]->last(-j - 1));
+            pdraw2dgraphics->text_out({ (::f64)20, (::f64)y }, m_straName[i] + " > " + m_straaOutput[i]->last(-j - 1));
 
             y -= 30;
 
@@ -344,12 +345,12 @@ namespace app_integration
 
       }
 
-      //m_prender->_001OnDraw(pgraphics);
+      //m_prender->_001OnDraw(pdraw2dgraphics);
 
    }
 
 
-   void impact::on_layout(::draw2d::graphics_pointer & pgraphics)
+   void impact::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       auto rectangleX = this->rectangle();

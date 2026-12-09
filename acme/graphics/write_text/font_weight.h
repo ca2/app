@@ -13,7 +13,7 @@ namespace write_text
 
       enum_font_weight        m_efontweight;
       /// m_iFontWeight maybe "fraction" of a font weight
-      short                   m_iFontWeight;
+      ::i16                   m_iFontWeight;
 
 
    public:
@@ -36,7 +36,7 @@ namespace write_text
       }
 
 
-      font_weight(int iFontWeight)
+      font_weight(::i32 iFontWeight)
       {
 
          set_font_weight(iFontWeight);
@@ -44,7 +44,7 @@ namespace write_text
       }
 
 
-      constexpr static enum_font_weight sink(int iFontWeight) 
+      constexpr static enum_font_weight sink(::i32 iFontWeight) 
       {
 
          if (iFontWeight <= 0)
@@ -124,11 +124,11 @@ namespace write_text
 
 
       constexpr enum_font_weight efontweight() const { return m_efontweight; }
-      constexpr int as_int() const { return m_iFontWeight; }
+      constexpr ::i32 as_i32() const { return m_iFontWeight; }
 
 
       constexpr operator enum_font_weight() const { return efontweight(); }
-      constexpr operator int() const { return as_int(); }
+      constexpr operator ::i32() const { return as_i32(); }
 
 
       constexpr ::std::weak_ordering operator <=>(const enum_font_weight efontweight) const
@@ -159,6 +159,20 @@ namespace write_text
       }
 
 
+            template<prototype_integral INTEGRAL>
+      constexpr bool operator==(const INTEGRAL iFontWeight) const
+      {
+
+         return m_iFontWeight == iFontWeight;
+      }
+
+
+                  
+      constexpr bool operator==(const font_weight & fontweight) const
+      {
+
+         return m_iFontWeight == fontweight.m_iFontWeight;
+      }
       template < prototype_integral INTEGRAL >
       void set_font_weight(INTEGRAL iFontWeight)
       {

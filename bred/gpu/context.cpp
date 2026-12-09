@@ -1,11 +1,13 @@
-#include "framework.h"
+#include "platform.h"
 #include "binding.h"
 #include "block.h"
 #include "bred_approach.h"
+#include "buffer.h"
 #include "context.h"
 #include "debug_scope.h"
 #include "device.h"
-#include "cpu_buffer.h"
+#include "fence.h"
+#include "graphics_context.h"
 #include "guard.h"
 #include "input_layout.h"
 #include "memory_buffer.h"
@@ -14,11 +16,12 @@
 #include "render.h"
 #include "renderable.h"
 #include "renderer.h"
-#include "render_state.h"
+//#include "layer_state.h"
 #include "render_target.h"
 #include "layer.h"
 #include "swap_chain.h"
 #include "texture.h"
+#include "texture_site.h"
 #include "types.h"
 #include "acme/exception/interface_only.h"
 #include "acme/parallelization/synchronous_lock.h"
@@ -32,10 +35,12 @@
 #include "acme/windowing/windowing.h"
 #include "bred/gpu/command_buffer.h"
 #include "bred/gpu/context_lock.h"
+#include "bred/gpu/window_attachment.h"
 #include "bred/gpu/graphics.h"
 #include "bred/platform/timer.h"
-#include "bred/graphics3d/engine.h"
+#include "bred/graphics3d/engine_instance.h"
 #include "bred/graphics3d/immersion_layer.h"
+#include <atomic>
 #include "bred/graphics3d/renderable.h"
 #include "bred/graphics3d/scene_base.h"
 #include "bred/graphics3d/types.h"
@@ -45,7 +50,7 @@
 struct rgba_from_b_g_push_constants
 {
 
-   int mipLevel;
+   ::i32 mipLevel;
 };
 
 
@@ -55,12 +60,31 @@ DECLARE_GPU_PROPERTIES(CLASS_DECL_BRED, rgba_from_b_g_push_constants);
 namespace gpu
 {
 
+
+   viewport_scissor_restore::viewport_scissor_restore()
+   {
+
+   }
+   viewport_scissor_restore::~viewport_scissor_restore()
+   {
+   }
+
+
+   void viewport_scissor_restore::initialize(
+      ::gpu::command_buffer * pgpucommandbuffer)
+   {
+
+   }
+
+
    interlocked_count g_iGpuContext;
 
-   extern thread_local device *t_pgpudevice;
+   //extern thread_local device *t_pgpudevice;
 
    context::context()
    {
+
+      m_bInNonOwnedLease = false;
 
       m_iGpuContext = ++g_iGpuContext;
       // m_pdraw2dgraphics = nullptr;
@@ -72,6 +96,7 @@ namespace gpu
       m_escene = e_scene_none;
 
       m_bCreated = false;
+
    }
 
 
@@ -115,109 +140,155 @@ namespace gpu
    //}
 
 
-   void context::create_window_buffer(::windowing::window *pwindow)
-   {
-
-      ::cast<device> pgpudevice = m_pgpudevice;
-
-      if (::is_null(pgpudevice))
-      {
-
-         throw ::exception(error_null_pointer);
-      }
-
-      _create_window_buffer(pwindow);
-   }
+   //void context::create_window_gpu_context(::gpu::device* pgpudevice, const ::gpu::enum_output& eoutput, const ::gpu::enum_scene& escene, ::acme::windowing::window* pwindow, const ::i32_size& size)
+   //{
 
 
-   void context::_create_window_buffer(::windowing::window *pwindow) {}
+   //   m_etype = ::gpu::context::e_type_window;
+
+   //   //::cast<device> pgpudevice = m_pgpudevice;
+
+   //   //if (::is_null(pgpudevice))
+   //   //{
+
+   //   //   throw ::exception(error_null_pointer);
+   //   //}
+
+   //   //_create_window_buffer(pwindow);
+   //}
 
 
-   void context::create_cpu_buffer(const ::int_size &size)
+   //void context::_create_window_buffer(::windowing::window *pwindow) {}
+
+
+   void context::create_cpu_buffer(const ::i32_size &size)
    {
 
       if (size.is_empty())
       {
 
          return;
+
       }
 
       sendø()<<
          [this, size]()
          {
+
             ::cast<device> pgpudevice = m_pgpudevice;
 
             if (::is_null(pgpudevice))
             {
 
                throw ::exception(error_null_pointer);
+
             }
 
-            defer_constructø(m_pcpubuffer);
+            defer_constructø(m_pbuffer);
 
-            m_pcpubuffer->initialize_cpu_buffer(this);
+            m_pbuffer->initialize_buffer(this);
 
-            m_pcpubuffer->set_size(size);
+            m_pbuffer->set_size(size);
+
+            //throw todo;
 
             _create_cpu_buffer(size);
 
             m_bCreated = true;
+
          };
+
    }
 
 
-   void context::defer_create_window_context(::acme::windowing::window *pwindow)
-   {
+   //void context::defer_create_window_context(::acme::windowing::window *pwindow)
+   //{
 
-      //send(
-        // [this, pwindow]()
-         //{
-            _defer_create_window_context(pwindow);
+   //   //send(
+   //     // [this, pwindow]()
+   //      //{
+   //   _defer_create_window_context(pwindow);
 
-      auto pswapchain = get_swap_chain();
+   //   auto pswapchain = get_swap_chain();
 
-      if (!pswapchain->m_bSwapChainInitialized)
-      {
+   //   if (!pswapchain->m_bSwapChainInitialized)
+   //   {
 
-         pswapchain->initialize_swap_chain_window(this, pwindow);
+   //      pswapchain->initialize_swap_chain_window(this, pwindow);
 
-      }
+   //   }
+
+//<<<<<<< HEAD
+      //throw todo;
+
+      //_create_cpu_buffer21(pwindow->get_window_rectangle().size());
+//=======
+   //   throw todo;
+
+   //   _create_cpu_buffer21(pwindow->get_window_rectangle().size());
+//>>>>>>> origin/main
+
+   //   m_bCreated = true;
+
+   //   //});
+
+   //}
 
 
-      _create_cpu_buffer(pwindow->get_window_rectangle().size());
-
-            m_bCreated = true;
-         //});
-   }
+   void context::_create_cpu_buffer(const ::i32_size &size) {}
 
 
-   void context::_create_cpu_buffer(const ::int_size &size) {}
+   //void context::_defer_create_window_context(::acme::windowing::window *pwindow) {}
 
 
-   void context::_defer_create_window_context(::acme::windowing::window *pwindow) {}
-
-
-   void context::resize_cpu_buffer(const ::int_size &size)
+   void context::resize_cpu_buffer(const ::i32_size &size)
    {
 
       send(
          [this, size]()
          {
-            if (!m_pcpubuffer)
+
+            if (!m_pbuffer)
             {
 
                return create_cpu_buffer(size);
+
             }
 
-            _synchronous_lock synchronouslock(m_pcpubuffer->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+            _synchronous_lock synchronouslock(m_pbuffer->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-            m_pcpubuffer->set_size(size);
+            m_pbuffer->set_size(size);
+
          });
+
    }
+
+
+   //::pointer<::graphics::context> context::create_graphics_context()
+   //{
+
+   //   auto pgraphicscontext = create_newø<::gpu::graphics_context>();
+
+   //   pgraphicscontext->m_pgpucontext = this;
+
+   //   return pgraphicscontext;
+
+   //}
+
+
 
 
    void context::send(const ::procedure & procedure)
    {
+
+      if (m_bInNonOwnedLease)
+      {
+
+         procedure();
+
+         return;
+
+      }
 
       ::procedure procedureForward = [this, procedure]()
       {
@@ -243,7 +314,7 @@ namespace gpu
       {
 
        //  m_pacmewindowingwindowWindowSurface->_user_send(procedure);
-         m_pacmewindowingwindowWindowSurface->main_send(procedure);
+         m_puserinteractionTopic->main_send(procedure);
 
       }
       else
@@ -276,13 +347,24 @@ namespace gpu
    //}
 
 
-   ::gpu::texture *context::current_target_texture(::gpu::frame *pgpuframe)
+   ::gpu::texture_site *context::current_target_texture(::gpu::layer * pgpulayer)
    {
+
+      auto pgpuwindowattachment = ::gpu::window_attachment::get(this);
+
+      if (pgpuwindowattachment && pgpuwindowattachment->m_pgraphics3dengineinstance)
+      {
+
+         auto pinstance = pgpuwindowattachment->m_pgraphics3dengineinstance;
+
+         //return pinstance->current_target_texture();
+
+      }
 
       if (m_pgpucompositor)
       {
 
-         auto ptexture = m_pgpucompositor->current_target_texture(pgpuframe);
+         auto ptexture = m_pgpucompositor->current_target_texture(pgpulayer);
 
          if (ptexture)
          {
@@ -291,7 +373,7 @@ namespace gpu
          }
       }
 
-      return m_pgpurenderer->current_render_target_texture(pgpuframe);
+      return m_pgpurenderer->current_render_target_texture(pgpulayer);
    }
 
 
@@ -308,7 +390,7 @@ namespace gpu
 
             pgpushader->m_timeRetire.Now();
 
-            m_shaderaRetire.add(pgpushader);
+            m_pgpudevice->m_shaderaRetire.add(pgpushader);
          }
       }
       catch (...)
@@ -319,30 +401,30 @@ namespace gpu
    }
 
 
-   void context::manage_retired_objects()
-   {
+   //void context::manage_retired_objects()
+   //{
 
-      _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+   //   _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      for (::collection::index i = 0; i < m_shaderaRetire.size();)
-      {
+   //   for (::collection::index i = 0; i < m_shaderaRetire.size();)
+   //   {
 
-         auto &pshader = m_shaderaRetire[i];
+   //      auto &pshader = m_shaderaRetire[i];
 
-         if (pshader->m_timeRetire.elapsed() > 15_s)
-         {
+   //      if (pshader->m_timeRetire.elapsed() > 15_s)
+   //      {
 
-            ::release(pshader);
+   //         ::release(pshader);
 
-            m_shaderaRetire.erase_at(i);
-         }
-         else
-         {
+   //         m_shaderaRetire.erase_at(i);
+   //      }
+   //      else
+   //      {
 
-            i++;
-         }
-      }
-   }
+   //         i++;
+   //      }
+   //   }
+   //}
 
 
    void context::start_debug_happening(::gpu::command_buffer *pgpucommandbuffer,
@@ -353,7 +435,7 @@ namespace gpu
 
    void context::end_debug_happening(::gpu::command_buffer *pgpucommandbuffer) {}
    
-   void context::on_cube_map_face_image(::image::image * pimage)
+   void context::on_cube_map_face_pixmap(::pixmap * ppixmap)
    {
 
 
@@ -376,22 +458,113 @@ namespace gpu
    }
 
 
-   ::pointer<::gpu::texture> context::create_empty_texture()
+   ::memory context::_001BlendVertexShaderMemory()
    {
+
+      throw ::interface_only();
+
+      return {};
+
+   }
+
+
+   ::memory context::_001BlendFragmentShaderMemory()
+   {
+
+      throw ::interface_only();
+
+      return {};
+
+   }
+
+
+
+   void context::_001InitializeBlendShader(::gpu::shader * pgpushader)
+   {
+
+      ::memory memoryVert;
+      ::memory memoryFrag;
+      memoryVert = _001BlendVertexShaderMemory();
+      memoryFrag = _001BlendFragmentShaderMemory();
+      pgpushader->initialize_shader_with_block(m_pgpurenderer, memoryVert, memoryFrag);
+
+
+   }
+
+
+   ::memory context::_001ImageVertexShaderMemory()
+   {
+
+      throw ::interface_only();
+
+      return {};
+
+   }
+
+
+   ::memory context::_001ImageFragmentShaderMemory()
+   {
+
+      throw ::interface_only();
+
+      return {};
+
+   }
+
+
+
+   void context::_001InitializeImageShader(::gpu::shader * pgpushader)
+   {
+
+      ::memory memoryVert;
+      ::memory memoryFrag;
+      memoryVert = _001ImageVertexShaderMemory();
+      memoryFrag = _001ImageFragmentShaderMemory();
+      pgpushader->initialize_shader_with_block(m_pgpurenderer, memoryVert, memoryFrag);
+
+
+   }
+
+
+
+   ::memory context::merge_layer_vertex_shader()
+   {
+
+      throw ::interface_only();
+
+      return {};
+
+   }
+
+
+   ::memory context::merge_layer_fragment_shader()
+   {
+
+      throw ::interface_only();
+
+      return {};
+
+   }
+
+
+   ::pointer<::gpu::texture_site> context::create_empty_texture()
+   {
+
+      auto ptexturesiteEmpty = create_newø<::gpu::texture_site>();
 
       auto ptextureEmpty = createø<::gpu::texture>();
 
-      ::int_rectangle rectangleSize(API_CHANGED_ARGUMENT, 1, 1);
+      ptexturesiteEmpty->m_pgputextureSite = ptextureEmpty;
 
-      ::gpu::texture_attributes textureattributes(rectangleSize);
+      ::gpu::texture_attributes textureattributes(::i32_size{1, 1});
 
       ::gpu::texture_flags textureflags;
 
       textureflags.m_bShaderResource = true;
 
-      ptextureEmpty->initialize_texture(this, textureattributes, textureflags);
+      ptextureEmpty->create_texture(this, textureattributes, textureflags);
 
-      return ptextureEmpty;
+      return ptexturesiteEmpty;
 
    }
 
@@ -402,7 +575,7 @@ namespace gpu
       if (defer_constructø(ptexture))
       {
 
-         ptexture->initialize_texture_from_file_path(this, path, bIsSrgb);
+         ptexture->create_texture_from_file_path(this, path, bIsSrgb);
 
       }
 
@@ -412,7 +585,6 @@ namespace gpu
    void context::on_new_frame()
    {
 
-
       auto pswapchain = get_swap_chain();
 
       if (::is_set(pswapchain))
@@ -420,9 +592,67 @@ namespace gpu
 
          pswapchain->on_new_frame();
 
+         auto pgpuwindowattachment = ::gpu::window_attachment::get(this);
+
+         auto iFrameCount = pgpuwindowattachment->get_frame_count();
+
+         ///         pgpuwindowattachment->m_iCurrentFrame3 = (pgpuwindowattachment->m_iCurrentFrame3 + 1) % iFrameCount;
+
+         auto iCurrentFrame3 = pswapchain->m_iCurrentSwapChainFrame;
+
+         pgpuwindowattachment->m_iCurrentFrame3 = iCurrentFrame3;
+         //         auto pgpuwindowattachment = ::gpu::window_attachment::get(m_pgpurenderer->m_pgpucontext);
+
+         auto iSwapChainIndex = pswapchain->m_iSwapChainIndex;
+
+         pgpuwindowattachment->m_iCurrentImage = iSwapChainIndex;
+
+         //pgpuwindowattachment->m_iCurrentFrame3 = m_iCurrentSwapChainFrame;
+
+
+
+      }
+      
+      if (m_eoutput == e_output_aaa_cpu_buffer || m_eoutput == e_output_gpu_buffer)
+      {
+
+//         auto pgpuwindowattachment = ::gpu::window_attachment::get(this);
+//
+//         auto iFrameCount = pgpuwindowattachment->get_frame_count();
+//
+/////         pgpuwindowattachment->m_iCurrentFrame3 = (pgpuwindowattachment->m_iCurrentFrame3 + 1) % iFrameCount;
+//
+//         auto iCurrentFrame3 = get_swap_chain()->m_iCurrentSwapChainFrame;
+//
+//         pgpuwindowattachment->m_iCurrentFrame3 = iCurrentFrame3;
+
+
       }
 
    }
+
+
+   ::pointer < ::gpu::fence > context::create_gpu_fence(bool bCreateSignaled)
+   {
+
+      auto pgpufence = createø<::gpu::fence>();
+
+      //pgpufence->m_uFence = uFence;
+
+      pgpufence->initialize_gpu_fence(this, bCreateSignaled);
+
+      //::cast < ::gpu_directx12::fence > pfence = pgpufence;
+
+      //HRESULT hrCreateFeence =
+      //   m_pd3d12device->CreateFence(uInitialPayload, D3D12_FENCE_FLAG_NONE,
+      //      __interface_of(pfence->m_pfence));
+
+      //::defer_throw_hresult(hrCreateFeence);
+
+      return pgpufence;
+
+   }
+
 
    ::gpu::texture *context::generic_texture(const ::file::path &path, bool bSrgb)
    {
@@ -495,16 +725,16 @@ namespace gpu
 
       //::collection::index i = 0;
 
-      // int iSizeWithSamplers = 0;
+      // ::i32 iSizeWithSamplers = 0;
 
-      // int iSizeWithoutSamplers = 0;
+      // ::i32 iSizeWithoutSamplers = 0;
 
       // while (pproperty->m_pszName)
       //{
 
-      //   int iItemSize = pproperty->get_item_size(true);
+      //   ::i32 iItemSize = pproperty->get_item_size(true);
 
-      //   int iSize = iItemSize;
+      //   ::i32 iSize = iItemSize;
 
       //   //if (pproperty->m_etype == ::gpu::e_type_seq3)
       //   //{
@@ -560,16 +790,16 @@ namespace gpu
 
       ::collection::index i = 0;
 
-      int iSizeWithSamplers = 0;
+      ::i32 iSizeWithSamplers = 0;
 
-      int iSizeWithoutSamplers = 0;
+      ::i32 iSizeWithoutSamplers = 0;
 
       while (pproperty->m_pszName)
       {
 
-         int iItemSize = pproperty->get_item_size(true);
+         ::i32 iItemSize = pproperty->get_item_size(true);
 
-         int iSize = iItemSize;
+         ::i32 iSize = iItemSize;
 
          // if (pproperty->m_etype == ::gpu::e_type_seq3)
          //{
@@ -625,16 +855,16 @@ namespace gpu
 
       ::collection::index i = 0;
 
-      int iSizeWithSamplers = 0;
+      ::i32 iSizeWithSamplers = 0;
 
-      int iSizeWithoutSamplers = 0;
+      ::i32 iSizeWithoutSamplers = 0;
 
       while (pproperty->m_pszName)
       {
 
-         int iItemSize = pproperty->get_item_size(true);
+         ::i32 iItemSize = pproperty->get_item_size(true);
 
-         int iSize = iItemSize;
+         ::i32 iSize = iItemSize;
 
          if (pproperty->m_etype == ::gpu::e_type_array)
          {
@@ -646,7 +876,7 @@ namespace gpu
 
             }
 
-            //for (int i = 0; i < pproperty->m_iArraySize; i++)
+            //for (::i32 i = 0; i < pproperty->m_iArraySize; i++)
             //{
 
                
@@ -1004,27 +1234,35 @@ namespace gpu
 
 
 
-   ::pointer < ::gpu::command_buffer >context::beginSingleTimeCommands(::gpu::queue * pqueue, ::gpu::enum_command_buffer ecommandbuffer)
+   ::pointer < ::gpu::command_buffer > context::_beginSingleTimeCommands(::gpu::queue * pqueue, ::gpu::enum_command_buffer ecommandbuffer)
    {
 
       ::pointer < command_buffer > pcommandbuffer;
 
       defer_constructø(pcommandbuffer);
 
-      pcommandbuffer->initialize_command_buffer(m_pgpurenderer->render_target(), 
-         pqueue,
+      pcommandbuffer->initialize_command_buffer(get_gpu_renderer()->render_target(),
+         ::is_set(pqueue) ? pqueue : m_pgpudevice->graphics_queue(),
          ecommandbuffer);
 
       pcommandbuffer->begin_command_buffer(true);
 
       pcommandbuffer->m_iCommandBufferImageIndex = -1;
 
-      return pcommandbuffer;
+      return { pcommandbuffer };
 
    }
 
 
-   void context::endSingleTimeCommands(::gpu::command_buffer *pcommandbuffer)
+   ::gpu::command_buffer_lease context::beginSingleTimeCommands(::gpu::queue * pqueue, ::gpu::enum_command_buffer ecommandbuffer)
+   {
+
+      return {_beginSingleTimeCommands(pqueue, ecommandbuffer)};
+
+   }
+
+
+   void context::_endSingleTimeCommands(::gpu::command_buffer *pcommandbuffer)
    {
 
       pcommandbuffer->submit_command_buffer(nullptr);
@@ -1057,7 +1295,7 @@ namespace gpu
    //::pointer<::graphics3d::renderable> context::_load_wavefront_obj_renderable(const ::gpu::renderable_t & model)
    //{
 
-   //   auto prenderable = m_pengine->_load_wavefront_obj_renderable(model);
+   //   auto prenderable = m_pgraphics3dengineinstance->_load_wavefront_obj_renderable(model);
 
    //   return prenderable;
 
@@ -1091,24 +1329,24 @@ namespace gpu
 //    }
 
 
-   void context::set_viewport(::gpu::command_buffer * pgpucommandbuffer, const ::int_rectangle & rectangle)
+   void context::set_viewport(::gpu::command_buffer * pgpucommandbuffer, const ::i32_rectangle & rectangle, const ::i32_size & sizeRaw)
    {
 
-      pgpucommandbuffer->set_viewport(rectangle);
+      pgpucommandbuffer->set_viewport(rectangle, sizeRaw);
 
    }
 
 
-   void context::set_scissor(::gpu::command_buffer *pgpucommandbuffer, const ::int_rectangle &rectangle)
+   void context::set_scissor(::gpu::command_buffer *pgpucommandbuffer, const ::i32_rectangle &rectangle, const ::i32_size & sizeRaw)
    {
 
-      pgpucommandbuffer->set_scissor(rectangle);
+      pgpucommandbuffer->set_scissor(rectangle, sizeRaw);
 
    }
 
 
-   floating_matrix4 context::ortho(float left, float right, float bottom, float top, float zNear,
-                           float zFar)
+   floating_matrix4 context::ortho(::f32 left, ::f32 right, ::f32 bottom, ::f32 top, ::f32 zNear,
+                           ::f32 zFar)
    {
 
       throw ::interface_only();
@@ -1126,9 +1364,9 @@ namespace gpu
    //}
 
 
-   //floating_matrix4 context::lookAt(const float_sequence3 & eye, const float_sequence3 & center,
+   //floating_matrix4 context::lookAt(const f32_sequence3 & eye, const f32_sequence3 & center,
 
-   //                         const float_sequence3 & up)
+   //                         const f32_sequence3 & up)
    //{
 
 
@@ -1143,7 +1381,7 @@ namespace gpu
       if (!m_pcommandbufferUpload)
       {
 
-         m_pcommandbufferUpload = beginSingleTimeCommands(m_pgpudevice->transfer_queue());
+         m_pcommandbufferUpload = _beginSingleTimeCommands(m_pgpudevice->transfer_queue());
 
       }
 
@@ -1158,7 +1396,7 @@ namespace gpu
       if (m_pcommandbufferUpload)
       {
 
-         endSingleTimeCommands(m_pcommandbufferUpload);
+         _endSingleTimeCommands(m_pcommandbufferUpload);
 
          m_pcommandbufferUpload.release();
 
@@ -1167,7 +1405,7 @@ namespace gpu
    }
 
 
-   void context::begin_render(::gpu::command_buffer * pgpucommandbuffer,::gpu::texture * pgputexture)
+   void context::begin_render(::gpu::command_buffer * pgpucommandbuffer,::gpu::texture_site * pgputexturesite)
    {
 
 
@@ -1219,17 +1457,47 @@ namespace gpu
 
 
    bool context::defer_bind2(::gpu::command_buffer *pgpucommandbuffer, ::gpu::shader *pgpushader,
-                             ::gpu::texture *pgputexture)
+                             ::gpu::texture_site *pgputexturesite)
    {
 
       auto iImageIndex = pgpucommandbuffer->m_iCommandBufferImageIndex;
 
-      if (pgpushader == m_pshaderBound
-         && pgpushader->m_iFrameBound ==
-         iImageIndex)
+      auto bShaderAlreadyBound =
+         iImageIndex >= 0
+         && pgpushader == m_pshaderBound
+         && pgpushader->m_iFrameBound == iImageIndex;
+
+      if (::gpu::trace_flags().m_bVulkanPipelineTrace)
       {
 
-         pgpushader->on_bind_already_bound(pgpucommandbuffer, pgputexture);
+         information(
+            "VULKAN_PIPELINE_TRACE defer_bind2 command_buffer_object={} shader={} cached_shader={} "
+            "image_index={} shader_frame_bound={} already_bound={}",
+            (::uptr)pgpucommandbuffer,
+            (::uptr)pgpushader,
+            (::uptr)m_pshaderBound.m_p,
+            iImageIndex,
+            pgpushader->m_iFrameBound,
+            bShaderAlreadyBound);
+
+      }
+
+      
+      if (bShaderAlreadyBound)
+      {
+
+         if (::gpu::trace_flags().m_bVulkanPipelineTrace)
+         {
+
+
+            information(
+               "VULKAN_PIPELINE_TRACE defer_bind2_skip command_buffer_object={} shader={}",
+               (::uptr)pgpucommandbuffer,
+               (::uptr)pgpushader);
+
+         }
+
+         pgpushader->on_bind_already_bound(pgpucommandbuffer, pgputexturesite);
 
          return false;
 
@@ -1248,9 +1516,20 @@ namespace gpu
 
       start_debug_happening(pgpucommandbuffer, "shader changing");
 
-      //auto ptexture = m_pgpurenderer->m_pgpurendertarget->current_texture(::gpu::current_frame());
+      //auto ptexture = m_pgpurenderer->m_pgpurendertarget->current_texture(::gpu::current_layer());
 
-      pgpushader->bind(pgpucommandbuffer, pgputexture);
+      if (::gpu::trace_flags().m_bVulkanPipelineTrace)
+      {
+
+         information(
+            "VULKAN_PIPELINE_TRACE defer_bind2_bind command_buffer_object={} shader={} target_site={}",
+            (::uptr)pgpucommandbuffer,
+            (::uptr)pgpushader,
+            (::uptr)pgputexturesite);
+
+      }
+
+      pgpushader->bind(pgpucommandbuffer, pgputexturesite);
 
       m_pshaderBound = pgpushader;
 
@@ -1280,9 +1559,10 @@ namespace gpu
       }
 
       start_debug_happening(pgpucommandbuffer, "shader changing");
-      auto ptexture = pgpucommandbuffer->m_pgpurendertarget->current_texture(::gpu::current_frame());
+      
+      auto ptexturesite = pgpucommandbuffer->m_pgpurendertarget->current_texture(::gpu::current_layer(), false);
 
-    pgpushader->bind(pgpucommandbuffer, ptexture);
+      pgpushader->bind(pgpucommandbuffer, ptexturesite);
 
       m_pshaderBound = pgpushader;
 
@@ -1291,26 +1571,28 @@ namespace gpu
    }
 
 
-   void context::defer_unbind(::gpu::shader* pgpushader)
+   void context::defer_unbind(::gpu::command_buffer * pgpucommandbuffer, ::gpu::shader* pgpushader)
    {
 
 
    }
 
 
-   void context::defer_unbind_shader()
+   void context::defer_unbind_shader(::gpu::command_buffer * pgpucommandbuffer)
    {
 
       if (m_pshaderBound)
       {
 
+         ::gpu::context_lock contextlock(this);
+
          auto pshaderBound = m_pshaderBound;
 
          m_pshaderBound.release();
 
-         pshaderBound->unbind(::gpu::current_command_buffer());
+         pshaderBound->unbind(pgpucommandbuffer);
 
-         end_debug_happening(::gpu::current_command_buffer());
+         end_debug_happening(pgpucommandbuffer);
 
       }
 
@@ -1351,75 +1633,92 @@ namespace gpu
    //}
 
 
-   void context::create_window_context(::gpu::device* pgpudevice, ::acme::windowing::window* pacmewindowingwindow)
+   void context::create_window_gpu_context(::gpu::device* pgpudevice, const ::gpu::enum_output& eoutput, const ::gpu::enum_scene& escene, ::acme::windowing::window* pacmewindowingwindow, ::draw2d::graphics * pdraw2dgraphics, const ::i32_point & pointInput, const ::i32_point & pointOutput, const ::i32_size & size, const ::i32_size & sizeRaw)
    {
 
-      if (m_etype != e_type_window)
-      {
+      m_etype = ::gpu::context::e_type_window;
 
-         throw ::exception(error_wrong_state);
+      m_puserinteractionTopic = pacmewindowingwindow->m_pacmeuserinteraction;
 
-      }
+      //if (m_etype != e_type_window)
+      //{
 
-      m_escene = e_scene_2d;
+      //   throw ::exception(error_wrong_state);
 
-      m_pacmewindowingwindowWindowSurface = pacmewindowingwindow;
+      //}
+
+      //m_escene = escene;
+
+      m_puserinteractionTopic = pacmewindowingwindow->m_pacmeuserinteraction;
 
       if (m_htask.is_null())
       {
 
-#if defined(WINDOWS)
-
-         auto pwindow = pacmewindowingwindow->windowing_window();
-
-         m_htask = pwindow->m_puserthread->m_htask;
-
-         m_itask = pwindow->m_puserthread->m_itask;
-
-#else
+//#if defined(WINDOWS)
+//
+//         auto pwindow = pacmewindowingwindow->windowing_window();
+//
+//         m_htask = pwindow->m_puserthread->m_htask;
+//
+//         m_itask = pwindow->m_puserthread->m_itask;
+//
+//#else
 
          branch_synchronously();
 
-#endif
+//#endif
 
          m_pgpudevice = pgpudevice;
 
          // rear_guard guard(this);
 
          sendø() <<
-            [this, pacmewindowingwindow]()
+            [this, eoutput, escene, pacmewindowingwindow]()
             {
-
-               auto eoutput = ::gpu::e_output_swap_chain;
 
                ::cast <::acme::windowing::window > pwindowWindow = pacmewindowingwindow;
 
-               auto rectangleWindow = pwindowWindow->get_window_rectangle();
+               auto rectangleTarget = pwindowWindow->get_window_rectangle();
 
-               auto size = rectangleWindow.size();
+               auto sizeRaw = pwindowWindow->get_raw_buffer_size();
 
-               initialize_gpu_context(m_pgpudevice, eoutput, pacmewindowingwindow, size);
+               ::i32_point pointTarget(rectangleTarget.origin());
 
-               if (m_papplication->m_gpu.m_bUseSwapChainWindow)
+               ::i32_size size(rectangleTarget.size());
+
+               _create_gpu_context(m_pgpudevice, eoutput, escene, m_puserinteractionTopic->draw2d_domain(), nullptr, {}, pointTarget, size, sizeRaw);
+
+               if (m_papplication->use_gpu_swap_chain())
                {
 
-                  auto pcontextMain = m_pgpudevice->main_context();
+                  auto pgpuwindowattachment = ::gpu::window_attachment::get(this);
 
-                  if (pcontextMain != this)
+                  if (!pgpuwindowattachment)
+                  {
+
+                     error() << "Window swap-chain context has no GPU window attachment";
+
+                     throw ::exception(error_wrong_state);
+
+                  }
+
+                  auto pgpucontextWindow = pgpuwindowattachment->m_pgpucontextWindow;
+
+                  if (pgpucontextWindow != this)
                   {
 
                      throw ::exception(error_wrong_state);
 
                   }
 
-                  auto pswapchain = pcontextMain->get_swap_chain();
+                  auto pswapchain = pgpucontextWindow->get_swap_chain();
 
                   if (!pswapchain->m_bSwapChainInitialized)
                   {
 
-                     pswapchain->initialize_swap_chain_window(pcontextMain, pacmewindowingwindow);
+                     pswapchain->initialize_swap_chain_window(pgpucontextWindow, pacmewindowingwindow);
 
-                     auto pgpurenderer = pcontextMain->get_gpu_renderer();
+                     auto pgpurenderer = pgpucontextWindow->get_gpu_renderer();
 
                      pswapchain->initialize_gpu_swap_chain(pgpurenderer);
 
@@ -1435,7 +1734,7 @@ namespace gpu
    }
 
 
-   void context::create_gpu_context(::gpu::device* pgpudevice, const ::gpu::enum_output& eoutput, const ::gpu::enum_scene& escene, const ::int_size& size)
+   void context::create_gpu_context(::gpu::device* pgpudevice, const ::gpu::enum_output& eoutput, const ::gpu::enum_scene& escene, ::acme::windowing::window* pacmewindowingwindow, ::draw2d::graphics * pdraw2dgraphics, const ::i32_point & pointInput, const ::i32_point & pointOutput, const ::i32_size & size, const ::i32_size & sizeRaw)
    {
 
       if (size.is_empty())
@@ -1449,23 +1748,29 @@ namespace gpu
 
       m_escene = escene;
 
+      m_puserinteractionTopic = pacmewindowingwindow->m_pacmeuserinteraction;
+
       branch_synchronously();
 
       m_pgpudevice = pgpudevice;
 
       //rear_guard guard(this);
 
-      sendø() <<[this, pgpudevice, eoutput, size]()
+      sendø() <<[this, pgpudevice, eoutput, escene, pointInput, pointOutput, size, sizeRaw, pdraw2dgraphics]()
          {
 
-            initialize_gpu_context(pgpudevice, eoutput, nullptr, size);
+            _create_gpu_context(pgpudevice, eoutput, escene, m_puserinteractionTopic->draw2d_domain(), pdraw2dgraphics, pointInput, pointOutput, size, sizeRaw);
 
          };
 
    }
 
 
-   void context::create_draw2d_context(::gpu::device* pgpudevice, const ::gpu::enum_output& eoutput, const ::int_size& size)
+//<<<<<<< HEAD
+  // void context::create_draw2d_context(::gpu::device* pgpudevice, const ::gpu::enum_output& eoutput, ::acme::windowing::window * pwindow, const ::i32_size& size)
+//=======
+   void context::create_draw2d_gpu_context(::gpu::device* pgpudevice, ::draw2d::domain * pdraw2ddomain,  ::draw2d::graphics * pdraw2dgraphics, const ::i32_point & pointInput, const ::i32_point & pointOutput, const ::i32_size & size, const ::i32_size & sizeRaw)
+//>>>>>>> origin/main
    {
 
       if (::is_null(pgpudevice))
@@ -1475,12 +1780,12 @@ namespace gpu
 
       }
 
-      if (::is_null(pgpudevice->m_pwindow))
-      {
+      //if (::is_null(pgpudevice->m_pwindow))
+      //{
 
-         throw ::exception(error_wrong_state);
+      //   throw ::exception(error_wrong_state);
 
-      }
+      //}
 
       if (!pgpudevice->_is_ok())
       {
@@ -1493,20 +1798,98 @@ namespace gpu
 
       m_escene = e_scene_2d;
 
+      if (pdraw2dgraphics)
+      {
+
+         m_puserinteractionTopic = pdraw2dgraphics->m_puserinteractionTopic;
+
+      }
+
       branch_synchronously();
 
       m_pgpudevice = pgpudevice;
 
       //rear_guard guard(this);
 
-      m_bD3D11On12Shared = true;
+      auto pgpucontext = ::as_pointer(this);
 
-      sendø() << [this, pgpudevice, eoutput, size]()
+      sendø() << [this, pgpucontext, pdraw2ddomain,pgpudevice, pointInput, pointOutput, size, sizeRaw, pdraw2dgraphics]()
          {
 
-            initialize_gpu_context(pgpudevice, eoutput, nullptr, size);
+            pgpucontext->_create_gpu_context(pgpudevice, ::gpu::e_output_draw2d_bitmap, ::gpu::e_scene_2d, pdraw2ddomain, pdraw2dgraphics, pointInput, pointOutput, size, sizeRaw);
 
          };
+
+   }
+
+
+   void context::_create_gpu_context(::gpu::device* pgpudevice, const ::gpu::enum_output& eoutput, const ::gpu::enum_scene& escene, ::draw2d::domain * pdraw2ddomain, ::draw2d::graphics * pdraw2graphics, const ::i32_point & pointInput, const ::i32_point & pointOutput, const ::i32_size & size, const ::i32_size & sizeRaw)
+   {
+
+      m_sizeRaw = sizeRaw.maximum(size);
+
+      m_pointInput = pointInput;
+
+      m_pointOutput = pointOutput;
+
+      m_size = size;
+
+      m_pgpudevice = pgpudevice;
+
+      m_eoutput = eoutput;
+      
+      m_escene = escene;
+
+      //m_puserinteractionTopic = pacmewindowingwindow->m_pacmeuserinteraction;
+
+      if (m_etype == e_type_window)
+      {
+
+         //         task_set_name("gctx::window");
+
+      }
+      else if (m_etype == e_type_graphics3d)
+      {
+
+         ASSERT(is_current_task());
+
+         task_set_name("gctx::3d");
+
+      }
+      else if (m_etype == e_type_draw2d)
+      {
+
+         ASSERT(is_current_task());
+
+         task_set_name("gctx::draw2d");
+
+      }
+      else if (m_etype == e_type_generic)
+      {
+
+         ASSERT(is_current_task());
+
+         task_set_name("gctx::generic");
+
+      }
+      else
+      {
+
+         ASSERT(is_current_task());
+
+         task_set_name("gctx::unknown");
+
+      }
+
+      m_pgpudevice = pgpudevice;
+
+      //t_pgpudevice = m_pgpudevice;
+
+      m_eoutput = eoutput;
+
+      
+
+      //on_create_context(pgpudevice, eoutput, pwindow, size);
 
    }
 
@@ -1532,7 +1915,7 @@ namespace gpu
    //}
 
 
-   //void context::create_draw2d_off_screen_context(::gpu::device* pgpudevice, const ::gpu::enum_output & eoutput, const::int_size& size)
+   //void context::create_draw2d_off_screen_context(::gpu::device* pgpudevice, const ::gpu::enum_output & eoutput, const::i32_size& size)
    //{
 
    //   m_etype = e_type_draw2d;
@@ -1572,121 +1955,162 @@ namespace gpu
    //}
 
 
-   void context::initialize_gpu_context(::gpu::device* pgpudevice, const ::gpu::enum_output& eoutput, ::acme::windowing::window* pwindow, const ::int_size& size)
-   {
+//   void context::initialize_gpu_context(::gpu::device* pgpudevice, const ::gpu::enum_output& eoutput, ::acme::windowing::window* pwindow, const ::i32_size& size)
+//   {
+//
+//      if (size.is_empty())
+//      {
+//
+//         throw ::exception(error_bad_argument);
+//
+//      }
+//
+//      if (m_etype == e_type_window)
+//      {
+//
+////         task_set_name("gctx::window");
+//
+//      }
+//      else if (m_etype == e_type_graphics3d)
+//      {
+//
+//         ASSERT(is_current_task());
+//
+//         task_set_name("gctx::3d");
+//
+//      }
+//      else if (m_etype == e_type_draw2d)
+//      {
+//
+//         ASSERT(is_current_task());
+//
+//         task_set_name("gctx::draw2d");
+//
+//      }
+//      else if (m_etype == e_type_generic)
+//      {
+//
+//         ASSERT(is_current_task());
+//
+//         task_set_name("gctx::generic");
+//
+//      }
+//      else
+//      {
+//
+//         ASSERT(is_current_task());
+//
+//         task_set_name("gctx::unknown");
+//
+//      }
+//
+//      m_pgpudevice = pgpudevice;
+//
+//      //t_pgpudevice = m_pgpudevice;
+//
+//      m_eoutput = eoutput;
+//
+//      m_rectangle.top_left() = { 0, 0 };
+//
+//      m_rectangle.set_size(size);
+//
+//      on_create_context(pgpudevice, eoutput, pwindow, size);
+//
+//   }
 
-      if (size.is_empty())
-      {
 
-         throw ::exception(error_bad_argument);
+   //void context::on_create_context(::gpu::device* pgpudevice, const ::gpu::enum_output& eoutput, ::acme::windowing::window* pwindow, const ::i32_size& size)
+   //{
 
-      }
+   //   if (size.is_empty())
+   //   {
 
-      if (m_etype == e_type_window)
-      {
+   //      throw ::exception(error_wrong_state);
 
-//         task_set_name("gctx::window");
+   //   }
 
-      }
-      else if (m_etype == e_type_graphics3d)
-      {
+   //   //if (eoutput == ::gpu::e_output_aaa_cpu_buffer)
+   //   //{
 
-         ASSERT(is_current_task());
+   //   //   //if (startcontext.m_callbackImage32CpuBuffer
+   //   //   //   && !startcontext.m_rectanglePlacement.is_empty())
+   //   //   //{
 
-         task_set_name("gctx::3d");
+   //   //   //   ASSERT(startcontext.m_callbackImage32CpuBuffer);
+   //   //   //   ASSERT(!startcontext.m_rectanglePlacement.is_empty());
 
-      }
-      else if (m_etype == e_type_draw2d)
-      {
+   //   //   throw todo;
 
-         ASSERT(is_current_task());
+   //   //   create_cpu_buffer21(size);
 
-         task_set_name("gctx::draw2d");
+   //   //   //}
 
-      }
-      else if (m_etype == e_type_generic)
-      {
+   //   //}
+   //   //else 
+   //   if (eoutput == ::gpu::e_output_swap_chain)
+   //   {
 
-         ASSERT(is_current_task());
+   //      defer_create_window_context(pwindow);
 
-         task_set_name("gctx::generic");
-
-      }
-      else
-      {
-
-         ASSERT(is_current_task());
-
-         task_set_name("gctx::unknown");
-
-      }
-
-      m_pgpudevice = pgpudevice;
-
-      t_pgpudevice = m_pgpudevice;
-
-      m_eoutput = eoutput;
-
-      m_rectangle.top_left() = { 0, 0 };
-
-      m_rectangle.set_size(size);
-
-      on_create_context(pgpudevice, eoutput, pwindow, size);
-
-   }
-
-
-   void context::on_create_context(::gpu::device* pgpudevice, const ::gpu::enum_output& eoutput, ::acme::windowing::window* pwindow, const ::int_size& size)
-   {
-
-      if (size.is_empty())
-      {
-
-         throw ::exception(error_wrong_state);
-
-      }
-
-      if (eoutput == ::gpu::e_output_cpu_buffer)
-      {
-
-         //if (startcontext.m_callbackImage32CpuBuffer
-         //   && !startcontext.m_rectanglePlacement.is_empty())
-         //{
-
-         //   ASSERT(startcontext.m_callbackImage32CpuBuffer);
-         //   ASSERT(!startcontext.m_rectanglePlacement.is_empty());
-
-         create_cpu_buffer(size);
-
-         //}
-
-      }
-      else if (eoutput == ::gpu::e_output_swap_chain)
-      {
-
-         defer_create_window_context(pwindow);
-
-      }
-      else
-      {
-
-         auto r = ::int_rectangle(::int_point{}, size);
-         //
-         //       ::gpu::rear_guard guard(this);
-
-         send([this, r]()
-         {
-
-            _create_cpu_buffer(r.size());
-
-            //::gpu::context_guard guard(this);
-
-         });
-
-      }
-
-   }
-
+//<<<<<<< HEAD
+//      }
+//      else if(eoutput == ::gpu::e_output_gpu_buffer)
+//      {
+//
+//         create_gpu_context(pgpudevice, eoutput, ::gpu::e_scene_none, size);
+//
+//         //auto r = ::i32_rectangle(::i32_point{}, size);
+//         ////
+//         ////       ::gpu::rear_guard guard(this);
+//
+//         //send([this, r]()
+//         //{
+//
+//         //   throw todo;
+//
+//         //   _create_cpu_buffer21(r.size());
+//
+//         //   //::gpu::context_guard guard(this);
+//
+//         //});
+//
+//      }
+//      else
+//      {
+//
+//         throw ::exception(error_wrong_state, "not expected/implemented output for this gpu context");
+////=======
+//   //   }
+//   //   else
+//   //   {
+//
+//   //      defer_create_gpu_context(pgpudevice, pwindow);
+//
+//   //   }
+//
+//   //   //else
+//   //   //{
+//
+//   //   //   auto r = ::i32_rectangle(::i32_point{}, size);
+//   //   //   //
+//   //   //   //       ::gpu::rear_guard guard(this);
+//
+//   //   //   send([this, r]()
+//   //   //   {
+//
+//   //   //      throw todo;
+//>>>>>>> origin/main
+//
+//   //   //      _create_cpu_buffer21(r.size());
+//
+//   //   //      //::gpu::context_guard guard(this);
+//
+//   //   //   });
+//
+//   //   //}
+//
+//   //}
+//
 
    void context::engine_on_frame_context_initialization()
    {
@@ -1774,17 +2198,19 @@ namespace gpu
    }
 
 
-   ::gpu::cpu_buffer* context::get_cpu_buffer()
+   ::gpu::buffer* context::get_cpu_buffer()
    {
 
-      if (!m_pcpubuffer)
+      //throw todo;
+
+      if (!m_pbuffer)
       {
 
-         create_cpu_buffer(m_rectangle.size());
+         create_cpu_buffer(size());
 
       }
 
-      return m_pcpubuffer;
+      return m_pbuffer;
 
    }
 
@@ -1813,7 +2239,7 @@ namespace gpu
    }
 
 
-   //void context::set_topic_texture(int iIndex)
+   //void context::set_topic_texture(::i32 iIndex)
    //{
 
    //   m_iTopicTexture = iIndex;
@@ -1829,30 +2255,222 @@ namespace gpu
    }
 
 
-   ::int_rectangle context::rectangle()
+   ::i32_rectangle context::input_placement()
    {
 
-      return m_rectangle;
+      return { m_pointInput, m_size};
 
    }
 
 
-   void context::set_placement(const ::int_rectangle& rectanglePlacement)
+   ::i32_rectangle context::output_placement()
    {
 
-      m_rectangle = rectanglePlacement;
-
-      //get_renderer()->on_context_resize();
+      return { m_pointOutput, m_size };
 
    }
 
 
-   void context::on_resize(const ::int_size& size)
+   void context::set_input_placement(const ::i32_rectangle & rectangleInput)
    {
 
-      m_rectangle.top_left() = { 0, 0 };
+      m_pointInput = rectangleInput.origin();
 
-      m_rectangle.set_size(size);
+      m_size = rectangleInput.size();
+
+   }
+
+
+   void context::set_output_placement(const ::i32_rectangle & rectangleOutput)
+   {
+
+      m_pointOutput = rectangleOutput.origin();
+
+      m_size = rectangleOutput.size();
+
+   }
+
+
+   ::i32_size context::size()
+   {
+
+      return m_size;
+
+   }
+
+
+   ::i32_point context::input_origin()
+   {
+
+      return m_pointInput;
+
+   }
+
+
+   ::i32_point context::output_origin()
+   {
+
+      return m_pointOutput;
+
+   }
+
+
+   ::i32 context::input_left()
+   {
+
+      return m_pointInput.x;
+
+   }
+
+
+   ::i32 context::output_left()
+   {
+
+      return m_pointOutput.x;
+
+   }
+
+   ::i32 context::input_top()
+   {
+
+
+      return m_pointInput.y;
+
+   }
+
+
+   ::i32 context::output_top()
+   {
+
+      return m_pointOutput.y;
+
+   }
+
+
+   ::i32 context::input_right()
+   {
+
+      return m_pointInput.x + m_size.cx;
+
+   }
+
+
+   ::i32 context::output_right()
+   {
+
+      return m_pointOutput.x + m_size.cx;
+
+   }
+
+
+   ::i32 context::input_bottom()
+   {
+
+
+      return m_pointInput.y + m_size.cy;
+
+   }
+
+
+   ::i32 context::output_bottom()
+   {
+
+      return m_pointOutput.y + m_size.cy;
+
+   }
+
+
+   //::i32 context::left()
+   //{
+
+   //   return m_rectangleGpuContext.left;
+
+   //}
+
+
+   //::i32 context::top()
+   //{
+
+   //   return m_rectangleGpuContext.top;
+
+   //}
+
+
+   ::i32 context::width()
+   {
+
+      return m_size.width();
+
+   }
+
+
+   ::i32 context::height()
+   {
+
+      return m_size.height();
+
+   }
+
+
+   ::i32_size context::raw_size()
+   {
+
+      if (m_sizeRaw.is_empty())
+      {
+
+         return this->size();
+
+      }
+
+      return m_sizeRaw;
+
+   }
+
+
+   ::i32 context::raw_width()
+   {
+
+      return raw_size().width();
+
+   }
+
+
+   ::i32 context::raw_height()
+   {
+
+      return raw_size().height();
+
+   }
+
+
+   void context::set_input_origin(const ::i32_point & pointInput)
+   {
+
+      m_pointInput = pointInput;
+
+   }
+
+
+   void context::set_output_origin(const ::i32_point & pointOutput)
+   {
+
+      m_pointOutput = pointOutput;
+
+   }
+
+
+   void context::set_size(const ::i32_size & sizeGpuContext)
+   {
+
+      m_size = sizeGpuContext;
+
+   }
+
+
+   void context::on_resize(const ::i32_size& size, ::draw2d::domain * pdraw2ddomain, ::draw2d::graphics * pdraw2dgraphics)
+   {
+
+      set_size(size);
 
       if (m_pgpurenderer)
       {
@@ -1864,7 +2482,12 @@ namespace gpu
       if (m_pgpucompositor)
       {
 
-         m_pgpucompositor->on_gpu_context_placement_change(size, m_pgpudevice->m_pwindow);
+         m_pgpucompositor->on_gpu_context_placement_change(
+            m_pointOutput,
+            m_pointInput,
+            size,
+            pdraw2ddomain,
+            pdraw2dgraphics);
 
       }
 
@@ -1889,23 +2512,24 @@ namespace gpu
    }
 
 
-   void context::send_on_context(bool bForDrawing, const ::procedure& procedureParam)
-   {
+   //void context::send_on_context(bool bForDrawing, const ::procedure& λprocedureParam)
+   //{
 
-      //::gpu::rear_guard rear_guard(this);
+   //   //::gpu::rear_guard rear_guard(this);
 
-      ::procedure procedure = procedureParam;
+   //   ::procedure λprocedure = λprocedureParam;
 
-      procedure.set_timeout(5_min);
+   //   λprocedure.set_timeout(5_min);
 
-      do_on_frame(bForDrawing, [this, procedure](::gpu::frame * pframe)
-         {
+   //   do_on_frame(bForDrawing,
+   //               [this, λprocedure](::gpu::frame *pframe)
+   //      {
 
-            procedure();
+   //         λprocedure();
 
-         });
+   //      });
 
-   }
+   //}
 
 
    ////void context::gpu_debug_message(const ::scoped_string& scopedstrMessage)
@@ -1928,7 +2552,7 @@ namespace gpu
    //}
 
 
-   ::pointer < ::gpu::pixmap > context::create_gpu_pixmap(const ::int_size& size)
+   ::pointer < ::gpu::pixmap > context::create_gpu_pixmap(const ::i32_size& size)
    {
 
       ::pointer < ::gpu::pixmap > ppixmap;
@@ -1939,13 +2563,15 @@ namespace gpu
 
          auto ptextureNewAtlas = createø<::gpu::texture >();
 
-         ::gpu::texture_attributes textureattributes(::int_rectangle{API_CHANGED_ARGUMENT, 4096, 4096}); 
+         ::gpu::texture_attributes textureattributes(::i32_size{4096, 4096});
+
+         textureattributes.m_sizeRaw = { 4096, 4096 };
 
          ::gpu::texture_flags textureflags;
 
          textureflags.m_bTransferTarget = true;
 
-         ptextureNewAtlas->initialize_texture(this, textureattributes, textureflags);
+         ptextureNewAtlas->create_texture(this, textureattributes, textureflags);
 
          m_textureaAtlas.add(ptextureNewAtlas);
 
@@ -1968,10 +2594,26 @@ namespace gpu
    ::gpu::swap_chain* context::get_swap_chain()
    {
 
+      if (!m_papplication->use_gpu_swap_chain())
+      {
+
+         return nullptr;
+
+      }
+
       if (m_etype != e_type_window)
       {
 
-         if (m_pgpudevice->m_pgpucontextMain == this)
+         auto pgpuwindowattachment = ::gpu::window_attachment::get(this);
+
+         if (!pgpuwindowattachment || !pgpuwindowattachment->m_pgpucontextWindow)
+         {
+
+            return nullptr;
+
+         }
+
+         if (pgpuwindowattachment->m_pgpucontextWindow == this)
          {
 
             return nullptr;
@@ -1980,7 +2622,7 @@ namespace gpu
 
          //throw ::exception(error_failed);
 
-         return m_pgpudevice->m_pgpucontextMain->get_swap_chain();
+         return pgpuwindowattachment->m_pgpucontextWindow->get_swap_chain();
 
 //         return nullptr;
 
@@ -1989,7 +2631,7 @@ namespace gpu
       if (!m_pgpuswapchain)
       {
 
-         auto pgpurenderer = get_gpu_renderer();
+         //auto pgpurenderer = get_gpu_renderer();
 
          defer_constructø(m_pgpuswapchain);
 
@@ -2000,454 +2642,486 @@ namespace gpu
    }
 
 
-   void context::top_do_on_frame(bool bForDrawing, const ::function<void(::gpu::frame *)> &on_frame)
+   ::gpu::render_target * context::output_render_target()
    {
 
-      // if (!bForDrawing)
-      //{
-
-      //   frame_prefix();
-
-      //   on_frame(::gpu::current_frame());
-
-      //   return;
-
-      //}
-
-      sendø()
-         <<[this, on_frame]()
-         {
-            //if (bForDrawing)
-            //{
-            //   frame_prefix();
-            //}
-
-            on_frame(::gpu::current_frame());
-
-            //if (bForDrawing)
-            //{
-            //   frame_suffix();
-            //}
-         };
-   }
-
-
-   void context::do_on_frame(bool bForDrawing, const ::function<void(::gpu::frame *)> &on_frame)
-   {
-
-      // if (!bForDrawing)
-      //{
-
-      //   frame_prefix();
-
-      //   on_frame(::gpu::current_frame());
-
-      //   return;
-
-      //}
-
-      sendø()<<
-         [this, on_frame, bForDrawing]()
-         {
-            if (bForDrawing)
-            {
-               frame_prefix();
-            }
-
-            on_frame(::gpu::current_frame());
-
-            if (bForDrawing)
-            {
-               frame_suffix();
-            }
-         };
-   }
-
-
-
-   void context::top_send_on_context(::gpu::context* pcontextInnerStart, bool bForDrawing, const ::procedure& procedure)
-   {
-
-//      auto etype = this->m_etype;
-//
-//      auto eoutput = this->m_eoutput;
-//
-//      auto rectangleContext = this->rectangle();
-
-      if (m_etype != e_type_window)
+      if (m_eoutput == e_output_swap_chain)
       {
 
-         throw ::exception(error_wrong_state);
+         return get_swap_chain();
+
+      }
+      else
+      {
+
+         return get_gpu_renderer()->m_pgpurendertarget2;
 
       }
 
-      if (bForDrawing)
-      {
+   }
 
-         m_pgpudevice->on_new_frame();
 
-         //auto pgpudevice = m_papplication->get_gpu_approach()->get_gpu_device();
-
-         m_pgpudevice->start_stacking_layers();
-
-      }
-
-
-      int iGpuContextInnerStart = pcontextInnerStart->m_iGpuContext;
-      //::procedure procedureOnContext = [this, pcontextInnerStart, bForDrawing, procedure]()
-        // {
-
-          //  auto pgpurenderer = get_gpu_renderer();
-
-         top_do_on_frame(bForDrawing, [this, pcontextInnerStart, bForDrawing, procedure](::gpu::frame* pgpuframe)
-         {
-
-               pcontextInnerStart->do_on_frame(bForDrawing, [this, pcontextInnerStart, bForDrawing, procedure](::gpu::frame* pgpuframe)
-               {
-            procedure();
-
-                  });
-
-
-                                                   if (bForDrawing)
-                  {
-                     // while (!m_pgpudevice->m_playera ||
-                     //    m_pgpudevice->m_playera->count() < 3)
-                     //{
-
-                     //   preempt(10_ms);
-
-                     //}
-
-                                                                              auto prendererBackBuffer = get_gpu_renderer();
-
-
-                                                                      prendererBackBuffer->frame_prefix();
-                                                                              // prendererBackBuffer->frame_prefix();
-                                                                              //on_new_frame();
-                                                                              pgpuframe = ::gpu::current_frame();
-
-                     ::pointer_array<layer> layera;
-
-                     auto playera2 = m_pgpudevice->m_playera;
-
-                     if (playera2)
-                     {
-
-                        layera = *playera2;
-
-                        auto timeStart = ::time::now();
-
-                        while (timeStart.elapsed() < 5_s)
-                        {
-
-                           bool bAnyFailed = false;
-
-                           for (auto player: layera)
-                           {
-
-                              if (!player->finished_manual_reset_happening()->_wait(0_s))
-                              {
-
-                                 bAnyFailed = true;
-
-                                 break;
-                              }
-                           }
-
-                           if (!bAnyFailed)
-                           {
-
-                              break;
-                           }
-
-                           preempt(1_ms);
-                        }
-
-                        auto fMilliseconds = timeStart.elapsed().floating_millisecond();
-
-                        information("it took {} ms waiting for layers to finish drawing", fMilliseconds);
-                     }
-
-                     if (layera.has_element())
-                     {
-
-                        auto prendertargetBackBuffer = prendererBackBuffer->render_target();
-
-                        // auto iFrameIndex = prendertargetBackBuffer->get_frame_index();
-
-                        auto ptextureBackBuffer = prendertargetBackBuffer->current_texture(pgpuframe);
-                        //
-                        // for (auto player : layera)
-                        // {
-                        //
-                        //    if (player->getCurrentCommandBuffer4())
-                        //    {
-                        //
-                        //       player->getCurrentCommandBuffer4()->wait_commands_to_execute();
-                        //
-                        //    }
-                        //
-                        // }
-
-                        auto iFrameIndex = prendertargetBackBuffer->get_frame_index();
-
-
-                        ::pointer_array<::gpu::semaphore> semaphoreaMergeLayersReady;
-
-                        {
-
-                           // int iLayer = 0;
-                           //
-                           // for (auto player: layera)
-                           // {
-                           //
-                           //    if (iLayer == 2)
-                           //    {
-                           //       // information("What happened to the 3D Layer?");
-                           //    }
-                           //
-                           //
-                           //    //::cast<::gpu_opengl::texture> ptextureSrc = player->texture();
-                           //
-                           //    auto pgpufence = player->m_pgpufence;
-                           //
-                           //    if (::is_set(pgpufence))
-                           //    {
-                           //
-                           //       pgpufence->wait_gpu_fence();
-                           //
-                           //    }
-                           //
-                           //    // m_pshaderBlend3->bind_source(nullptr, ptextureSrc, 0);
-                           //    iLayer++;
-                           // }
-
-                           ::gpu::context_lock contextlock(this);
-
-                           auto pqueueGraphics = m_pgpudevice->graphics_queue();
-
-                           auto pgpucommandbuffer = beginSingleTimeCommands(pqueueGraphics);
-
-                           merge_layers(pgpucommandbuffer, ptextureBackBuffer, &layera);
-
-                           ::pointer_array<::gpu::semaphore> semaphoreaWait;
-
-                           for (auto &player: layera)
-                           {
-
-                              if (player)
-                              {
-
-                                 if (player->m_pgpusemaphoreSignal)
-                                 {
-
-                                    semaphoreaWait.add(player->m_pgpusemaphoreSignal);
-                                 }
-                              }
-                           }
-
-                           if (defer_constructø(m_gpusemaphoreaMergeLayersReady.ø(iFrameIndex)))
-                           {
-
-                              m_gpusemaphoreaMergeLayersReady[iFrameIndex]->initialize_gpu_semaphore(this);
-                           }
-
-                           semaphoreaMergeLayersReady.add(m_gpusemaphoreaMergeLayersReady[iFrameIndex]);
-
-                           pgpucommandbuffer->m_semaphoreaWait.append_unique(semaphoreaWait);
-
-                           pgpucommandbuffer->m_semaphoreaSignal.append_unique(semaphoreaMergeLayersReady);
-
-                           endSingleTimeCommands(pgpucommandbuffer);
-                        }
-
-                        ::cast<swap_chain> pswapchain = get_swap_chain();
-
-                        if (!pswapchain->m_bSwapChainInitialized)
-                        {
-
-                           pswapchain->initialize_gpu_swap_chain(prendererBackBuffer);
-                        }
-
-                        ::cast<gpu::render_target> pgpurendertarget = pswapchain;
-
-                        if (pgpurendertarget)
-                        {
-
-                           if (!pgpurendertarget->m_pgpurenderer)
-                           {
-
-                              pgpurendertarget->initialize_render_target(m_pgpurenderer, m_rectangle.size(), nullptr);
-                           }
-                        }
-
-                        // for (auto player : *playera)
-                        // {
-                        //
-                        //    if (player->getCurrentCommandBuffer4())
-                        //    {
-                        //
-                        //       player->getCurrentCommandBuffer4()->wait_commands_to_execute();
-                        //
-                        //    }
-                        //
-                        // }
-
-                        // #if !defined(__APPLE__)
-
-
-                        auto pgpucontext = pswapchain->m_pgpucontext;
-
-                        ::cast<renderer> pgpurenderer = pgpucontext->m_pgpurenderer;
-
-                        ::cast<command_buffer> pcommandbuffer =
-                           pgpurenderer->getCurrentCommandBuffer2(::gpu::current_frame());
-
-                        pcommandbuffer->begin_command_buffer(false);
-                        if (defer_constructø(m_gpusemaphoreaPresentReady.ø(iFrameIndex)))
-                        {
-
-                           m_gpusemaphoreaPresentReady[iFrameIndex]->initialize_gpu_semaphore(this);
-                        }
-
-                        auto &framesync = pswapchain->frame(iFrameIndex);
-
-                        if (::is_set(framesync.m_pgpusemaphoreImageAvailable))
-                        {
-
-                           pcommandbuffer->m_semaphoreaWait.add_unique(framesync.m_pgpusemaphoreImageAvailable);
-                        }
-                        if (semaphoreaMergeLayersReady.has_element())
-                        {
-
-                           pcommandbuffer->m_semaphoreaWait.append_unique(semaphoreaMergeLayersReady);
-                        }
-                        pcommandbuffer->m_semaphoreaSignal.add_unique(m_gpusemaphoreaPresentReady.ø(iFrameIndex));
-
-                        // pswapchain->m_pwindowSwapChain->_main_send([pswapchain, ptextureBackBuffer]()
-                        //  system()->acme_windowing()
-                        //  ->_main_send([pswapchain, ptextureBackBuffer]()
-                        //{
-
-
-
-                        pswapchain->present(ptextureBackBuffer);
-
-                        // pcommandbuffer->m_semaphoreaWait.add_unique(pswapchain->m_fr->m_semaphoreaSignal);
-                        //}
-
-                        //});
-
-                                                                        prendererBackBuffer->frame_suffix();
-
-
-                        // #endif
-                        pcommandbuffer->submit_command_buffer(nullptr);
-
-                        if (pcommandbuffer->m_semaphoreaSignal.has_element())
-                        {
-
-                           pswapchain->m_gpusemaphoreaWait.append_unique(pcommandbuffer->m_semaphoreaSignal);
-                        }
-
-                        
-                        pswapchain->swap_buffers();
-                     }
-                  }
-                  //if (bForDrawing)
-                  //{
-
-                  //   pcontextInnerStart->send_on_context([this, pcontextInnerStart, bForDrawing, procedure]()
-                  //      {
-
-                  //         //if (bForDrawing)
-                  //         {
-
-                  //            auto prenderer = pcontextInnerStart->get_gpu_renderer();
-
-                  //            prenderer->defer_update_renderer();
-
-                  //            auto λ = [procedure](::gpu::frame* pgpuframe)
-                  //               {
-
-                  //                  procedure();
-
-                  //               };
-                  //            
-                  //            ::gpu::context_lock contextlock(pcontextInnerStart);
-
-                  //            prenderer->do_on_frame(bForDrawing, λ);
-
-                  //         }
-                  //         //else
-                  //         //{
-
-                  //         //   procedure();
-
-                  //         //}
-
-                  //      });
-
-
-
-         });
-
-
-
-   //}
-   //else
+   //void context::top_do_on_frame(bool bForDrawing, const ::function<void(::gpu::frame *)> &on_frame)
    //{
 
-   //   pcontextInnerStart->send_on_context(
-   //      [this, pcontextInnerStart, bForDrawing, procedure]()
+   //   // if (!bForDrawing)
+   //   //{
+
+   //   //   frame_prefix();
+
+   //   //   on_frame(::gpu::current_layer());
+
+   //   //   return;
+
+   //   //}
+
+   //   sendø()
+   //      <<[this, on_frame]()
    //      {
-   //         // if (bForDrawing)
-   //         {
-
-   //            auto prenderer = pcontextInnerStart->get_gpu_renderer();
-
-   //            prenderer->defer_update_renderer();
-
-   //            auto λ = [procedure](::gpu::frame *pgpuframe)
-   //            {
-   //               procedure();
-   //            };
-
-   //            prenderer->do_on_frame(bForDrawing, λ);
-   //         }
-   //         // else
+   //         //if (bForDrawing)
    //         //{
-
-   //         //   procedure();
-
+   //         //   frame_prefix();
    //         //}
-   //      });
+
+   //         on_frame(::gpu::current_layer());
+
+   //         //if (bForDrawing)
+   //         //{
+   //         //   frame_suffix();
+   //         //}
+   //      };
+   //}
+
+   //// aaaxyz
+   ////void context::do_on_frame(bool bForDrawing, const ::function<void(::gpu::frame *)> &on_frame)
+   //void context::draw_layer(const ::function<void(::gpu::frame *)> &λon_draw_layer)
+   //{
+
+   //   // if (!bForDrawing)
+   //   //{
+
+   //   //   frame_prefix();
+
+   //   //   on_frame(::gpu::current_layer());
+
+   //   //   return;
+
+   //   //}
+
+   //   //sendø()<<
+   //   //   [this, on_frame, bForDrawing]()
+   //   //   {
+   //   //      if (bForDrawing)
+   //   //      {
+   //   //         frame_prefix();
+   //   //      }
+
+   //   //      on_frame(::gpu::current_layer());
+
+   //   //      if (bForDrawing)
+   //   //      {
+   //   //         frame_suffix();
+   //   //      }
+   //   //   };
+
+   //   auto pgpulayer = ::gpu::current_layer();
+
+   //   start_123_layer();
+
+   //   λon_draw_layer(pgpulayer);
+
+   //   end_123_layer();
+
    //}
 
 
 
-
-         //if (procedure.timeout().is_set())
-         //{
-
-         //   procedureOnContext.set_timeout(procedure.timeout());
-
-         //}
-
-         //send_on_context(procedureOnContext);
-
-         //if (bForDrawing)
-         //{
-
-         //   m_pgpudevice->on_end_frame();
-
-         //}
-
-
-
-
-   }
+//   void context::top_send_on_context(::gpu::context* pcontextInnerStart, ::i32_boolean bForDrawing, const ::procedure& procedure)
+//   {
+//
+////      auto etype = this->m_etype;
+////
+////      auto eoutput = this->m_eoutput;
+////
+////      auto rectangleContext = this->rectangle();
+//
+//      if (m_etype != e_type_window)
+//      {
+//
+//         throw ::exception(error_wrong_state);
+//
+//      }
+//
+//      if (bForDrawing)
+//      {
+//
+//         m_pgpudevice->on_new_frame();
+//
+//         //auto pgpudevice = m_papplication->get_gpu_approach()->get_gpu_device();
+//
+//         m_pgpudevice->start_stacking_layers();
+//
+//      }
+//
+//
+//      ::i32 iGpuContextInnerStart = pcontextInnerStart->m_iGpuContext;
+//      //::procedure procedureOnContext = [this, pcontextInnerStart, bForDrawing, procedure]()
+//        // {
+//
+//          //  auto pgpurenderer = get_gpu_renderer();
+//
+//      send([this, pcontextInnerStart, bForDrawing, procedure]()
+//      {
+//
+//            auto pgpulayer = ::gpu::current_layer();
+//
+//            procedure();
+//            //   pcontextInnerStart->do_on_frame(bForDrawing, [this, pcontextInnerStart, bForDrawing, procedure](::gpu::layer* pgpulayer)
+//            //   {
+//            //procedure();
+//
+//            //      });
+//
+//
+//                                                   if (bForDrawing)
+//                  {
+//                     // while (!m_pgpudevice->m_playera ||
+//                     //    m_pgpudevice->m_playera->count() < 3)
+//                     //{
+//
+//                     //   preempt(10_ms);
+//
+//                     //}
+//
+//                     auto prendererBackBuffer = get_gpu_renderer();
+//
+//
+//                     //prendererBackBuffer->frame_prefix();
+//                                                                              // prendererBackBuffer->frame_prefix();
+//                                                                              //on_new_frame();
+//                                                                              
+//
+//                     ::pointer_array<layer> layera;
+//
+//                     auto playera2 = m_pgpudevice->m_playera;
+//
+//                     if (playera2)
+//                     {
+//
+//                        layera = *playera2;
+//
+//                        auto timeStart = ::time::now();
+//
+//                        while (timeStart.elapsed() < 5_s)
+//                        {
+//
+//                           bool bAnyFailed = false;
+//
+//                           for (auto player: layera)
+//                           {
+//
+//                              if (!player->finished_manual_reset_happening()->_wait(0_s))
+//                              {
+//
+//                                 bAnyFailed = true;
+//
+//                                 break;
+//                              }
+//                           }
+//
+//                           if (!bAnyFailed)
+//                           {
+//
+//                              break;
+//                           }
+//
+//                           preempt(1_ms);
+//                        }
+//
+//                        auto fMilliseconds = timeStart.elapsed().floating_millisecond();
+//
+//                        information("it took {} ms waiting for layers to finish drawing", fMilliseconds);
+//                     }
+//
+//                     if (layera.has_element())
+//                     {
+//
+//                        auto prendertargetBackBuffer = prendererBackBuffer->render_target();
+//
+//                        // auto iFrameIndex = prendertargetBackBuffer->get_frame_index();
+//
+//                        auto ptextureBackBuffer = prendertargetBackBuffer->current_texture(pgpulayer);
+//                        //
+//                        // for (auto player : layera)
+//                        // {
+//                        //
+//                        //    if (pgpulayer->getCurrentCommandBuffer4())
+//                        //    {
+//                        //
+//                        //       pgpulayer->getCurrentCommandBuffer4()->wait_commands_to_execute();
+//                        //
+//                        //    }
+//                        //
+//                        // }
+//
+//                        auto iFrameIndex = prendertargetBackBuffer->get_frame_index();
+//
+//
+//                        ::pointer_array<::gpu::semaphore> semaphoreaMergeLayersReady;
+//
+//                        {
+//
+//                           // ::i32 iLayer = 0;
+//                           //
+//                           // for (auto player: layera)
+//                           // {
+//                           //
+//                           //    if (iLayer == 2)
+//                           //    {
+//                           //       // information("What happened to the 3D Layer?");
+//                           //    }
+//                           //
+//                           //
+//                           //    //::cast<::gpu_opengl::texture> ptextureSrc = pgpulayer->texture();
+//                           //
+//                           //    auto pgpufence = pgpulayer->m_pgpufence;
+//                           //
+//                           //    if (::is_set(pgpufence))
+//                           //    {
+//                           //
+//                           //       pgpufence->wait_gpu_fence();
+//                           //
+//                           //    }
+//                           //
+//                           //    // m_pshaderBlend3->bind_source(nullptr, ptextureSrc, 0);
+//                           //    iLayer++;
+//                           // }
+//
+//                           ::gpu::context_lock contextlock(this);
+//
+//                           auto pqueueGraphics = m_pgpudevice->graphics_queue();
+//
+//                           auto pgpucommandbuffer = beginSingleTimeCommands(pqueueGraphics);
+//
+//                           merge_layers(pgpucommandbuffer, ptextureBackBuffer, &layera);
+//
+//                           ::pointer_array<::gpu::semaphore> semaphoreaWait;
+//
+//                           for (auto &player: layera)
+//                           {
+//
+//                              if (player)
+//                              {
+//
+//                                 if (player->m_pgpusemaphoreSignal)
+//                                 {
+//
+//                                    semaphoreaWait.add(player->m_pgpusemaphoreSignal);
+//                                 }
+//                              }
+//                           }
+//
+//                           if (defer_constructø(m_gpusemaphoreaMergeLayersReady.atø(iFrameIndex)))
+//                           {
+//
+//                              m_gpusemaphoreaMergeLayersReady[iFrameIndex]->initialize_gpu_semaphore(this);
+//                           }
+//
+//                           semaphoreaMergeLayersReady.add(m_gpusemaphoreaMergeLayersReady[iFrameIndex]);
+//
+//                           pgpucommandbuffer->m_semaphoreaWait.append_unique(semaphoreaWait);
+//
+//                           pgpucommandbuffer->m_semaphoreaSignal.append_unique(semaphoreaMergeLayersReady);
+//
+//                           endSingleTimeCommands(pgpucommandbuffer);
+//                        }
+//
+//                        ::cast<swap_chain> pswapchain = get_swap_chain();
+//
+//                        if (!pswapchain->m_bSwapChainInitialized)
+//                        {
+//
+//                           pswapchain->initialize_gpu_swap_chain(prendererBackBuffer);
+//                        }
+//
+//                        ::cast<gpu::render_target> pgpurendertarget = pswapchain;
+//
+//                        if (pgpurendertarget)
+//                        {
+//
+//                           if (!pgpurendertarget->m_pgpurenderer)
+//                           {
+//
+//                              pgpurendertarget->initialize_render_target(m_pgpurenderer, m_rectangle.size(), nullptr);
+//                           }
+//                        }
+//
+//                        // for (auto player : *playera)
+//                        // {
+//                        //
+//                        //    if (pgpulayer->getCurrentCommandBuffer4())
+//                        //    {
+//                        //
+//                        //       pgpulayer->getCurrentCommandBuffer4()->wait_commands_to_execute();
+//                        //
+//                        //    }
+//                        //
+//                        // }
+//
+//                        // #if !defined(__APPLE__)
+//
+//
+//                        auto pgpucontext = pswapchain->m_pgpucontext;
+//
+//                        ::cast<renderer> pgpurenderer = pgpucontext->m_pgpurenderer;
+//
+//                        ::cast<command_buffer> pcommandbuffer =
+//                           pgpurenderer->getCurrentCommandBuffer2(::gpu::current_layer());
+//
+//                        pcommandbuffer->begin_command_buffer(false);
+//                        if (defer_constructø(m_gpusemaphoreaPresentReady.atø(iFrameIndex)))
+//                        {
+//
+//                           m_gpusemaphoreaPresentReady[iFrameIndex]->initialize_gpu_semaphore(this);
+//                        }
+//
+//                        auto &framesync = pswapchain->frame(iFrameIndex);
+//
+//                        if (::is_set(framesync.m_pgpusemaphoreImageAvailable))
+//                        {
+//
+//                           pcommandbuffer->m_semaphoreaWait.add_unique(framesync.m_pgpusemaphoreImageAvailable);
+//                        }
+//                        if (semaphoreaMergeLayersReady.has_element())
+//                        {
+//
+//                           pcommandbuffer->m_semaphoreaWait.append_unique(semaphoreaMergeLayersReady);
+//                        }
+//                        pcommandbuffer->m_semaphoreaSignal.add_unique(m_gpusemaphoreaPresentReady.atø(iFrameIndex));
+//
+//                        // pswapchain->m_pwindowSwapChain->_main_send([pswapchain, ptextureBackBuffer]()
+//                        //  system()->acme_windowing()
+//                        //  ->_main_send([pswapchain, ptextureBackBuffer]()
+//                        //{
+//
+//
+//
+//                        pswapchain->present(ptextureBackBuffer);
+//
+//                        // pcommandbuffer->m_semaphoreaWait.add_unique(pswapchain->m_fr->m_semaphoreaSignal);
+//                        //}
+//
+//                        //});
+//
+//                                                                        prendererBackBuffer->frame_suffix();
+//
+//
+//                        // #endif
+//                        pcommandbuffer->submit_command_buffer(nullptr);
+//
+//                        if (pcommandbuffer->m_semaphoreaSignal.has_element())
+//                        {
+//
+//                           pswapchain->m_gpusemaphoreaWait.append_unique(pcommandbuffer->m_semaphoreaSignal);
+//                        }
+//
+//                        
+//                        pswapchain->swap_buffers();
+//                     }
+//                  }
+//                  //if (bForDrawing)
+//                  //{
+//
+//                  //   pcontextInnerStart->send_on_context([this, pcontextInnerStart, bForDrawing, procedure]()
+//                  //      {
+//
+//                  //         //if (bForDrawing)
+//                  //         {
+//
+//                  //            auto prenderer = pcontextInnerStart->get_gpu_renderer();
+//
+//                  //            prenderer->defer_update_renderer();
+//
+//                  //            auto λ = [procedure](::gpu::layer* pgpulayer)
+//                  //               {
+//
+//                  //                  procedure();
+//
+//                  //               };
+//                  //            
+//                  //            ::gpu::context_lock contextlock(pcontextInnerStart);
+//
+//                  //            prenderer->do_on_frame(bForDrawing, λ);
+//
+//                  //         }
+//                  //         //else
+//                  //         //{
+//
+//                  //         //   procedure();
+//
+//                  //         //}
+//
+//                  //      });
+//
+//
+//
+//         });
+//
+//
+//
+//   //}
+//   //else
+//   //{
+//
+//   //   pcontextInnerStart->send_on_context(
+//   //      [this, pcontextInnerStart, bForDrawing, procedure]()
+//   //      {
+//   //         // if (bForDrawing)
+//   //         {
+//
+//   //            auto prenderer = pcontextInnerStart->get_gpu_renderer();
+//
+//   //            prenderer->defer_update_renderer();
+//
+//   //            auto λ = [procedure](::gpu::layer * pgpulayer)
+//   //            {
+//   //               procedure();
+//   //            };
+//
+//   //            prenderer->do_on_frame(bForDrawing, λ);
+//   //         }
+//   //         // else
+//   //         //{
+//
+//   //         //   procedure();
+//
+//   //         //}
+//   //      });
+//   //}
+//
+//
+//
+//
+//         //if (procedure.timeout().is_set())
+//         //{
+//
+//         //   procedureOnContext.set_timeout(procedure.timeout());
+//
+//         //}
+//
+//         //send_on_context(procedureOnContext);
+//
+//         //if (bForDrawing)
+//         //{
+//
+//         //   m_pgpudevice->on_end_frame();
+//
+//         //}
+//
+//
+//
+//
+//   }
 
 
 //    void context::top_post_to_context(::gpu::context* pcontextInnerStart, const ::procedure& procedure)
@@ -2484,7 +3158,7 @@ namespace gpu
 //
 //             // auto pgpurenderer = get_gpu_renderer();
 //             //
-//             // pgpurenderer->do_on_frame(bForDrawing, [this, pcontextInnerStart, bForDrawing, procedure](::gpu::frame* pgpuframe)
+//             // pgpurenderer->do_on_frame(bForDrawing, [this, pcontextInnerStart, bForDrawing, procedure](::gpu::layer* pgpulayer)
 //             //    {
 //             //
 //             //       if (bForDrawing)
@@ -2500,7 +3174,7 @@ namespace gpu
 //
 //                               prenderer->defer_update_renderer();
 //
-//                               //auto λ = [procedure](::gpu::frame* pgpuframe)
+//                               //auto λ = [procedure](::gpu::layer* pgpulayer)
 //                                 // {
 //
 //                                     procedure();
@@ -2567,15 +3241,15 @@ namespace gpu
 //
 //                            //auto iFrameIndex = prendertargetBackBuffer->get_frame_index();
 //
-//                            auto ptextureBackBuffer = prendertargetBackBuffer->current_texture(pgpuframe);
+//                            auto ptextureBackBuffer = prendertargetBackBuffer->current_texture(pgpulayer);
 //
 //                            for (auto player : layera)
 //                            {
 //
-//                               if (player->getCurrentCommandBuffer4())
+//                               if (pgpulayer->getCurrentCommandBuffer4())
 //                               {
 //
-//                                  player->getCurrentCommandBuffer4()->wait_commands_to_execute();
+//                                  pgpulayer->getCurrentCommandBuffer4()->wait_commands_to_execute();
 //
 //                               }
 //
@@ -2583,7 +3257,7 @@ namespace gpu
 //
 //                            {
 //
-//                               int iLayer = 0;
+//                               ::i32 iLayer = 0;
 //
 //                               for (auto player: layera)
 //                               {
@@ -2594,9 +3268,9 @@ namespace gpu
 //                                  }
 //
 //
-//                                  //::cast<::gpu_opengl::texture> ptextureSrc = player->texture();
+//                                  //::cast<::gpu_opengl::texture> ptextureSrc = pgpulayer->texture();
 //
-//                                  auto pgpufence = player->m_pgpufence;
+//                                  auto pgpufence = pgpulayer->m_pgpufence;
 //
 //                                  if (::is_set(pgpufence))
 //                                  {
@@ -2644,10 +3318,10 @@ namespace gpu
 //                            // for (auto player : *playera)
 //                            // {
 //                            //
-//                            //    if (player->getCurrentCommandBuffer4())
+//                            //    if (pgpulayer->getCurrentCommandBuffer4())
 //                            //    {
 //                            //
-//                            //       player->getCurrentCommandBuffer4()->wait_commands_to_execute();
+//                            //       pgpulayer->getCurrentCommandBuffer4()->wait_commands_to_execute();
 //                            //
 //                            //    }
 //                            //
@@ -2684,7 +3358,7 @@ namespace gpu
 //
 //                               prenderer->defer_update_renderer();
 //
-//                               auto λ = [procedure](::gpu::frame* pgpuframe)
+//                               auto λ = [procedure](::gpu::layer* pgpulayer)
 //                                  {
 //
 //                                     procedure();
@@ -2733,7 +3407,7 @@ namespace gpu
 
 
 
-   bool context::create_offscreen_graphics_for_swap_chain_blitting(::gpu::graphics* pgraphics, const ::int_size& size)
+   bool context::create_offscreen_graphics_for_swap_chain_blitting(::gpu::graphics* pdraw2dgraphics, const ::i32_size& size)
    {
 
       return false;
@@ -2930,11 +3604,11 @@ namespace gpu
          strFragment =
             //"#" + strVersion + "\n"
             //"\n"
-            //"precision highp float;\n"
+            //"precision highp ::f32;\n"
             "\n"
-            "uniform floating_sequence2 iResolution;\n"
+            "uniform vec3 iResolution;\n"
             "uniform float iTime;\n"
-            "uniform floating_sequence2 iMouse;\n"
+            "uniform vec4 iMouse;\n"
             "uniform sampler2D backbuffer;\n"
             "\n"
             "\n"
@@ -3017,88 +3691,88 @@ namespace gpu
    }
 
 
-   image_data context::image32(const ::payload& payloadFile)
-   {
-
-      auto pimage = image()->get_image(payloadFile, { .sync = true, .cache = false });
-
-      class image_data image32;
-
-      image32.m_memory.set_size(pimage->area() * 4);
-
-      {
-
-
-         auto p = image32.m_memory.data();
-
-         for (auto y = 0; y < pimage->height(); y++)
-         {
-
-            auto psource = pimage->line_data(pimage->height() - y - 1);
-            for (auto x = 0; x < pimage->width(); x++)
-            {
-
-               *p++ = psource->byte_red(pimage->color_indexes());
-               *p++ = psource->byte_green(pimage->color_indexes());
-               *p++ = psource->byte_blue(pimage->color_indexes());
-               *p++ = psource->byte_opacity(pimage->color_indexes());
-
-               psource++;
-
-            }
-
-         }
-
-      }
-
-      image32.m_iWidth = pimage->width();
-      image32.m_iHeight = pimage->height();
-
-      return ::transfer(image32);
-
-
-   }
-
-
-   image_data context::image24(const ::payload& payloadFile)
-   {
-
-      auto pimage = image()->get_image(payloadFile, { .sync = true, .cache = false });
-
-      class image_data image24;
-
-      image24.m_memory.set_size(pimage->area() * 3);
-
-      {
-
-
-         auto p = image24.m_memory.data();
-
-         for (auto y = 0; y < pimage->height(); y++)
-         {
-
-            auto psource = pimage->line_data(pimage->height() - y - 1);
-            for (auto x = 0; x < pimage->width(); x++)
-            {
-
-               *p++ = psource->byte_red(pimage->color_indexes());
-               *p++ = psource->byte_green(pimage->color_indexes());
-               *p++ = psource->byte_blue(pimage->color_indexes());
-
-               psource++;
-
-            }
-
-         }
-
-      }
-
-      image24.m_iWidth = pimage->width();
-      image24.m_iHeight = pimage->height();
-
-      return ::transfer(image24);
-
-   }
+   // image_data context::image32(const ::payload& payloadFile)
+   // {
+   //
+   //    auto pimage = image()->get_image(payloadFile, { .sync = true, .cache = false });
+   //
+   //    class image_data image32;
+   //
+   //    image32.m_memory.set_size(pimage->area() * 4);
+   //
+   //    {
+   //
+   //
+   //       auto p = image32.m_memory.data();
+   //
+   //       for (auto y = 0; y < pimage->height(); y++)
+   //       {
+   //
+   //          auto psource = pimage->line_data(pimage->height() - y - 1);
+   //          for (auto x = 0; x < pimage->width(); x++)
+   //          {
+   //
+   //             *p++ = psource->u8_red(pimage->color_indexes());
+   //             *p++ = psource->u8_green(pimage->color_indexes());
+   //             *p++ = psource->u8_blue(pimage->color_indexes());
+   //             *p++ = psource->u8_opacity(pimage->color_indexes());
+   //
+   //             psource++;
+   //
+   //          }
+   //
+   //       }
+   //
+   //    }
+   //
+   //    image32.m_iWidth = pimage->width();
+   //    image32.m_iHeight = pimage->height();
+   //
+   //    return ::transfer(image32);
+   //
+   //
+   // }
+   //
+   //
+   // image_data context::image24(const ::payload& payloadFile)
+   // {
+   //
+   //    auto pimage = image()->get_image(payloadFile, { .sync = true, .cache = false });
+   //
+   //    class image_data image24;
+   //
+   //    image24.m_memory.set_size(pimage->area() * 3);
+   //
+   //    {
+   //
+   //
+   //       auto p = image24.m_memory.data();
+   //
+   //       for (auto y = 0; y < pimage->height(); y++)
+   //       {
+   //
+   //          auto psource = pimage->line_data(pimage->height() - y - 1);
+   //          for (auto x = 0; x < pimage->width(); x++)
+   //          {
+   //
+   //             *p++ = psource->u8_red(pimage->color_indexes());
+   //             *p++ = psource->u8_green(pimage->color_indexes());
+   //             *p++ = psource->u8_blue(pimage->color_indexes());
+   //
+   //             psource++;
+   //
+   //          }
+   //
+   //       }
+   //
+   //    }
+   //
+   //    image24.m_iWidth = pimage->width();
+   //    image24.m_iHeight = pimage->height();
+   //
+   //    return ::transfer(image24);
+   //
+   // }
 
 
    void context::clear(::gpu::texture * pgputexture, const ::color::color& color)
@@ -3259,7 +3933,7 @@ namespace gpu
    void context::update_current_scene()
    {
 
-      auto pscene = m_pengine->m_pimmersionlayer->m_pscene;
+      auto pscene = m_pgraphics3dengineinstance->m_pimmersionlayer->m_pscene;
 
       if (pscene->global_ubo1(this)->size(true) > 0)
       {
@@ -3281,18 +3955,27 @@ namespace gpu
    //}
 
 
-   void context::copy(::gpu::texture* ptextureTarget, ::gpu::texture* ptextureSource, ::pointer < ::gpu::fence > * pgpufence)
+   void context::copy(::gpu::command_buffer * pgpucommandbuffer, ::gpu::texture_site * ptexturesiteOutput, ::gpu::texture_site * ptexturesiteInput, ::pointer < ::gpu::fence > * pgpufence, ::pointer < ::gpu::semaphore > * pgpusemaphoreReady)
    {
 
       throw ::interface_only();
 
+      //copy(ptexturesiteOutput, ptexturesiteInput, pgpufence, pgpusemaphoreReady);
+
    }
 
 
-   void context::merge_layers(::gpu::command_buffer * pgpucommandbuffer, ::gpu::texture* ptextureTarget, ::pointer_array < ::gpu::layer >* playera)
+   //void context::copy(::gpu::texture_site * ptexturesiteOutput, ::gpu::texture_site * ptexturesiteInput, ::pointer < ::gpu::fence > * pgpufence, ::pointer < ::gpu::semaphore > * pgpusemaphoreReady)
+   //{
+
+   //   throw ::interface_only();
+
+   //}
+
+
+   void context::merge_layers_dummy_model_buffer()
    {
 
-      ::gpu::context_lock contextlock(this);
 
       if (!m_pmodelbufferDummy)
       {
@@ -3305,47 +3988,223 @@ namespace gpu
 
       }
 
+   }
+
+
+   void context::merge_layers_shader()
+   {
+
       {
 
          if (!m_pshaderBlend3)
          {
 
-            const char full_screen_triangle_vertex_shader[] = R"vert(
+            ::memory strVert;
+            ::memory strFrag;
+            ::string strGpuImplementation = system()->component_factory_implementation_name("gpu");
+
+            if (strGpuImplementation == "opengl")
+            {
+
+               strVert = ::as_memory_block(R"vert(
+
 #version 330 core
+
+uniform vec4 quad;
+// left, bottom, right, top
 
 out vec2 uv;
 
-void main() {
-    const vec2 pos[3] = vec2[](
-        vec2(-1.0, -1.0),
-        vec2(-1.0,  3.0),
-        vec2( 3.0, -1.0)
-    );
+void main()
+{
 
-    const vec2 tex[3] = vec2[](
-        vec2(0.0, 0.0),
-        vec2(0.0, 2.0),
-        vec2(2.0, 0.0)
-    );
+   const vec2 pos[3] = vec2[](
+      vec2(-1.0, -1.0),
+      vec2(-1.0,  3.0),
+      vec2( 3.0, -1.0)
+   );
 
-    gl_Position = vec4(pos[gl_VertexID], 0.0, 1.0);
-    uv = tex[gl_VertexID];
+   const vec2 tex[3] = vec2[](
+      vec2(0.0, 0.0),
+      vec2(0.0, 2.0),
+      vec2(2.0, 0.0)
+   );
+
+   gl_Position = vec4(pos[gl_VertexID], 0.0, 1.0);
+
+   vec2 uvFull = tex[gl_VertexID];
+
+   uv = vec2(
+      mix(quad.x, quad.z, uvFull.x),
+      mix(quad.y, quad.w, uvFull.y)
+   );
+
 }
-)vert";
 
-            const char full_screen_triangle_fragment_shader[] = R"frag(
+)vert");
+               strFrag = ::as_memory_block(R"frag(
+
 #version 330 core
 
 uniform sampler2D uTexture;
 
 in vec2 uv;
+
 out vec4 outColor;
 
-void main() {
-    vec4 color = texture(uTexture, uv);
-    outColor = color;
+void main()
+{
+
+   outColor = texture(uTexture, uv);
+
 }
-)frag";
+
+)frag");
+            }
+            else if (strGpuImplementation.begins("directx1"))
+            {
+
+               //
+               //               strVert = R"vert(
+               //
+               //cbuffer QuadBuffer : register(b0)
+               //{
+               //
+               //   float4 quad;
+               //   // left, top, right, bottom
+               //   // or more generally: u0, v0, u1, v1
+               //
+               //};
+               //
+               //struct VS_OUTPUT
+               //{
+               //
+               //   float4 position : SV_POSITION;
+               //   float2 uv       : TEXCOORD0;
+               //
+               //};
+               //
+               //VS_OUTPUT main(uint vertexId : SV_VertexID)
+               //{
+               //
+               //   static const float2 pos[3] =
+               //   {
+               //      float2(-1.0f, -1.0f),
+               //      float2(-1.0f,  3.0f),
+               //      float2( 3.0f, -1.0f)
+               //   };
+               //
+               //   static const float2 tex[3] =
+               //   {
+               //      float2(0.0f, 0.0f),
+               //      float2(0.0f, 2.0f),
+               //      float2(2.0f, 0.0f)
+               //   };
+               //
+               //   VS_OUTPUT output;
+               //
+               //   output.position = float4(pos[vertexId], 0.0f, 1.0f);
+               //
+               //   float2 uvFull = tex[vertexId];
+               //
+               //   output.uv = float2(
+               //      lerp(quad.x, quad.z, uvFull.x),
+               //      lerp(quad.y, quad.w, uvFull.y)
+               //   );
+               //
+               //   return output;
+               //
+               //}
+               //
+               //)vert";
+
+
+               strVert = ::as_memory_block(R"vert(
+cbuffer QuadBuffer : register(b1)
+{
+   float4 quad;
+   // uLeft, vTop, uRight, vBottom
+};
+
+struct VS_OUTPUT
+{
+   float4 position : SV_POSITION;
+   float2 uv       : TEXCOORD0;
+};
+
+VS_OUTPUT main(uint vertexId : SV_VertexID)
+{
+   static const float2 pos[3] =
+   {
+      float2(-1.0f, -1.0f),
+      float2(-1.0f,  3.0f),
+      float2( 3.0f, -1.0f)
+   };
+
+   //
+   // Direct3D top-left texture orientation.
+   //
+   static const float2 tex[3] =
+   {
+      float2(0.0f,  1.0f),
+      float2(0.0f, -1.0f),
+      float2(2.0f,  1.0f)
+   };
+
+   VS_OUTPUT output;
+
+   output.position = float4(pos[vertexId], 0.0f, 1.0f);
+
+   float2 uvFull = tex[vertexId];
+
+   output.uv = float2(
+      lerp(quad.x, quad.z, uvFull.x),
+      lerp(quad.y, quad.w, uvFull.y)
+   );
+
+   return output;
+}
+
+)vert");
+
+               strFrag = ::as_memory_block(R"frag(
+
+Texture2D uTexture : register(t0);
+
+SamplerState uSampler : register(s0);
+
+struct PS_INPUT
+{
+
+   float4 position : SV_POSITION;
+   float2 uv       : TEXCOORD0;
+
+};
+
+float4 main(PS_INPUT input) : SV_TARGET
+{
+
+   return uTexture.Sample(uSampler, input.uv);
+
+}
+
+)frag");
+
+            }
+            else if (strGpuImplementation.begins("vulkan"))
+            {
+
+
+               strVert = merge_layer_vertex_shader();
+               strFrag = merge_layer_fragment_shader();
+
+            }
+            else
+            {
+
+               throw ::exception(todo, "missing vertex and fragment shaders for this gpu component implementation?!?!");
+
+            }
 
             defer_constructø(m_pshaderBlend3);
 
@@ -3361,6 +4220,9 @@ void main() {
             //m_pshaderBlend3->m_setbindingSampler = 0;
             // Image Blend descriptors
             //if (!m_psetdescriptorlayoutImageBlend)
+            m_pshaderBlend3->m_propertiesPushShared.set_properties(::gpu_properties<::gpu::quad>());
+
+            layout_push_constants(m_pshaderBlend3->m_propertiesPushShared, false);
 
             //m_pshaderBlend3->m_bClearColor = true;
             //m_pshaderBlend3->m_colorClear = ::color::transparent;
@@ -3370,8 +4232,8 @@ void main() {
 
             m_pshaderBlend3->initialize_shader_with_block(
                m_pgpurenderer,
-               ::as_block(full_screen_triangle_vertex_shader),
-               ::as_block(full_screen_triangle_fragment_shader),
+               strVert,
+               strFrag,
                {},
                //{},
                //{},
@@ -3379,10 +4241,39 @@ void main() {
                // the full screen shader is embed in the shader code
                ::gpu::shader::e_flag_clear_default_bindings_and_attributes_descriptions
 
-               );
+            );
 
          }
 
+      }
+
+   }
+
+
+   void context::merge_layers(::gpu::command_buffer * pgpucommandbuffer, ::gpu::texture_site * ptexturesiteOutput, ::pointer_array < ::gpu::layer >* pgpulayera)
+   {
+
+      ::gpu::context_lock contextlock(this);
+
+      static std::atomic_bool s_bLoggedLayerPlacement{false};
+      const bool bLogLayerPlacement = pgpulayera && pgpulayera->has_element()
+         && ptexturesiteOutput->width() > 100
+         && !s_bLoggedLayerPlacement.exchange(true);
+
+      if (bLogLayerPlacement)
+      {
+
+         auto rectangleOutput = ptexturesiteOutput->output_placement();
+         auto sizeRaw = ptexturesiteOutput->raw_size();
+         informationf("GPU layer placement target output=(%d,%d %dx%d) raw=%dx%d layers=%d",
+            rectangleOutput.left, rectangleOutput.top, rectangleOutput.width(), rectangleOutput.height(),
+            sizeRaw.cx, sizeRaw.cy, static_cast<int>(pgpulayera->get_count()));
+
+      }
+
+      merge_layers_dummy_model_buffer();
+
+      merge_layers_shader();
 
          //if (!m_pd3d11blendstateBlend3)
          //{
@@ -3408,14 +4299,33 @@ void main() {
 
          ::cast<renderer> prenderer = m_pgpurenderer;
 
-         ::cast<::gpu::command_buffer> pcommandbuffer = prenderer->getCurrentCommandBuffer2(
-            ::gpu::current_frame());
+         //::cast<::gpu::command_buffer> pcommandbuffer = prenderer->getCurrentCommandBuffer2(
+           // ::gpu::current_layer());
 
          //auto vkcommandbuffer = pcommandbuffer->m_vkcommandbuffer;
 
-         ::cast<::gpu::texture> ptextureDst = ptextureTarget;
+         //::cast<::gpu::texture> ptextureDst = ptexturesiteOutput->m_pgputextureSite;
 
-         // int iH = ptextureDst->m_pgpurenderer->m_pgpucontext->m_rectangle.height();
+
+         //::cast <::gpu_directx12::texture > ptextureDst = ptexturesiteTarget->gpu_texture();
+         auto ptextureDst = ptexturesiteOutput->gpu_texture();
+         ////float clearColor[4] = { 0.95f * 0.5f, 0.95f * 0.5f, 0.25f * 0.5f, 0.5f }; // Clear to transparent
+         ////m_pcontext->ClearRenderTargetView(ptextureDst->m_prendertargetview, clearColor);
+         //if (!ptextureDst->m_handleRenderTargetView.ptr)
+         //{
+
+         //   ptextureDst->create_render_target();
+
+         //}
+         ptextureDst->set_state(pgpucommandbuffer, ::gpu::e_texture_state_copy_target);
+
+         pgpucommandbuffer->clear(ptextureDst, ::color::transparent);
+
+
+         ptextureDst->set_state(pgpucommandbuffer, ::gpu::e_texture_state_color_attachment);
+
+
+         // ::i32 iH = ptextureDst->m_pgpurenderer->m_pgpucontext->height();
          //
          // ptextureDst->bind_render_target();
          //
@@ -3455,33 +4365,120 @@ void main() {
 
          if (1)
          {
-
-            int iLayer = 0;
-
-            pcommandbuffer.m_p->begin_render(m_pshaderBlend3.m_p, ptextureDst.m_p);
-
-            this->clear(ptextureDst, ::color::transparent);
-
-            //m_pshaderBlend3, ptextureDst, ptextureSrc);
-
-            for (auto player: *playera)
+            for (auto pgpulayer : *pgpulayera)
             {
 
-               if (iLayer == 2)
-               {
+
+
+               //if (iLayer == 1)
+               //{
+                  //continue;
                   //information("What happened to the 3D Layer?");
-               }
+               //}
 
 
-                  //::cast<::gpu_opengl::texture> ptextureSrc = player->texture();
+                  //::cast<::gpu_opengl::texture> ptextureSrc = pgpulayer->texture();
 
                   //ptextureSrc->wait_fence();
 
-                  //::cast<::gpu_opengl::texture> ptextureSrc = player->texture();
+                  //::cast<::gpu_opengl::texture> ptextureSrc = pgpulayer->texture();
 
-                  auto ptextureSrc = player->texture();
+               auto ptexturesiteSrc = pgpulayer->texture(false);
 
-                  m_pshaderBlend3->bind_source(nullptr, ptextureSrc, 0);
+               //::cast < ::gpu_directx12::texture > ptextureSrc = ptexturesiteSrc->gpu_texture();
+               auto ptextureSrc = ptexturesiteSrc->gpu_texture();
+
+               ptextureSrc->set_state(pgpucommandbuffer, ::gpu::e_texture_state_shader_read);
+
+            }
+
+
+            ::i32 iLayer = 0;
+
+
+            pgpucommandbuffer->begin_render(m_pshaderBlend3.m_p, ptexturesiteOutput);
+
+            //pgpucommandbuffer->clear(ptextureDst, ptextureDst->size(), ::color::transparent);
+
+            //m_pshaderBlend3, ptextureDst, ptextureSrc);
+
+            //auto rectangleOutput = ptexturesiteOutput->output_placement();
+
+            for (auto pgpulayer: *pgpulayera)
+            {
+
+        
+
+               //if (iLayer == 1)
+               //{
+                  //continue;
+                  //information("What happened to the 3D Layer?");
+               //}
+
+
+                  //::cast<::gpu_opengl::texture> ptextureSrc = pgpulayer->texture();
+
+                  //ptextureSrc->wait_fence();
+
+                  //::cast<::gpu_opengl::texture> ptextureSrc = pgpulayer->texture();
+
+                  auto ptexturesiteSrc = pgpulayer->texture(false);
+
+                  //::cast < ::gpu_directx12::texture > ptextureSrc = ptexturesiteSrc->gpu_texture();
+                  auto ptextureSrc = ptexturesiteSrc->gpu_texture();
+
+                  //ptextureSrc->set_state(pgpucommandbuffer, ::gpu::e_texture_state_shader_read);
+
+                  if (iLayer == 0)
+                  {
+
+                     if (0)
+                     {
+
+                        auto fA = 0.6f;
+
+                        auto color = argb(fA, 1.0f * fA, 1.0f * fA, 0.8 * fA);
+
+                        pgpucommandbuffer->clear_rectangle(ptextureSrc, { 100, 100, 500, 500 }, color);
+
+                     }
+
+
+                  }
+                  else if (iLayer == 1)
+                  {
+
+                     if (0)
+                     {
+
+                        auto fA = 0.6f;
+
+                        auto color = argb(fA, 0.8 * fA, 1.0 * fA, 1.0f * fA);
+
+                        pgpucommandbuffer->clear_rectangle(ptextureSrc, { 500, 100, 600, 200 }, color);
+
+                     }
+
+
+                  }
+                  else if (iLayer == 2)
+                  {
+
+                     if (0)
+                     {
+
+                        auto fA = 0.6f;
+
+                        auto color = argb(fA, 0.8 * fA, 0.8 * fA, 1.0f * fA);
+
+                        pgpucommandbuffer->clear_rectangle(ptextureSrc, { 600, 100, 700, 200 }, color);
+
+                     }
+
+
+                  }
+
+                  m_pshaderBlend3->bind_source(pgpucommandbuffer, ptexturesiteSrc, 0);
 
                   //ptextureSrc->_new_state(
                   //   pcommandbuffer,
@@ -3490,21 +4487,73 @@ void main() {
                   //   VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT
                   //);
 
-                  auto r = ptextureSrc->rectangle();
+                  auto rectangleInput = ptexturesiteSrc->input_placement();
 
-                  int h = r.height();
+                  auto rectangleSourceOutput = ptexturesiteSrc->output_placement();
 
-                  int iH = ptextureDst->height();
+                  //::f32_rectangle rectangleOutput = rectangleSourceOutput;
 
-                  r.top = iH - r.bottom;
+                  //::f32_size sizeSrc = ptexturesiteSrc->size();
 
-                  r.bottom = r.top + h;
+                  ::f32_size sizeSrcRaw = ptexturesiteSrc->raw_size();
 
-                  pcommandbuffer->set_viewport(r);
+                  auto sizeTargetRaw = ptexturesiteOutput->raw_size();
 
-                  pcommandbuffer->set_scissor(r);
+                  if (bLogLayerPlacement)
+                  {
+
+                     informationf("GPU layer placement layer=%d input=(%d,%d %dx%d) output=(%d,%d %dx%d) raw=%.0fx%.0f",
+                        iLayer, rectangleInput.left, rectangleInput.top, rectangleInput.width(), rectangleInput.height(),
+                        rectangleSourceOutput.left, rectangleSourceOutput.top,
+                        rectangleSourceOutput.width(), rectangleSourceOutput.height(),
+                        sizeSrcRaw.cx, sizeSrcRaw.cy);
+
+                  }
+
+                  //::i32 h = r.height();
+
+                  //::i32 iH = ptextureDst->height();
+
+                  //r.top = iH - r.bottom;
+
+                  //r.bottom = r.top + h;
+
+                  pgpucommandbuffer->set_viewport(rectangleSourceOutput, sizeTargetRaw);
+
+                  pgpucommandbuffer->set_scissor(rectangleSourceOutput, sizeTargetRaw);
+
+                  
+
+                 /* float uLeft =
+                     100.0f / 1920.0f;
+
+                  float uRight =
+                     1380.0f / 1920.0f;
+
+                  float vBottom =
+                     (1080.0f - 800.0f) / 1080.0f;
+
+                  float vTop =
+                     (1080.0f - 80.0f) / 1080.0f;*/
+
+                  //auto left = rectangleOutput.left / sizeSrcRaw.cx;
+                  //auto bottom = (sizeSrcRaw.cy - rectangleOutput.bottom) / sizeSrcRaw.cy;
+                  //auto right = rectangleOutput.right / sizeSrcRaw.cx;
+                  //auto top = (sizeSrcRaw.cy - rectangleOutput.top) / sizeSrcRaw.cy;
+
+                  //auto left = 0.0f;
+                  //auto bottom = (sizeSrcRaw.cy - sizeSrc.cy) / sizeSrcRaw.cy;
+                  //auto right = sizeSrc.cx / sizeSrcRaw.cx;
+                  //auto top = 1.0f;
+                  //m_pshaderBlend3->set_impact_quad(sequence4("quad", quad);
+                  //::floating_sequence4 quad{ left, bottom, right, top };
+
+                  m_pshaderBlend3->set_impact_quad(rectangleInput, sizeSrcRaw);
+
 
                   //m_pmodelbufferDummy->bind(pcommandbuffer);
+
+                  m_pshaderBlend3->push_properties(pgpucommandbuffer);
 
 
                   {
@@ -3554,7 +4603,7 @@ void main() {
 
                   }
 
-                  pcommandbuffer->draw(m_pmodelbufferDummy);
+                  pgpucommandbuffer->draw(m_pmodelbufferDummy);
 
                   //m_pmodelbufferDummy->unbind(pcommandbuffer);
 
@@ -3567,8 +4616,8 @@ void main() {
                   //D3D12_VIEWPORT viewport = {};
                   //viewport.TopLeftX = ptextureSrc->m_rectangleTarget.left;
                   //viewport.TopLeftY = ptextureSrc->m_rectangleTarget.top;
-                  //viewport.Width = static_cast<float>(ptextureSrc->m_rectangleTarget.width());
-                  //viewport.Height = static_cast<float>(ptextureSrc->m_rectangleTarget.height());
+                  //viewport.Width = static_cast<::f32>(ptextureSrc->m_rectangleTarget.width());
+                  //viewport.Height = static_cast<::f32>(ptextureSrc->m_rectangleTarget.height());
                   //viewport.MinDepth = 0.0f;
                   //viewport.MaxDepth = 1.0f;
 
@@ -3585,8 +4634,8 @@ void main() {
                   //D3D11_VIEWPORT vp = {};
                   //vp.TopLeftX = ptexture->rectangle().left;
                   //vp.TopLeftY = ptexture->rectangle().top;
-                  //vp.Width = static_cast<float>(ptexture->rectangle().width());
-                  //vp.Height = static_cast<float>(ptexture->rectangle().height());
+                  //vp.Width = static_cast<::f32>(ptexture->rectangle().width());
+                  //vp.Height = static_cast<::f32>(ptexture->rectangle().height());
                   //vp.MinDepth = 0.0f;
                   //vp.MaxDepth = 1.0f;
                   //m_pcontext->RSSetViewports(1, &vp);
@@ -3605,16 +4654,31 @@ void main() {
 
                //}
             }
-            pcommandbuffer->end_render();
-            //m_pshaderBlend3->unbind(pcommandbuffer);
+            pgpucommandbuffer->end_render();
+
+            //defer_unbind_shader();
+            m_pshaderBlend3->unbind(pgpucommandbuffer);
          }
          //}
 
+         //pcommandbuffer->end_render();
+
+         for (auto pgpulayer : *pgpulayera)
+         {
+
+            auto ptexturesiteSrc = pgpulayer->texture(false);
+
+            //::cast<::gpu_directx12::texture> ptextureSrc = ptexturesiteSrc->gpu_texture();
+            auto ptextureSrc = ptexturesiteSrc->gpu_texture();
+
+            ptextureSrc->set_state(pgpucommandbuffer, ::gpu::e_texture_state_color_attachment);
+
+         }
 
          ////::cast <texture > ptextureDst = ptextureTarget;
          //{
          //
-         //   float clearColor2[4] = { 0.95f * 0.5f, 0.75f * 0.5f, 0.95f * 0.5f, 0.5f }; // Clear to transparent
+         //   ::f32 clearColor2[4] = { 0.95f * 0.5f, 0.75f * 0.5f, 0.95f * 0.5f, 0.5f }; // Clear to transparent
          //
          //   D3D12_RECT r[1];
          //
@@ -3631,7 +4695,7 @@ void main() {
          //}
 
 
-      }
+      //}
 
 
       //::gpu::context::merge_layers(ptextureTarget, playera);
@@ -3642,15 +4706,15 @@ void main() {
 
       //////if()
 
-      //////GLuint framebuffer;
-      //////glGenFramebuffers(1, &framebuffer);
+      //////GLuint pframebuffer;
+      //////glGenFramebuffers(1, &pframebuffer);
       //////::opengl::check_error("glGenFramebuffers");
-      //////glBindFramebuffer(GL_DRAW_FRAMEBUFFER, framebuffer);
+      //////glBindFramebuffer(GL_DRAW_FRAMEBUFFER, pframebuffer);
       //////::opengl::check_error("glBindFramebuffer");
 
       //////auto gluTextureID = ptextureDst->m_gluTextureID;
 
-      //////// Bind the destination texture (textures[textureSrc]) as the framebuffer color attachment
+      //////// Bind the destination texture (textures[textureSrc]) as the pframebuffer color attachment
       //////glFramebufferTexture2D(
       //////   GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D,
       //////   gluTextureID,
@@ -3659,7 +4723,7 @@ void main() {
 
       //////if (glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
       //////   printf("Framebuffer not complete!\n");
-      //////   glDeleteFramebuffers(1, &framebuffer);
+      //////   glDeleteFramebuffers(1, &pframebuffer);
       //////   return;
       //////}
 
@@ -3681,52 +4745,83 @@ void main() {
 
       ////   }
 
-      ////   prenderer->__blend(ptextureTarget, player->texture());
+      ////   prenderer->__blend(ptextureTarget, pgpulayer->texture());
 
       ////}
 
-      ////glBindFramebuffer(GL_FRAMEBUFFER, 0); // Return to default framebuffer
+      ////glBindFramebuffer(GL_FRAMEBUFFER, 0); // Return to default pframebuffer
       ////::opengl::check_error("glBindFramebuffer");
 
-      ////glDeleteFramebuffers(1, &framebuffer);
+      ////glDeleteFramebuffers(1, &pframebuffer);
       ////::opengl::check_error("glDeleteFramebuffers");
 
 
    }
 
 
-   void context::on_start_layer(::gpu::layer* player)
+   void context::on_start_layer(::gpu::layer * pgpulayer)
    {
 
+      ::gpu::set_current_layer(pgpulayer);
 
-   }
+      auto ptexturesite = pgpulayer->texture(true);
 
+      ptexturesite->m_pointInput = m_pointInput;
 
-   void context::on_end_layer(::gpu::layer* player)
-   {
+      ptexturesite->m_pointOutput = m_pointOutput;
 
-      //::gpu::context_lock contextlock(this);
+      if (ptexturesite->m_pgputextureSite->m_textureattributes.m_sizeRaw.is_empty())
+      {
 
-      defer_unbind_shader();
+         ptexturesite->m_pgputextureSite->m_textureattributes.m_sizeRaw = ptexturesite->m_pgputextureSite->m_textureattributes.m_size;
+
+      }
+
+      ptexturesite->m_pgputextureSite->m_textureattributes.m_size = m_size;
 
       if (m_pgpucompositor)
       {
 
-         m_pgpucompositor->on_end_layer(player);
+         m_pgpucompositor->on_start_layer_before_begin_render(pgpulayer);
 
       }
 
-      ::cast<command_buffer> pcommandbuffer = ::gpu::current_command_buffer();
+   }
 
-      player->m_pgpufence = pcommandbuffer->insert_gpu_fence(true);
 
-      //auto ptextureTarget = player->texture();
+   void context::on_end_layer(::gpu::layer * pgpulayer)
+   {
 
-      //auto ptextureSource = current_target_texture(player->m_pgpuframe);
+      //::gpu::context_lock contextlock(this);
+
+      defer_unbind_shader(::gpu::current_command_buffer());
+
+      if (m_pgpucompositor)
+      {
+
+         m_pgpucompositor->on_end_layer(pgpulayer);
+
+      }
+
+      if (!pgpulayer->m_bExternalRendering)
+      {
+
+         ::cast<command_buffer> pcommandbuffer = ::gpu::current_command_buffer();
+         pgpulayer->m_pgpufence = pcommandbuffer->insert_gpu_fence(true);
+
+      }
+
+      //auto ptextureTarget = pgpulayer->texture();
+
+      //auto ptextureSource = current_target_texture(pgpulayer);
 
       ////auto ptextureSource = m_pgpurendertarget->current_texture();
 
       //copy(ptextureTarget, ptextureSource);
+
+      //m_pgpurenderer->layer_end_copy();
+
+
 
 
    }
@@ -3747,120 +4842,207 @@ void main() {
    //}
 
 
-   void context::on_begin_draw_attach(::gpu::graphics* pgpugraphics)
+   //void context::on_begin_draw_attach(::gpu::graphics* pgpugraphics)
+   //{
+
+   //   draw2d_on_begin_draw(pgpugraphics);
+
+   //}
+
+   //void context::on_end_draw_detach(::gpu::graphics* pgpugraphics)
+   //{
+
+   //   draw2d_on_end_draw(pgpugraphics);
+
+   //}
+
+
+   //void context::draw2d_on_begin_draw(::gpu::graphics* pgpugraphics)
+   //{
+
+   //   //if (pgpugraphics->m_egraphics == e_graphics_draw)
+   //   //{
+
+   //   //   pgpugraphics->start_gpu_layer();
+
+   //   //   //auto pgpurendererDraw2d = get_gpu_renderer();
+
+   //   //   //if (pgpurendererDraw2d->m_pgpurendertarget)
+   //   //   //{
+
+   //   //   //   pgpurendererDraw2d->m_pgpurendertarget->on_before_begin_draw_frame(pgpugraphics);
+
+   //   //   //}
+
+   //   //   //pgpurendererDraw2d->m_pgpucontext->get_gpu_renderer()->start_frame();
+
+   //   //   //pgpurendererDraw2d->m_pgpucontext->m_pgpudevice->start_stacking_layers();
+
+   //   //   //pgpurendererDraw2d->start_layer(rectangle);
+
+
+   //   //}
+
+   //}
+
+
+   //void context::start_frame()
+   //{
+
+   //   auto pgpurenderer = this->get_gpu_renderer();
+
+   //   pgpurenderer->start_frame();
+
+   //}
+
+
+   //void context::end_frame()
+   //{
+
+   //   auto pgpurenderer = this->get_gpu_renderer();
+
+   //   pgpurenderer->end_frame();
+
+   //}
+
+
+   // aaaxyz
+   // void context::frame_prefix()
+   void context::on_end_frame()
    {
 
-      draw2d_on_begin_draw(pgpugraphics);
-
-   }
-
-   void context::on_end_draw_detach(::gpu::graphics* pgpugraphics)
-   {
-
-      draw2d_on_end_draw(pgpugraphics);
-
-   }
-
-
-   void context::draw2d_on_begin_draw(::gpu::graphics* pgpugraphics)
-   {
-
-      //if (pgpugraphics->m_egraphics == e_graphics_draw)
-      //{
-
-      //   pgpugraphics->start_gpu_layer();
-
-      //   //auto pgpurendererDraw2d = get_gpu_renderer();
-
-      //   //if (pgpurendererDraw2d->m_pgpurendertarget)
-      //   //{
-
-      //   //   pgpurendererDraw2d->m_pgpurendertarget->on_before_begin_draw_frame(pgpugraphics);
-
-      //   //}
-
-      //   //pgpurendererDraw2d->m_pgpucontext->get_gpu_renderer()->start_frame();
-
-      //   //pgpurendererDraw2d->m_pgpucontext->m_pgpudevice->start_stacking_layers();
-
-      //   //pgpurendererDraw2d->start_layer(rectangle);
-
-
-      //}
-
-   }
-
-
-   void context::frame_prefix()
-   {
-
-      auto pgpurenderer = this->get_gpu_renderer();
-
-      pgpurenderer->frame_prefix();
-
-      int iGpuContext = m_iGpuContext;
-
-      auto estate = pgpurenderer->m_prenderstate->m_estate;
-
-      if (estate != ::gpu::e_state_began_render)
+      if (m_pgpurenderer)
       {
 
-         information("What?!?! This context's renderer's render state didn't begin render?!?!");
+         m_pgpurenderer->on_end_frame();
 
       }
 
    }
 
 
-   void context::frame_suffix()
+   // aaaxyz
+   // void context::frame_prefix()
+   void context::start_layer(bool bFirstLayer, enum_start_layer estartlayer, ::user::interaction * puserinteractionContext)
    {
 
       auto pgpurenderer = this->get_gpu_renderer();
 
-      pgpurenderer->frame_suffix();
 
-   }
+      if (::is_set(puserinteractionContext))
+      {
 
+         // The first popup layout may precede native buffer allocation.
+         m_sizeRaw = puserinteractionContext->window()->m_sizeRaw.maximum(size());
 
+      }
+      // aaaxyz
+      //pgpurenderer->frame_prefix();
+      pgpurenderer->start_layer(bFirstLayer, estartlayer);
 
+      auto player = ::gpu::current_layer();
 
+      auto pgpuwindowattachment = ::gpu::window_attachment::get(this);
 
-   void context::draw2d_on_end_draw(::gpu::graphics* pgpugraphics)
-   {
+      pgpuwindowattachment->register_frame_context(this, player);
 
-      //if (pgpugraphics->m_egraphics == e_graphics_draw)
+      //::i32 iGpuContext = m_iGpuContext;
+
+      //auto egpuframestate = pgpurenderer->m_prenderstate->m_egpustatestate;
+
+      //if (egpuframestate != ::gpu::e_state_began_render)
       //{
 
-      //   auto pgpurendererDraw2d = m_pgpurenderer;
-
-      //   pgpurendererDraw2d->end_layer();
-
-      //   //pgpurendererDraw2d->m_pgpucontext->get_gpu_renderer()->end_frame();
-
-      //   //if (pgpurendererDraw2d->m_pgpurendertarget)
-      //   //{
-
-      //   //   pgpurendererDraw2d->m_pgpurendertarget->on_after_end_draw_frame(pgpugraphics);
-
-      //   //}
+      //   information("What?!?! This context's renderer's render state didn't begin render?!?!");
 
       //}
 
+      if (::is_set(puserinteractionContext))
+      {
+
+         auto pgputexturesite = m_pgpurenderer->m_pgpurendertarget2->current_texture(::gpu::current_layer(), true);
+
+         //auto sizeRaw = raw_size();
+
+         ::i32_rectangle rectangleScreen;
+
+         //if (puserinteractionContext)
+         //{
+            puserinteractionContext->client_to_screen()(rectangleScreen);
+            //puserinteractionContext->m_pointOutput = rectangleScreen.origin();
+            pgputexturesite->m_pointOutput = rectangleScreen.origin();
+         //}
+
+            //m_sizeRaw = puserinteractionContext->window()->m_sizeRaw;
+
+      }
+
    }
 
 
-   void context::__bind_draw2d_compositor(::gpu::compositor* pgpucompositor, ::gpu::layer* player)
+   // aaaxyz
+   // void context::frame_suffix()
+   void context::end_layer(bool bClosingLayer)
    {
 
+            // auto pdraw2dgraphics = pgraphicscontext->draw2d_graphics();
+
+      // end_gpu_layer();
+      //if (m_egraphics == e_graphics_draw)
+      {
+
+         ::gpu::context_lock contextlock(this);
+
+         defer_unbind_shader(::gpu::current_command_buffer());
+
+         // pcontext->on_end_draw_detach(this);
+      }
+
+      auto pgpurenderer = this->get_gpu_renderer();
+
+      // aaaxyz
+      // pgpurenderer->frame_suffix();
+      pgpurenderer->end_layer(bClosingLayer);
 
    }
 
 
-   void context::__defer_soft_unbind_draw2d_compositor(::gpu::compositor* pgpucompositor, ::gpu::layer* player)
-   {
+   //void context::draw2d_on_end_draw(::gpu::graphics* pgpugraphics)
+   //{
+
+   //   //if (pgpugraphics->m_egraphics == e_graphics_draw)
+   //   //{
+
+   //   //   auto pgpurendererDraw2d = m_pgpurenderer;
+
+   //   //   pgpurendererDraw2d->end_layer();
+
+   //   //   //pgpurendererDraw2d->m_pgpucontext->get_gpu_renderer()->end_frame();
+
+   //   //   //if (pgpurendererDraw2d->m_pgpurendertarget)
+   //   //   //{
+
+   //   //   //   pgpurendererDraw2d->m_pgpurendertarget->on_after_end_draw_frame(pgpugraphics);
+
+   //   //   //}
+
+   //   //}
+
+   //}
 
 
-   }
+   //void context::__bind_draw2d_compositor(::gpu::compositor* pgpucompositor, ::gpu::layer * pgpulayer)
+   //{
+
+
+   //}
+
+
+   //void context::__defer_soft_unbind_draw2d_compositor(::gpu::compositor* pgpucompositor, ::gpu::layer * pgpulayer)
+   //{
+
+
+   //}
 
 
    ::memory context::rectangle_shader_vert()
@@ -3878,6 +5060,41 @@ void main() {
 
    }
 
+
+   ::memory context::sequence2_with_uniform_color_vert()
+   {
+
+      return {};
+
+   }
+
+
+   ::memory context::sequence2_with_uniform_color_frag()
+   {
+
+      return {};
+
+   }
+
+
+   ::memory context::brush_fill_shader_vert() { return {}; }
+   ::memory context::brush_fill_shader_frag(bool) { return {}; }
+
+
+   ::memory context::circle_shader_vert()
+   {
+
+      return {};
+
+   }
+
+
+   ::memory context::circle_shader_frag()
+   {
+
+      return {};
+
+   }
 
 
    ::memory context::white_to_color_sampler_vert()
@@ -3929,32 +5146,114 @@ void main() {
    }
 
 
-   ::pointer <::gpu::model_buffer> context::create_sequence2_uv_fullscreen_quad_model_buffer(::gpu::frame* pgpuframe)
+   void context::initialize_sequence2_with_uniform_color_shader(::gpu::shader * pshader)
+   {
+
+      //auto pcontext = gpu_context();
+      //::cast < ::gpu_vulkan::device > pgpudevice = pgpucontext->m_pgpudevice;
+      pshader->initialize_shader_with_block(
+         m_pgpurenderer,
+         sequence2_with_uniform_color_vert(),
+         //as_memory_block(g_uaAccumulationFragmentShader),
+         sequence2_with_uniform_color_frag(),
+         //{},
+         //{},
+         this->input_layout < ::floating_sequence2>()
+      );
+
+   }
+
+
+   void context::initialize_circle_shader(::gpu::shader * pshader)
+   {
+
+      //auto pcontext = gpu_context();
+      //::cast < ::gpu_vulkan::device > pgpudevice = pgpucontext->m_pgpudevice;
+      pshader->initialize_shader_with_block(
+         m_pgpurenderer,
+         circle_shader_vert(),
+         //as_memory_block(g_uaAccumulationFragmentShader),
+         circle_shader_frag(),
+         //{},
+         //{},
+         this->input_layout < ::gpu::circle_vertex>()
+      );
+
+   }
+
+
+   void context::initialize_image_shader(::gpu::shader * pshader)
+   {
+
+      //auto pcontext = gpu_context();
+      //::cast < ::gpu_vulkan::device > pgpudevice = pgpucontext->m_pgpudevice;
+      pshader->initialize_shader_with_block(
+         m_pgpurenderer,
+         _001ImageVertexShaderMemory(),
+         //as_memory_block(g_uaAccumulationFragmentShader),
+         _001ImageFragmentShaderMemory()
+         //,
+         //{},
+         //{},
+         //this->input_layout < ::gpu::circle_vertex>()
+      );
+
+   }
+
+   ::pointer <::gpu::model_buffer> context::create_sequence2_uv_fullscreen_quad_model_buffer(::gpu::layer* pgpulayer)
    {
 
       auto pmodelbufferFullscreenQuad = createø <::gpu::model_buffer>();
       
-      pmodelbufferFullscreenQuad->sequence2_uv_create_fullscreen_quad(this);
+      pmodelbufferFullscreenQuad->sequence2_uv_create_fullscreen_quad(this, {}, {}, false);
    
       return ::transfer(pmodelbufferFullscreenQuad);
 
    }
 
 
-   ::gpu::model_buffer* context::sequence2_uv_fullscreen_quad_model_buffer(::gpu::frame* pgpuframe)
+   ::pointer <::gpu::model_buffer> context::create_sequence2_uv_rectangle_quad_model_buffer(::gpu::layer * pgpulayer, const ::i32_rectangle & rectangleQuad, const ::i32_size & sizeQuadRaw)
    {
 
-      if (!m_pmodelbufferFullscreenQuad)
-      {
-         
-         auto pmodelbuffer = ::transfer(this->create_sequence2_uv_fullscreen_quad_model_buffer(pgpuframe));
-         
-         m_pmodelbufferFullscreenQuad = ::transfer(pmodelbuffer);
-      }
+      auto pmodelbufferFullscreenQuad = createø <::gpu::model_buffer>();
 
-      return m_pmodelbufferFullscreenQuad;
+      pmodelbufferFullscreenQuad->sequence2_uv_create_fullscreen_quad(this, rectangleQuad, sizeQuadRaw, false);
+
+      return ::transfer(pmodelbufferFullscreenQuad);
 
    }
+
+
+   //::gpu::model_buffer* context::sequence2_uv_fullscreen_quad_model_buffer(::gpu::layer* pgpulayer)
+   //{
+
+   //   if (!m_pmodelbufferFullscreenQuad)
+   //   {
+   //      
+   //      auto pmodelbuffer = ::transfer(this->create_sequence2_uv_fullscreen_quad_model_buffer(pgpulayer));
+   //      
+   //      m_pmodelbufferFullscreenQuad = ::transfer(pmodelbuffer);
+   //   }
+
+   //   return m_pmodelbufferFullscreenQuad;
+
+   //}
+
+
+   //::gpu::model_buffer * context::sequence2_uv_rectangle_quad_model_buffer(::gpu::layer * pgpulayer, const ::i32_rectangle & rectangleQuad, const ::i32_rectangle & rectangleQuadRaw)
+   //{
+
+   //   if (!m_pmodelbufferFullscreenQuad)
+   //   {
+
+   //      auto pmodelbuffer = ::transfer(this->create_sequence2_uv_fullscreen_quad_model_buffer(pgpulayer));
+
+   //      m_pmodelbufferFullscreenQuad = ::transfer(pmodelbuffer);
+   //   }
+
+   //   return m_pmodelbufferFullscreenQuad;
+
+   //}
 
 
    //render_target* context::draw2d_render_target()
@@ -3997,7 +5296,7 @@ void main() {
          // {
          //
          //    //uint32_t flags = entry.get("flags", 0); // Optional flags
-         //    //float scale = entry.get("scale", 1.0f); // Optional scale
+         //    //::f32 scale = entry.get("scale", 1.0f); // Optional scale
          //    prenderable = load_gltf_model(model);
          //
          //    //name, path, flags, scale);
@@ -4085,7 +5384,7 @@ return {};
    // ::pointer < ::graphics3d::renderable> context::create_tinyobj_renderable(const ::file::path& path)
    // {
    //
-   //    auto pmodel = m_pengine->create_tinyobjloader_model(path);
+   //    auto pmodel = m_pgraphics3dengineinstance->create_tinyobjloader_model(path);
    //
    //    return pmodel;
    //
@@ -4105,7 +5404,7 @@ return {};
    }
 
 
-   ::pointer<::gpu::texture> context::rgba_from_b_g(::gpu::texture *pgputextureMetallic,
+   ::pointer<::gpu::texture_site> context::rgba_from_b_g(::gpu::texture *pgputextureMetallic,
                                                     ::gpu::texture *pgputextureRoughness)
    {
 
@@ -4154,15 +5453,17 @@ return {};
       ::gpu::binding *pbindingMetallic = m_pgpushaderRgbaFromB_G->binding(0, 0);
       ::gpu::binding *pbindingRoughness = m_pgpushaderRgbaFromB_G->binding(0, 1);
 
-      int w1 = pgputextureMetallic->width();
-      int h1 = pgputextureMetallic->height();
-      int w2 = pgputextureRoughness->width();
-      int h2 = pgputextureRoughness->height();
+      ::i32 w1 = pgputextureMetallic->width();
+      ::i32 h1 = pgputextureMetallic->height();
+      ::i32 w2 = pgputextureRoughness->width();
+      ::i32 h2 = pgputextureRoughness->height();
       ASSERT(w1 == w2 && h1 == h2);
 
+      auto pgputexturesiteMetallicRoughness = create_newø<::gpu::texture_site>();
       auto pgputextureMetallicRoughness = createø<::gpu::texture>();
-      ::int_rectangle r(0, 0, w1, h1);
-      ::gpu::texture_attributes textureattributes(r);
+      pgputexturesiteMetallicRoughness->m_pgputextureSite = pgputextureMetallicRoughness;
+      ::i32_rectangle r(0, 0, w1, h1);
+      ::gpu::texture_attributes textureattributes(::i32_size{w1, h1});
       textureattributes.m_iBitsPerChannel = 8;
       textureattributes.m_iChannelCount = 1;
       textureattributes.m_etexture = ::gpu::e_texture_image;
@@ -4174,7 +5475,7 @@ return {};
       ::gpu::texture_flags textureflags;
       textureflags.m_bRenderTarget = true;
       textureflags.m_bShaderResource = true;
-      pgputextureMetallicRoughness->initialize_texture(this, textureattributes, textureflags);
+      pgputextureMetallicRoughness->create_texture(this, textureattributes, textureflags);
 
                      ::bred::Timer timer;
 
@@ -4193,25 +5494,27 @@ return {};
       auto pbindingslotMetallic = m_pgpushaderRgbaFromB_G->binding_slot(0, 0, pbindingMetallic);
       auto pbindingslotRoughness = m_pgpushaderRgbaFromB_G->binding_slot(0, 1, pbindingRoughness);
 
-      pbindingslotMetallic->m_ptexture = pgputextureMetallic;
-      pbindingslotRoughness->m_ptexture = pgputextureRoughness;
+      construct_newø(pbindingslotMetallic->m_ptexturesite);
+      pbindingslotMetallic->m_ptexturesite->m_pgputextureSite= pgputextureMetallic;
+      construct_newø(pbindingslotRoughness->m_ptexturesite);
+      pbindingslotRoughness->m_ptexturesite->m_pgputextureSite = pgputextureRoughness;
 
       pgputextureMetallic->set_state(pgpucommandbuffer, ::gpu::e_texture_state_shader_read);
       pgputextureRoughness->set_state(pgpucommandbuffer, ::gpu::e_texture_state_shader_read);
 
       auto pbindingslotset = m_pgpushaderRgbaFromB_G->binding_slot_set(0, pbindingset);
 
-      for (int iMip = 0; iMip < textureattributes.m_iMipCount; iMip++)
+      for (::i32 iMip = 0; iMip < textureattributes.m_iMipCount; iMip++)
       {
          pgputextureMetallicRoughness->set_current_mip(iMip);
          pgputextureMetallicRoughness->set_current_layer(0);
 
-         pgpucommandbuffer->begin_render(m_pgpushaderRgbaFromB_G, pgputextureMetallicRoughness);
+         pgpucommandbuffer->begin_render(m_pgpushaderRgbaFromB_G, pgputexturesiteMetallicRoughness);
 
 
-         m_pgpushaderRgbaFromB_G->set_int("mipLevel", iMip);
+         m_pgpushaderRgbaFromB_G->set_i32("mipLevel", iMip);
 
-         int_rectangle r;
+         i32_rectangle r;
          r.left = 0;
          r.top = 0;
          r.set_width(pgputextureMetallicRoughness->mip_width());
@@ -4231,10 +5534,10 @@ return {};
       pgputextureMetallicRoughness->set_state(pgpucommandbuffer, ::gpu::e_texture_state_shader_read);
       pgputextureMetallicRoughness->set_ok_flag();
 
-      this->endSingleTimeCommands(pgpucommandbuffer);
+      pgpucommandbuffer.commit();
 
 
-      return pgputextureMetallicRoughness;
+      return pgputexturesiteMetallicRoughness;
 
    }
 
@@ -4244,7 +5547,7 @@ return {};
 
 
 BEGIN_GPU_PROPERTIES(rgba_from_b_g_push_constants)
-GPU_PROPERTY("mipLevel", ::gpu::e_type_int)
+GPU_PROPERTY("mipLevel", ::gpu::e_type_i32)
 END_GPU_PROPERTIES()
 
 

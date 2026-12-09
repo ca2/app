@@ -15,8 +15,8 @@ namespace gpu
    {
 
       e_type_none = 0,
-      e_type_int = 1,
-      e_type_float = 2,
+      e_type_i32 = 1,
+      e_type_f32 = 2,
       e_type_seq2 = 3,
       e_type_seq3 = 4,
       e_type_seq4 = 5,
@@ -45,7 +45,8 @@ namespace gpu
       e_texture_data_none,
       e_texture_data_image_array,
       e_texture_data_file_path,
-      e_texture_data_raw_scoped_data,
+      e_texture_data_raw_scoped_pixmap,
+      e_texture_data_gpu_texture,
 
    };
 
@@ -97,9 +98,20 @@ namespace gpu
 
       e_command_buffer_none,
       e_command_buffer_graphics,
+      e_command_buffer_graphics_no_layer,
       e_command_buffer_copy,
       e_command_buffer_present,
       e_command_buffer_transfer,
+
+   };
+
+
+   enum enum_pipeline_stage
+   {
+
+      e_pipeline_stage_none,
+      e_pipeline_stage_color_attachment_output_bit,
+      e_pipeline_stage_fragment_shader_bit,
 
    };
 
@@ -117,32 +129,46 @@ namespace gpu
 
 
 
-   enum enum_state
+   enum enum_gpu_frame_state
    {
 
-      e_state_initial,
-      e_state_new_frame,
-      e_state_began_frame,
-      e_state_began_render,
-      e_state_ended_render,
-      e_state_ended_frame,
-      e_state_no_frame = 256,
-      e_state_single_frame = 1024,
+      e_gpu_frame_state_initial,
+      e_gpu_frame_state_new_frame,
+      e_gpu_frame_state_began_frame,
+      //e_gpu_frame_state_began_render,
+      //e_gpu_frame_state_ended_render,
+      e_gpu_frame_state_ended_frame,
+      e_gpu_frame_state_no_frame = 256,
+      e_gpu_frame_state_single_frame = 1024,
+
+   };
+
+   enum enum_gpu_layer_state
+   {
+
+      e_gpu_layer_state_initial,
+      //e_gpu_frame_state_new_frame,
+      //e_gpu_frame_state_began_frame,
+      e_gpu_layer_state_began_render,
+      e_gpu_layer_state_ended_render,
+      //e_gpu_layer_state_ended_render,
+      //e_gpu_layer_state_no_frame = 256,
+      //e_gpu_frame_state_single_frame = 1024,
 
    };
 
 
-   enum enum_happening
-   {
+   //enum enum_happening
+   //{
 
-      e_happening_reset_frame_counter,
-      //e_happening_new_frame,
-      e_happening_begin_frame,
-      e_happening_begin_render,
-      e_happening_end_render,
-      e_happening_end_frame,
+   //   e_happening_reset_frame_counter,
+   //   //e_happening_new_frame,
+   //   e_happening_begin_frame,
+   //   e_happening_begin_render,
+   //   e_happening_end_render,
+   //   e_happening_end_frame,
 
-   };
+   //};
 
 
    enum enum_render_mode
@@ -193,6 +219,7 @@ namespace gpu
       e_model_none,
       e_model_wavefront,
       e_model_gltf,
+      e_model_wavefront_for_texture,
 
    };
 

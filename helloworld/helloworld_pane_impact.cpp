@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 
 
 
@@ -60,9 +60,9 @@ namespace helloworld
       set_tab("Menu",MENU_IMPACT);
       set_tab("helloworld", ::helloworld::PaneImpactHelloWorld);
       set_tab("switcher",::helloworld::PaneImpactHelloWorldSwitcher);
-      set_tab("Font",FONTSEL_IMPACT);
+      set_tab("Font","font_selection_impact");
 #if 1
-      set_tab("Open", FILEMANAGER_IMPACT);
+      set_tab("Open", "file_manager_impact");
 #endif
 
       //set_current_tab_by_id(GCOM_IMPACT);
@@ -74,18 +74,18 @@ namespace helloworld
 
 
 
-   void pane_impact::_001OnNcDraw(::draw2d::graphics_pointer & pgraphics)
+   void pane_impact::_001OnNcDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::userex::pane_tab_impact::_001OnNcDraw(pgraphics);
+      ::userex::pane_tab_impact::_001OnNcDraw(pdraw2dgraphics);
 
    }
 
 
-   void pane_impact::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void pane_impact::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::userex::pane_tab_impact::_001OnDraw(pgraphics);
+      ::userex::pane_tab_impact::_001OnDraw(pdraw2dgraphics);
 
    }
 
@@ -112,8 +112,8 @@ namespace helloworld
 
       if(get_impact_id() == ::helloworld::PaneImpactHelloWorld
             || get_impact_id() == ::helloworld::PaneImpactHelloWorldSwitcher
-            || stra.contains(as_string((int)::helloworld::PaneImpactHelloWorld))
-            || stra.contains(as_string((int)::helloworld::PaneImpactHelloWorldSwitcher)))
+            || stra.contains(as_string((::i32)::helloworld::PaneImpactHelloWorld))
+            || stra.contains(as_string((::i32)::helloworld::PaneImpactHelloWorldSwitcher)))
       {
 
 
@@ -194,7 +194,7 @@ namespace helloworld
          if (m_pimpactLastBilbo != nullptr)
          {
 
-            int i = 1;
+            ::i32 i = 1;
 
             for (auto & bilbo : m_pimpactLastBilbo->m_prender->m_bilboa)
             {
@@ -210,7 +210,7 @@ namespace helloworld
          }
 
       }
-      else if (get_impact_id() == FONTSEL_IMPACT)
+      else if (get_impact_id() == "font_selection_impact")
       {
 
          ::pointer<::user::font_list_impact>pfontview = ptabpaneFontSel->m_pholder->get_child_by_id("font_list_impact");
@@ -315,7 +315,7 @@ namespace helloworld
                try
                {
                   string str;
-                  double d = m_prollfps->get_ex_value()["real"];
+                  ::f64 d = m_prollfps->get_ex_value()["real"];
                   if(m_pimpactLast != nullptr)
                   {
 
@@ -363,7 +363,7 @@ namespace helloworld
             //   {
             //      string str;
             //      m_prollspf->get_text(str);
-            //      double d = atof(str);
+            //      ::f64 d = atof(str);
             //      if(fabs(d) < 0.0000000001)
             //      {
             //         m_prollfps->set_text("",::e_source_initialize);
@@ -396,7 +396,7 @@ namespace helloworld
                      && !ptopic->m_context.is_source(::e_source_sync))
                {
 
-                  int iCheck = atoi(strCheck);
+                  ::i32 iCheck = atoi(strCheck);
 
                   if (m_pimpactLastBilbo != nullptr)
                   {
@@ -463,7 +463,7 @@ namespace helloworld
       if (m_pimpactLastBilbo != nullptr)
       {
 
-         int i = 1;
+         ::i32 i = 1;
 
          for (auto & bilbo : m_pimpactLastBilbo->m_prender->m_bilboa)
          {
@@ -531,7 +531,7 @@ namespace helloworld
 
                   m_pimpactLast->m_strNewFont = strFont;
 
-                  m_pimpactLast->on_layout(pgraphics);
+                  m_pimpactLast->on_layout(pdraw2dgraphics);
 
                }
 
@@ -546,7 +546,7 @@ namespace helloworld
 
                   m_pimpactLast->m_strHoverFont = strFont;
 
-                  m_pimpactLast->on_layout(pgraphics);
+                  m_pimpactLast->on_layout(pdraw2dgraphics);
 
                }
 

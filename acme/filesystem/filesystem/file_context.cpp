@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "file_context.h"
 #include "file_system.h"
 #include "directory_context.h"
@@ -14,6 +14,7 @@
 #include "acme/filesystem/filesystem/listing.h"
 #include "acme/nano/http/get.h"
 #include "acme/platform/http.h"
+#include "acme/platform/scoped_restore.h"
 #include "acme/prototype/prototype/url.h"
 #include "acme/prototype/prototype/url_domain.h"
 #include "acme/parallelization/happening.h"
@@ -77,6 +78,8 @@ class ::time m_timeLastDownload = ::time::now();
 //#include <openssl/whrlpool.h>
 //#include "apex/crypto/crypto_openssl.h"
 //#endif
+
+CLASS_DECL_ACME ::pointer_array<::string_array> parse_comma_separated_file(const ::scoped_string &scopedstrCsv);
 
 
 file_context::file_context()
@@ -245,25 +248,17 @@ bool file_context::exists(const ::file::path & pathParam)
 
       pathInZip.begins_eat("zipresource://");
 
-         ::folder *pfolder = nullptr;
+         auto folderlease = resource_folder();
 
+         if (!folderlease)
          {
 
-            _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+            return ::file::e_type_doesnt_exist;
 
-            pfolder = resource_folder();
-
-            if (::is_null(pfolder))
-            {
-
-               return ::file::e_type_doesnt_exist;
-            }
          }
 
-         _synchronous_lock synchronouslock(pfolder->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-
-         return pfolder->type(pathInZip);
+         return folderlease->type(pathInZip);
    }
 
    if (path.begins("http://") || path.begins("https://"))
@@ -375,7 +370,7 @@ bool file_context::exists(const ::file::path & pathParam)
 //   else
 //   {
 //
-//      varRet = (((unsigned long long) data.nFileSizeHigh) << 32) | (unsigned long long) data.nFileSizeLow;
+//      varRet = (((::u64) data.nFileSizeHigh) << 32) | (::u64) data.nFileSizeLow;
 //
 //      ((::file::path &) path).m_iSize = varRet.m_hi;
 //
@@ -437,7 +432,7 @@ void file_context::set_length(const ::file::path & path, filesize size)
 
    auto pfilesystem = psystem->file_system();
 
-   return pfilesystem->m_pathModule;
+   return pfilesystem->module();
 
 }
 
@@ -467,7 +462,7 @@ void file_context::set_length(const ::file::path & path, filesize size)
 
 
 ::file::path
-file_context::time(const ::file::path & pathBase, int iMaxLevel, const ::scoped_string & scopedstrPrefix, const ::scoped_string & scopedstrSuffix,
+file_context::time(const ::file::path & pathBase, ::i32 iMaxLevel, const ::scoped_string & scopedstrPrefix, const ::scoped_string & scopedstrSuffix,
                    bool bTryDelete)
 {
 
@@ -483,7 +478,7 @@ file_context::time(const ::file::path & pathBase, int iMaxLevel, const ::scoped_
 
    string strSuffix(scopedstrSuffix);
 
-   int iIncLevel = 0;
+   ::i32 iIncLevel = 0;
 
 restart:
 
@@ -497,7 +492,7 @@ restart:
 
    string strFormat;
 
-   for (int i = 1; i <= iMaxLevel;)
+   for (::i32 i = 1; i <= iMaxLevel;)
    {
 
       directory()->create(str);
@@ -516,7 +511,7 @@ restart:
       if (i < iMaxLevel)
       {
 
-         int iMax = filterex_time_square("", listing);
+         ::i32 iMax = filterex_time_square("", listing);
 
          if (iMax == -1)
          {
@@ -567,7 +562,7 @@ restart:
 
          directory()->enumerate(listing);
 
-         int iMax = bTryDelete ? 0 : filterex_time_square(scopedstrPrefix, listing);
+         ::i32 iMax = bTryDelete ? 0 : filterex_time_square(scopedstrPrefix, listing);
 
          do
          {
@@ -635,14 +630,14 @@ restart:
 }
 
 
-int file_context::filterex_time_square(const ::scoped_string & scopedstrPrefix, ::file::path_array_base & patha)
+::i32 file_context::filterex_time_square(const ::scoped_string & scopedstrPrefix, ::file::path_array_base & patha)
 {
 
-   int iMax = -1;
+   ::i32 iMax = -1;
 
-   int iIndex;
+   ::i32 iIndex;
 
-   for (int i = 0; i < patha.size(); i++)
+   for (::i32 i = 0; i < patha.size(); i++)
    {
 
       string str = patha[i].name();
@@ -811,6 +806,27 @@ bool file_context::try_create_file(const ::file::path & path, bool bTryDelete)
 }
 
 
+::pointer_array < string_array>  file_context::as_comma_separated(const ::payload &payloadFile)
+{
+
+   string str = as_string(payloadFile);
+
+   str.trim();
+
+   if (str.is_empty())
+   {
+
+      return ::e_type_new;
+   }
+
+   auto pstr2aCommaSeparacted = parse_comma_separated_file(str);
+
+   return pstr2aCommaSeparacted;
+
+}
+
+
+
 ::memory file_context::_005Signature(const ::payload & payloadFile)
 {
 
@@ -928,6 +944,14 @@ void file_context::as_memory(const ::payload & payloadFile, memory_base & mem)
 
    pfile = get_file(payloadFile, ::file::e_open_share_deny_none | ::file::e_open_read | ::file::e_open_binary);
 
+
+   if (!pfile->is_ok())
+   {
+
+      throw ::exception(error_io);
+
+   }
+
    //      if (!pfile)
    //      {
    //
@@ -1005,7 +1029,7 @@ memsize file_context::read(const ::payload & payloadFile, void * p, filesize pos
    try
    {
 
-      pfile = get_file(payloadFile, ::file::e_open_share_deny_none | ::file::e_open_read | ::file::e_open_binary | (bNoExceptionOnFail ? ::file::e_open_no_exception_on_open : 0));
+      pfile = get_file(payloadFile, ::file::e_open_share_deny_none | ::file::e_open_read | ::file::e_open_binary | (bNoExceptionOnFail ? ::file::e_open_no_exception_on_open : ::file::e_open_none));
 
       if (!pfile)
       {
@@ -1174,7 +1198,7 @@ void file_context::get_lines(string_array_base & stra, const ::payload & payload
 
       pfile = get_file(payloadFile, ::file::e_open_file |
       ::file::e_open_share_deny_none | ::file::e_open_read | ::file::e_open_binary
-      | (bNoExceptionIfFailToOpen ? ::file::e_open_no_exception_on_open : 0));
+      | (bNoExceptionIfFailToOpen ? ::file::e_open_no_exception_on_open : ::file::e_open_none));
 
       if (bNoExceptionIfFailToOpen)
       {
@@ -1448,6 +1472,8 @@ void file_context::calculate_main_resource_memory()
 ::block file_context::get_main_resource_block()
 {
 
+   critical_section_lock synchronouslock(&m_criticalsectionMainResource);
+
    if (::system()->m_blockMatter.is_set())
    {
 
@@ -1458,9 +1484,9 @@ void file_context::calculate_main_resource_memory()
    if (!m_bMainResourceMemoryCalculated)
    {
 
-      m_bMainResourceMemoryCalculated = true;
-
       calculate_main_resource_memory();
+
+      m_bMainResourceMemoryCalculated = true;
 
    }
 
@@ -1476,65 +1502,79 @@ void file_context::calculate_main_resource_memory()
 }
 
 
-::folder * file_context::resource_folder()
+resource_folder_lease file_context::resource_folder()
 {
 
    try
    {
 
-      _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
-
-      auto pfactory = system()->folder_factory();
-
-      if (m_bFolderResourceCalculated)
       {
 
-         if (!m_pfolderResource)
+         _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+         if (!m_pmemoryResource)
          {
 
-            informationf("m_pfolderResource is null? Why?");
+            auto block = get_main_resource_block();
+
+            if (!block)
+            {
+
+               return {};
+
+            }
+
+            m_pmemoryResource = allocateø ::make_particle1 < read_only_memory >(block);
 
          }
 
-         return m_pfolderResource;
-
       }
 
-      m_bFolderResourceCalculated = true;
+      auto pmemory = m_pmemoryResource;
+      auto psystem = system();
 
-      auto block = get_main_resource_block();
-
-      if (!block)
+      if (!pmemory || !psystem)
       {
 
-         return nullptr;
+         return {};
 
       }
 
-      auto pmemory = allocateø ::make_particle1 < read_only_memory >(block);
+      auto ppool = psystem->resource_folder_pool();
 
-      auto pfile = allocateø::memory_file(pmemory);
+      ppool->reconcile(psystem->zip_file_session_maximum());
 
-      system()->folder_factory()->constructø(m_papplication, m_pfolderResource);
+      ::function < ::pointer < ::folder >() > functionCreateFolder = [this, pmemory]()
+         {
 
-      m_pfolderResource->initialize(this);
+            ::pointer < ::folder > pfolder;
 
-      m_pfolderResource->open_for_reading(pfile);
-      //if (!)
-      //{
+            system()->folder_factory()->constructø(m_papplication, pfolder);
 
+            if (!pfolder)
+            {
 
-      //   return nullptr;
+               return pfolder;
 
-      //}
+            }
 
-      return m_pfolderResource;
+            pfolder->initialize(this);
+
+            auto pfile = allocateø::memory_file(pmemory);
+
+            pfolder->open_for_reading(pfile);
+
+            return pfolder;
+
+         };
+
+      return ppool->acquire(pmemory, functionCreateFolder);
 
    }
    catch (...)
    {
 
-      return nullptr;
+      return {};
 
    }
 
@@ -1544,24 +1584,14 @@ void file_context::calculate_main_resource_memory()
 ::memory_file_pointer file_context::create_resource_file(const ::file::path & path)
 {
 
-   ::folder * pfolder = nullptr;
+   auto folderlease = resource_folder();
 
+   if (!folderlease)
    {
 
-      _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
-
-      pfolder = resource_folder();
-
-      if (::is_null(pfolder))
-      {
-
-         return nullptr;
-
-      }
+      return nullptr;
 
    }
-
-   _synchronous_lock synchronouslock(pfolder->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
    string strPath(path);
 
@@ -1571,14 +1601,14 @@ void file_context::calculate_main_resource_memory()
 
    fflush(stdout);
 
-   if (!pfolder->locate_file(strPath))
+   if (!folderlease->locate_file(strPath))
    {
 
       return nullptr;
 
    }
 
-   auto pfile = pfolder->get_file();
+   auto pfile = folderlease->get_file();
 
    if (pfile.nok())
    {
@@ -1589,7 +1619,9 @@ void file_context::calculate_main_resource_memory()
 
    auto pfileOutput = create_memory_file();
 
-   transfer(pfileOutput, pfile);
+   // Resource images are often tiny. Avoid the generic 16 MiB transfer
+   // buffer for each concurrent load, especially in a 32-bit process.
+   pfileOutput->write(pfile, 32 * 1024);
 
    pfileOutput->seek_to_begin();
 
@@ -1640,20 +1672,12 @@ void file_context::calculate_main_resource_memory()
 ::file::enum_type file_context::resource_get_type(const ::file::path & path, string * pstrLogNotFound)
 {
 
-   ::folder * pfolder = nullptr;
+   auto folderlease = resource_folder();
 
+   if (!folderlease)
    {
 
-      _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
-
-      pfolder = resource_folder();
-
-      if (::is_null(pfolder))
-      {
-
-         return ::file::e_type_doesnt_exist;
-
-      }
+      return ::file::e_type_doesnt_exist;
 
    }
 
@@ -1665,16 +1689,14 @@ void file_context::calculate_main_resource_memory()
 
    }
 
-   _synchronous_lock synchronouslock(pfolder->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
-
-   if (pfolder->locate_file(path))
+   if (folderlease->locate_file(path))
    {
 
       return ::file::e_type_existent_file;
 
    }
 
-   if (pfolder->locate_folder(path))
+   if (folderlease->locate_folder(path))
    {
 
       return ::file::e_type_existent_folder;
@@ -1715,7 +1737,7 @@ void file_context::copy(::payload varTarget, ::payload varSource, bool bFailIfEx
 
       }
 
-      for (int i = 0; i < listing.size(); i++)
+      for (::i32 i = 0; i < listing.size(); i++)
       {
 
          strSrc = listing[i];
@@ -2123,7 +2145,7 @@ void file_context::transfer(const ::file::path & pathNew, const ::file::path & p
 //#else
 //   if (::rename(scopedstr, pszNew) != 0)
 //   {
-//      int err = errno;
+//      ::i32 err = errno;
 //      string strError;
 //      strError.Format("Failed to delete file error=%d", err);
 //      throw ::exception(::exception(strError));
@@ -2175,7 +2197,7 @@ void file_context::erase(const ::file::path & path)
 //
 //   /*      if(!::DeleteFileW(utf8_to_unicode(string("\\\\?\\") + psz)))
 //   {
-//   unsigned int dwError = ::get_last_error();
+//   ::u32 dwError = ::get_last_error();
 //   if(dwError == 2) // the file does not exist, so delete "failed"
 //   return;
 //   string strError;
@@ -2188,7 +2210,7 @@ void file_context::erase(const ::file::path & path)
 //
 //   if (unlink(scopedstr) != 0)
 //   {
-//      int err = errno;
+//      ::i32 err = errno;
 //      if (err != ENOENT) // already does not exist - consider removal successful - does not issue an exception
 //      {
 //         string strError;
@@ -2209,7 +2231,7 @@ void file_context::erase(const ::file::path & path)
    string strNew;
    if (directory()->is(path))
    {
-      int i = 1;
+      ::i32 i = 1;
       while (i <= 100)
       {
          strNew.formatf("%s-%s-%d", path.c_str(), strCopy.c_str(), i);
@@ -2228,7 +2250,7 @@ void file_context::erase(const ::file::path & path)
       {
          strExt = "-" + strExt;
       }
-      int i = 1;
+      ::i32 i = 1;
       while (i <= 100)
       {
          strNew.formatf("%s-%s-%d%s", path.c_str(), strCopy.c_str(), i, strExt.c_str());
@@ -2273,10 +2295,38 @@ void file_context::erase(const ::file::path & path)
 }
 
 
+void file_context::move_to_trash(const ::file::path & path)
+{
+
+   throw ::interface_only();
+
+}
+
+
+void file_context::move_to_trash(const ::file::path_array_base & patha)
+{
+
+   for (const auto & path : patha)
+   {
+
+      move_to_trash(path);
+
+   }
+
+}
+
+
 void file_context::trash_that_is_not_trash(const ::file::path & path)
 {
 
    ::file::path strDir = directory()->trash_that_is_not_trash(path);
+
+   if (strDir.is_empty())
+   {
+
+      throw ::exception(error_failed, "Could not resolve trash directory.");
+
+   }
 
    directory()->create(strDir);
 
@@ -2298,9 +2348,16 @@ void file_context::trash_that_is_not_trash(::file::path_array_base & patha)
 
    ::file::path strDir = directory()->trash_that_is_not_trash(patha[0]);
 
+   if (strDir.is_empty())
+   {
+
+      throw ::exception(error_failed, "Could not resolve trash directory.");
+
+   }
+
    directory()->create(strDir);
 
-   for (int i = 0; i < patha.size(); i++)
+   for (::i32 i = 0; i < patha.size(); i++)
    {
 
       transfer(strDir / patha[i].name(), patha[i]);
@@ -2309,6 +2366,28 @@ void file_context::trash_that_is_not_trash(::file::path_array_base & patha)
 
 }
 
+
+file_system_time_path::file_system_time_path(file_context *pfilecontext,
+                      const ::file::path &pathSource):
+    path(pfilecontext->time_square(pathSource.title(), "." + pathSource.all_extensions())), m_pfilecontext(pfilecontext)
+{
+
+pfilecontext->copy(*this, pathSource);
+
+}
+file_system_time_path::~file_system_time_path() {
+
+   m_pfilecontext->erase(*this);
+
+}
+
+
+::file_system_time_path file_context::time_path(const ::file::path & path)
+{
+
+   return {this, path};
+
+}
 
 ::file::path file_context::get_filesystem_file(const ::file::path & path)
 {
@@ -2369,7 +2448,7 @@ void file_context::replace_with(const ::file::path & pathContext, const ::scoped
 
    directory()->enumerate(listing);
 
-   for (int i = 0; i < listing.size(); i++)
+   for (::i32 i = 0; i < listing.size(); i++)
    {
 
       strOldName = listing[i].name();
@@ -2431,7 +2510,7 @@ bool file_context::is_read_only(const ::file::path & path)
 
    //#ifdef WINDOWS_DESKTOP
    //
-   //   unsigned int dwAttrib = windows_get_file_attributes(scopedstr);
+   //   ::u32 dwAttrib = windows_get_file_attributes(scopedstr);
    //
    //   if (dwAttrib & FILE_ATTRIBUTE_READONLY)
    //   {
@@ -2485,9 +2564,9 @@ file_pointer file_context::resource_get_file(const ::file::path & path)
 
    string str;
 
-   char buf[30];
+   ::i8 buf[30];
 
-   for (int i = 0; i < 1000; i++)
+   for (::i32 i = 0; i < 1000; i++)
    {
 
       sprintf(buf, "%d", i);
@@ -2513,10 +2592,10 @@ file_pointer file_context::resource_get_file(const ::file::path & path)
 }
 
 
-::file::path file_context::sys_temp_unique(const ::file::path & lpszName)
+::file::path file_context::sys_temp_unique(const ::file::path & pszName)
 {
 
-   return directory_system()->sys_temp() / lpszName;
+   return directory_system()->sys_temp() / pszName;
 
 }
 
@@ -2551,9 +2630,9 @@ file_pointer file_context::get(const ::file::path & path)
 ::file_pointer file_context::get_temporary_upload_file(const ::file::path & pathCurrent)
 {
 
-   int i = 0;
+   ::i32 i = 0;
 
-   //static ::pointer < ::mutex > s_mutex(nullptr);
+   //static ::pointer < ::parallelization::mutex > s_mutex(nullptr);
 
    //single_lock synchronouslock(&s_mutex, true);
 
@@ -2752,9 +2831,9 @@ void file_context::rename(const ::file::path & pathNew, const ::file::path & pat
 //
 //   string strMd5 = "01234567012345670123456701234567";
 //
-//   unsigned long long iPos;
+//   ::u64 iPos;
 //
-//   for (int i = 0; i < patha.size(); i++)
+//   for (::i32 i = 0; i < patha.size(); i++)
 //   {
 //      if (case_insensitive_string_ends(patha[i], ".zip"))
 //      {
@@ -2769,7 +2848,7 @@ void file_context::rename(const ::file::path & pathNew, const ::file::path & pat
 //      write_gen_string(pfile, &ctx, strRelative);
 //      if (pfile2->open(patha[i], ::file::e_open_read | ::file::e_open_binary).failed())
 //         throw ::exception(::exception("failed"));
-//      write_n_number(pfile, &ctx, (int)pfile2->size());
+//      write_n_number(pfile, &ctx, (::i32)pfile2->size());
 //      while ((uRead = pfile2->read(buf, iBufSize)) > 0)
 //      {
 //         pfile->write(buf, uRead);
@@ -2799,15 +2878,15 @@ void file_context::rename(const ::file::path & pathNew, const ::file::path & pat
 //
 //   read_gen_string(pfile, nullptr, strVersion);
 //
-//   long long n;
+//   ::i64 n;
 //
 //   string strRelative;
 //   string strMd5;
 //   string strMd5New;
-//   int iBufSize = 1024 * 1024;
+//   ::i32 iBufSize = 1024 * 1024;
 //   memory buf;
 //   buf.set_size(iBufSize);
-//   long long iLen;
+//   ::i64 iLen;
 //   MD5_CTX ctx;
 //
 //   auto pfile2 = createø < ::file::file >();
@@ -2831,7 +2910,7 @@ void file_context::rename(const ::file::path & pathNew, const ::file::path & pat
 //         read_n_number(pfile, &ctx, iLen);
 //         while (iLen > 0)
 //         {
-//            uRead = pfile->read(buf, (unsigned int)(minimum(iBufSize, iLen)));
+//            uRead = pfile->read(buf, (::u32)(minimum(iBufSize, iLen)));
 //            if (uRead == 0)
 //               break;
 //            pfile2->write(buf, uRead);
@@ -2850,7 +2929,7 @@ void file_context::rename(const ::file::path & pathNew, const ::file::path & pat
 
 
 
-//void file_context::write_n_number(::file::file * pfile, void * pctx, long long iNumber)
+//void file_context::write_n_number(::file::file * pfile, void * pctx, ::i64 iNumber)
 //{
 //
 //   string str;
@@ -2862,21 +2941,21 @@ void file_context::rename(const ::file::path & pathNew, const ::file::path & pat
 //   if (pctx != nullptr)
 //   {
 //
-//      MD5_Update((MD5_CTX *)pctx, (const_char_pointer )str, (int)str.length());
+//      MD5_Update((MD5_CTX *)pctx, (const_char_pointer )str, (::i32)str.length());
 //
 //   }
 //
 //}
 
 
-//void file_context::read_n_number(::file::file * pfile, void * pctx, long long & iNumber)
+//void file_context::read_n_number(::file::file * pfile, void * pctx, ::i64 & iNumber)
 //{
 //
-//   unsigned long long uRead;
+//   ::u64 uRead;
 //
 //   string str;
 //
-//   char ch;
+//   ::i8 ch;
 //
 //   while ((uRead = pfile->read(&ch, 1)) == 1)
 //   {
@@ -2901,7 +2980,7 @@ void file_context::rename(const ::file::path & pathNew, const ::file::path & pat
 //      MD5_Update((MD5_CTX *)pctx, &ch, 1);
 //   }
 //
-//   iNumber = ::str::to_long_long(str);
+//   iNumber = ::str::to_i64(str);
 //
 //}
 
@@ -2912,24 +2991,24 @@ void file_context::rename(const ::file::path & pathNew, const ::file::path & pat
 //   pfile->write((const_char_pointer )str);
 //   if (pctx != nullptr)
 //   {
-//      MD5_Update((MD5_CTX *)pctx, (const_char_pointer )str, (int)str.length());
+//      MD5_Update((MD5_CTX *)pctx, (const_char_pointer )str, (::i32)str.length());
 //   }
 //}
 
 //void file_context::read_gen_string(::file::file * pfile, void * pctx, string & str)
 //{
-//   long long iLen;
+//   ::i64 iLen;
 //   read_n_number(pfile, pctx, iLen);
-//   char * psz = str.get_buffer((character_count)(iLen + 1));
+//   char_pointer psz = str.get_buffer((character_count)(iLen + 1));
 //
 //   pfile->read(scopedstr, (memsize)iLen);
 //
 //   if (pctx != nullptr)
 //   {
-//      long long iProcessed = 0;
+//      ::i64 iProcessed = 0;
 //      while (iLen - iProcessed > 0)
 //      {
-//         int iProcess = (int)minimum(1024 * 1024, iLen - iProcessed);
+//         ::i32 iProcess = (::i32)minimum(1024 * 1024, iLen - iProcessed);
 //         MD5_Update((MD5_CTX *)pctx, &psz[iProcessed], iProcess);
 //
 //         iProcessed += iProcess;
@@ -3077,7 +3156,7 @@ void file_context::term_context()
 }
 
 
-void file_context::term_system()
+void file_context::on_system_termination()
 {
 
    //   auto psystem = system();
@@ -3099,7 +3178,7 @@ void file_context::term_system()
 void file_context::destroy()
 {
 
-   m_pfolderResource.defer_destroy();
+   m_pmemoryResource.defer_destroy_and_release();
 
    file_context_interface::destroy();
 
@@ -3113,7 +3192,7 @@ void file_context::destroy()
 
 //   file_pointer fileOut;
 
-//   long long iTry = 0;
+//   ::i64 iTry = 0;
 
 //   ::application * papp = ::get_app(pparticle);
 
@@ -3382,6 +3461,9 @@ folder_pointer file_context::get_folder(::file::file * pfile, const ::scoped_str
 }
 
 
+#define HEAVY_HTTP_CACHE_LOG 0
+
+
 file_pointer file_context::http_get_file(const ::url::url & url, ::file::e_open eopen, ::file::e_flag eflag)
 {
 
@@ -3400,7 +3482,9 @@ file_pointer file_context::http_get_file(const ::url::url & url, ::file::e_open 
 
    bool bBypassCache = (eopen & ::file::e_open_no_cache) || (eflag & ::file::e_flag_bypass_cache);
 
-   bool bDoCache = !bBypassCache;
+   // Bypassing an existing entry refreshes it. Explicit no-cache opens
+   // disable both cache reads and writes.
+   bool bDoCache = !(eopen & ::file::e_open_no_cache);
 
    ::file::path pathCache;
 
@@ -3438,150 +3522,138 @@ file_pointer file_context::http_get_file(const ::url::url & url, ::file::e_open 
       pathCache.replace_with("_/", "://");
 #endif
       pathCache = directory()->cache() / (pathCache + ".cache");
-information() << "file_context::http_get_file pathCache = file://" << pathCache;
-      if (exists(pathCache))
+      
+#if HEAVY_HTTP_CACHE_LOG
+      
+      information() << "file_context::http_get_file pathCache = file://" << pathCache;
+      
+#endif
+      
+      if (!bBypassCache && exists(pathCache))
       {
+         
+#if HEAVY_HTTP_CACHE_LOG
 
-      information() << "file_context::http_get_file file exists = file://" << pathCache;
+         information() << "file_context::http_get_file file exists = file://" << pathCache;
+         
+#endif
 
-      auto memoryDescriptor = safe_get_memory(pathCache + ".cache_file_descriptor");
-      auto pdescriptor = (cache_file_descriptor *) memoryDescriptor.data();
+         auto memoryDescriptor = safe_get_memory(pathCache + ".cache_file_descriptor");
+         
+         auto pdescriptor = (cache_file_descriptor *) memoryDescriptor.data();
 
-
-
-      if(::is_set(pdescriptor))
-      {
-       auto timeLastDownloadElapsed = pdescriptor->m_timeLastDownload.elapsed();
-      if(timeLastDownloadElapsed < 24_hour)
-      {
-
-         auto pfile = get_reader(pathCache);
-
-         //bool bOk =pfile.ok();
-
-         //information() << "file_context::http_get_file file bOk = "<<bOk<<" file://" << pathCache;
-         //auto size =pfile->size();
-         //information() << "file_context::http_get_file file size = "<<size<<" file://" << pathCache;
-
-         //if (bOk && size > 0)
+         if (memoryDescriptor.size() == sizeof(cache_file_descriptor))
          {
+       
+            auto timeLastDownloadElapsed = pdescriptor->m_timeLastDownload.elapsed();
+      
+            if (timeLastDownloadElapsed >= 0_s && timeLastDownloadElapsed < 24_hour)
+            {
 
-            information() << "file_context::http_get_file returning cached file file://" << pathCache;
-            return pfile;
+               auto pfile = get_reader(pathCache);
+
+#if HEAVY_HTTP_CACHE_LOG
+
+               information() << "file_context::http_get_file returning cached file file://" << pathCache << " size: " << ::as_string(pfile->size()) << " bytes.";
+               
+#else
+               
+               information() << "http_cached_file://" << pathCache << " size: " << ::as_string(pfile->size()) << " bytes.";
+
+#endif
+               
+               return pfile;
+
+            }
 
          }
+         
+      }
 
-      }
-      }
-//      else
-      {
-        information() << "file_context::http_get_file file doesn't exist or timed out = file://" << pathCache;
-      }
+      information() << "http_cache_miss/timeout://" << pathCache;
 
    }
 
-   }
-
-   while_predicateicate_Sleep(60 * 1000, [&]()
+   predicate_preempt(60_s, [&]()->bool
    {
 
-      _synchronous_lock synchronouslock(system()->http_download_mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      return http()->is_downloading(url) || http()->is_checking_existence(url);
 
-      return system()->http_download_array()->contains(url.as_string()) || system()->http_exists_array()->contains(url.as_string());
-
-      });/* .failed())
-   {
-
-      bSaveCache = false;
-
-   }*/
-
-
-   {
-
-      _synchronous_lock synchronouslock(system()->http_download_mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
-
-      if (bDoCache && file_system()->exists(pathCache))
-      {
-
-         synchronouslock.unlock();
-
-         auto pfile = file_get_file(pathCache, eopen);
-
-         if (pfile.ok() && pfile->size() > 0)
-         {
-
-            return pfile;
-
-         }
-
-      }
-
-   }
+   });
 
    if (bDoCache)
    {
 
-      _synchronous_lock synchronouslock(system()->http_download_mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      _synchronous_lock synchronouslock(http()->download_mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      system()->http_download_array()->add(url.as_string());
+      http()->download_array()->add(url.as_string());
 
    }
 
-   auto defer_get = createø < ::nano::http::get >();
+   at_end_of_scope
+   {
 
-   defer_get->m_url = url;
+      if (bDoCache)
+      {
 
-   defer_get->m_timeSyncTimeout = 5_hour;
+         _synchronous_lock synchronouslock(http()->download_mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+         http()->download_array()->erase(url.as_string());
+
+      }
+
+   };
+
+   auto pnanohttpget = createø < ::nano::http::get >();
+
+   pnanohttpget->m_url = url;
+
+   pnanohttpget->m_timeSyncTimeout = 5_hour;
 
    auto pmemoryfile = create_memory_file();
 
-   defer_get->want_memory_response(pmemoryfile->get_memory());
+   pnanohttpget->want_memory_response(pmemoryfile->get_memory());
 
-   defer_get->call();
+   pnanohttpget->call();
 
    const_char_pointer pszData = (const_char_pointer )pmemoryfile->get_memory()->data();
 
    auto size = static_cast<size_t>(pmemoryfile->get_memory()->size());
+   
+   information() << "Got http_file with size : " << size << " bytes.";
 
-   //*pmemoryfile->get_primitive_memory() = ;
+   auto iHttpStatus = pnanohttpget->payload("http_status_code").as_i32();
 
-  /// ::property_set & set = payloadFile["http_set"].property_set_reference();
+   if (iHttpStatus < 200 || iHttpStatus >= 300)
+   {
 
-   pmemoryfile->payload("http_set") = ::transfer(defer_get->property_set());
-   //{
+      information("HTTP file request failed: status {} for {}", iHttpStatus, url.as_string());
 
-   //   return ::error_failed;
+      throw ::exception(error_io, "HTTP file request failed");
 
-   //}
+   }
+
+   pmemoryfile->payload("http_set") = ::transfer(pnanohttpget->property_set());
 
    if (bDoCache)
    {
 
-      _synchronous_lock synchronouslock(system()->http_download_mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      _synchronous_lock synchronouslock(http()->download_mutex(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       try
       {
 
          pmemoryfile->seek_to_begin();
 
-         auto pfileOut = file()->get_writer(pathCache);
+         auto pfileCache = file()->get_writer(pathCache);
 
-         transfer(pfileOut, pmemoryfile);
+         transfer(pfileCache, pmemoryfile);
 
-      }
-      catch (...)
-      {
+         pfileCache->close();
 
-      }
+         cache_file_descriptor descriptor;
 
-        cache_file_descriptor descriptor;
-
-        put(pathCache + ".cache_file_descriptor", descriptor);
-      try
-      {
-
-         system()->http_download_array()->erase(url.as_string());
+         put(pathCache + ".cache_file_descriptor", descriptor);
 
       }
       catch (...)
@@ -3596,6 +3668,7 @@ information() << "file_context::http_get_file pathCache = file://" << pathCache;
    return pmemoryfile;
 
 }
+
 
 ::file_pointer file_context::shared_reader(const ::payload & payloadFile, ::file::e_open eopen)
 {
@@ -3783,11 +3856,10 @@ file_pointer file_context::_get_file(const ::payload & payloadFile, ::file::e_op
 
    }
 
-   if (path.flags().is_clear(::file::e_flag_bypass_cache)
-         && ((eopen & ::file::e_open_no_cache) || payloadFile.is_property_true("nocache")))
+   if (eopen & ::file::e_open_no_exception_on_open)
    {
 
-      path.flags().set(::file::e_flag_bypass_cache);
+      path.flags().set(::file::e_flag_no_exception);
 
    }
 
@@ -3811,6 +3883,16 @@ file_pointer file_context::_get_file(const ::payload & payloadFile, ::file::e_op
    }
 
    auto pathProcessed = m_papplication->defer_process_path(path);
+
+   // Path expansion can rebuild the path from a string and lose its flags.
+   // Preserve the retry's cache policy through to the HTTP reader.
+   if (path.flags() & ::file::e_flag_bypass_cache)
+   {
+
+      pathProcessed.flags().set(::file::e_flag_bypass_cache);
+
+   }
+
 
    if (path == "matter://main/icon-256.png")
    {
@@ -3925,7 +4007,18 @@ file_pointer file_context::_get_file(const ::payload & payloadFile, ::file::e_op
 ::file_pointer file_context::defer_get_protocol_file(const ::scoped_string & scopedstrProtocol, const ::file::path & path, ::file::e_open eopen, ::pointer < ::file::exception > * pfileexception)
 {
 
-   if(scopedstrProtocol == "mediastore")
+   if (scopedstrProtocol.case_insensitive_equals("google-drive"))
+   {
+      // Native mirrors have already been resolved by defer_process_path.
+      if (eopen & (::file::e_open_write | ::file::e_open_create | ::file::e_open_truncate))
+         throw ::exception(error_not_supported, "Google Drive browsing is read-only");
+      auto & pfactory = system()->factory("folder", "google_drive");
+      auto pfolder = createø < ::folder >(pfactory);
+      return pfolder->get_file(path);
+   }
+
+   if(scopedstrProtocol == "mediastore"
+   || scopedstrProtocol == "gdrive-appdata")
    {
 
       auto pfile = create_newø < ::protocol_file >();
@@ -4237,7 +4330,7 @@ bool file_context::is_link(const ::file::path & path)
    //}
 
    //
-   //::file::path file_context::time(const ::file::path & pathBasePath, int iDepth, const ::scoped_string & scopedstrPrefix, const ::scoped_string & scopedstrSuffix)
+   //::file::path file_context::time(const ::file::path & pathBasePath, ::i32 iDepth, const ::scoped_string & scopedstrPrefix, const ::scoped_string & scopedstrSuffix)
    //{
    //
    //   return psystem->m_spfile->time(get_app(), pszBasePath, iDepth, pszPrefix, pszSuffix);
@@ -4353,9 +4446,9 @@ bool file_context::is_link(const ::file::path & path)
    //}
 
    //
-   //string file_context::sys_temp(const_char_pointer lpszName, const ::scoped_string & scopedstrExtension)
+   //string file_context::sys_temp(const_char_pointer pszName, const ::scoped_string & scopedstrExtension)
    //{
-   //   return psystem->m_spfile->sys_temp(lpszName, pszExtension, get_app());
+   //   return psystem->m_spfile->sys_temp(pszName, pszExtension, get_app());
    //}
 
 
@@ -4386,7 +4479,7 @@ bool file_context::is_link(const ::file::path & path)
 
 //
 //
-//::file_pointer file_context::get_file(const ::payload & payloadFile, unsigned int nOpenFlags)
+//::file_pointer file_context::get_file(const ::payload & payloadFile, ::u32 nOpenFlags)
 //{
 //
 //   return file()->get_file(get_app(), payloadFile, nOpenFlags);
@@ -4630,7 +4723,7 @@ void set_bypass_cache(::payload & payloadFile)
    if (payloadFile.m_etype == e_type_path)
    {
 
-      payloadFile.m_ppath->m_flags += ::file::e_flag_bypass_cache;
+      payloadFile.m_pfilepathobject->m_flags += ::file::e_flag_bypass_cache;
 
    }
    else
@@ -4652,13 +4745,13 @@ void set_bypass_cache(::payload & payloadFile)
 }
 
 
-bool get_bypass_cache(const ::payload & payloadFile)
+::i32_boolean get_bypass_cache(const ::payload & payloadFile)
 {
 
    if (payloadFile.m_etype == e_type_path)
    {
 
-      return payloadFile.m_ppath->m_flags & ::file::e_flag_bypass_cache;
+      return payloadFile.m_pfilepathobject->m_flags & ::file::e_flag_bypass_cache;
 
    }
    else if (payloadFile.m_etype == e_type_property_set)

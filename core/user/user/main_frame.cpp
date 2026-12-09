@@ -1,5 +1,5 @@
 // Created by camilo on 2021-10-09 18:43 BRT <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #if !BROAD_PRECOMPILED_HEADER
 //#include "core/user/simple/_component.h"
 #endif
@@ -74,14 +74,14 @@ namespace user
 
                construct_newø(m_prichtextformattool);
 
-               m_prichtextformattool->m_procedureOnAfterCreate = [this]()
+               m_prichtextformattool->m_procedureaOnAfterCreate.add([this]()
                   {
                      m_prichtextformattool->set_owner(this);
-                  };
+                  });
 
                //m_prichtextformattool->create_host(e_parallelization_asynchronous);
 
-               m_prichtextformattool->create_window();
+               m_prichtextformattool->create_window(::e_parallelization_asynchronous);
 
             }
 

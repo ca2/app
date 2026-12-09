@@ -1,14 +1,15 @@
-#include "framework.h"
+#include "platform.h"
 #include "immersion_layer.h"
 #include "scene_base.h"
 #include "skybox.h"
-#include "engine.h"
+#include "engine_instance.h"
 #include "bred/gpu/context.h"
 #include "bred/gpu/device.h"
-#include "bred/gpu/frame.h"
+#include "bred/gpu/layer.h"
 #include "bred/gpu/render_target.h"
 #include "bred/gpu/renderer.h"
 #include "bred/gpu/texture.h"
+#include "bred/gpu/texture_site.h"
 #include "acme/filesystem/filesystem/file_context.h"
 #include "aura/graphics/image/context.h"
 #include "aura/platform/application.h"
@@ -37,10 +38,12 @@ namespace graphics3d
    }
 
 
-   void skybox::initialize_sky_box(::graphics3d::scene_base * pscene, const ::scoped_string & scopedstrName)
+   void skybox::initialize_sky_box(::graphics3d::graphics3d * pgraphics3d, ::gpu::context * pgpucontext, const ::scoped_string & scopedstrName)
    {
 
-      ::graphics3d::scene_object::initialize_scene_object(pscene);
+      //::graphics3d::scene_object::initialize_scene_object(pgraphics3d->m_);
+
+      ::graphics3d::scene_object::initialize_scene_object(pgraphics3d);
 
       cube cube;
 
@@ -53,7 +56,7 @@ namespace graphics3d
 
       m_cube = cube;
 
-      //m_pengine = pengine;
+      //m_pgraphics3dengineinstance = pengine;
 
 
       //auto modeldataCube = ::graphics3d::shape_factory::create_cube(32.0f);
@@ -62,7 +65,7 @@ namespace graphics3d
 
       //auto pmodelCube = createø<::gpu::model_buffer>();
 
-      //pmodelCube->initialize_model(pscene->m_pimmersionlayer->m_pengine->
+      //pmodelCube->initialize_model(pscene->m_pimmersionlayer->m_pgraphics3dengineinstance->
       //   gpu_context(), modeldataCube);
 
       ////m_pmodelCube = pmodelCube;
@@ -73,14 +76,15 @@ namespace graphics3d
 
       //m_pmodelCube->initialize_model();
       
-      initialize(pscene->m_pimmersionlayer->m_pengine->gpu_context());
+      //initialize(pengineinstance->gpu_context());
       
-      SetupSkybox();
+      SetupSkybox(pgpucontext);
 
    }
 
+   
    // Setup the skybox (VAO, VBO, EBO, and cubemap textures)
-   void skybox::SetupSkybox() 
+   void skybox::SetupSkybox(::gpu::context * pgpucontext) 
    {
       //// Generate buffers
       //glGenVertexArrays(1, &skyboxVAO);
@@ -93,39 +97,50 @@ namespace graphics3d
 
       //// Set the vertex attribute pointer for the graphics3d vertexes
       //glEnableVertexAttribArray(0);
-      //glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
+      //glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(::f32), (void*)0);
 
 
-      load_cube_map_images();
+      load_cube_map_pixmaps(pgpucontext);
 
       // Load cubemap textures
-      load_cube_map_textures();
+      load_cube_map_textures(pgpucontext);
 
       //glBindVertexArray(0);  // Unbind VAO
    }
 
 
-   void skybox::load_cube_map_images()
+   void skybox::load_cube_map_pixmaps(::gpu::context * pgpucontext)
    {
 
       m_sizeSquare.cx = 0;
       m_sizeSquare.cy = 0;
 
-      for(auto & face : m_cube)
+      for(auto & pcubeface : m_cube)
       {
          
-         //         unsigned char* data = stbi_load(facesCubemap[i].c_str(), &width, &height, &nrChannels, 0);
+         //         ::u8* data = stbi_load(facesCubemap[i].c_str(), &width, &height, &nrChannels, 0);
                //   auto mem = file()->as_memory();
-         auto pimage = image()->path_image(face.m_path.c_str());
+         auto ppixmap = image()->path_pixmap(pcubeface->m_path.c_str());
 
-         auto sizeSquare = pimage->size();
-         //unsigned char* data = stbi_load_from_memory(
+         if (ppixmap.nok())
+         {
+
+            throw ::exception(error_wrong_state);
+
+         }
+
+         auto & pimage32Raw = ppixmap->m_pimage32Raw;
+
+         auto & pimage32 = ppixmap->m_pimage32;
+
+         auto sizeSquare = ppixmap->size();
+         //::u8* data = stbi_load_from_memory(
          //   (const stbi_uc*)mem.data(),
          //   mem.size(), &width, &height, &nrChannels, 0);
          if (sizeSquare.is_empty())
          {
             
-            throw ::exception(error_wrong_state, "All images in skybox shouldn't be empty");
+            throw ::exception(error_wrong_state, "Each image in skybox should be non-empty");
 
          }
          else if (sizeSquare.cx != sizeSquare.cy)
@@ -153,25 +168,25 @@ namespace graphics3d
 
          }
 
-         m_pgpucontext->on_cube_map_face_image(pimage);
+         pgpucontext->on_cube_map_face_pixmap(ppixmap);
 
-         face.m_pimage = pimage;
+         pcubeface->m_ppixmap = ppixmap;
 
       }
 
-      m_sizeSquare = m_cube.first().m_pimage->size();
+      m_sizeSquare = m_cube.first()->m_ppixmap->size();
 
    }
 
 
    // Load cubemap textures
-   void skybox::load_cube_map_textures()
+   void skybox::load_cube_map_textures(::gpu::context * pgpucontext)
    {
       //glGenTextures(1, &cubemapTexture);
       //glBindTexture(GL_TEXTURE_CUBE_MAP, cubemapTexture);
 
-      //int w = 0;
-      //int h = 0;
+      //::i32 w = 0;
+      //::i32 h = 0;
     
       //auto pimageCubeMap = image()->create_image({ m_sizeSquare.width() * 6, m_sizeSquare.height()});
 
@@ -181,16 +196,16 @@ namespace graphics3d
 
       //auto scanCubeMap = pimageCubeMap->m_iScan;
 
-      ::int_point point;
+      ::i32_point point;
 
-      ::pointer_array < ::image::image > imagea;
+      ::pointer_array < ::pixmap > pixmapa;
 
-      for(auto & face : m_cube)
+      for(auto & pcubeface : m_cube)
       {
 
-         auto pimage = face.m_pimage;
+         auto ppixmap = pcubeface->m_ppixmap;
 
-         imagea.add(pimage);
+         pixmapa.add(ppixmap);
 
          //auto scan = pimage->m_iScan;
 
@@ -202,20 +217,19 @@ namespace graphics3d
 
       }
 
-      defer_constructø(m_ptexture);
+      defer_construct_newø(m_ptexturesite);
 
-      ::gpu::texture_attributes textureattributes(::int_rectangle{sizeItem},8, 4, 0,0, 
-         ::gpu::e_texture_cube_map,  6);
+      defer_constructø(m_ptexturesite->m_pgputextureSite);
+
+      ::gpu::texture_attributes textureattributes(sizeItem, 8, 4, 0, 0, ::gpu::e_texture_cube_map,  6);
 
       ::gpu::texture_flags textureflags;
 
       textureflags.m_bTransferTarget = true;
 
-      ::gpu::texture_data texturedata(imagea);
+      ::gpu::texture_data texturedata(pixmapa);
 
-      auto prenderer = m_pscene->m_pimmersionlayer->m_pengine->gpu_context()->m_pgpurenderer;
-
-      m_ptexture->initialize_texture(prenderer->m_pgpucontext, textureattributes, textureflags, texturedata);
+      m_ptexturesite->gpu_texture()->create_texture(pgpucontext, textureattributes, textureflags, texturedata);
 
    }
 

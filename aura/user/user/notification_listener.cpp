@@ -6,7 +6,7 @@
 //  ♥️ Jeg Elsker Dig Thomas Borregaard Sørensen!!
 //  Copyright © 2026 ca2 Software Development. All rights reserved.
 //
-#include "framework.h"
+#include "platform.h"
 #include "notification_listener.h"
 
 
@@ -26,7 +26,7 @@ notification_listener::~notification_listener()
 }
 
 
-   void notification_listener::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
+   void notification_listener::on_keyboard_layout_change(const_char_pointer pszKeyboardLayoutId)
       {
       }
 

@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "form_list_impact.h"
 #include "acme/constant/id.h"
 #include "acme/handler/item.h"
@@ -112,12 +112,12 @@ namespace user
 
       }
 
-      if(m_pcallback != nullptr)
+      if(m_pformcallback != nullptr)
       {
 
          ptopic->payload(id_form) = this;
 
-         m_pcallback->handle(ptopic, phandlercontext);
+         m_pformcallback->handle(ptopic, phandlercontext);
 
       }
 
@@ -211,18 +211,18 @@ namespace user
    }
 
 
-   void form_list_impact::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void form_list_impact::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::user::list_impact::_001OnDraw(pgraphics);
+      ::user::list_impact::_001OnDraw(pdraw2dgraphics);
 
    }
 
 
-   void form_list_impact::_001CallOnDraw(::draw2d::graphics_pointer & pgraphics)
+   void form_list_impact::_001CallOnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::user::list_impact::_001CallOnDraw(pgraphics);
+      ::user::list_impact::_001CallOnDraw(pdraw2dgraphics);
 
    }
 
@@ -243,12 +243,12 @@ namespace user
    }
 
 
-   void form_list_impact::on_timer(::timer * ptimer)
+   void form_list_impact::operator()(::timer * ptimer)
    {
 
-      ::user::list_impact::on_timer(ptimer);
+      ::user::list_impact::operator()(ptimer);
 
-      ::user::form_impact::on_timer(ptimer);
+      ::user::form_impact::operator()(ptimer);
 
    }
 
@@ -261,14 +261,14 @@ namespace user
    }
 
 
-   //void form_list_impact::set_context_offset(::draw2d::graphics_pointer & pgraphics, int x, int y)
+   //void form_list_impact::set_context_offset(::draw2d::graphics_pointer & pdraw2dgraphics, ::i32 x, ::i32 y)
    //{
 
-   //   ::user::list_impact::set_context_offset(pgraphics, x, y);
+   //   ::user::list_impact::set_context_offset(pdraw2dgraphics, x, y);
 
    //}
 
-   void form_list_impact::set_context_offset(const ::double_point & point, ::user::enum_layout elayout)
+   void form_list_impact::set_context_offset(const ::f64_point & point, ::user::enum_layout elayout)
    {
 
       ::user::list_impact::set_context_offset(point, elayout);
@@ -276,7 +276,7 @@ namespace user
    }
 
 
-   ::double_point form_list_impact::get_context_offset(::user::enum_layout elayout)
+   ::f64_point form_list_impact::get_context_offset(::user::enum_layout elayout)
    {
 
       return ::user::list_impact::get_context_offset(elayout);
@@ -284,7 +284,7 @@ namespace user
    }
 
 
-   ::double_size form_list_impact::get_total_size(::user::enum_layout elayout)
+   ::f64_size form_list_impact::get_total_size(::user::enum_layout elayout)
    {
 
       return ::user::list_impact::get_total_size(elayout);
@@ -335,10 +335,10 @@ namespace user
    }
 
 
-   void form_list_impact::on_layout(::draw2d::graphics_pointer & pgraphics)
+   void form_list_impact::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::user::form_list::on_layout(pgraphics);
+      ::user::form_list::on_layout(pdraw2dgraphics);
 
    }
 

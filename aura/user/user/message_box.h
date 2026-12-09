@@ -1,4 +1,4 @@
-// now based on a ::acme::user::message_box based on ::reified<::message_box> by
+// now based on a ::user_interface::message_box based on ::reified<::message_box> by
 //    camilo on 2024-10-09 09:00 <3ThomasBorregaardSorensen!!
 //
 // Created by camilo on 29/01/2021.  02:05 BRT <3ThomasBS_!!
@@ -6,7 +6,7 @@
 #pragma once
 
 
-#include "acme/user/user/message_box.h"
+#include "../../../acme/user/interface/message_box.h"
 #include "interaction.h"
 
 
@@ -17,7 +17,7 @@ namespace user
 
    class CLASS_DECL_AURA message_box :
       virtual public ::user::interaction,
-      virtual public ::acme::user::message_box
+      virtual public ::user_interface::message_box
    {
    public:
 
@@ -33,25 +33,25 @@ namespace user
       string                                          m_strFontName;
 
       //Window                                        m_window;
-      ::int_point                                     m_point;
-      ::int_size                                      m_size;
+      ::i32_point                                     m_point;
+      ::i32_size                                      m_size;
 
-      int                                             m_iLineHeight;
-      int                                             m_iTextAscent;
+      ::i32                                             m_iLineHeight;
+      ::i32                                             m_iTextAscent;
 
       ::pointer<button>                              m_pbuttonClose;
       pointer_array < button >                         m_buttona;
 
-      int                                             m_iButtonTop;
-      int                                             m_iButtonHeight;
-      int                                             m_iButtonWidth;
+      ::i32                                             m_iButtonTop;
+      ::i32                                             m_iButtonHeight;
+      ::i32                                             m_iButtonWidth;
 
       ::pointer<still>                               m_pstill;
 
-      //XftFont *                                     m_pfont;
+      //XftFont *                                     m_pwritetextfont;
       //XftDraw *                                     m_pdraw;
       //XFontSet                                      m_fs;
-      //char **                                       m_listMissingCharset;
+      //char_pointer *                                       m_listMissingCharset;
       //GC                                            m_gcText;
       //GC                                            m_gcTextHover;
       //GC                                            m_gcBar;
@@ -66,17 +66,17 @@ namespace user
       //::color::color                                m_colorBorderHover3;
 
       //Colormap                                      m_colormap;
-      //int                                           m_iScreen;
+      //::i32                                           m_iScreen;
       //Visual *                                      m_pvisual;
-      int                                             m_iMarginTop;
-      int                                             m_iMarginLeft;
-      int                                             m_iMarginRight;
-      int                                             m_iMarginBottom;
-      int                                             m_iLineSpacing;
-      int                                             m_iButtonHSpacing;
-      int                                             m_iButtonHPadding;
-      int                                             m_iButtonVPadding;
-      int                                             m_iMidSpacing;
+      ::i32                                             m_iMarginTop;
+      ::i32                                             m_iMarginLeft;
+      ::i32                                             m_iMarginRight;
+      ::i32                                             m_iMarginBottom;
+      ::i32                                             m_iLineSpacing;
+      ::i32                                             m_iButtonHSpacing;
+      ::i32                                             m_iButtonHPadding;
+      ::i32                                             m_iButtonVPadding;
+      ::i32                                             m_iMidSpacing;
 
       //::color::color                                m_colorBack;
       //::color::color                                m_colorFace;
@@ -85,7 +85,8 @@ namespace user
       //::color::color                                m_colorFaceHover;
       //::color::color                                m_colorFacePress;
 
-      int                                             m_iResult;
+      ::i32                                             m_iResult;
+
 
 
       //message_box(const ::scoped_string & scopedstrMessage, const ::scoped_string & scopedstrTitle, const ::user::e_message_box & emessagebox);
@@ -95,18 +96,19 @@ namespace user
 
       // message_box_interface
       //::pointer < ::subparticle > show(::user::interaction * puserinteraction, const ::scoped_string & scopedstrMessage, const ::scoped_string & scopedstrTitle, const ::user::e_message_box & emessagebox) override;
-      using ::user::interaction::display;
-      void display(::dialog * pdialog) override;
-      void add_button(const ::scoped_string & scopedstrTitle, enum_dialog_result edialogresult, char chLetter) override;
+      //using ::user::interaction::display;
+      //void display_dialog(::acme::user::dialog * pdialog) override;
+      void add_button(const ::scoped_string & scopedstrTitle, enum_dialog_result edialogresult, ::i8 chLetter) override;
 
       void destroy() override;
 
       void install_message_routing(::channel * pchannel) override;
 
+      void display(::e_display edisplay = e_display_default, const ::user::activation & useractivation = {}) override;
 
-      long long increment_reference_count() override;
-      long long decrement_reference_count() override;
-      long long release() override;
+      ::i64 increment_reference_count() override;
+      ::i64 decrement_reference_count() override;
+      ::i64 release() override;
 
 
       void common_construct();
@@ -124,6 +126,8 @@ namespace user
 
       virtual void invalidate();
 
+      void on_initialize_dialog() override;
+
       //virtual void on_idle() override;
 
       //void on_expose(Display * pdisplay);
@@ -132,7 +136,7 @@ namespace user
 
       void handle(::topic * ptopic, ::handler_context * phandlercontext) override;
 
-      //virtual void on_layout(::draw2d::graphics_pointer & pgraphics) override;
+      //virtual void on_layout(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
       virtual void do_layout();
 
@@ -150,12 +154,12 @@ namespace user
 
       void on_show();
 
-      bool on_click(int iResult);
+      bool on_click(::i32 iResult);
 
       virtual void close_window();
 
 
-      void _001OnDraw(::draw2d::graphics_pointer & pgraphics) override;
+      void _001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
 
 

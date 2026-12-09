@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "font.h"
 #include "acme/prototype/string/str.h"
 #include "aura/graphics/write_text/font.h"
@@ -28,9 +28,9 @@ namespace html
 
       initialize(pparticle);
 
-      constructø(m_pfont);
+      constructø(m_pwritetextfont);
 
-      int iWeight;
+      ::i32 iWeight;
 
       m_strWeight.trim();
 
@@ -47,7 +47,7 @@ namespace html
          iWeight = maximum(100, atoi(m_strWeight));
       }
 
-      double dSize;
+      ::f64 dSize;
 
       m_strSize.trim();
 
@@ -64,7 +64,7 @@ namespace html
 
       string_array_base stra;
       stra.add_tokens(m_strFamily,",", false);
-      for(int i = 0; i < stra.get_size(); i++)
+      for(::i32 i = 0; i < stra.get_size(); i++)
       {
          stra[i].trim();
          if(stra[i].case_insensitive_order("fixed-width") == 0)
@@ -100,7 +100,7 @@ namespace html
 
       bool bUnderline = ::str::case_insensitive_find("underline", m_strTextDecoration) >= 0;
 
-      m_pfont->create_font(strName, unit(dSize, e_unit_point), iWeight, false, bUnderline);
+      m_pwritetextfont->create_font(strName, unit(dSize, e_unit_point), iWeight, false, bUnderline);
 
       return true;
 

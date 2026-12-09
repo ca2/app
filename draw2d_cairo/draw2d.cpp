@@ -1,7 +1,10 @@
-#include "framework.h"
+#include "platform.h"
 #include "draw2d.h"
 #include "acme/parallelization/synchronous_lock.h"
 #include "acme/platform/node.h"
+#include "acme/platform/system.h"
+#include "acme/graphics/image/_configuration.h"
+#include <bit>
 #include "acme/prototype/prototype/memory.h"
 
 
@@ -14,7 +17,7 @@ FT_Library __ftlibrary();
 // {
 
 
-//    extern CLASS_DECL_AURA string_map_base < int_to_string > * g_pmapFontFaceName;
+//    extern CLASS_DECL_AURA string_map_base < i32_to_string > * g_pmapFontFaceName;
 
 
 //    extern CLASS_DECL_AURA critical_section * g_pcsFont;
@@ -40,7 +43,7 @@ return g_pdraw2dcairo;
    return get()->m_pmutex;
 
 }
-   //double draw2d::g_dEmboss = 2.0;
+   //::f64 draw2d::g_dEmboss = 2.0;
 
 
    draw2d::draw2d()
@@ -49,7 +52,7 @@ return g_pdraw2dcairo;
       g_pdraw2dcairo = this;
       //defer_create_synchronization();
 
-      //m_pmutexFont = allocateø ::pointer < ::mutex > ();
+      //m_pmutexFont = allocateø ::pointer < ::parallelization::mutex > ();
 
       //add_factory_item < e_cursor_set >();
 
@@ -65,6 +68,23 @@ return g_pdraw2dcairo;
 
    void draw2d::initialize(::particle * pparticle)
    {
+
+      // Cairo ARGB32 stores native-endian 0xAARRGGBB words.
+      // Select pixel byte indexes here, independently of the operating system.
+      if constexpr (::std::endian::native == ::std::endian::little)
+      {
+
+         set_common_system_image_color_indexes({2, 1, 0, 3});
+
+      }
+      else
+      {
+
+         set_common_system_image_color_indexes({1, 2, 3, 0});
+
+      }
+      ::system()->m_bDefaultRedLower =
+         common_system_image_color_indexes().red() < common_system_image_color_indexes().blue();
 
       //auto estatus = 
       
@@ -146,6 +166,8 @@ return g_pdraw2dcairo;
       //return true;
 
    }
+
+
 
 
 //
@@ -267,19 +289,19 @@ return g_pdraw2dcairo;
 //
 //
 //   bool draw2d::embossed_text_out(
-//   ::draw2d::graphics_pointer & pgraphics,
-//   const ::int_rectangle & rectangle,
+//   ::draw2d::graphics_pointer & pdraw2dgraphics,
+//   const ::i32_rectangle & rectangle,
 //   string strText,
 //   ::image::fastblur & blur,
-//   ::image::image_pointer & imageBlur,
-//   ::write_text::font * pfont,
+//   ::image::image_pointer & pimageBlur,
+//   ::write_text::font * pwritetextfont,
 //   const ::e_align & ealign,
 //   const ::e_draw_text & edrawtext,
 //   color32_t crText,
 //   color32_t crGlow,
-//   int iSpreadRadius,
-//   int iBlurRadius,
-//   int iBlur,
+//   ::i32 iSpreadRadius,
+//   ::i32 iBlurRadius,
+//   ::i32 iBlur,
 //   bool bUpdate,
 //   const ::color_filter & colorfilter)
 //   {
@@ -291,16 +313,16 @@ return g_pdraw2dcairo;
 //
 //      }
 //
-//      auto pred = [&](::draw2d::graphics * pgraphics)
+//      auto pred = [&](::draw2d::graphics * pdraw2dgraphics)
 //      {
 //
-//         pgraphics->set(pfont);
-//         pgraphics->_DrawText(strText, *rectangle, ealign, edrawtext);
+//         pdraw2dgraphics->set(pwritetextfont);
+//         pdraw2dgraphics->_DrawText(strText, *rectangle, ealign, edrawtext);
 //
 //      };
 //
 //      emboss_predicate(
-//      pgraphics,
+//      pdraw2dgraphics,
 //      rectangle,
 //      pred,
 //      blur,
@@ -316,47 +338,47 @@ return g_pdraw2dcairo;
 //
 //      auto pbrushText = createø < ::draw2d::brush > ();
 //      pbrushText->create_solid((crText & 0x00ffffffu) | (bA << 24));
-//      pgraphics->set(pbrushText);
-//      pgraphics->set(pfont);
-//      pgraphics->_DrawText(strText, *rectangle, ealign, edrawtext);
+//      pdraw2dgraphics->set(pbrushText);
+//      pdraw2dgraphics->set(pwritetextfont);
+//      pdraw2dgraphics->_DrawText(strText, *rectangle, ealign, edrawtext);
 //
 //      return true;
 //
 //   }
 //
 //   void draw2d::alpha_spread__24CC(
-//   unsigned char * lpbDst, int xDest, int yDest, int wDest, int cx, int cy,
-//   unsigned char * lpbSrc, int xSrc, int ySrc, int wSrc,
-//   unsigned char bMin, int iRadius)
+//   ::u8 * lpbDst, ::i32 xDest, ::i32 yDest, ::i32 wDest, ::i32 cx, ::i32 cy,
+//   ::u8 * lpbSrc, ::i32 xSrc, ::i32 ySrc, ::i32 wSrc,
+//   ::u8 bMin, ::i32 iRadius)
 //   {
 //      __UNREFERENCED_PARAMETER(xDest);
 //      __UNREFERENCED_PARAMETER(yDest);
 //      __UNREFERENCED_PARAMETER(xSrc);
 //      __UNREFERENCED_PARAMETER(ySrc);
-//      int iFilterW = iRadius * 2 + 1;
-//      int iFilterH = iRadius * 2 + 1;
-//      int iFilterHalfW = iFilterW / 2;
-//      int iFilterHalfH = iFilterH / 2;
-//      int iFilterArea = iFilterW * iFilterH;
-//      int divisor;
-//      unsigned char *lpbSource;
-//      unsigned char *lpbSource_1;
-//      unsigned char *lpbSource_2;
-//      unsigned char *lpwDestination;
-//      unsigned char *lpFilter;
-//      unsigned char *pFilter;
+//      ::i32 iFilterW = iRadius * 2 + 1;
+//      ::i32 iFilterH = iRadius * 2 + 1;
+//      ::i32 iFilterHalfW = iFilterW / 2;
+//      ::i32 iFilterHalfH = iFilterH / 2;
+//      ::i32 iFilterArea = iFilterW * iFilterH;
+//      ::i32 divisor;
+//      ::u8 *lpbSource;
+//      ::u8 *lpbSource_1;
+//      ::u8 *lpbSource_2;
+//      ::u8 *lpwDestination;
+//      ::u8 *lpFilter;
+//      ::u8 *pFilter;
 //
 //
-//      int i;
-//      int x;
-//      int y;
-//      int x1;
-//      int y1;
-//      int x2;
-//      int y2;
+//      ::i32 i;
+//      ::i32 x;
+//      ::i32 y;
+//      ::i32 x1;
+//      ::i32 y1;
+//      ::i32 x2;
+//      ::i32 y2;
 //
-//      int iRadius2 = iRadius * iRadius;
-//      int r2;
+//      ::i32 iRadius2 = iRadius * iRadius;
+//      ::i32 r2;
 //
 //      synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 //
@@ -402,13 +424,13 @@ return g_pdraw2dcairo;
 //
 //               }
 //
-//               pFilter[x + y * iFilterW] = (unsigned char)i;
+//               pFilter[x + y * iFilterW] = (::u8)i;
 //
-//               pFilter[iFilterW - 1 - x + y * iFilterW] = (unsigned char)i;
+//               pFilter[iFilterW - 1 - x + y * iFilterW] = (::u8)i;
 //
-//               pFilter[iFilterW - 1 - x + (iFilterH - 1 - y) * iFilterW] = (unsigned char)i;
+//               pFilter[iFilterW - 1 - x + (iFilterH - 1 - y) * iFilterW] = (::u8)i;
 //
-//               pFilter[x + (iFilterH - 1 - y) * iFilterW] = (unsigned char)i;
+//               pFilter[x + (iFilterH - 1 - y) * iFilterW] = (::u8)i;
 //
 //            }
 //
@@ -418,25 +440,25 @@ return g_pdraw2dcairo;
 //
 //      synchronouslock.unlock();
 //
-//      int maxx1 = cx;
-//      int maxy1 = cy;
-//      int max3x1 = maxx1 * 3;
+//      ::i32 maxx1 = cx;
+//      ::i32 maxy1 = cy;
+//      ::i32 max3x1 = maxx1 * 3;
 //
 //
-//      unsigned int dwR;
-//      unsigned int dwG;
-//      unsigned int dwB;
+//      ::u32 dwR;
+//      ::u32 dwG;
+//      ::u32 dwB;
 //
 //
-//      int iFilterXLowerBound;
-//      int iFilterXUpperBound;
-//      int iFilterYLowerBound;
-//      int iFilterYUpperBound;
+//      ::i32 iFilterXLowerBound;
+//      ::i32 iFilterXUpperBound;
+//      ::i32 iFilterYLowerBound;
+//      ::i32 iFilterYUpperBound;
 //
-//      int yLowerBound[4];
-//      int yUpperBound[4];
-//      int xLowerBound[4];
-//      int xUpperBound[4];
+//      ::i32 yLowerBound[4];
+//      ::i32 yUpperBound[4];
+//      ::i32 xLowerBound[4];
+//      ::i32 xUpperBound[4];
 //
 //      // top
 //      xLowerBound[0] = 0;
@@ -462,13 +484,13 @@ return g_pdraw2dcairo;
 //      yLowerBound[3] = cy - iFilterHalfW;
 //      yUpperBound[3] = cy - 1;
 //
-//      int xL;
-//      int xU;
-//      int yL;
-//      int yU;
+//      ::i32 xL;
+//      ::i32 xU;
+//      ::i32 yL;
+//      ::i32 yU;
 //
 //      bool bSpread;
-//      unsigned int bMin3 = bMin * 3;
+//      ::u32 bMin3 = bMin * 3;
 //
 //
 //      for (i = 0; i < 4; i++)
@@ -530,11 +552,11 @@ return g_pdraw2dcairo;
 //               dwG = 0;
 //               dwB = 0;
 //               bSpread = false;
-//               for (int yFilter = iFilterYLowerBound; yFilter < iFilterYUpperBound; yFilter++)
+//               for (::i32 yFilter = iFilterYLowerBound; yFilter < iFilterYUpperBound; yFilter++)
 //               {
 //                  lpbSource_2 = lpbSource_1 + (wSrc * yFilter);
 //                  lpFilter = pFilter + yFilter * iFilterW + iFilterXLowerBound;
-//                  for (int xFilter = iFilterXLowerBound; xFilter < iFilterXUpperBound; xFilter++)
+//                  for (::i32 xFilter = iFilterXLowerBound; xFilter < iFilterXUpperBound; xFilter++)
 //                  {
 //                     if (*lpFilter >= 1)
 //                     {
@@ -544,7 +566,7 @@ return g_pdraw2dcairo;
 //
 //                        if (dwR + dwG + dwB > bMin3)
 //                        {
-//                           *((unsigned int *)lpwDestination) |= 0x00ffffff;
+//                           *((::u32 *)lpwDestination) |= 0x00ffffff;
 //                           goto breakFilter;
 //                        }
 //                     }
@@ -567,8 +589,8 @@ return g_pdraw2dcairo;
 //      iFilterXLowerBound = 0;
 //      iFilterXUpperBound = iFilterH - 1;
 //
-//      int iFilterHalfWidth = iFilterW / 2;
-//      int iFilterHalfWidthBytes = iFilterHalfWidth * 3;
+//      ::i32 iFilterHalfWidth = iFilterW / 2;
+//      ::i32 iFilterHalfWidthBytes = iFilterHalfWidth * 3;
 //
 //      yL = iFilterHalfWidth;
 //      yU = maxy1 - iFilterHalfWidth;
@@ -599,11 +621,11 @@ return g_pdraw2dcairo;
 //            dwG = 0;
 //            dwB = 0;
 //            bSpread = false;
-//            for (int yFilter = iFilterYLowerBound; yFilter <= iFilterYUpperBound; yFilter++)
+//            for (::i32 yFilter = iFilterYLowerBound; yFilter <= iFilterYUpperBound; yFilter++)
 //            {
 //               lpbSource_2 = lpbSource_1 + (wSrc * yFilter);
 //               lpFilter = pFilter + yFilter * iFilterW + iFilterXLowerBound;
-//               for (int xFilter = iFilterXLowerBound; xFilter <= iFilterXUpperBound; xFilter++)
+//               for (::i32 xFilter = iFilterXLowerBound; xFilter <= iFilterXUpperBound; xFilter++)
 //               {
 //                  if (*lpFilter >= 1)
 //                  {
@@ -624,7 +646,7 @@ return g_pdraw2dcairo;
 //
 //            if (bSpread)
 //            {
-//               *((unsigned int *)lpwDestination) |= 0x00ffffff;
+//               *((::u32 *)lpwDestination) |= 0x00ffffff;
 //               lpwDestination += 3;
 //            }
 //            else
@@ -641,36 +663,36 @@ return g_pdraw2dcairo;
 //   }
 //
 //
-//   bool draw2d::channel_spread__32CC(::image::image *pimageDst, ::image::image *pimageSrc, int iChannel, int iRadius, color32_t crSpreadSetColor)
+//   bool draw2d::channel_spread__32CC(::image::image *pimageDst, ::image::image *pimageSrc, ::i32 iChannel, ::i32 iRadius, color32_t crSpreadSetColor)
 //   {
 //
 //      pimageDst->map();
 //
 //      pimageSrc->map();
 //
-//      int iFilterW = iRadius * 2 + 1;
-//      int iFilterH = iRadius * 2 + 1;
-//      int iFilterHalfW = iRadius;
-//      int iFilterHalfH = iRadius;
-//      int iFilterArea = iFilterW * iFilterH;
-//      int divisor = iFilterW * iFilterH;
-//      unsigned char *lpbSource;
-//      unsigned char *lpbSource_1;
-//      unsigned char *lpbSource_2;
-//      unsigned char *lpwDestination;
-//      unsigned char *lpFilter;
-//      unsigned char * pFilter;
+//      ::i32 iFilterW = iRadius * 2 + 1;
+//      ::i32 iFilterH = iRadius * 2 + 1;
+//      ::i32 iFilterHalfW = iRadius;
+//      ::i32 iFilterHalfH = iRadius;
+//      ::i32 iFilterArea = iFilterW * iFilterH;
+//      ::i32 divisor = iFilterW * iFilterH;
+//      ::u8 *lpbSource;
+//      ::u8 *lpbSource_1;
+//      ::u8 *lpbSource_2;
+//      ::u8 *lpwDestination;
+//      ::u8 *lpFilter;
+//      ::u8 * pFilter;
 //
-//      int i;
-//      int x;
-//      int y;
-//      int x1;
-//      int y1;
-//      int x2;
-//      int y2;
+//      ::i32 i;
+//      ::i32 x;
+//      ::i32 y;
+//      ::i32 x1;
+//      ::i32 y1;
+//      ::i32 x2;
+//      ::i32 y2;
 //
-//      int iRadiusSquare = iRadius * iRadius;
-//      int rSquare;
+//      ::i32 iRadiusSquare = iRadius * iRadius;
+//      ::i32 rSquare;
 //
 //
 //      synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -697,49 +719,49 @@ return g_pdraw2dcairo;
 //                  i = 1;
 //               else
 //                  i = 0;
-//               pFilter[x + y * iFilterW] = (unsigned char)i;
+//               pFilter[x + y * iFilterW] = (::u8)i;
 //            }
 //         }
 //      }
 //
 //      synchronouslock.unlock();
 //
-//      int cx = pimageDst->width();
-//      int cy = pimageDst->height();
+//      ::i32 cx = pimageDst->width();
+//      ::i32 cy = pimageDst->height();
 //
 //      if (cx != pimageSrc->width() || cy != pimageSrc->height())
 //         return false;
 //
-//      unsigned char * lpbDst = (unsigned char *)pimageDst->get_data();
-//      unsigned char * lpbSrc = (unsigned char *)pimageSrc->get_data();
+//      ::u8 * lpbDst = (::u8 *)pimageDst->get_data();
+//      ::u8 * lpbSrc = (::u8 *)pimageSrc->get_data();
 //
-//      //int wSrc = cx * 4;
-//      //int wDst = cx * 4;
-//      int wSrc = pimageSrc->scan_size();
-//      int wDst = pimageDst->scan_size();
+//      //::i32 wSrc = cx * 4;
+//      //::i32 wDst = cx * 4;
+//      ::i32 wSrc = pimageSrc->scan_size();
+//      ::i32 wDst = pimageDst->scan_size();
 //
-//      int maxx1 = cx;
-//      int maxy1 = cy;
-//      //   int maxy2 = cy - iFilterW;
-//      //   int maxy3 = cy - iFilterW / 2;
-//      int max3x1 = maxx1 * 4;
-//      //   int max3x2 = (maxx1 - iFilterH) * 4;
-//      //   int max3x3 = (maxx1 - iFilterH / 2) * 4;
-//      //int w = cx * 4;
+//      ::i32 maxx1 = cx;
+//      ::i32 maxy1 = cy;
+//      //   ::i32 maxy2 = cy - iFilterW;
+//      //   ::i32 maxy3 = cy - iFilterW / 2;
+//      ::i32 max3x1 = maxx1 * 4;
+//      //   ::i32 max3x2 = (maxx1 - iFilterH) * 4;
+//      //   ::i32 max3x3 = (maxx1 - iFilterH / 2) * 4;
+//      //::i32 w = cx * 4;
 //
 //      ::copy_image32(pimageDst, pimageSrc);
 //      //::memory_copy(lpbDst,lpbSrc,cx * cy * 4);
 //
 //
-//      int iFilterXLowerBound;
-//      int iFilterXUpperBound;
-//      int iFilterYLowerBound;
-//      int iFilterYUpperBound;
+//      ::i32 iFilterXLowerBound;
+//      ::i32 iFilterXUpperBound;
+//      ::i32 iFilterYLowerBound;
+//      ::i32 iFilterYUpperBound;
 //
-//      int yLowerBound[4];
-//      int yUpperBound[4];
-//      int xLowerBound[4];
-//      int xUpperBound[4];
+//      ::i32 yLowerBound[4];
+//      ::i32 yUpperBound[4];
+//      ::i32 xLowerBound[4];
+//      ::i32 xUpperBound[4];
 //
 //      // top
 //      xLowerBound[0] = 0;
@@ -765,21 +787,21 @@ return g_pdraw2dcairo;
 //      yLowerBound[3] = cy - iFilterHalfH;
 //      yUpperBound[3] = cy - 1;
 //
-//      int xL;
-//      int xU;
-//      int yL;
-//      int yU;
+//      ::i32 xL;
+//      ::i32 xU;
+//      ::i32 yL;
+//      ::i32 yU;
 //
 //
-//      int xMax = cx - 1;
-//      int yMax = cy - 1;
+//      ::i32 xMax = cx - 1;
+//      ::i32 yMax = cy - 1;
 //
 //      // limits due the filter
-//      int xMaxFilterBound = xMax - iFilterHalfW;
-//      int yMaxFilterBound = yMax - iFilterHalfH;
+//      ::i32 xMaxFilterBound = xMax - iFilterHalfW;
+//      ::i32 yMaxFilterBound = yMax - iFilterHalfH;
 //
-//      int xFilterMax = iFilterW - 1;
-//      int yFilterMax = iFilterH - 1;
+//      ::i32 xFilterMax = iFilterW - 1;
+//      ::i32 yFilterMax = iFilterH - 1;
 //
 //      for (i = 0; i < 4; i++)
 //      {
@@ -814,7 +836,7 @@ return g_pdraw2dcairo;
 //            x1 = xL;
 //            x2 = (x1 - iFilterHalfW) * 4;
 //            lpwDestination = lpbDst + (wDst  * y1) + x1 * 4;
-//            if (*((unsigned int *)lpwDestination) != 0xffffffff)
+//            if (*((::u32 *)lpwDestination) != 0xffffffff)
 //            {
 //               for (; x1 <= xU; x1++)
 //               {
@@ -838,17 +860,17 @@ return g_pdraw2dcairo;
 //                  lpbSource_1 = lpbSource + maximum(x2, 0) + iChannel;
 //
 //
-//                  for (int yFilter = iFilterYLowerBound; yFilter < iFilterYUpperBound; yFilter++)
+//                  for (::i32 yFilter = iFilterYLowerBound; yFilter < iFilterYUpperBound; yFilter++)
 //                  {
 //                     lpbSource_2 = lpbSource_1 + (wSrc * yFilter);
 //                     lpFilter = pFilter + yFilter * iFilterW + iFilterXLowerBound;
-//                     for (int xFilter = iFilterXLowerBound; xFilter < iFilterXUpperBound; xFilter++)
+//                     for (::i32 xFilter = iFilterXLowerBound; xFilter < iFilterXUpperBound; xFilter++)
 //                     {
 //                        if (*lpFilter >= 1)
 //                        {
 //                           if (lpbSource_2[0] > 0)
 //                           {
-//                              *((unsigned int *)lpwDestination) = crSpreadSetColor;
+//                              *((::u32 *)lpwDestination) = crSpreadSetColor;
 //                              goto breakFilter;
 //                           }
 //                        }
@@ -871,8 +893,8 @@ return g_pdraw2dcairo;
 //      iFilterXLowerBound = 0;
 //      iFilterXUpperBound = iFilterH - 1;
 //
-//      int iFilterHalfWidth = iFilterW / 2;
-//      int iFilterHalfWidthBytes = iFilterHalfWidth * 4;
+//      ::i32 iFilterHalfWidth = iFilterW / 2;
+//      ::i32 iFilterHalfWidthBytes = iFilterHalfWidth * 4;
 //
 //      yL = iFilterHalfWidth;
 //      yU = maxy1 - iFilterHalfWidth;
@@ -899,19 +921,19 @@ return g_pdraw2dcairo;
 //            lpbSource_1 = lpbSource + x2;
 //            lpFilter = pFilter;
 //
-//            if (*((unsigned int *)lpwDestination) != 0xffffffff)
+//            if (*((::u32 *)lpwDestination) != 0xffffffff)
 //            {
-//               for (int yFilter = iFilterYLowerBound; yFilter <= iFilterYUpperBound; yFilter++)
+//               for (::i32 yFilter = iFilterYLowerBound; yFilter <= iFilterYUpperBound; yFilter++)
 //               {
 //                  lpbSource_2 = lpbSource_1 + (wSrc * yFilter);
 //                  lpFilter = pFilter + yFilter * iFilterW + iFilterXLowerBound;
-//                  for (int xFilter = iFilterXLowerBound; xFilter <= iFilterXUpperBound; xFilter++)
+//                  for (::i32 xFilter = iFilterXLowerBound; xFilter <= iFilterXUpperBound; xFilter++)
 //                  {
 //                     if (*lpFilter >= 1)
 //                     {
 //                        if (lpbSource_2[0] > 0)
 //                        {
-//                           *((unsigned int *)lpwDestination) = crSpreadSetColor;
+//                           *((::u32 *)lpwDestination) = crSpreadSetColor;
 //                           goto breakFilter2;
 //                        }
 //                     }
@@ -940,7 +962,7 @@ return g_pdraw2dcairo;
 //
 //      ::pointer<::write_text::font_enumeration_item>pitem;
 //
-//      double dAndroid = 4.4;
+//      ::f64 dAndroid = 4.4;
 //
 //      string strSystemFonts = file()->as_string("/system/etc/system_fonts.xml");
 //
@@ -1492,7 +1514,7 @@ return g_pdraw2dcairo;
 } // namespace draw2d_cairo
 
 
-//enum_rotate_flip exif_orientation_rotate_flip(int orientation)
+//enum_rotate_flip exif_orientation_rotate_flip(::i32 orientation)
 //{
 //
 //

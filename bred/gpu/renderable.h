@@ -41,11 +41,14 @@ namespace gpu
       ::string m_strRenderableUsage1;
       enum_renderable_usage m_erenderableusage;
       ::string m_strCoordinateSystem1;
-      enum_coordinate_system m_ecoordinatesystem;
+      enum_coordinate_system m_ecoordinatesystem = e_coordinate_system_none;
       bool m_bCounterClockwise = true;
-      int m_iFlags = -1;
-      float m_fScale = 1.0f;
+      ::i32 m_iFlags = -1;
+      ::f32 m_fScale = 1.0f;
       bool m_bExternalPbr = false;
+      ::pointer<::gpu::texture> m_ptextureTexture;
+      ::image::image_pointer m_pimageTextureNew;
+      ::image::image_pointer m_pimageTexture;
 
 
       renderable_t();

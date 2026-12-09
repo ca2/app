@@ -42,7 +42,7 @@ namespace user
    public:
 
 
-      //virtual ::pointer < ::user::interaction > create_menu_button(::user::menu * pusermenu, ::draw2d::graphics_pointer & pgraphics, ::menu::item * pmenuitem);
+      //virtual ::pointer < ::user::interaction > create_menu_button(::user::menu * pusermenu, ::draw2d::graphics_pointer & pdraw2dgraphics, ::menu::item * pmenuitem);
 
 
 
@@ -93,7 +93,7 @@ namespace user
       virtual void from_application_menu(::menu::item * pmenuitem, ::application_menu * papplicationmenu, ::user::menu * pmenu);
 
 //
-//      virtual ::pointer<::user::menu> _track_popup_menu(::user::interaction * pinteraction, ::menu::item * pmenuitem, int iFlags, const ::int_point & point, const ::int_size & sizeMinimum = ::int_size(), ::channel * pchannelNotify = nullptr);
+//      virtual ::pointer<::user::menu> _track_popup_menu(::user::interaction * pinteraction, ::menu::item * pmenuitem, ::i32 iFlags, const ::i32_point & point, const ::i32_size & sizeMinimum = ::i32_size(), ::channel * pchannelNotify = nullptr);
 //
 
       virtual void popup_from_application_menu(::menu::item * pmenuitem, ::application_menu * papplicationmenu, ::user::menu * pmenu);
@@ -167,12 +167,12 @@ namespace user
       //void add_impact_system(const ::atom & atom, ::user::impact_system * pimpactsystem) override;
 
 
-      virtual bool create_impact_system(const ::atom & atom);
+      //virtual bool create_impact_system(const ::atom & atom);
 
 
       //::pointer<::user::impact_system> impact_system(const ::atom & atom) override;
 
-      //::pointer < ::user::interaction > create_menu_button(::user::menu * pusermenu, ::draw2d::graphics_pointer & pgraphics, ::menu::item * pmenuitem) override;
+      //::pointer < ::user::interaction > create_menu_button(::user::menu * pusermenu, ::draw2d::graphics_pointer & pdraw2dgraphics, ::menu::item * pmenuitem) override;
 
 
    };

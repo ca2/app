@@ -1,7 +1,7 @@
 //
 // Created by camilo on 26/07/2023 23:23 <3ThomasBorregaardSorensen!!
 //
-#include "framework.h"
+#include "platform.h"
 #include "http.h"
 #include "_nano_http.h"
 #include "acme/_operating_system.h"
@@ -31,7 +31,7 @@ namespace android
 
       //using namespace std;
 
-      //int main(void)
+      //::i32 main(void)
       //{
          //Variables 
          //DWORD dwSize = 0;
@@ -113,7 +113,7 @@ namespace android
             //         //printf("%s", pszOutBuffer); 
             //         DWORD wmWritten;
             //         bool fr = WriteFile(hFile, pszOutBuffer, dwSize, &wmWritten, NULL);
-            //         int n = GetLastError();
+            //         ::i32 n = GetLastError();
             //      }
             //      // Free the memory allocated to the buffer.            
             //      delete[] pszOutBuffer;

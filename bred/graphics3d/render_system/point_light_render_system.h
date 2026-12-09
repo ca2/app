@@ -25,7 +25,7 @@ namespace graphics3d
    // {
    // public:
    //
-   // 	float m_fLightIntensity = 1.0f;
+   // 	::f32 m_fLightIntensity = 1.0f;
    //
    // };
 
@@ -46,7 +46,7 @@ namespace graphics3d
       ::pointer<::gpu::shader> m_pshader;
       ::pointer < ::gpu::model_buffer > m_pmodelDummy;
 
-      float m_rotationSpeed = 0.2f;
+      ::f32 m_rotationSpeed = 0.2f;
       // point_light_render_system(const point_light_render_system&) = delete;
       // point_light_render_system& operator=(const point_light_render_system&) = delete;
 
@@ -72,7 +72,7 @@ namespace graphics3d
       //
       // void on_render(::gpu::frame *pframe) override;
 
-      void initialize_render_system(::graphics3d::engine * pengine) override;
+      void initialize_render_system(::graphics3d::engine_instance * pengineinstance) override;
 
       void on_prepare(::gpu::context* pgpucontext) override;
       void on_update(::gpu::context* pgpucontext, ::graphics3d::scene_base * pscene) override;

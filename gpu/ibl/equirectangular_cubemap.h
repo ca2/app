@@ -29,18 +29,18 @@ namespace gpu
          /// @brief  model view projection
          floating_matrix4 mvp;
 
-         //int faceIndex;
-         int hdri;
+         //::i32 faceIndex;
+         ::i32 hdri;
          };
 
-         const unsigned int m_uCubemapWidth = 2048;
-         const unsigned int m_uCubemapHeight = 2048;
+         const ::u32 m_uCubemapWidth = 2048;
+         const ::u32 m_uCubemapHeight = 2048;
 
          ::pointer<::gpu::shader>            m_pshaderHdri;
          //::pointer<::gpu::ibl::hdri_cube>    m_phdricube;
          //::pointer<cubemap_framebuffer>      m_pframebuffer;
-         ::pointer<::gpu::texture>           m_ptextureCubemap;
-         ::pointer<::gpu::texture>           m_ptextureHdr;
+         ::pointer<::gpu::texture_site>      m_ptexturesiteCubemap;
+         ::pointer<::gpu::texture_site>      m_ptexturesiteHdr;
          ::pointer<::graphics3d::renderable> m_prenderableCube;
 
 

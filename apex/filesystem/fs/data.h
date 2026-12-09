@@ -33,7 +33,7 @@ namespace fs
       //virtual bool _enumerates(::file::listing_base & listing) override;
       virtual bool enumerate(::file::listing_base & listing) override;
       //virtual ::file::listing_base & ls_relative_name(::file::listing_base & listing);
-      virtual int is_dir(const ::file::path & path);
+      virtual ::i32 is_dir(const ::file::path & path);
       virtual ::file::e_type file_type(const ::file::path& path);
       virtual ::file::listing_base & root_ones(::file::listing_base & listing);
 
@@ -64,6 +64,9 @@ namespace fs
       //bool _enumerate(::file::listing_base & listing) override;
       //virtual bool perform_file_relative_name_listing(::file::listing_base & listing) override;
 
+
+      // Returns the provider-specific path; unsupported providers throw error_not_supported.
+      virtual ::file::path create_folder(const ::file::path & pathParent, const ::scoped_string & scopedstrName);
 
    };
 

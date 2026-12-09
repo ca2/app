@@ -1,5 +1,5 @@
 // From interprocess*.h/*.cpp by camilo on 2022-10-11 00:18 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "caller.h"
 
 
@@ -62,7 +62,7 @@ namespace interprocess
    }
 
 
-   //void caller::send(int message, void * pdata, int len, const class time & timeTimeout)
+   //void caller::send(::i32 message, void * pdata, ::i32 len, const class time & timeTimeout)
    //{
 
    //   if (message == I32_MINIMUM)

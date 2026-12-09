@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "plain_edit.h"
 #include "scroll_state.h"
 #include "style.h"
@@ -28,13 +28,15 @@
 #include "acme/prototype/string/international.h"
 #include "acme/prototype/string/_string.h"
 #include "acme/prototype/string/str.h"
+#include "acme/user/user/keyboard_state.h"
 #include "aura/user/menu/track_popup.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/graphics/draw2d/brush.h"
 #include "aura/graphics/draw2d/pen.h"
 #include "aura/graphics/draw2d/draw2d.h"
 #include "aura/windowing/keyboard.h"
-#include "acme/platform/timer.h"
+//#include "acme/platform/timer.h"
 #include "acme/user/user/tool.h"
 #include "apex/filesystem/file/edit_file.h"
 #include "aura/windowing/text_editor_interface.h"
@@ -52,17 +54,19 @@ namespace aura
 {
 
 
-   void system::_001AddPacks(string_to_string_base & base64map, string & str)
+   void system::_001AddPacks(string_to_string_base &base64map, string &str, ::platform::data_pack_name_filter * pdatapacknamefilter)
    {
 
       auto iPack = base64map.get_count();
 
       character_count iData = -1;
 
+      int iTagAddUp = 1;
+
       while (true)
       {
 
-         iData = str.find_index("data:", iData + 1);
+         iData = str.find_index("data:", iData + iTagAddUp);
 
          if (iData < 0 || !(iData == 0 || !character_isalnum(str[iData - 1])))
          {
@@ -79,6 +83,8 @@ namespace aura
             continue;
 
          }
+
+         string strMime = str.substr(iData + 5, iMime - (iData + 5));
 
          character_count iEncoding1 = str.find_index(',', iMime + 1);
 
@@ -118,7 +124,19 @@ namespace aura
 
             string strPack = "%pack" + ::as_string(iPack + 1) + "%";
 
-            str = str.left(iEncoding + 1) + strPack + str.substr(iBase64);
+            ::string strTag = str.substr(iData, iEncoding + 1 - iData) + strPack;
+
+            if (pdatapacknamefilter)
+            {
+
+               strTag = pdatapacknamefilter->defer_filter_data_pack_name(strTag, strMime, str.left(iData),
+                                                                         str.substr(iBase64));
+
+            }
+
+            iTagAddUp = (::i32) strTag.length();
+
+            str = str.left(iData) + strTag + str.substr(iBase64);
 
             base64map[strPack] = strBase64;
 
@@ -152,7 +170,7 @@ namespace user
    //   plain_edit_internal();
    //   ~plain_edit_internal();
 
-   //   void update(::draw2d::graphics_pointer& pgraphics, plain_edit * pedit);
+   //   void update(::draw2d::graphics_pointer& pdraw2dgraphics, plain_edit * pedit);
 
    //};
 
@@ -184,6 +202,8 @@ namespace user
       m_bCaretVisible = false;
 
       m_iInputConnectionBatch = 0;
+
+      m_iPlainEditTabWidth = 3;
 
       m_bNewFocusSelectAll = false;
 
@@ -321,6 +341,14 @@ namespace user
    }
 
 
+   void plain_edit::set_tab_width(::i32 iPlainEditTabWidth)
+   {
+
+      m_iPlainEditTabWidth = iPlainEditTabWidth;
+
+   }
+
+
    void plain_edit::install_message_routing(::channel * pchannel)
    {
 
@@ -400,14 +428,14 @@ namespace user
       if (ptopic->id() == id_current_text_changed)
       {
 
-         queue_graphics_call([this](::draw2d::graphics_pointer & pgraphics)
+         queue_graphics_call([this](::draw2d::graphics_pointer & pdraw2dgraphics)
             {
 
-               plain_edit_on_update(pgraphics, ::e_source_sync);
+               plain_edit_on_update(pdraw2dgraphics, ::e_source_sync);
 
                m_bCalcLayoutHintNoTextChange = false;
 
-               plain_edit_on_calc_layout(pgraphics);
+               plain_edit_on_calc_layout(pdraw2dgraphics);
 
             });
 
@@ -430,14 +458,14 @@ namespace user
    }
 
 
-   void plain_edit::VirtualOnSize(::draw2d::graphics_pointer & pgraphics)
+   void plain_edit::VirtualOnSize(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      plain_edit_on_update(pgraphics, ::e_source_system);
+      plain_edit_on_update(pdraw2dgraphics, ::e_source_system);
 
       m_bCalcLayoutHintNoTextChange = true;
 
-      plain_edit_on_calc_layout(pgraphics);
+      plain_edit_on_calc_layout(pdraw2dgraphics);
 
    }
 
@@ -448,15 +476,15 @@ namespace user
    }
 
 
-   //void plain_edit::on_context_offset(::draw2d::graphics_pointer & pgraphics)
+   //void plain_edit::on_context_offset(::draw2d::graphics_pointer & pdraw2dgraphics)
    //{
 
-   //   ::user::interaction::on_context_offset(pgraphics);
+   //   ::user::interaction::on_context_offset(pdraw2dgraphics);
 
    //}
 
 
-   void plain_edit::constrain_context_offset(::double_point & point, ::user::enum_layout elayout)
+   void plain_edit::constrain_context_offset(::f64_point & point, ::user::enum_layout elayout)
    {
 
       ::user::scroll_base::constrain_context_offset(point);
@@ -478,23 +506,23 @@ namespace user
    }
 
 
-   void plain_edit::_001OnNcClip(::draw2d::graphics_pointer & pgraphics)
+   void plain_edit::_001OnNcClip(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::user::scroll_base::_001OnNcClip(pgraphics);
+      ::user::scroll_base::_001OnNcClip(pdraw2dgraphics);
 
    }
 
 
-   void plain_edit::_001OnClip(::draw2d::graphics_pointer & pgraphics)
+   void plain_edit::_001OnClip(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::user::scroll_base::_001OnClip(pgraphics);
+      ::user::scroll_base::_001OnClip(pdraw2dgraphics);
 
    }
 
 
-   void plain_edit::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void plain_edit::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       __check_refdbg
@@ -556,14 +584,14 @@ namespace user
 
       }
 
-      //pgraphics->reset_clip();
+      //pdraw2dgraphics->reset_clip();
       m_timeLastDraw = ::time::now();
 
       auto timeStart = ::time::now();
 
       __check_refdbg
 
-         auto pstyle = get_style(pgraphics);
+         auto pstyle = get_style(pdraw2dgraphics);
 
       __check_refdbg
 
@@ -572,7 +600,7 @@ namespace user
       status < ::color::color > crSel;
       status < ::color::color > color32;
 
-      ::double_rectangle rectangleX = this->rectangle();
+      ::f64_rectangle rectangleX = this->rectangle();
 
       auto rectangleBackground = rectangleX;
 
@@ -584,7 +612,7 @@ namespace user
 
       __check_refdbg
 
-         pgraphics->fill_rectangle(rectangleBackground, crEditBackground);
+         pdraw2dgraphics->fill_rectangle(rectangleBackground, crEditBackground);
 
       __check_refdbg
 
@@ -640,11 +668,11 @@ namespace user
 
          colorComposeBk = crBk;
       colorComposeBk.blend(crBkSel, 0.5);
-      colorComposeBk.m_uchOpacity = 127;
+      colorComposeBk.m_u8Opacity = 127;
 
       __check_refdbg
 
-         pstyle->get(m_pcontrolstyle, pgraphics, this);
+         pstyle->get(m_pcontrolstyle, pdraw2dgraphics, this);
 
       __check_refdbg
 
@@ -669,13 +697,13 @@ namespace user
 
       rectangleX.deflate(rectanglePadding);
 
-      double left = rectangleX.left;
+      ::f64 left = rectangleX.left;
 
       character_count iSelBeg;
       character_count iSelEnd;
       character_count iSelBegOriginal;
       character_count iSelEndOriginal;
-      character_count lim = plain_edit_line_x_to_sel(pgraphics, m_iCurrentPageLineStart, 0);
+      character_count lim = plain_edit_line_x_to_sel(pdraw2dgraphics, m_iCurrentPageLineStart, 0);
 
       ::draw2d::pen_pointer & ppenCaret = m_pcontrolstyle->m_ppenCaret;
 
@@ -690,22 +718,22 @@ namespace user
       //if (m_dLineHeight > 0.)
       //{
 
-      //   int iVerticalOffsetModule = (int) fmod(pointOffset.y, m_dLineHeight);
+      //   ::i32 iVerticalOffsetModule = (::i32) fmod(pointOffset.y, m_dLineHeight);
 
       //   if (iVerticalOffsetModule > 0)
       //   {
 
-      //      pgraphics->offset_origin(0, -iVerticalOffsetModule);
+      //      pdraw2dgraphics->offset_origin(0, -iVerticalOffsetModule);
 
       //   }
 
       //}
 
-      //pgraphics->offset_origin(-pointOffset.x, 0);
+      //pdraw2dgraphics->offset_origin(-pointOffset.x, 0);
 
-      //double y = rectangleX.top + m_iCurrentPageLineStart * m_dLineHeight;
+      //::f64 y = rectangleX.top + m_iCurrentPageLineStart * m_dLineHeight;
 
-      double y = rectangleX.top;
+      ::f64 y = rectangleX.top;
 
       get_text_selection(iSelBegOriginal, iSelEndOriginal);
 
@@ -717,13 +745,15 @@ namespace user
 
       __sort(iSelBeg, iSelEnd);
 
-      m_iLastSelectionBeginLine = plain_edit_sel_to_line_x(pgraphics, iSelBeg, m_iLastSelectionBeginX);
+      m_iLastSelectionBeginLine = plain_edit_sel_to_line_x(pdraw2dgraphics, iSelBeg, m_iLastSelectionBeginX);
 
-      m_iLastSelectionEndLine = plain_edit_sel_to_line_x(pgraphics, iSelEnd, m_iLastSelectionEndX);
+      m_iLastSelectionEndLine = plain_edit_sel_to_line_x(pdraw2dgraphics, iSelEnd, m_iLastSelectionEndX);
 
-      pgraphics->set_font(this, ::e_element_none);
+      pdraw2dgraphics->set_font(this, ::e_element_none);
 
-      double dLineHeight = m_dLineHeight;
+      pdraw2dgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias);
+
+      ::f64 dLineHeight = m_dLineHeight;
 
       string_array_base & straLines = m_straLines;
 
@@ -736,7 +766,7 @@ namespace user
 
       ::collection::index i = 0;
 
-      pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
       string strLineGraphics;
 
@@ -746,9 +776,9 @@ namespace user
          if (m_strEmtpyText.has_character())
          {
 
-            pgraphics->set(m_pcontrolstyle->m_pbrushTextEmpty);
+            pdraw2dgraphics->set(m_pcontrolstyle->m_pbrushTextEmpty);
 
-            pgraphics->text_out(left, y, m_strEmtpyText);
+            pdraw2dgraphics->text_out(left, y, m_strEmtpyText);
 
          }
 
@@ -904,36 +934,51 @@ namespace user
 
             }
 
-            replace_tab(0, strLineGraphics, m_iTabWidth, { &iCurLineSelBeg, &iCurLineSelEnd, &iCurLineSelCur });
+            auto iExpandedCurLineSelBeg = iCurLineSelBeg;
+
+            auto iExpandedCurLineSelEnd = iCurLineSelEnd;
+
+            auto iExpandedCurLineSelCur = iCurLineSelCur;
+
+            //replace_tab(0, strLineGraphics, m_iTabWidth, { &iCurLineSelBeg, &iCurLineSelEnd, &iCurLineSelCur });
+
+            //replace_tab(0, strLineGraphics, m_iTabWidth);
+
+            replace_tab(0, strLineGraphics, m_iTabWidth,
+               { 
+                  &iExpandedCurLineSelBeg, 
+                  &iExpandedCurLineSelEnd, 
+                  &iExpandedCurLineSelCur
+               });
 
             if (m_bPassword)
             {
 
-               strLine = ::str::block('*', int(strLine.length()));
+               strLine = ::str::block('*', ::i32(strLine.length()));
 
             }
 
-            double x1 = plain_edit_get_line_extent(pgraphics, iLine, iCurLineSelBeg);
+            ::f64 x1 = plain_edit_get_line_extent(pdraw2dgraphics, iLine, iCurLineSelBeg);
 
-            double x2 = plain_edit_get_line_extent(pgraphics, iLine, iCurLineSelEnd);
+            ::f64 x2 = plain_edit_get_line_extent(pdraw2dgraphics, iLine, iCurLineSelEnd);
 
-            double compose1 = 0.0;
+            ::f64 compose1 = 0.0;
 
-            double compose2 = 0.0;
+            ::f64 compose2 = 0.0;
 
             if (bComposing)
             {
 
-               compose1 = plain_edit_get_line_extent(pgraphics, iLine, iCurLineComposeBeg);
+               compose1 = plain_edit_get_line_extent(pdraw2dgraphics, iLine, iCurLineComposeBeg);
 
-               compose2 = plain_edit_get_line_extent(pgraphics, iLine, iCurLineComposeEnd);
+               compose2 = plain_edit_get_line_extent(pdraw2dgraphics, iLine, iCurLineComposeEnd);
 
             }
 
             if (m_bPassword)
             {
 
-               strLineGraphics = ::str::block('*', int(strLineGraphics.length()));
+               strLineGraphics = ::str::block('*', ::i32(strLineGraphics.length()));
 
             }
 
@@ -948,18 +993,18 @@ namespace user
                   if (!bStrongSelection)
                   {
 
-                     colorBk.set_opacity(colorBk.byte_opacity() / 2);
+                     colorBk.set_opacity(colorBk.u8_opacity() / 2);
 
                   }
 
-                  pgraphics->fill_rectangle(
-                     ::double_rectangle_dimension((double)((double)left + x1),
-                        (double)y,
-                        (double)minimum(x2 - x1, (double)rectangleX.right - ((double)left + x1)),
-                        (double)minimum((double)m_dLineHeight, (double)rectangleX.bottom - y)),
+                  pdraw2dgraphics->fill_rectangle(
+                     ::f64_rectangle_dimension((::f64)((::f64)left + x1),
+                        (::f64)y,
+                        (::f64)minimum(x2 - x1, (::f64)rectangleX.right - ((::f64)left + x1)),
+                        (::f64)minimum((::f64)m_dLineHeight, (::f64)rectangleX.bottom - y)),
                      colorBk);
 
-                  pgraphics->set(pbrushTextSel);
+                  pdraw2dgraphics->set(pbrushTextSel);
 
                }
 
@@ -970,89 +1015,104 @@ namespace user
 
                pbrushText->create_solid(crOverride);
 
-               pgraphics->set(pbrushText);
+               pdraw2dgraphics->set(pbrushText);
 
             }
             else
             {
 
-               pgraphics->set(pbrushTextCr);
+               pdraw2dgraphics->set(pbrushTextCr);
 
             }
 
             if (iCurLineComposeEnd > iCurLineComposeBeg)
             {
 
-               //pgraphics->fill_rectangle(
-               //   ::double_rectangle_dimension((double)((double)left + compose1),
-               //      (double)y,
-               //      (double)minimum(compose2 - compose1, (double)rectangleX.right - ((double)left + compose1)),
-               //      (double)minimum((double)m_dLineHeight, (double)rectangleX.bottom - y)),
+               //pdraw2dgraphics->fill_rectangle(
+               //   ::f64_rectangle_dimension((::f64)((::f64)left + compose1),
+               //      (::f64)y,
+               //      (::f64)minimum(compose2 - compose1, (::f64)rectangleX.right - ((::f64)left + compose1)),
+               //      (::f64)minimum((::f64)m_dLineHeight, (::f64)rectangleX.bottom - y)),
                //   colorComposeBk);
 
-               pgraphics->fill_rectangle(
-                  ::double_rectangle_dimension((double)((double)left + compose1),
-                     ((double)minimum((double)m_dLineHeight, (double)rectangleX.bottom)) - 1.0,
-                     (double)minimum(compose2 - compose1, (double)rectangleX.right - ((double)left + compose1)),
+               pdraw2dgraphics->fill_rectangle(
+                  ::f64_rectangle_dimension((::f64)((::f64)left + compose1),
+                     ((::f64)minimum((::f64)m_dLineHeight, (::f64)rectangleX.bottom)) - 1.0,
+                     (::f64)minimum(compose2 - compose1, (::f64)rectangleX.right - ((::f64)left + compose1)),
                      bComposing ? 1.0 : 0.5));
 
-               //pgraphics->set(pbrushTextSel);
+               //pdraw2dgraphics->set(pbrushTextSel);
 
             }
 
 
-            if (iCurLineSelBeg > 0)
+            // Keep shaping and spacing independent of the caret and selection.
+            auto bLineHasSelection = iCurLineSelBeg >= 0 && iCurLineSelEnd > iCurLineSelBeg;
+
+            if (bLineHasSelection)
             {
 
-               // Draw Normal Text - not selected - before selection
-               auto strLeft = strLineGraphics.left(iCurLineSelBeg);
-               pgraphics->text_out(left, y, strLeft);
+               // Paint normal text only outside the selection, avoiding double
+               // blending of antialiased glyphs in the selected region.
+               {
 
-            }
+                  ::draw2d::save_context savecontext(pdraw2dgraphics);
+                  pdraw2dgraphics->intersect_clip(::f64_rectangle(
+                     rectangleX.left, y, left + x1, y + m_dLineHeight));
+                  pdraw2dgraphics->text_out(left, y, strLineGraphics);
 
-            if (iCurLineSelBeg < strLineGraphics.length())
-            {
+               }
 
-               // Draw Normal Text - not selected - after selection
-               string strRight = strLineGraphics.substr(iCurLineSelEnd);
-               pgraphics->text_out(left + x2, y, strRight);
+               {
 
-            }
+                  ::draw2d::save_context savecontext(pdraw2dgraphics);
+                  pdraw2dgraphics->intersect_clip(::f64_rectangle(
+                     left + x2, y, rectangleX.right, y + m_dLineHeight));
+                  pdraw2dgraphics->text_out(left, y, strLineGraphics);
 
-            if (bOverride)
-            {
+               }
 
             }
             else
             {
 
-               pgraphics->set(pbrushTextSel);
+               pdraw2dgraphics->text_out(left, y, strLineGraphics);
 
             }
 
-            if (iCurLineSelBeg >= 0 && iCurLineSelEnd > iCurLineSelBeg)
+            if (bLineHasSelection)
             {
 
-               // Draw Selected Text
-               string strSelected = strLineGraphics.substr(iCurLineSelBeg, iCurLineSelEnd - iCurLineSelBeg);
-               pgraphics->text_out(left + x1, y, strSelected);
+               ::draw2d::save_context savecontext(pdraw2dgraphics);
+
+               pdraw2dgraphics->intersect_clip(
+                  ::f64_rectangle_dimension(left + x1, y, x2 - x1, m_dLineHeight));
+
+               if (!bOverride)
+               {
+
+                  pdraw2dgraphics->set(pbrushTextSel);
+
+               }
+
+               pdraw2dgraphics->text_out(left, y, strLineGraphics);
 
             }
 
             if (0 <= iErrorBeg && iErrorBeg <= strExtent1.length())
             {
 
-               double xA = plain_edit_get_line_extent(pgraphics, iLine, iErrorBeg);
+               ::f64 xA = plain_edit_get_line_extent(pdraw2dgraphics, iLine, iErrorBeg);
 
-               double xB = plain_edit_get_line_extent(pgraphics, iLine, minimum(iErrorEnd, strExtent1.length()));
+               ::f64 xB = plain_edit_get_line_extent(pdraw2dgraphics, iLine, minimum(iErrorEnd, strExtent1.length()));
 
-               auto ppen = createø < ::draw2d::pen >();
+               auto pdraw2dpen = createø < ::draw2d::pen >();
 
-               ppen->create_solid(1.0, argb((unsigned char)iErrorA, 255, 0, 0));
+               pdraw2dpen->create_solid(1.0, argb((::u8)iErrorA, 255, 0, 0));
 
-               pgraphics->set(ppen);
+               pdraw2dgraphics->set(pdraw2dpen);
 
-               pgraphics->draw_error_line((int)xA, (int)m_dLineHeight, (int)xB, 1);
+               pdraw2dgraphics->draw_error_line((::i32)xA, (::i32)m_dLineHeight, (::i32)xB, 1);
 
             }
 
@@ -1061,7 +1121,7 @@ namespace user
 
 #ifdef WINDOWS_DESKTOP
 
-               ::int_point point((long)(left + x1), (long)y);
+               ::i32_point point((long)(left + x1), (long)y);
 
                client_to_screen()(point);
 
@@ -1071,9 +1131,9 @@ namespace user
 
 #endif
 
-               pgraphics->set(ppenCaret);
+               pdraw2dgraphics->set(ppenCaret);
 
-               pgraphics->line(
+               pdraw2dgraphics->line(
                      left + x1, y,
                      left + x1, y + dLineHeight);
 
@@ -1083,7 +1143,7 @@ namespace user
 
 #ifdef WINDOWS_DESKTOP
 
-               ::int_point point((long)(left + x1), (long)y);
+               ::i32_point point((long)(left + x1), (long)y);
 
                client_to_screen()(point);
 
@@ -1093,9 +1153,9 @@ namespace user
 
 #endif
 
-               pgraphics->set(ppenCaret);
+               pdraw2dgraphics->set(ppenCaret);
 
-               pgraphics->line(
+               pdraw2dgraphics->line(
                   left + x2, y,
                   left + x2, y + dLineHeight);
 
@@ -1164,12 +1224,12 @@ namespace user
 
          //m_bGetTextNeedUpdate = true;
 
-         queue_graphics_call([this](::draw2d::graphics_pointer & pgraphics)
+         queue_graphics_call([this](::draw2d::graphics_pointer & pdraw2dgraphics)
             {
 
-               //plain_edit_on_set_text(pgraphics, ::e_source_system);
+               //plain_edit_on_set_text(pdraw2dgraphics, ::e_source_system);
 
-               plain_edit_on_update(pgraphics, ::e_source_system);
+               plain_edit_on_update(pdraw2dgraphics, ::e_source_system);
 
             });
 
@@ -1267,16 +1327,16 @@ namespace user
 
       auto pmouse = pmessage->m_union.m_pmouse;
 
-      ::int_point point = pmouse->m_pointHost;
+      ::i32_point point = pmouse->m_pointHost;
 
       host_to_client()(point);
 
       m_bRMouseDown = true;
 
-      //queue_graphics_call([this, point](::draw2d::graphics_pointer & pgraphics)
+      //queue_graphics_call([this, point](::draw2d::graphics_pointer & pdraw2dgraphics)
       //   {
 
-      //      character_count iHit = plain_edit_char_hit_test(pgraphics, point);
+      //      character_count iHit = plain_edit_char_hit_test(pdraw2dgraphics, point);
 
       //      if (iHit <= m_ptree->m_iSelBeg || iHit >= m_ptree->m_iSelEnd)
       //      {
@@ -1309,7 +1369,7 @@ namespace user
 
       auto pmouse = pmessage->m_union.m_pmouse;
 
-      ::int_point point = pmouse->m_pointHost;
+      ::i32_point point = pmouse->m_pointHost;
 
       host_to_client()(point);
 
@@ -1354,17 +1414,17 @@ namespace user
    //}
 
 
-   void plain_edit::on_timer(::timer * ptimer)
+   void plain_edit::operator()(::timer * ptimer)
    {
 
-      interaction::on_timer(ptimer);
+      interaction::operator()(ptimer);
 
       auto etimer = ptimer->m_etimer;
 
       if (etimer == e_timer_overflow_scrolling_start)
       {
 
-         kill_timer(etimer);
+         //kill_timer(etimer);
 
          if (session()->is_key_pressed(::user::e_key_left_button))
          {
@@ -1372,6 +1432,10 @@ namespace user
             set_timer(e_timer_overflow_scrolling, 300_ms);
 
          }
+
+         ptimer->cancel();
+
+         return;
 
       }
       else if (etimer == e_timer_overflow_scrolling)
@@ -1390,7 +1454,7 @@ namespace user
 
             host_to_raw()(pointCursor);
 
-            ::int_rectangle rectangleRaw;
+            ::i32_rectangle rectangleRaw;
 
             rectangleRaw = raw_rectangle();
 
@@ -1430,7 +1494,13 @@ namespace user
          else
          {
 
-            kill_timer(etimer);
+            //kill_timer(etimer);
+
+            //return false;
+
+            ptimer->cancel();
+
+            return;
 
          }
 
@@ -1456,26 +1526,28 @@ namespace user
          }
 
       }
-      else if (ptimer->m_uTimer == 500 || ptimer->m_uTimer == 501)
-      {
+      // else if (ptimer->m_etimer == 500 || ptimer->m_etimer == 501)
+      // {
+      //
+      //    if (ptimer->m_etimer == 500)
+      //    {
+      //
+      //       kill_timer(500);
+      //
+      //       set_timer(501, 300_ms, nullptr);
+      //
+      //    }
+      //
+      //    _001OnMessageKey(m_pmessagekeyLast);
+      //
+      // }
 
-         if (ptimer->m_uTimer == 500)
-         {
-
-            kill_timer(500);
-
-            set_timer(501, 300_ms, nullptr);
-
-         }
-
-         _001OnMessageKey(m_pmessagekeyLast);
-
-      }
+      //return true;
 
    }
 
 
-   status < ::double_rectangle > plain_edit::get_margin(style * pstyle, enum_element eelement, ::user::enum_state estate)
+   status < ::f64_rectangle > plain_edit::get_margin(style * pstyle, const ::e_element & eelement, const ::user::e_state & estate)
    {
 
       return ::user::interaction::get_margin(pstyle, eelement, estate);
@@ -1565,19 +1637,19 @@ namespace user
 
    //   bool bShift = psession->is_key_pressed(::user::e_key_shift);
 
-   //   if (key.m_nChar < 256 && isalpha((int)key.m_nChar))
+   //   if (key.m_nChar < 256 && isalpha((::i32)key.m_nChar))
    //   {
 
    //      if (bShift)
    //      {
 
-   //         key.m_nChar = toupper((int)key.m_nChar);
+   //         key.m_nChar = toupper((::i32)key.m_nChar);
 
    //      }
    //      else
    //      {
 
-   //         key.m_nChar = tolower((int)key.m_nChar);
+   //         key.m_nChar = tolower((::i32)key.m_nChar);
 
    //      }
 
@@ -1590,7 +1662,7 @@ namespace user
    //}
 
 
-   void plain_edit::extend_selection_end(const ::int_point & pointHost)
+   void plain_edit::extend_selection_end(const ::i32_point & pointHost)
    {
 
       auto point = pointHost;
@@ -1609,7 +1681,7 @@ namespace user
    }
 
 
-   void plain_edit::_extend_selection_end(const ::int_point & pointHost)
+   void plain_edit::_extend_selection_end(const ::i32_point & pointHost)
    {
 
       auto point = pointHost;
@@ -1620,7 +1692,7 @@ namespace user
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      ::int_rectangle rectangleWindow;
+      ::i32_rectangle rectangleWindow;
 
       window_rectangle(rectangleWindow);
 
@@ -1631,7 +1703,7 @@ namespace user
 
       }
 
-      queue_graphics_call([this, point](::draw2d::graphics_pointer & pgraphics)
+      queue_graphics_call([this, point](::draw2d::graphics_pointer & pdraw2dgraphics)
          {
 
             if (m_iNewFocusSelectAllSelBeg >= 0
@@ -1653,7 +1725,7 @@ namespace user
 
             }
 
-            _set_sel_end(pgraphics, plain_edit_char_hit_test(pgraphics, point), e_source_user);
+            _set_sel_end(pdraw2dgraphics, plain_edit_char_hit_test(pdraw2dgraphics, point), e_source_user);
 
          });
 
@@ -1735,7 +1807,7 @@ namespace user
 
       ::string str;
 
-      char * psz = str.get_buffer((character_count)(iSize + 1));
+      char_pointer psz = str.get_buffer((character_count)(iSize + 1));
 
       m_ptree->m_peditfile->seek(0, ::e_seek_set);
 
@@ -1767,7 +1839,9 @@ namespace user
    //}
 
 
-   void plain_edit::get_text(string & str, ::collection::index iBegParam, ::collection::index iEndParam) const
+   void plain_edit::get_text(string & str, ::collection::index iBegParam, ::collection::index iEndParam,
+                             ::collection::index *piBeg, ::collection::index *piEnd,
+                             ::string *pstrWithDataPacks) const
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -1794,7 +1868,7 @@ namespace user
 
          //::string str;
 
-         char * psz = str.get_buffer((character_count)(iSize + 1));
+         char_pointer psz = str.get_buffer((character_count)(iSize + 1));
 
          m_ptree->m_peditfile->seek(iBegParam, ::e_seek_set);
 
@@ -1804,12 +1878,66 @@ namespace user
 
          str.release_buffer();
 
+         if (piBeg)
+         {
+
+            *piBeg = iBegParam;
+
+         }
+
+         if (piEnd)
+         {
+
+            *piEnd = iEndParam;
+
+         }
+
+
+         if (pstrWithDataPacks)
+         {
+
+            *pstrWithDataPacks = str;
+
+         }
+
+
          for (auto & m : m_base64map)
          {
 
             string strPack = m.element1();
 
-            str.replace_with(m.element2(), strPack);
+            auto iFind = (::i32) str.find_index(strPack);
+
+            if (iFind >= 0)
+            {
+
+               if (piBeg)
+               {
+
+                  if (*piBeg >= iBegParam + iFind + strPack.length())
+                  {
+
+                     *piBeg += m.element2().length() - strPack.length();
+
+                  }
+
+               }
+
+               if (piEnd)
+               {
+
+                  if (*piEnd >= iBegParam + iFind + strPack.length())
+                  {
+
+                     *piEnd += m.element2().length() - strPack.length();
+                  }
+               }
+
+               str = str.left(iFind) + m.element2() + str.substr(iFind + strPack.length());
+
+            }
+
+
 
          }
 
@@ -1877,7 +2005,7 @@ namespace user
 
       //filesize iSize = iEnd - iBeg;
 
-      //char * psz = str.get_buffer((character_count)(iSize + 1));
+      //char_pointer psz = str.get_buffer((character_count)(iSize + 1));
 
       //m_ptree->m_peditfile->seek((filesize)iBeg, ::e_seek_set);
 
@@ -1944,7 +2072,7 @@ namespace user
                if (atoma.get_size() >= 3)
                {
 
-                  iBegin = atoma[2].as_long_long();
+                  iBegin = atoma[2].as_i64();
 
                }
 
@@ -1953,7 +2081,7 @@ namespace user
                if (atoma.get_size() >= 4)
                {
 
-                  iEnd = atoma[3].as_long_long();
+                  iEnd = atoma[3].as_i64();
 
                }
 
@@ -2033,10 +2161,10 @@ namespace user
 
       //}
 
-      //queue_graphics_call([this, context](::draw2d::graphics_pointer & pgraphics)
+      //queue_graphics_call([this, context](::draw2d::graphics_pointer & pdraw2dgraphics)
       //   {
 
-      //      plain_edit_on_update(pgraphics, context);
+      //      plain_edit_on_update(pdraw2dgraphics, context);
 
       //   });
 
@@ -2048,10 +2176,10 @@ namespace user
    void plain_edit::set_selection_end(character_count iSelEnd, const ::action_context & actioncontext)
    {
 
-      //queue_graphics_call([this, iSelEnd, actioncontext](::draw2d::graphics_pointer & pgraphics)
+      //queue_graphics_call([this, iSelEnd, actioncontext](::draw2d::graphics_pointer & pdraw2dgraphics)
       //   {
 
-      //      _set_sel_end(pgraphics, iSelEnd, actioncontext);
+      //      _set_sel_end(pdraw2dgraphics, iSelEnd, actioncontext);
 
       //   });
 
@@ -2060,7 +2188,7 @@ namespace user
    }
 
 
-   void plain_edit::_set_sel_end(::draw2d::graphics_pointer & pgraphics, character_count iSelEnd, const ::action_context & actioncontext)
+   void plain_edit::_set_sel_end(::draw2d::graphics_pointer & pdraw2dgraphics, character_count iSelEnd, const ::action_context & actioncontext)
    {
 
       ::character_count iSelBeg, iSelEndOld;
@@ -2069,33 +2197,33 @@ namespace user
 
       set_text_selection(iSelBeg, iSelEnd, actioncontext);
 
-      _ensure_selection_visible_x(pgraphics);
+      _ensure_selection_visible_x(pdraw2dgraphics);
 
-      //_set_sel_end(pgraphics, iSelEnd);
+      //_set_sel_end(pdraw2dgraphics, iSelEnd);
 
    }
 
 
-   void plain_edit::_ensure_selection_visible_x(::draw2d::graphics_pointer & pgraphics)
+   void plain_edit::_ensure_selection_visible_x(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::collection::index iColumn = plain_edit_sel_to_column_x(pgraphics, m_ptree->m_iSelEnd, m_iColumnX);
+      ::collection::index iColumn = plain_edit_sel_to_column_x(pdraw2dgraphics, m_ptree->m_iSelEnd, m_iColumnX);
 
-      int x = 0;
+      ::i32 x = 0;
 
-      ::collection::index iLine = plain_edit_sel_to_line_x(pgraphics, m_ptree->m_iSelEnd, x);
+      ::collection::index iLine = plain_edit_sel_to_line_x(pdraw2dgraphics, m_ptree->m_iSelEnd, x);
 
       ::collection::index xEnd = 0;
 
       auto iLineLength = m_iaLineLength[iLine];
 
-      xEnd = (::collection::index)plain_edit_get_line_extent(pgraphics, iLine, iLineLength);
+      xEnd = (::collection::index)plain_edit_get_line_extent(pdraw2dgraphics, iLine, iLineLength);
 
       auto rectangleX = this->rectangle();
 
       auto xContext = get_context_offset().x;
 
-      int iBorder = 4;
+      ::i32 iBorder = 4;
 
       if (xEnd < rectangleX.width() - iBorder * 2)
       {
@@ -2106,7 +2234,7 @@ namespace user
       else if (xEnd - get_context_offset().x < rectangleX.width() - iBorder * 2)
       {
 
-         xContext = (int)maximum(0, xEnd - rectangleX.width() + iBorder * 2);
+         xContext = (::i32)maximum(0, xEnd - rectangleX.width() + iBorder * 2);
 
       }
       else if (x < xContext && xContext > 0)
@@ -2124,7 +2252,7 @@ namespace user
       else if (x > get_context_offset().x + rectangleX.width() - iBorder * 2)
       {
 
-         xContext = (int)maximum(0, xEnd - rectangleX.width() + iBorder * 2);
+         xContext = (::i32)maximum(0, xEnd - rectangleX.width() + iBorder * 2);
 
       }
 
@@ -2144,18 +2272,18 @@ namespace user
 
       }
 
-      _001EnsureVisibleChar(pgraphics, m_ptree->m_iSelEnd);
+      _001EnsureVisibleChar(pdraw2dgraphics, m_ptree->m_iSelEnd);
 
    }
 
 
-   void plain_edit::plain_edit_on_end_update(::draw2d::graphics_pointer & pgraphics)
+   void plain_edit::plain_edit_on_end_update(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       if (m_bNewSel)
       {
 
-         _001EnsureVisibleChar(pgraphics, m_ptree->m_iSelEnd);
+         _001EnsureVisibleChar(pdraw2dgraphics, m_ptree->m_iSelEnd);
 
       }
 
@@ -2333,22 +2461,22 @@ namespace user
    }
 
 
-   void plain_edit::_001EnsureVisibleChar(::draw2d::graphics_pointer & pgraphics, character_count iChar)
+   void plain_edit::_001EnsureVisibleChar(::draw2d::graphics_pointer & pdraw2dgraphics, character_count iChar)
    {
 
-      plain_edit_ensure_visible_char(pgraphics, iChar);
+      plain_edit_ensure_visible_char(pdraw2dgraphics, iChar);
 
    }
 
 
-   void plain_edit::plain_edit_ensure_visible_char(::draw2d::graphics_pointer & pgraphics, character_count iChar)
+   void plain_edit::plain_edit_ensure_visible_char(::draw2d::graphics_pointer & pdraw2dgraphics, character_count iChar)
    {
 
-      int x = 0;
+      ::i32 x = 0;
 
-      plain_edit_ensure_visible_line(pgraphics, plain_edit_sel_to_line_x(pgraphics, iChar, x));
+      plain_edit_ensure_visible_line(pdraw2dgraphics, plain_edit_sel_to_line_x(pdraw2dgraphics, iChar, x));
 
-      int iBorder = 4;
+      ::i32 iBorder = 4;
 
       auto rectangleX = this->rectangle();
 
@@ -2372,15 +2500,15 @@ namespace user
    }
 
 
-   void plain_edit::_001EnsureVisibleLine(::draw2d::graphics_pointer & pgraphics, ::collection::index iLine)
+   void plain_edit::_001EnsureVisibleLine(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iLine)
    {
 
-      plain_edit_ensure_visible_line(pgraphics, iLine);
+      plain_edit_ensure_visible_line(pdraw2dgraphics, iLine);
 
    }
 
 
-   void plain_edit::plain_edit_ensure_visible_line(::draw2d::graphics_pointer & pgraphics, ::collection::index iLine)
+   void plain_edit::plain_edit_ensure_visible_line(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iLine)
    {
 
       if (!m_bMultiLine)
@@ -2392,7 +2520,7 @@ namespace user
       else
       {
 
-         ::int_rectangle rectangleX;
+         ::i32_rectangle rectangleX;
 
          GetFocusRect(rectangleX);
 
@@ -2423,7 +2551,7 @@ namespace user
 
       on_change_context_offset(::user::e_layout_layout);
 
-      plain_edit_on_context_offset_layout(pgraphics);
+      plain_edit_on_context_offset_layout(pdraw2dgraphics);
 
 #ifndef SEARCH_SCROLLING_PROFILING
 
@@ -2434,13 +2562,13 @@ namespace user
    }
 
 
-   //void plain_edit::on_change_context_offset(::draw2d::graphics_pointer & pgraphics)
-   void plain_edit::on_context_offset_layout(::draw2d::graphics_pointer & pgraphics)
+   //void plain_edit::on_change_context_offset(::draw2d::graphics_pointer & pdraw2dgraphics)
+   void plain_edit::on_context_offset_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      scroll_base::on_context_offset_layout(pgraphics);
+      scroll_base::on_context_offset_layout(pdraw2dgraphics);
 
-      plain_edit_on_context_offset_layout(pgraphics);
+      plain_edit_on_context_offset_layout(pdraw2dgraphics);
 
    }
 
@@ -2464,12 +2592,12 @@ namespace user
 
       }
 
-      queue_graphics_call([this](::draw2d::graphics_pointer & pgraphics)
+      queue_graphics_call([this](::draw2d::graphics_pointer & pdraw2dgraphics)
       {
 
-         plain_edit_create_line_index(pgraphics);
+         plain_edit_create_line_index(pdraw2dgraphics);
 
-         plain_edit_on_update(pgraphics, ::e_source_system);
+         plain_edit_on_update(pdraw2dgraphics, ::e_source_system);
 
       });
 
@@ -2483,13 +2611,13 @@ namespace user
 
       //auto pdraw2d = psystem->draw2d();
 
-      //auto pgraphics = pdraw2d->create_memory_graphics(this);
+      //auto pdraw2dgraphics = pdraw2d->create_memory_graphics({}, this);
 
-      //plain_edit_on_calc_layout(pgraphics);
+      //plain_edit_on_calc_layout(pdraw2dgraphics);
 
-      //plain_edit_on_set_text(pgraphics, ::e_source_sync);
+      //plain_edit_on_set_text(pdraw2dgraphics, ::e_source_sync);
 
-      //plain_edit_on_update(pgraphics, ::e_source_sync);
+      //plain_edit_on_update(pdraw2dgraphics, ::e_source_sync);
 
    }
 
@@ -2515,7 +2643,7 @@ namespace user
          if (session()->is_key_pressed(::user::e_key_left_button) && !is_new_focus_select_all())
          {
 
-            ::int_point pointHost = pmouse->m_pointHost;
+            ::i32_point pointHost = pmouse->m_pointHost;
 
             extend_selection_end(pointHost);
 
@@ -2563,7 +2691,7 @@ namespace user
 
          pmouse->previous();
 
-         ::int_point point = pmouse->m_pointHost;
+         ::i32_point point = pmouse->m_pointHost;
 
          host_to_client()(point);
 
@@ -2585,7 +2713,7 @@ namespace user
 
             ::pointer < ::message::message > pmessageHold = pmessage;
 
-            queue_graphics_call([this, point, bShiftKeyPressed, bNewFocusSelectAll, pmessageHold](::draw2d::graphics_pointer & pgraphics)
+            queue_graphics_call([this, point, bShiftKeyPressed, bNewFocusSelectAll, pmessageHold](::draw2d::graphics_pointer & pdraw2dgraphics)
             {
 
                ::character_count iBegNew = -1;
@@ -2596,7 +2724,7 @@ namespace user
 
                get_text_selection(iBegOld, iEndOld);
 
-               iBegNew = plain_edit_char_hit_test(pgraphics, point);
+               iBegNew = plain_edit_char_hit_test(pdraw2dgraphics, point);
 
                if (bShiftKeyPressed)
                {
@@ -2615,7 +2743,7 @@ namespace user
 
                informationf("LeftButtonDown(%d,%d)-queue_graphics_call", iBegNew, iEndNew);
 
-               auto iColumnNew = plain_edit_sel_to_column_x(pgraphics, m_ptree->m_iSelEnd, m_iColumnX);
+               auto iColumnNew = plain_edit_sel_to_column_x(pdraw2dgraphics, m_ptree->m_iSelEnd, m_iColumnX);
 
                if (bNewFocusSelectAll)
                {
@@ -2700,14 +2828,14 @@ namespace user
       //if (m_bLMouseDown && !m_bNewFocus)
       //{
 
-      //   ::int_point point = pmouse->m_pointHost;
+      //   ::i32_point point = pmouse->m_pointHost;
 
       //   host_to_client()(point);
 
-      //   queue_graphics_call([this, point](::draw2d::graphics_pointer & pgraphics)
+      //   queue_graphics_call([this, point](::draw2d::graphics_pointer & pdraw2dgraphics)
       //      {
 
-      //         _set_sel_end(pgraphics, plain_edit_char_hit_test(pgraphics, point), e_source_sync);
+      //         _set_sel_end(pdraw2dgraphics, plain_edit_char_hit_test(pdraw2dgraphics, point), e_source_sync);
 
       //      });
 
@@ -2734,16 +2862,16 @@ namespace user
    }
 
 
-   void plain_edit::plain_edit_on_context_offset_layout(::draw2d::graphics_pointer & pgraphics, ::collection::index iOnlyLineToUpdate)
+   void plain_edit::plain_edit_on_context_offset_layout(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iOnlyLineToUpdate)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      _plain_edit_update_extents(pgraphics, iOnlyLineToUpdate);
+      _plain_edit_update_extents(pdraw2dgraphics, iOnlyLineToUpdate);
 
       //synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      //::int_rectangle rectangleX;
+      //::i32_rectangle rectangleX;
 
       //GetFocusRect(rectangleX);
 
@@ -2770,20 +2898,20 @@ namespace user
 
       //::collection::index iLine;
 
-      //if (pgraphics.is_null())
+      //if (pdraw2dgraphics.is_null())
       //{
 
       //   return;
 
       //}
 
-      //pgraphics->set_font(this, ::e_element_none);
+      //pdraw2dgraphics->set_font(this, ::e_element_none);
 
-      //double_size sizeUniText;
+      //::f64_size sizeUniText;
 
       //::write_text::text_metric metric;
 
-      //pgraphics->get_text_metrics(&metric);
+      //pdraw2dgraphics->get_text_metrics(&metric);
 
       //m_dLineHeight = metric.get_line_spacing();
 
@@ -2796,7 +2924,7 @@ namespace user
 
       //auto pointOffset = get_context_offset();
 
-      //m_iCurrentPagePotentialLineCount = (::collection::count) ceil((double)rectangleX.height() / m_dLineHeight);
+      //m_iCurrentPagePotentialLineCount = (::collection::count) ceil((::f64)rectangleX.height() / m_dLineHeight);
 
       //m_iCurrentPageLineOffset = (::collection::index) minimum(maximum(0, pointOffset.y / m_dLineHeight), m_iaLineIndex.get_upper_bound());
 
@@ -2981,7 +3109,7 @@ namespace user
 
       //}
 
-      //double_size size;
+      //::f64_size size;
 
       //string strLineGraphics;
 
@@ -2991,7 +3119,7 @@ namespace user
 
       //character_count iAddUp;
 
-      //for (int i = 0; i < straLines.get_size(); i++)
+      //for (::i32 i = 0; i < straLines.get_size(); i++)
       //{
 
       //   strLine = straLines[i];
@@ -3016,7 +3144,7 @@ namespace user
 
       //   const_char_pointer pszNext = pszStart;
 
-      //   double_array & daExtent = m_daExtent[m_iCurrentPageLineStart + i];
+      //   f64_array & daExtent = m_daExtent[m_iCurrentPageLineStart + i];
 
       //   if (daExtent.get_size() <= 0)
       //   {
@@ -3039,9 +3167,9 @@ namespace user
 
       //         }
 
-      //         size = pgraphics->get_text_extent(strLineGraphics, strLineGraphics.length(), pszNext - pszStart + iAddUp);
+      //         size = pdraw2dgraphics->get_text_extent(strLineGraphics, strLineGraphics.length(), pszNext - pszStart + iAddUp);
 
-      //         for (int j = 0; j < iLen; j++)
+      //         for (::i32 j = 0; j < iLen; j++)
       //         {
 
       //           daExtent [(::collection::index)(scopedstr - pszStart + j)] = size.cx;
@@ -3055,9 +3183,9 @@ namespace user
       //      if (strLineGraphics.has_character())
       //      {
 
-      //         size = pgraphics->get_text_extent(strLineGraphics, strLineGraphics.length());
+      //         size = pdraw2dgraphics->get_text_extent(strLineGraphics, strLineGraphics.length());
 
-      //         for (int j = 0; j < iLen; j++)
+      //         for (::i32 j = 0; j < iLen; j++)
       //         {
 
       //            daExtent[(::collection::index)(scopedstr - pszStart)] = size.cx;
@@ -3070,7 +3198,7 @@ namespace user
       //      if (size.cx > m_sizeTotal.cx)
       //      {
 
-      //         m_sizeTotal.cx = (int)size.cx;
+      //         m_sizeTotal.cx = (::i32)size.cx;
 
       //      }
 
@@ -3082,9 +3210,9 @@ namespace user
       ////if (iLineUpdate < 0)
       ////{
 
-      ////   m_sizeTotal.cy = (((int)m_iaLineLength.get_count() + (m_bMultiLine ? maximum(5, m_iLineCount) : 0)) * m_iLineHeight);
+      ////   m_sizeTotal.cy = (((::i32)m_iaLineLength.get_count() + (m_bMultiLine ? maximum(5, m_iLineCount) : 0)) * m_iLineHeight);
 
-      ////   const ::int_size & sizePage;
+      ////   const ::i32_size & sizePage;
 
       ////   sizePage = rectangleX.size();
 
@@ -3104,7 +3232,7 @@ namespace user
    }
 
 
-   void plain_edit::plain_edit_on_calc_layout(::draw2d::graphics_pointer & pgraphics, ::collection::index iOnlyLineToUpdate)
+   void plain_edit::plain_edit_on_calc_layout(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iOnlyLineToUpdate)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -3172,7 +3300,7 @@ namespace user
 
       }
 
-      ::int_rectangle rectangleX;
+      ::i32_rectangle rectangleX;
 
       GetFocusRect(rectangleX);
 
@@ -3183,20 +3311,20 @@ namespace user
 
       }
 
-      auto pstyle = get_style(pgraphics);
+      auto pstyle = get_style(pdraw2dgraphics);
 
       if (::is_set(pstyle))
       {
 
-         pstyle->get(m_pcontrolstyle, pgraphics, this);
+         pstyle->get(m_pcontrolstyle, pdraw2dgraphics, this);
 
       }
 
-      plain_edit_create_line_index(pgraphics);
+      plain_edit_create_line_index(pdraw2dgraphics);
 
       _update_line_start_array(iOnlyLineToUpdate);
 
-      _plain_edit_update_extents(pgraphics, iOnlyLineToUpdate);
+      _plain_edit_update_extents(pdraw2dgraphics, iOnlyLineToUpdate);
 
       //      if (m_ptree == nullptr)
       //      {
@@ -3215,7 +3343,7 @@ namespace user
       //
       //         m_sizeTotal = { 0, 0 };
       //
-      //         on_change_impact_size(pgraphics);
+      //         on_change_impact_size(pdraw2dgraphics);
       //
       //         return;
       //
@@ -3225,11 +3353,11 @@ namespace user
       //
       //      ::collection::index iLine;
       //
-      //      pgraphics->set_font(this, ::e_element_none);
+      //      pdraw2dgraphics->set_font(this, ::e_element_none);
       //
-      //      double_size sizeUniText;
+      //      ::f64_size sizeUniText;
       //
-      //      if (pgraphics == nullptr)
+      //      if (pdraw2dgraphics == nullptr)
       //      {
       //
       //         return;
@@ -3238,11 +3366,11 @@ namespace user
       //
       //      ::write_text::text_metric metric;
       //
-      //      pgraphics->get_text_metrics(&metric);
+      //      pdraw2dgraphics->get_text_metrics(&metric);
       //
       //      m_dLineHeight = metric.get_line_spacing();
       //
-      //      m_pscrollstateVertical->m_iLine = (int) m_dLineHeight;
+      //      m_pscrollstateVertical->m_iLine = (::i32) m_dLineHeight;
       //
       //      if (m_dLineHeight <= 0)
       //      {
@@ -3253,7 +3381,7 @@ namespace user
       //
       //      auto pointOffset = get_context_offset();
       //
-      //      m_iCurrentPagePotentialLineCount = (::collection::count) ceil((double) rectangleX.height() / m_dLineHeight);
+      //      m_iCurrentPagePotentialLineCount = (::collection::count) ceil((::f64) rectangleX.height() / m_dLineHeight);
       //
       //      m_iCurrentPageLineOffset = (::collection::index) minimum(maximum(0, pointOffset.y / m_dLineHeight), m_iaLineIndex.get_upper_bound());
       //
@@ -3442,7 +3570,7 @@ namespace user
       //
       //      }
       //
-      //      double_size size;
+      //      ::f64_size size;
       //
       //
       //
@@ -3455,7 +3583,7 @@ namespace user
       //      character_count iAddUp;
       //
       //
-      //      for (int i = 0; i < straLines.get_size(); i++)
+      //      for (::i32 i = 0; i < straLines.get_size(); i++)
       //      {
       //
       //         strLine = straLines[i];
@@ -3487,7 +3615,7 @@ namespace user
       //
       //         const_char_pointer pszNext = pszStart;
       //
-      //         ::int_size sizeLast(0, 0);
+      //         ::i32_size sizeLast(0, 0);
       //
       //         auto & daExtent = m_daExtent[m_iCurrentPageLineStart + i];
       //
@@ -3519,7 +3647,7 @@ namespace user
       //
       //               }
       //
-      //               size = pgraphics->get_text_extent(strLineGraphics, strLineGraphics.length(), pszNext - pszStart + iAddUp);
+      //               size = pdraw2dgraphics->get_text_extent(strLineGraphics, strLineGraphics.length(), pszNext - pszStart + iAddUp);
       //
       //               if (size.cx > rectangleX.width() + 200)
       //               {
@@ -3536,9 +3664,9 @@ namespace user
       //
       //               }
       //
-      //               sizeLast.cx = (int) size.cx;
+      //               sizeLast.cx = (::i32) size.cx;
       //
-      //               for (int j = 0; j < iLen; j++)
+      //               for (::i32 j = 0; j < iLen; j++)
       //               {
       //
       //                  daExtent[(::collection::index)(scopedstr - pszStart + j)] = size.cx;
@@ -3552,7 +3680,7 @@ namespace user
       //            if (strLineGraphics.has_character())
       //            {
       //
-      //               size = pgraphics->get_text_extent(strLineGraphics, strLineGraphics.length());
+      //               size = pdraw2dgraphics->get_text_extent(strLineGraphics, strLineGraphics.length());
       //
       //               daExtent[(::collection::index)(scopedstr - pszStart)] = size.cx;
       //
@@ -3561,7 +3689,7 @@ namespace user
       //            if (size.cx > m_sizeTotal.cx)
       //            {
       //
-      //               m_sizeTotal.cx = (int)size.cx;
+      //               m_sizeTotal.cx = (::i32)size.cx;
       //
       //            }
       //
@@ -3573,9 +3701,9 @@ namespace user
       //      if (iLineUpdate < 0)
       //      {
       //
-      //         m_sizeTotal.cy = (int) ((m_iaLineLength.get_count() + 1) * m_dLineHeight);
+      //         m_sizeTotal.cy = (::i32) ((m_iaLineLength.get_count() + 1) * m_dLineHeight);
       //
-      //         ::double_size sizePage;
+      //         ::f64_size sizePage;
       //
       //         sizePage = rectangleX.size();
       //
@@ -3588,21 +3716,21 @@ namespace user
       //
       //      }
       //
-      //      m_pscrollstateVertical->m_iLine = (int) m_dLineHeight;
+      //      m_pscrollstateVertical->m_iLine = (::i32) m_dLineHeight;
       //
-      //      on_change_impact_size(pgraphics);
+      //      on_change_impact_size(pdraw2dgraphics);
       //
       //      m_bCalcLayoutHintNoTextChange = false;
 
    }
 
 
-   void plain_edit::_plain_edit_update_extents(::draw2d::graphics_pointer & pgraphics, ::collection::index iOnlyLineStart, ::collection::index iOnlyLineEnd)
+   void plain_edit::_plain_edit_update_extents(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iOnlyLineStart, ::collection::index iOnlyLineEnd)
    {
 
-      //_plain_edit_update_lines(pgraphics, iOnlyLineToUpdate);
+      //_plain_edit_update_lines(pdraw2dgraphics, iOnlyLineToUpdate);
 
-      //_plain_edit_update_extents(pgraphics, iOnlyLineToUpdate);
+      //_plain_edit_update_extents(pdraw2dgraphics, iOnlyLineToUpdate);
 
       if (m_ptree == nullptr)
       {
@@ -3629,30 +3757,39 @@ namespace user
 
       ::collection::index iLine;
 
-      pgraphics->set_font(this, ::e_element_none);
+      pdraw2dgraphics->set_font(this, ::e_element_none);
 
-      double_size sizeUniText;
+      pdraw2dgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias);
 
-      if (pgraphics == nullptr)
+      ::f64_size sizeUniText;
+
+      if (pdraw2dgraphics == nullptr)
       {
 
          return;
 
       }
 
-      ::int_rectangle rectangleX;
+      ::i32_rectangle rectangleX;
 
       GetFocusRect(rectangleX);
 
       ::write_text::text_metric metric;
 
-      pgraphics->get_text_metrics(&metric);
+      pdraw2dgraphics->get_text_metrics(&metric);
 
       m_dLineHeight = metric.get_line_height();
 
+      if (m_dLineHeight == 0.0)
+      {
+
+         throw ::exception(error_wrong_state);
+
+      }
+
       auto pointOffset = get_context_offset();
 
-      m_iCurrentPagePotentialLineCount = (::collection::count)ceil((double)rectangleX.height() / m_dLineHeight);
+      m_iCurrentPagePotentialLineCount = (::collection::count)ceil((::f64)rectangleX.height() / m_dLineHeight);
 
       m_iCurrentPageLineOffset = (::collection::index)minimum(maximum(0, pointOffset.y / m_dLineHeight), m_iaLineIndex.get_upper_bound());
 
@@ -3677,7 +3814,7 @@ namespace user
 
       m_iImpactSize = iProperBeg + iLen - m_iImpactOffset;
 
-      //     m_pscrollstateVertical->m_iLine = (int)m_dLineHeight;
+      //     m_pscrollstateVertical->m_iLine = (::i32)m_dLineHeight;
 
       if (m_dLineHeight <= 0)
       {
@@ -3688,7 +3825,7 @@ namespace user
 
       //auto pointOffset = get_context_offset();
 
-      //m_iCurrentPagePotentialLineCount = (::collection::count)ceil((double)rectangleX.height() / m_dLineHeight);
+      //m_iCurrentPagePotentialLineCount = (::collection::count)ceil((::f64)rectangleX.height() / m_dLineHeight);
 
       //m_iCurrentPageLineOffset = (::collection::index)minimum(maximum(0, pointOffset.y / m_dLineHeight), m_iaLineIndex.get_upper_bound());
 
@@ -3763,7 +3900,7 @@ namespace user
 
       mem.set_size(iImpactSize + 1);
 
-      auto pszData = (char *)mem.data();
+      auto pszData = (char_pointer )mem.data();
 
       character_count iRead;
 
@@ -3889,9 +4026,9 @@ namespace user
 
       //}
 
-      double_size size;
+      ::f64_size size;
 
-      double_size sizeTotal;
+      ::f64_size sizeTotal;
 
       string strLineGraphics;
 
@@ -3901,7 +4038,7 @@ namespace user
 
       character_count iAddUp;
 
-      for (int i = 0; i < straLines.get_size(); i++)
+      for (::i32 i = 0; i < straLines.get_size(); i++)
       {
 
          strLine = straLines[i];
@@ -3933,7 +4070,7 @@ namespace user
 
          const_char_pointer pszNext = pszStart;
 
-         ::int_size sizeLast(0, 0);
+         ::i32_size sizeLast(0, 0);
 
          auto & daExtent = m_daExtent[m_iCurrentPageLineStart + i];
 
@@ -3965,7 +4102,7 @@ namespace user
 
                }
 
-               size = pgraphics->get_text_extent(strLineGraphics, pszNext - pszStart + iAddUp);
+               size = pdraw2dgraphics->get_text_extent(strLineGraphics, pszNext - pszStart + iAddUp);
 
                //if (size.cx > rectangleX.width() + 200)
                //{
@@ -3982,9 +4119,9 @@ namespace user
 
                //}
 
-               sizeLast.cx = (int)size.cx;
+               sizeLast.cx = (::i32)size.cx;
 
-               for (int j = 0; j < iLen; j++)
+               for (::i32 j = 0; j < iLen; j++)
                {
 
                   daExtent[(::collection::index)(psz - pszStart + j)] = size.cx;
@@ -3998,7 +4135,7 @@ namespace user
             if (strLineGraphics.has_character())
             {
 
-               size = pgraphics->get_text_extent(strLineGraphics, strLineGraphics.length());
+               size = pdraw2dgraphics->get_text_extent(strLineGraphics, strLineGraphics.length());
 
                daExtent[(::collection::index)(psz - pszStart)] = size.cx;
 
@@ -4025,9 +4162,9 @@ namespace user
       if (iLineEnd - iLineStart >= 2)
       {
 
-         sizeTotal.cy = (int)((m_iaLineLength.get_count() + 1) * m_dLineHeight);
+         sizeTotal.cy = (::i32)((m_iaLineLength.get_count() + 1) * m_dLineHeight);
 
-         ::double_size sizePage;
+         ::f64_size sizePage;
 
          sizePage = rectangleX.size();
 
@@ -4040,7 +4177,7 @@ namespace user
 
       }
 
-      //m_pscrollstateVertical->m_iLine = (int)m_dLineHeight;
+      //m_pscrollstateVertical->m_iLine = (::i32)m_dLineHeight;
 
       if (m_pscrolllayoutY)
       {
@@ -4052,19 +4189,19 @@ namespace user
 
       set_total_size(sizeTotal);
 
-      //on_change_impact_size(pgraphics);
+      //on_change_impact_size(pdraw2dgraphics);
 
       m_bCalcLayoutHintNoTextChange = false;
 
    }
 
 
-   //   void plain_edit::_plain_edit_update_lines(::draw2d::graphics_pointer & pgraphics, ::collection::index iOnlyLineToUpdate)
+   //   void plain_edit::_plain_edit_update_lines(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iOnlyLineToUpdate)
    //   {
    //
    //      _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
    //
-   //      ::int_rectangle rectangleX;
+   //      ::i32_rectangle rectangleX;
    //
    //      GetFocusRect(rectangleX);
    //
@@ -4091,14 +4228,14 @@ namespace user
    //
    //      ::collection::index iLine;
    //
-   //      if (pgraphics.is_null())
+   //      if (pdraw2dgraphics.is_null())
    //      {
    //
    //         return;
    //
    //      }
    //
-   //      pgraphics->set_font(this, ::e_element_none);
+   //      pdraw2dgraphics->set_font(this, ::e_element_none);
    //
    //      index iLineStart;
    //
@@ -4260,7 +4397,7 @@ namespace user
    //
    //      //}
    //
-   //      //double_size size;
+   //      //::f64_size size;
    //
    //      //string strLineGraphics;
    //
@@ -4270,7 +4407,7 @@ namespace user
    //
    //      //character_count iAddUp;
    //
-   //      //for (int i = 0; i < straLines.get_size(); i++)
+   //      //for (::i32 i = 0; i < straLines.get_size(); i++)
    //      //{
    //
    //      //   strLine = straLines[i];
@@ -4295,7 +4432,7 @@ namespace user
    //
    //      //   const_char_pointer pszNext = pszStart;
    //
-   //      //   double_array & daExtent = m_daExtent[m_iCurrentPageLineStart + i];
+   //      //   f64_array & daExtent = m_daExtent[m_iCurrentPageLineStart + i];
    //
    //      //   if (daExtent.get_size() <= 0)
    //      //   {
@@ -4318,9 +4455,9 @@ namespace user
    //
    //      //         }
    //
-   //      //         size = pgraphics->get_text_extent(strLineGraphics, strLineGraphics.length(), pszNext - pszStart + iAddUp);
+   //      //         size = pdraw2dgraphics->get_text_extent(strLineGraphics, strLineGraphics.length(), pszNext - pszStart + iAddUp);
    //
-   //      //         for (int j = 0; j < iLen; j++)
+   //      //         for (::i32 j = 0; j < iLen; j++)
    //      //         {
    //
    //      //           daExtent [(::collection::index)(psz - pszStart + j)] = size.cx;
@@ -4334,9 +4471,9 @@ namespace user
    //      //      if (strLineGraphics.has_character())
    //      //      {
    //
-   //      //         size = pgraphics->get_text_extent(strLineGraphics, strLineGraphics.length());
+   //      //         size = pdraw2dgraphics->get_text_extent(strLineGraphics, strLineGraphics.length());
    //
-   //      //         for (int j = 0; j < iLen; j++)
+   //      //         for (::i32 j = 0; j < iLen; j++)
    //      //         {
    //
    //      //            daExtent[(::collection::index)(psz - pszStart)] = size.cx;
@@ -4349,7 +4486,7 @@ namespace user
    //      //      if (size.cx > m_sizeTotal.cx)
    //      //      {
    //
-   //      //         m_sizeTotal.cx = (int)size.cx;
+   //      //         m_sizeTotal.cx = (::i32)size.cx;
    //
    //      //      }
    //
@@ -4361,9 +4498,9 @@ namespace user
    //      ////if (iLineUpdate < 0)
    //      ////{
    //
-   //      ////   m_sizeTotal.cy = (((int)m_iaLineLength.get_count() + (m_bMultiLine ? maximum(5, m_iLineCount) : 0)) * m_iLineHeight);
+   //      ////   m_sizeTotal.cy = (((::i32)m_iaLineLength.get_count() + (m_bMultiLine ? maximum(5, m_iLineCount) : 0)) * m_iLineHeight);
    //
-   //      ////   const ::int_size & sizePage;
+   //      ////   const ::i32_size & sizePage;
    //
    //      ////   sizePage = rectangleX.size();
    //
@@ -4383,12 +4520,12 @@ namespace user
    //   }
    //
    //
-   //   void plain_edit::_plain_edit_update_extents(::draw2d::graphics_pointer & pgraphics, ::collection::index iOnlyLineToUpdate)
+   //   void plain_edit::_plain_edit_update_extents(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iOnlyLineToUpdate)
    //   {
    //
    //      //_synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
    //
-   ////::int_rectangle rectangleX;
+   ////::i32_rectangle rectangleX;
    //
    ////GetFocusRect(rectangleX);
    //
@@ -4415,20 +4552,20 @@ namespace user
    //
    ////::collection::index iLine;
    //
-   ////if (pgraphics.is_null())
+   ////if (pdraw2dgraphics.is_null())
    ////{
    //
    ////   return;
    //
    ////}
    //
-   ////pgraphics->set_font(this, ::e_element_none);
+   ////pdraw2dgraphics->set_font(this, ::e_element_none);
    //
-   ////double_size sizeUniText;
+   ////::f64_size sizeUniText;
    //
    ////::write_text::text_metric metric;
    //
-   ////pgraphics->get_text_metrics(&metric);
+   ////pdraw2dgraphics->get_text_metrics(&metric);
    //
    ////m_dLineHeight = metric.get_line_spacing();
    //
@@ -4441,7 +4578,7 @@ namespace user
    //
    ////auto pointOffset = get_context_offset();
    //
-   ////m_iCurrentPagePotentialLineCount = (::collection::count) ceil((double)rectangleX.height() / m_dLineHeight);
+   ////m_iCurrentPagePotentialLineCount = (::collection::count) ceil((::f64)rectangleX.height() / m_dLineHeight);
    //
    ////m_iCurrentPageLineOffset = (::collection::index) minimum(maximum(0, pointOffset.y / m_dLineHeight), m_iaLineIndex.get_upper_bound());
    //
@@ -4626,11 +4763,11 @@ namespace user
    //
    ////}
    //
-   //      double_size sizeUniText;
+   //      ::f64_size sizeUniText;
    //
    //      ::write_text::text_metric metric;
    //
-   //      pgraphics->get_text_metrics(&metric);
+   //      pdraw2dgraphics->get_text_metrics(&metric);
    //
    //      m_dLineHeight = metric.get_line_height();
    //
@@ -4643,7 +4780,7 @@ namespace user
    //
    //      auto pointOffset = get_context_offset();
    //
-   //      m_iCurrentPagePotentialLineCount = (::collection::count)ceil((double)rectangleX.height() / m_dLineHeight);
+   //      m_iCurrentPagePotentialLineCount = (::collection::count)ceil((::f64)rectangleX.height() / m_dLineHeight);
    //
    //      m_iCurrentPageLineOffset = (::collection::index)minimum(maximum(0, pointOffset.y / m_dLineHeight), m_iaLineIndex.get_upper_bound());
    //
@@ -4670,7 +4807,7 @@ namespace user
    //
    //      ::user::enum_layout elayout = ::user::e_layout_design;
    //
-   //      double_size size;
+   //      ::f64_size size;
    //
    //      string strLineGraphics;
    //
@@ -4680,7 +4817,7 @@ namespace user
    //
    //      character_count iAddUp;
    //
-   //      for (int i = 0; i < m_straLines.get_size(); i++)
+   //      for (::i32 i = 0; i < m_straLines.get_size(); i++)
    //      {
    //
    //         string strLine = m_straLines[i];
@@ -4705,7 +4842,7 @@ namespace user
    //
    //         const_char_pointer pszNext = pszStart;
    //
-   //         double_array & daExtent = m_daExtent[m_iCurrentPageLineStart + i];
+   //         f64_array & daExtent = m_daExtent[m_iCurrentPageLineStart + i];
    //
    //         auto sizeTotal = get_total_size(elayout);
    //
@@ -4730,9 +4867,9 @@ namespace user
    //
    //               }
    //
-   //               size = pgraphics->get_text_extent(strLineGraphics, pszNext - pszStart + iAddUp);
+   //               size = pdraw2dgraphics->get_text_extent(strLineGraphics, pszNext - pszStart + iAddUp);
    //
-   //               for (int j = 0; j < iLen; j++)
+   //               for (::i32 j = 0; j < iLen; j++)
    //               {
    //
    //                  daExtent[(::collection::index)(psz - pszStart + j)] = size.cx;
@@ -4746,9 +4883,9 @@ namespace user
    //            if (strLineGraphics.has_character())
    //            {
    //
-   //               size = pgraphics->get_text_extent(strLineGraphics, strLineGraphics.length());
+   //               size = pdraw2dgraphics->get_text_extent(strLineGraphics, strLineGraphics.length());
    //
-   //               for (int j = 0; j < iLen; j++)
+   //               for (::i32 j = 0; j < iLen; j++)
    //               {
    //
    //                  daExtent[(::collection::index)(psz - pszStart)] = size.cx;
@@ -4774,9 +4911,9 @@ namespace user
    //      //if (iLineUpdate < 0)
    //      //{
    //
-   //      //   m_sizeTotal.cy = (((int)m_iaLineLength.get_count() + (m_bMultiLine ? maximum(5, m_iLineCount) : 0)) * m_iLineHeight);
+   //      //   m_sizeTotal.cy = (((::i32)m_iaLineLength.get_count() + (m_bMultiLine ? maximum(5, m_iLineCount) : 0)) * m_iLineHeight);
    //
-   //      //   const ::int_size & sizePage;
+   //      //   const ::i32_size & sizePage;
    //
    //      //   sizePage = rectangleX.size();
    //
@@ -4796,7 +4933,7 @@ namespace user
    //   }
 
 
-   ::collection::index plain_edit::plain_edit_sel_to_line(::draw2d::graphics_pointer & pgraphics, character_count iSel)
+   ::collection::index plain_edit::plain_edit_sel_to_line(::draw2d::graphics_pointer & pdraw2dgraphics, character_count iSel)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -4828,7 +4965,7 @@ namespace user
    }
 
 
-   ::collection::index plain_edit::plain_edit_char_to_line(::draw2d::graphics_pointer & pgraphics, character_count iChar)
+   ::collection::index plain_edit::plain_edit_char_to_line(::draw2d::graphics_pointer & pdraw2dgraphics, character_count iChar)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -4850,14 +4987,14 @@ namespace user
    }
 
 
-   bool plain_edit::plain_edit_caret_rect(::draw2d::graphics_pointer & pgraphics, ::int_rectangle * lprect, character_count iSel)
+   bool plain_edit::plain_edit_caret_rect(::draw2d::graphics_pointer & pdraw2dgraphics, ::i32_rectangle * lprect, character_count iSel)
    {
 
-      int x = 0;
+      ::i32 x = 0;
 
-      ::collection::index iLine = plain_edit_sel_to_line_x(pgraphics, iSel, x);
+      ::collection::index iLine = plain_edit_sel_to_line_x(pdraw2dgraphics, iSel, x);
 
-      if (!plain_edit_line_range(pgraphics, lprect, iLine))
+      if (!plain_edit_line_range(pdraw2dgraphics, lprect, iLine))
       {
 
          return false;
@@ -4873,17 +5010,17 @@ namespace user
    }
 
 
-   bool plain_edit::plain_edit_index_range(::draw2d::graphics_pointer & pgraphics, ::int_rectangle * lprect, character_count iSel)
+   bool plain_edit::plain_edit_index_range(::draw2d::graphics_pointer & pdraw2dgraphics, ::i32_rectangle * lprect, character_count iSel)
    {
 
-      ::collection::index iLine = plain_edit_char_to_line(pgraphics, iSel);
+      ::collection::index iLine = plain_edit_char_to_line(pdraw2dgraphics, iSel);
 
-      return plain_edit_line_range(pgraphics, lprect, iLine);
+      return plain_edit_line_range(pdraw2dgraphics, lprect, iLine);
 
    }
 
 
-   bool plain_edit::plain_edit_line_range(::draw2d::graphics_pointer & pgraphics, ::int_rectangle * lprect, ::collection::index iLine)
+   bool plain_edit::plain_edit_line_range(::draw2d::graphics_pointer & pdraw2dgraphics, ::i32_rectangle * lprect, ::collection::index iLine)
    {
 
       if (iLine < 0)
@@ -4893,16 +5030,16 @@ namespace user
 
       }
 
-      lprect->top = (int)(iLine * m_dItemHeight);
+      lprect->top = (::i32)(iLine * m_dItemHeight);
 
-      lprect->bottom = (int)(lprect->top + m_dItemHeight);
+      lprect->bottom = (::i32)(lprect->top + m_dItemHeight);
 
       return true;
 
    }
 
 
-   double plain_edit::plain_edit_get_line_extent(::draw2d::graphics_pointer & pgraphics, ::collection::index iLine, character_count iChar)
+   ::f64 plain_edit::plain_edit_get_line_extent(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iLine, character_count iChar)
    {
 
       if (iLine < 0 || iChar < 0)
@@ -4946,13 +5083,15 @@ namespace user
 
       }
 
-      pgraphics->set_font(this, ::e_element_none);
+      pdraw2dgraphics->set_font(this, ::e_element_none);
 
-      pgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias);
+      pdraw2dgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias);
 
-      string strLine = plain_edit_get_expanded_line(pgraphics, iLine, { &iChar });
+      auto iExpandedLength = iChar;
 
-      double_size size = pgraphics->get_text_extent(strLine, (int)iChar);
+      string strLine = plain_edit_get_expanded_line(pdraw2dgraphics, iLine, { &iExpandedLength });
+
+      ::f64_size size = pdraw2dgraphics->get_text_extent(strLine, (::i32)iExpandedLength);
 
       return size.cx;
 
@@ -4960,12 +5099,12 @@ namespace user
    }
 
 
-   ::collection::index plain_edit::plain_edit_sel_to_line_x(::draw2d::graphics_pointer & pgraphics, character_count iSel, int & x)
+   ::collection::index plain_edit::plain_edit_sel_to_line_x(::draw2d::graphics_pointer & pdraw2dgraphics, character_count iSel, ::i32 & x)
    {
 
       //_synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      ::int_rectangle rectangleX;
+      ::i32_rectangle rectangleX;
 
       GetFocusRect(rectangleX);
 
@@ -4985,7 +5124,7 @@ namespace user
 
             character_count iRel = iSel - i1;
 
-            x = (int)plain_edit_get_line_extent(pgraphics, iLine, iRel);
+            x = (::i32)plain_edit_get_line_extent(pdraw2dgraphics, iLine, iRel);
 
             return iLine;
 
@@ -5000,7 +5139,7 @@ namespace user
    }
 
 
-   character_count plain_edit::plain_edit_line_column_to_sel(::draw2d::graphics_pointer & pgraphics, ::collection::index iLine, ::collection::index iColumn)
+   character_count plain_edit::plain_edit_line_column_to_sel(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iLine, ::collection::index iColumn)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -5008,7 +5147,7 @@ namespace user
       while (iLine < 0)
       {
 
-         plain_edit_one_line_up(pgraphics);
+         plain_edit_one_line_up(pdraw2dgraphics);
 
          if (m_iImpactOffset == 0)
          {
@@ -5034,7 +5173,7 @@ namespace user
 
       character_count iLineOffset = -1;
 
-      for (int i = 0; i < iLine; i++)
+      for (::i32 i = 0; i < iLine; i++)
       {
 
          auto iNext = iOffset + m_iaLineLength[i];
@@ -5104,28 +5243,28 @@ namespace user
    }
 
 
-   character_count plain_edit::plain_edit_line_x_to_sel(::draw2d::graphics_pointer & pgraphics, ::collection::index iLine, int x)
+   character_count plain_edit::plain_edit_line_x_to_sel(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iLine, ::i32 x)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      defer_constructø(pgraphics);
+      defer_constructø(pdraw2dgraphics);
 
-      pgraphics->set_font(this, ::e_element_none);
+      pdraw2dgraphics->set_font(this, ::e_element_none);
 
-      pgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias);
+      pdraw2dgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias);
 
-      character_count iChar = _plain_edit_line_x_to_sel(pgraphics, iLine, x);
+      character_count iChar = _plain_edit_line_x_to_sel(pdraw2dgraphics, iLine, x);
 
       return iChar;
 
    }
 
 
-   character_count plain_edit::_plain_edit_line_x_to_sel(::draw2d::graphics_pointer & pgraphics, ::collection::index iLine, int x)
+   character_count plain_edit::_plain_edit_line_x_to_sel(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iLine, ::i32 x)
    {
 
-      character_count iChar = plain_edit_line_char_hit_test(pgraphics, x, iLine);
+      character_count iChar = plain_edit_line_char_hit_test(pdraw2dgraphics, x, iLine);
 
       return iChar;
 
@@ -5133,12 +5272,12 @@ namespace user
 
 
 
-   ::collection::index plain_edit::plain_edit_sel_to_column_x(::draw2d::graphics_pointer & pgraphics, character_count iSel, int & x)
+   ::collection::index plain_edit::plain_edit_sel_to_column_x(::draw2d::graphics_pointer & pdraw2dgraphics, character_count iSel, ::i32 & x)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      ::int_rectangle rectangleX;
+      ::i32_rectangle rectangleX;
 
       GetFocusRect(rectangleX);
 
@@ -5159,9 +5298,9 @@ namespace user
 
             character_count iRel = iSel - i1;
 
-            int xCharacter;
+            ::i32 xCharacter;
 
-            xCharacter = (int)(plain_edit_get_line_extent(pgraphics, iLine, iRel));
+            xCharacter = (::i32)(plain_edit_get_line_extent(pdraw2dgraphics, iLine, iRel));
 
             xCharacter = rectangleX.left + xCharacter;
 
@@ -5178,7 +5317,7 @@ namespace user
    }
 
 
-   ::collection::index plain_edit::plain_edit_sel_to_column(::draw2d::graphics_pointer & pgraphics, character_count iSel)
+   ::collection::index plain_edit::plain_edit_sel_to_column(::draw2d::graphics_pointer & pdraw2dgraphics, character_count iSel)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -5210,12 +5349,12 @@ namespace user
    }
 
 
-   character_count plain_edit::plain_edit_char_hit_test(::draw2d::graphics_pointer & pgraphics, const ::int_point & pointParam)
+   character_count plain_edit::plain_edit_char_hit_test(::draw2d::graphics_pointer & pdraw2dgraphics, const ::i32_point & pointParam)
    {
 
-      ::int_point point(pointParam);
+      ::i32_point point(pointParam);
 
-      ::int_rectangle rectangleX;
+      ::i32_rectangle rectangleX;
 
       GetFocusRect(rectangleX);
 
@@ -5226,7 +5365,7 @@ namespace user
       //if (m_dLineHeight > 0)
       //{
 
-      //   int iVerticalOffsetModule = (int)fmod(pointOffset.y, m_dLineHeight);
+      //   ::i32 iVerticalOffsetModule = (::i32)fmod(pointOffset.y, m_dLineHeight);
 
       //   if (iVerticalOffsetModule > 0)
       //   {
@@ -5237,9 +5376,9 @@ namespace user
 
       //}
 
-      double dLineHeight;
+      ::f64 dLineHeight;
 
-      double Δy = 0;
+      ::f64 Δy = 0;
 
       bool bFound = false;
 
@@ -5298,12 +5437,12 @@ namespace user
 
       }
 
-      return plain_edit_line_char_hit_test(pgraphics, point.x, iLine);
+      return plain_edit_line_char_hit_test(pdraw2dgraphics, point.x, iLine);
 
    }
 
 
-   character_count plain_edit::plain_edit_line_char_hit_test(::draw2d::graphics_pointer & pgraphics, int px, ::collection::index iLine)
+   character_count plain_edit::plain_edit_line_char_hit_test(::draw2d::graphics_pointer & pdraw2dgraphics, ::i32 px, ::collection::index iLine)
    {
       
       if(iLine < 0)
@@ -5315,13 +5454,13 @@ namespace user
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      ::int_rectangle rectangleX;
+      ::i32_rectangle rectangleX;
 
       GetFocusRect(rectangleX);
 
       auto pointOffset = get_context_offset();
 
-      px -= (int)(rectangleX.left - pointOffset.x);
+      px -= (::i32)(rectangleX.left - pointOffset.x);
 
       if (px <= 0)
       {
@@ -5330,15 +5469,15 @@ namespace user
 
       }
 
-      //int lim = 0;
+      //::i32 lim = 0;
 
       //bool bFound = false;
 
-      string strLine = plain_edit_get_line(pgraphics, iLine);
+      string strLine = plain_edit_get_line(pdraw2dgraphics, iLine);
 
-      int lim2 = 0;
+      ::i32 lim2 = 0;
 
-      int lim1;
+      ::i32 lim1;
 
       const_char_pointer psz = strLine;
 
@@ -5379,17 +5518,17 @@ namespace user
 
          strExtent = string(psz, pszEnd - psz);
 
-         replace_tab(0, strExtent, m_iTabWidth);
+         //replace_tab(0, strExtent, m_iPlainEditTabWidth);
 
-         int x;
+         ::i32 x;
 
-         x = (int)(plain_edit_get_line_extent(pgraphics, iLine, strExtent.length()));
+         x = (::i32)(plain_edit_get_line_extent(pdraw2dgraphics, iLine, strExtent.length()));
 
          lim2 = x;
 
          //lim = lim2;
 
-         int iMid = (lim2 - lim1) * 3 / 4;
+         ::i32 iMid = (lim2 - lim1) / 2;
 
          if (px >= lim1 && px <= lim1 + iMid)
          {
@@ -5562,19 +5701,19 @@ namespace user
    }
 
 
-   void plain_edit::plain_edit_on_file_update(::draw2d::graphics_pointer & pgraphics)
+   void plain_edit::plain_edit_on_file_update(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       //m_bGetTextNeedUpdate = true;
 
-      plain_edit_create_line_index(pgraphics);
+      plain_edit_create_line_index(pdraw2dgraphics);
 
       m_dy = -1;
 
    }
 
 
-   void plain_edit::plain_edit_create_line_index(::draw2d::graphics_pointer & pgraphics)
+   void plain_edit::plain_edit_create_line_index(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -5583,11 +5722,11 @@ namespace user
 
       m.set_size(1024 * 1024);
 
-      char * buf = (char *)m.data();
+      char_pointer buf = (char_pointer )m.data();
 
       memsize uRead;
 
-      char * psz;
+      char_pointer psz;
 
       m_ptree->m_peditfile->seek(0, ::e_seek_set);
 
@@ -5604,7 +5743,7 @@ namespace user
 
       }
 
-      int iLineSize = 0;
+      ::i32 iLineSize = 0;
 
       m_iaLineLength.erase_all();
 
@@ -5612,7 +5751,7 @@ namespace user
 
       memsize uiPos;
 
-      int iLastR = 0;
+      ::i32 iLastR = 0;
 
       enum_line eline = e_line_end_eof;
 
@@ -5793,7 +5932,7 @@ namespace user
    }
 
 
-   void plain_edit::plain_edit_update_line_index(::draw2d::graphics_pointer & pgraphics, ::collection::index iLine)
+   void plain_edit::plain_edit_update_line_index(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iLine)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -5811,11 +5950,11 @@ namespace user
 
       m.set_size(1024);
 
-      char * buf = (char *)m.data();
+      char_pointer buf = (char_pointer )m.data();
 
       memsize uRead;
 
-      char * psz;
+      char_pointer psz;
 
       m_ptree->m_peditfile->seek(iOffset, ::e_seek_set);
 
@@ -5832,11 +5971,11 @@ namespace user
 
       }
 
-      int iLineSize = 0;
+      ::i32 iLineSize = 0;
 
       memsize uiPos;
 
-      int iLastR = 0;
+      ::i32 iLastR = 0;
 
       bool bSet = false;
 
@@ -5996,13 +6135,13 @@ namespace user
       //
       //            string str;
       //
-      //            ::wd32_character unsigned int[2];
+      //            ::wd32_character ::u32[2];
       //
-      //            unsigned int[0] = pusermessage->m_wparam;
+      //            ::u32[0] = pusermessage->m_wparam;
       //
-      //            unsigned int[1] = 0;
+      //            ::u32[1] = 0;
       //
-      //            str = wd32_to_ansi(unsigned int, 1);
+      //            str = wd32_to_ansi(::u32, 1);
       //
       //            insert_text(str);
       //
@@ -6014,7 +6153,7 @@ namespace user
    }
 
 
-   void plain_edit::plain_edit_on_delete_surrounding_text(::draw2d::graphics_pointer & pgraphics, character_count beforeLength, character_count afterLength)
+   void plain_edit::plain_edit_on_delete_surrounding_text(::draw2d::graphics_pointer & pdraw2dgraphics, character_count beforeLength, character_count afterLength)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -6074,7 +6213,7 @@ namespace user
             if (!bFullUpdate)
             {
 
-               iLineUpdate = plain_edit_sel_to_line(pgraphics, i1);
+               iLineUpdate = plain_edit_sel_to_line(pdraw2dgraphics, i1);
 
             }
 
@@ -6138,7 +6277,7 @@ namespace user
             if (!bFullUpdate)
             {
 
-               iLineUpdate = plain_edit_sel_to_line(pgraphics, i1);
+               iLineUpdate = plain_edit_sel_to_line(pdraw2dgraphics, i1);
 
             }
 
@@ -6164,9 +6303,9 @@ namespace user
 
       }
 
-      plain_edit_update(pgraphics, bFullUpdate, iLineUpdate);
+      plain_edit_update(pdraw2dgraphics, bFullUpdate, iLineUpdate);
 
-      _ensure_selection_visible_x(pgraphics);
+      _ensure_selection_visible_x(pdraw2dgraphics);
 
    }
 
@@ -6275,7 +6414,7 @@ namespace user
    }
 
 
-   inline const_char_pointer _001UnicodeNext(const_char_pointer psz, int * piError)
+   inline const_char_pointer _001UnicodeNext(const_char_pointer psz, character_count * piRemaining)
    {
 
       if (!*psz)
@@ -6290,16 +6429,32 @@ namespace user
       if (pszTry)
       {
 
+         auto count = pszTry - psz;
+
+         if (piRemaining)
+         {
+
+            if (count > *piRemaining)
+            {
+
+               return nullptr;
+
+            }
+
+            *piRemaining -= count;
+
+         }
+
          return pszTry;
 
       }
 
-      return unicode_next(psz, piError);
+      return unicode_next(psz, piRemaining);
 
    }
 
 
-   void plain_edit::_plain_edit_update_for_delete(::draw2d::graphics_pointer & pgraphics, const ::block & block, ::character_count i1, ::collection::index & iLine1, ::collection::index & iLine2)
+   void plain_edit::_plain_edit_update_for_delete(::draw2d::graphics_pointer & pdraw2dgraphics, const ::block & block, ::character_count i1, ::collection::index & iLine1, ::collection::index & iLine2)
    {
 
       ::string strSel(block);
@@ -6311,9 +6466,9 @@ namespace user
       if (bFullUpdate)
       {
 
-         iLine1 = plain_edit_sel_to_line(pgraphics, i1);
+         iLine1 = plain_edit_sel_to_line(pdraw2dgraphics, i1);
 
-         iLine2 = plain_edit_sel_to_line(pgraphics, i2);
+         iLine2 = plain_edit_sel_to_line(pdraw2dgraphics, i2);
 
          ::string_array_base straLinesDeleted;
 
@@ -6349,7 +6504,7 @@ namespace user
       else
       {
 
-         iLine1 = plain_edit_sel_to_line(pgraphics, i1);
+         iLine1 = plain_edit_sel_to_line(pdraw2dgraphics, i1);
 
          auto & iLineLength = m_iaLineLength[iLine1];
 
@@ -6364,7 +6519,7 @@ namespace user
    }
 
 
-   bool plain_edit::_plain_edit_on_delete(::draw2d::graphics_pointer & pgraphics, ::collection::index & iLineUpdate, ::character_count & i1, ::character_count & i2, bool bBackIfSelectionEmpty)
+   bool plain_edit::_plain_edit_on_delete(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index & iLineUpdate, ::character_count & i1, ::character_count & i2, bool bBackIfSelectionEmpty)
    {
 
       bool bFullUpdate = false;
@@ -6440,11 +6595,12 @@ namespace user
 
             get_text(strSel, iSample1, iSample2);
 
-            int iError = 0;
+            // unicode_next receives the available byte count, not an error flag.
+            character_count countRemaining = strSel.length();
 
-            auto pszNext = _001UnicodeNext(strSel.begin(), &iError);
+            auto pszNext = _001UnicodeNext(strSel.begin(), &countRemaining);
 
-            if (::is_null(pszNext) || iError > 0)
+            if (::is_null(pszNext) || pszNext <= strSel.begin())
             {
 
                return false;
@@ -6474,13 +6630,21 @@ namespace user
 
       on_before_change_text();
 
-      get_text(strSel, i1, i2);
+      ::collection::index a1 = i1;
+      ::collection::index a2 = i2;
+
+      ::string strSelWithoutDataPacks;
+
+      get_text(strSel, i1, i2, &a1, &a2, &strSelWithoutDataPacks);
+
+      i1 = a1;
+      i2 = a2;
 
       ::collection::index iLine1 = -1;
       
       ::collection::index iLine2 = -1;
 
-      _plain_edit_update_for_delete(pgraphics, strSel, i1, iLine1, iLine2);
+      _plain_edit_update_for_delete(pdraw2dgraphics, strSelWithoutDataPacks, i1, iLine1, iLine2);
 
       m_ptree->m_peditfile->seek(i1, ::e_seek_set);
 
@@ -6580,7 +6744,7 @@ namespace user
 
       //   //on_before_change_text();
 
-      //   //char buf[512];
+      //   //::i8 buf[512];
 
       //   //memory_set(buf, 0, sizeof(buf));
 
@@ -6663,7 +6827,7 @@ namespace user
       //   if (!bFullUpdate)
       //   {
 
-      //      iLineUpdate = plain_edit_sel_to_line(pgraphics, i1);
+      //      iLineUpdate = plain_edit_sel_to_line(pdraw2dgraphics, i1);
 
       //   }
 
@@ -6685,14 +6849,14 @@ namespace user
 
    //}
 
-   //plain_edit_update(pgraphics, bFullUpdate, iLineUpdate);
+   //plain_edit_update(pdraw2dgraphics, bFullUpdate, iLineUpdate);
 
-   //_ensure_selection_visible_x(pgraphics);
+   //_ensure_selection_visible_x(pdraw2dgraphics);
       return true;
    }
 
 
-   void plain_edit::plain_edit_on_delete(::draw2d::graphics_pointer & pgraphics, bool bBackIfSelectionEmpty)
+   void plain_edit::plain_edit_on_delete(::draw2d::graphics_pointer & pdraw2dgraphics, bool bBackIfSelectionEmpty)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -6771,7 +6935,7 @@ namespace user
 
             //      get_text(strSel, iSample1, iSample2);
 
-            //      int iError = 0;
+            //      ::i32 iError = 0;
 
             //      auto pszNext = unicode_next(strSel.begin(), &iError);
 
@@ -6812,9 +6976,9 @@ namespace user
             //   //if (bFullUpdate)
             //   //{
 
-            //      int iLine1 = plain_edit_char_to_line(pgraphics, i1);
+            //      ::i32 iLine1 = plain_edit_char_to_line(pdraw2dgraphics, i1);
 
-            //      int iLine2 = plain_edit_char_to_line(pgraphics, i2);
+            //      ::i32 iLine2 = plain_edit_char_to_line(pdraw2dgraphics, i2);
 
             //      ::string_array_base straLinesDeleted;
 
@@ -6836,7 +7000,7 @@ namespace user
             //   else
             //   {
 
-            //      iLineUpdate = plain_edit_sel_to_line(pgraphics, i1);
+            //      iLineUpdate = plain_edit_sel_to_line(pdraw2dgraphics, i1);
 
             //      m_iaLineLength[iLineUpdate] -= strSel.size();
 
@@ -6886,7 +7050,7 @@ namespace user
 
             //   //on_before_change_text();
 
-            //   //char buf[512];
+            //   //::i8 buf[512];
 
             //   //memory_set(buf, 0, sizeof(buf));
 
@@ -6969,7 +7133,7 @@ namespace user
             //   if (!bFullUpdate)
             //   {
 
-            //      iLineUpdate = plain_edit_sel_to_line(pgraphics, i1);
+            //      iLineUpdate = plain_edit_sel_to_line(pdraw2dgraphics, i1);
 
             //   }
 
@@ -7015,7 +7179,7 @@ namespace user
 
 
 
-         if (_plain_edit_on_delete(pgraphics, iLineUpdate, i1, i2, bBackIfSelectionEmpty))
+         if (_plain_edit_on_delete(pdraw2dgraphics, iLineUpdate, i1, i2, bBackIfSelectionEmpty))
          {
 
             if (bBackIfSelectionEmpty)
@@ -7063,9 +7227,9 @@ namespace user
 
             _update_line_start_array(iLineUpdate);
 
-            _plain_edit_update_extents(pgraphics, iLineUpdate, iLineUpdate);
+            _plain_edit_update_extents(pdraw2dgraphics, iLineUpdate, iLineUpdate);
 
-            _ensure_selection_visible_x(pgraphics);
+            _ensure_selection_visible_x(pdraw2dgraphics);
 
          }
          else
@@ -7101,23 +7265,23 @@ namespace user
 
       //auto pdraw2d = psystem->draw2d();
 
-      //auto pgraphics = pdraw2d->create_memory_graphics(this);
+      //auto pdraw2dgraphics = pdraw2d->create_memory_graphics({}, this);
 
-      //if (plain_edit_delete_sel(pgraphics, bFullUpdate, iLineUpdate))
+      //if (plain_edit_delete_sel(pdraw2dgraphics, bFullUpdate, iLineUpdate))
       //{
 
-      //   plain_edit_update(pgraphics, bFullUpdate, iLineUpdate);
+      //   plain_edit_update(pdraw2dgraphics, bFullUpdate, iLineUpdate);
 
       //}
 
-      queue_graphics_call([this, bBackIfSelectionEmpty, actioncontext](::draw2d::graphics_pointer & pgraphics)
+      queue_graphics_call([this, bBackIfSelectionEmpty, actioncontext](::draw2d::graphics_pointer & pdraw2dgraphics)
       {
 
          on_reset_focus_start_tick();
 
-         plain_edit_on_delete(pgraphics, bBackIfSelectionEmpty);
+         plain_edit_on_delete(pdraw2dgraphics, bBackIfSelectionEmpty);
 
-         plain_edit_on_after_change_text(pgraphics, actioncontext);
+         plain_edit_on_after_change_text(pdraw2dgraphics, actioncontext);
 
       });
 
@@ -7128,7 +7292,7 @@ namespace user
    }
 
 
-   //bool plain_edit::plain_edit_delete_sel(::draw2d::graphics_pointer & pgraphics, bool & bFullUpdate, ::collection::index & iLineUpdate)
+   //bool plain_edit::plain_edit_delete_sel(::draw2d::graphics_pointer & pdraw2dgraphics, bool & bFullUpdate, ::collection::index & iLineUpdate)
    //{
 
    //   _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -7177,7 +7341,7 @@ namespace user
    //   if (!bFullUpdate)
    //   {
 
-   //      iLineUpdate = plain_edit_sel_to_line(pgraphics, i1);
+   //      iLineUpdate = plain_edit_sel_to_line(pdraw2dgraphics, i1);
 
    //   }
 
@@ -7224,9 +7388,9 @@ namespace user
 
          auto pdraw2d = psystem->draw2d();
 
-         auto pgraphics = pdraw2d->create_memory_graphics(this);
+         auto pdraw2dgraphics = pdraw2d->create_memory_graphics({}, draw2d_domain());
 
-         plain_edit_update(pgraphics, bFullUpdate, iLineUpdate);
+         plain_edit_update(pdraw2dgraphics, bFullUpdate, iLineUpdate);
 
       }
 
@@ -7279,12 +7443,12 @@ namespace user
 
       bFullUpdate = strSel.find_index('\n') >= 0 || strSel.find_index('\r') >= 0;
 
-      ::draw2d::graphics_pointer pgraphics;
+      ::draw2d::graphics_pointer pdraw2dgraphics;
 
       if (!bFullUpdate)
       {
 
-         iLineUpdate = plain_edit_sel_to_line(pgraphics, i1);
+         iLineUpdate = plain_edit_sel_to_line(pdraw2dgraphics, i1);
 
       }
 
@@ -7393,7 +7557,7 @@ namespace user
 
       auto pinsertitem = ::as_pointer(pinsertitemParam);
 
-      queue_graphics_call([this, pinsertitem](::draw2d::graphics_pointer & pgraphics)
+      queue_graphics_call([this, pinsertitem](::draw2d::graphics_pointer & pdraw2dgraphics)
       {
 
          ::collection::index iLine1 = -1;
@@ -7401,7 +7565,7 @@ namespace user
          ::collection::index iLine2 = -1;
 
          _plain_edit_update_for_delete(
-            pgraphics,
+            pdraw2dgraphics,
             { pinsertitem->m_pdata, pinsertitem->m_size },
             pinsertitem->m_position,
             iLine1,
@@ -7412,13 +7576,13 @@ namespace user
          //if (iLine2 == iLine1)
          //{
 
-         //   _plain_edit_update_extents(pgraphics, iLine1, iLine2);
+         //   _plain_edit_update_extents(pdraw2dgraphics, iLine1, iLine2);
 
          //}
          //else
          {
 
-            _plain_edit_update_extents(pgraphics, -1, -1);
+            _plain_edit_update_extents(pdraw2dgraphics, -1, -1);
 
          }
 
@@ -7432,7 +7596,7 @@ namespace user
 
       auto pdeleteitem = ::as_pointer(pdeleteitemParam);
 
-      queue_graphics_call([this, pdeleteitem](::draw2d::graphics_pointer & pgraphics)
+      queue_graphics_call([this, pdeleteitem](::draw2d::graphics_pointer & pdraw2dgraphics)
       {
 
          ::collection::index iLine1 = -1;
@@ -7440,7 +7604,7 @@ namespace user
          ::collection::index iLine2 = -1;
 
          _plain_edit_update_for_insert(
-            pgraphics,
+            pdraw2dgraphics,
             pdeleteitem->m_memstorage,
             pdeleteitem->m_position,
             iLine1, 
@@ -7451,13 +7615,13 @@ namespace user
          //if (iLine2 == iLine1)
          //{
 
-         //   _plain_edit_update_extents(pgraphics, iLine1, iLine2);
+         //   _plain_edit_update_extents(pdraw2dgraphics, iLine1, iLine2);
 
          //}
          //else
          {
 
-            _plain_edit_update_extents(pgraphics, -1, -1);
+            _plain_edit_update_extents(pdraw2dgraphics, -1, -1);
 
          }
 
@@ -7515,7 +7679,7 @@ namespace user
 
       auto pdeleteitem = ::as_pointer(pdeleteitemParam);
 
-      queue_graphics_call([this, pdeleteitem](::draw2d::graphics_pointer & pgraphics)
+      queue_graphics_call([this, pdeleteitem](::draw2d::graphics_pointer & pdraw2dgraphics)
       {
 
          ::collection::index iLine1 = -1;
@@ -7523,7 +7687,7 @@ namespace user
          ::collection::index iLine2 = -1;
 
          _plain_edit_update_for_delete(
-            pgraphics,
+            pdraw2dgraphics,
             pdeleteitem->m_memstorage,
             pdeleteitem->m_position,
             iLine1,
@@ -7534,13 +7698,13 @@ namespace user
          //if (iLine2 == iLine1)
          //{
 
-         //   _plain_edit_update_extents(pgraphics, iLine1, iLine2);
+         //   _plain_edit_update_extents(pdraw2dgraphics, iLine1, iLine2);
 
          //}
          //else
          {
 
-            _plain_edit_update_extents(pgraphics, -1, -1);
+            _plain_edit_update_extents(pdraw2dgraphics, -1, -1);
 
          }
 
@@ -7554,7 +7718,7 @@ namespace user
 
       auto pinsertitem = ::as_pointer(pinsertitemParam);
 
-      queue_graphics_call([this, pinsertitem](::draw2d::graphics_pointer & pgraphics)
+      queue_graphics_call([this, pinsertitem](::draw2d::graphics_pointer & pdraw2dgraphics)
       {
 
          ::collection::index iLine1 = -1;
@@ -7562,7 +7726,7 @@ namespace user
          ::collection::index iLine2 = -1;
 
          _plain_edit_update_for_insert(
-            pgraphics,
+            pdraw2dgraphics,
             {pinsertitem->m_pdata, pinsertitem->m_size},
             pinsertitem->m_position,
             iLine1,
@@ -7573,13 +7737,13 @@ namespace user
          //if (iLine2 == iLine1)
          //{
 
-         //   _plain_edit_update_extents(pgraphics, iLine1, iLine2);
+         //   _plain_edit_update_extents(pdraw2dgraphics, iLine1, iLine2);
 
          //}
          //else
          {
 
-            _plain_edit_update_extents(pgraphics, -1, -1);
+            _plain_edit_update_extents(pdraw2dgraphics, -1, -1);
 
          }
 
@@ -7592,7 +7756,7 @@ namespace user
    void plain_edit::_001OnMessageKey(::message::message * pmessage)
    {
 
-      ::draw2d::graphics_pointer pgraphics;
+      ::draw2d::graphics_pointer pdraw2dgraphics;
 
       bool bUpdate = true;
 
@@ -7620,9 +7784,9 @@ namespace user
 
             ptopic->m_puserelement = this;
 
-            ptopic->m_actioncontext.m_pmessage = pmessage;
-
             ptopic->m_actioncontext = ::e_source_user;
+
+            ptopic->m_actioncontext.m_pmessage = pmessage;
 
             route(ptopic);
 
@@ -7662,6 +7826,19 @@ namespace user
 
                route(ptopic);
 
+               // Topic routing does not bubble through layout parents. Give the
+               // enclosing dialog form its default-action fallback explicitly.
+               if (!ptopic->m_bRet && ptopic->m_bOk && !m_bMultiLine)
+               {
+                  for (auto parent = static_cast<::user::interaction *>(this)->get_parent();
+                     parent; parent = parent->get_parent())
+                  {
+                     if (!parent->is_true("tab_focus_scope")) continue;
+                     parent->handle(ptopic, nullptr);
+                     break;
+                  }
+               }
+
                if (!ptopic->m_bRet && ptopic->m_bOk)
                {
 
@@ -7692,7 +7869,7 @@ namespace user
 
             if (!m_bMultiLine)
             {
-
+               if (handle_tab_key(pmessage)) return;
                pkey->previous();
 
                auto ptopic = create_topic(::id_tab_key);
@@ -7814,10 +7991,10 @@ namespace user
 
                //   _001DeleteSel();
 
-               //   //queue_graphics_call([this](::draw2d::graphics_pointer & pgraphics)
+               //   //queue_graphics_call([this](::draw2d::graphics_pointer & pdraw2dgraphics)
                //   //{
 
-               //   //   plain_edit_on_delete(pgraphics);
+               //   //   plain_edit_on_delete(pdraw2dgraphics);
 
                //   //});
 
@@ -7941,16 +8118,16 @@ namespace user
 
                }
 
-               queue_graphics_call([this, bShift](::draw2d::graphics_pointer & pgraphics)
+               queue_graphics_call([this, bShift](::draw2d::graphics_pointer & pdraw2dgraphics)
                   {
 
                      on_reset_focus_start_tick();
 
-                     int x;
+                     ::i32 x;
 
-                     ::collection::index iLine = plain_edit_sel_to_line_x(pgraphics, m_ptree->m_iSelEnd, x);
+                     ::collection::index iLine = plain_edit_sel_to_line_x(pdraw2dgraphics, m_ptree->m_iSelEnd, x);
 
-                     ::int_rectangle rectangleX;
+                     ::i32_rectangle rectangleX;
 
                      GetFocusRect(rectangleX);
 
@@ -7963,7 +8140,7 @@ namespace user
 
                      }
 
-                     m_ptree->m_iSelEnd = plain_edit_line_x_to_sel(pgraphics, iLine, m_iColumnX);
+                     m_ptree->m_iSelEnd = plain_edit_line_x_to_sel(pdraw2dgraphics, iLine, m_iColumnX);
 
                      if (!bShift)
                      {
@@ -7972,7 +8149,7 @@ namespace user
 
                      }
 
-                     _001EnsureVisibleLine(pgraphics, iLine);
+                     _001EnsureVisibleLine(pdraw2dgraphics, iLine);
 
                   });
 
@@ -7987,16 +8164,16 @@ namespace user
 
                }
 
-               queue_graphics_call([this, bShift](::draw2d::graphics_pointer & pgraphics)
+               queue_graphics_call([this, bShift](::draw2d::graphics_pointer & pdraw2dgraphics)
                   {
 
                      on_reset_focus_start_tick();
 
-                     int x;
+                     ::i32 x;
 
-                     ::collection::index iLine = plain_edit_sel_to_line_x(pgraphics, m_ptree->m_iSelEnd, x);
+                     ::collection::index iLine = plain_edit_sel_to_line_x(pdraw2dgraphics, m_ptree->m_iSelEnd, x);
 
-                     ::int_rectangle rectangleX;
+                     ::i32_rectangle rectangleX;
 
                      GetFocusRect(rectangleX);
 
@@ -8008,7 +8185,7 @@ namespace user
                         iLine = m_iaLineIndex.get_upper_bound();
 
                      }
-                     m_ptree->m_iSelEnd = plain_edit_line_x_to_sel(pgraphics, iLine, m_iColumnX);
+                     m_ptree->m_iSelEnd = plain_edit_line_x_to_sel(pdraw2dgraphics, iLine, m_iColumnX);
 
                      if (!bShift)
                      {
@@ -8017,7 +8194,7 @@ namespace user
 
                      }
 
-                     _001EnsureVisibleLine(pgraphics, iLine);
+                     _001EnsureVisibleLine(pdraw2dgraphics, iLine);
 
                   });
 
@@ -8079,7 +8256,7 @@ namespace user
 
                      //   information() << "SelEnd : " << psetsel->m_iPreviousSelEnd;
 
-                     //   char buf[512];
+                     //   ::i8 buf[512];
 
                      //   memory_set(buf, 0, sizeof(buf));
 
@@ -8104,7 +8281,7 @@ namespace user
                      //      if (scopedstr == nullptr)
                      //      {
 
-                     //         psz = maximum((char *)buf, (char *)&buf[iCur - 1]);
+                     //         psz = maximum((char_pointer )buf, (char_pointer )&buf[iCur - 1]);
 
                      //      }
 
@@ -8128,7 +8305,7 @@ namespace user
                      //   if (!bFullUpdate)
                      //   {
 
-                     //      iLineUpdate = plain_edit_sel_to_line(pgraphics, i1);
+                     //      iLineUpdate = plain_edit_sel_to_line(pdraw2dgraphics, i1);
 
                      //   }
 
@@ -8162,18 +8339,27 @@ namespace user
                if (is_text_composition_active())
                {
 
+#ifdef WINDOWS_DESKTOP
+
+                  // Match Backspace: finish composition before a deletion.
+                  on_text_composition_done();
+
+#else
+
                   return;
+
+#endif
 
                }
 
-               if (is_window_enabled())
+               if (is_window_enabled() && !m_bReadOnly)
                {
 
                   _001DeleteSel(false, e_source_user);
-                  //queue_graphics_call([this](::draw2d::graphics_pointer & pgraphics)
+                  //queue_graphics_call([this](::draw2d::graphics_pointer & pdraw2dgraphics)
                   //{
 
-                  //   plain_edit_on_delete(pgraphics);
+                  //   plain_edit_on_delete(pdraw2dgraphics);
 
                   //});
 
@@ -8196,14 +8382,14 @@ namespace user
 
                }
 
-               queue_graphics_call([this, bShift](::draw2d::graphics_pointer & pgraphics)
+               queue_graphics_call([this, bShift](::draw2d::graphics_pointer & pdraw2dgraphics)
                   {
 
                      on_reset_focus_start_tick();
 
-                     int x;
+                     ::i32 x;
 
-                     ::collection::index iLine = plain_edit_sel_to_line_x(pgraphics, m_ptree->m_iSelEnd, x);
+                     ::collection::index iLine = plain_edit_sel_to_line_x(pdraw2dgraphics, m_ptree->m_iSelEnd, x);
 
                      iLine--;
 
@@ -8221,7 +8407,7 @@ namespace user
 
                      }
 
-                     m_ptree->m_iSelEnd = plain_edit_line_x_to_sel(pgraphics, iLine, x);
+                     m_ptree->m_iSelEnd = plain_edit_line_x_to_sel(pdraw2dgraphics, iLine, x);
 
                      if (!bShift)
                      {
@@ -8230,9 +8416,9 @@ namespace user
 
                      }
 
-                     _001EnsureVisibleLine(pgraphics, iLine);
+                     _001EnsureVisibleLine(pdraw2dgraphics, iLine);
 
-                     _ensure_selection_visible_x(pgraphics);
+                     _ensure_selection_visible_x(pdraw2dgraphics);
 
                   });
 
@@ -8247,14 +8433,14 @@ namespace user
 
                }
 
-               queue_graphics_call([this, bShift](::draw2d::graphics_pointer & pgraphics)
+               queue_graphics_call([this, bShift](::draw2d::graphics_pointer & pdraw2dgraphics)
                   {
 
                      on_reset_focus_start_tick();
 
-                     int x;
+                     ::i32 x;
 
-                     ::collection::index iLine = plain_edit_sel_to_line_x(pgraphics, m_ptree->m_iSelEnd, x);
+                     ::collection::index iLine = plain_edit_sel_to_line_x(pdraw2dgraphics, m_ptree->m_iSelEnd, x);
 
                      iLine++;
 
@@ -8272,7 +8458,7 @@ namespace user
 
                      }
 
-                     m_ptree->m_iSelEnd = plain_edit_line_x_to_sel(pgraphics, iLine, x);
+                     m_ptree->m_iSelEnd = plain_edit_line_x_to_sel(pdraw2dgraphics, iLine, x);
 
                      if (!bShift)
                      {
@@ -8282,9 +8468,9 @@ namespace user
 
                      }
 
-                     _001EnsureVisibleLine(pgraphics, iLine);
+                     _001EnsureVisibleLine(pdraw2dgraphics, iLine);
 
-                     _ensure_selection_visible_x(pgraphics);
+                     _ensure_selection_visible_x(pdraw2dgraphics);
 
                   });
 
@@ -8313,7 +8499,7 @@ namespace user
                }
                else if (m_ptree->m_iSelEnd < m_ptree->m_peditfile->get_length())
                {
-                  char buf[32];
+                  ::i8 buf[32];
                   m_ptree->m_peditfile->seek(m_ptree->m_iSelEnd, ::e_seek_set);
                   memsize uRead = m_ptree->m_peditfile->read(buf, 32);
                   if (uRead == 2 &&
@@ -8357,8 +8543,8 @@ namespace user
                {
                   if (m_ptree->m_iSelEnd > 2)
                   {
-                     char buf[64];
-                     char * psz;
+                     ::i8 buf[64];
+                     char_pointer psz;
                      m_ptree->m_peditfile->seek(maximum(0, m_ptree->m_iSelEnd - 32), ::e_seek_set);
                      psz = &buf[minimum(32, m_ptree->m_iSelEnd)];
                      memsize uRead = m_ptree->m_peditfile->read(buf, 64);
@@ -8394,7 +8580,7 @@ namespace user
 
                }
 
-               queue_graphics_call([this, bControl, bShift](::draw2d::graphics_pointer & pgraphics)
+               queue_graphics_call([this, bControl, bShift](::draw2d::graphics_pointer & pdraw2dgraphics)
                   {
 
                      on_reset_focus_start_tick();
@@ -8404,15 +8590,15 @@ namespace user
 
                         m_ptree->m_iSelEnd = 0;
 
-                        _001EnsureVisibleLine(pgraphics, 0);
+                        _001EnsureVisibleLine(pdraw2dgraphics, 0);
 
                      }
                      else
                      {
 
-                        ::collection::index iLine = plain_edit_sel_to_line(pgraphics, m_ptree->m_iSelEnd);
+                        ::collection::index iLine = plain_edit_sel_to_line(pdraw2dgraphics, m_ptree->m_iSelEnd);
 
-                        m_ptree->m_iSelEnd = plain_edit_line_column_to_sel(pgraphics, iLine, 0);
+                        m_ptree->m_iSelEnd = plain_edit_line_column_to_sel(pdraw2dgraphics, iLine, 0);
 
                      }
 
@@ -8423,7 +8609,7 @@ namespace user
 
                      }
 
-                     _ensure_selection_visible_x(pgraphics);
+                     _ensure_selection_visible_x(pdraw2dgraphics);
 
                      });
 
@@ -8442,7 +8628,7 @@ namespace user
 
                }
 
-               queue_graphics_call([this, bControl, bShift](::draw2d::graphics_pointer & pgraphics)
+               queue_graphics_call([this, bControl, bShift](::draw2d::graphics_pointer & pdraw2dgraphics)
                   {
 
                      on_reset_focus_start_tick();
@@ -8454,21 +8640,21 @@ namespace user
 
                         ::collection::index iLine = m_iaLineIndex.get_upper_bound();
 
-                        m_ptree->m_iSelEnd = plain_edit_line_x_to_sel(pgraphics, iLine, int(m_iaLineLength[iLine]));
+                        m_ptree->m_iSelEnd = plain_edit_line_x_to_sel(pdraw2dgraphics, iLine, ::i32(m_iaLineLength[iLine]));
 
-                        _001EnsureVisibleLine(pgraphics, iLine);
+                        _001EnsureVisibleLine(pdraw2dgraphics, iLine);
 
                      }
                      else
                      {
 
-                        ::collection::index iLine = plain_edit_sel_to_line(pgraphics, m_ptree->m_iSelEnd);
+                        ::collection::index iLine = plain_edit_sel_to_line(pdraw2dgraphics, m_ptree->m_iSelEnd);
 
-                        m_ptree->m_iSelEnd = plain_edit_line_column_to_sel(pgraphics, iLine, -1);
+                        m_ptree->m_iSelEnd = plain_edit_line_column_to_sel(pdraw2dgraphics, iLine, -1);
 
                      }
 
-                     _ensure_selection_visible_x(pgraphics);
+                     _ensure_selection_visible_x(pdraw2dgraphics);
 
                      if (!bShift)
                      {
@@ -8520,14 +8706,14 @@ namespace user
                //                  }
                //
                //                  string str;
-               //                  char ch = 0;
+               //                  ::i8 ch = 0;
                //                  if (pkey->m_ekey == ::user::e_key_tab)
                //                  {
                //
                //                     if (m_bTabInsertSpaces)
                //                     {
                //
-               //                        auto iColumn = plain_edit_sel_to_column(pgraphics, m_ptree->m_iSelEnd);
+               //                        auto iColumn = plain_edit_sel_to_column(pdraw2dgraphics, m_ptree->m_iSelEnd);
                //
                //                        str = string(' ', m_iTabWidth - (iColumn % m_iTabWidth));
                //
@@ -8557,17 +8743,17 @@ namespace user
                //
                //#endif
                //
-               //                     ch = (char)pkey->m_nChar;
+               //                     ch = (::i8)pkey->m_nChar;
                //                     if (ch == '\r')
                //                        ch = '\n';
-               //                     int iChar = (int)pkey->m_nChar;
+               //                     ::i32 iChar = (::i32)pkey->m_nChar;
                //                     if (iChar == '\r')
                //                        iChar = '\n';
                //                     if (bShift)
                //                     {
                //                        iChar |= I32_MINIMUM;
                //                     }
-               //                     int iCode = pkey->m_nFlags & 0xff;
+               //                     ::i32 iCode = pkey->m_nFlags & 0xff;
                //                     if (bShift)
                //                     {
                //                        iCode |= I32_MINIMUM;
@@ -8575,7 +8761,7 @@ namespace user
                //
                //                     if (pkey->m_ekey >= ::user::e_key_a && pkey->m_ekey <= ::user::e_key_z)
                //                     {
-               //                        str = (char)((pkey->m_ekey - ::user::e_key_a) + 'a');
+               //                        str = (::i8)((pkey->m_ekey - ::user::e_key_a) + 'a');
                //                        if (psession->is_key_pressed(::user::e_key_shift))
                //                        {
                //                           str.make_upper();
@@ -8622,12 +8808,12 @@ namespace user
                && pkey->m_ekey != ::user::e_key_page_up && pkey->m_ekey != ::user::e_key_page_down))
             {
 
-               queue_graphics_call([this](::draw2d::graphics_pointer & pgraphics)
+               queue_graphics_call([this](::draw2d::graphics_pointer & pdraw2dgraphics)
                   {
 
-                     int iColumnX;
+                     ::i32 iColumnX;
 
-                     auto iColumn = plain_edit_sel_to_column_x(pgraphics, m_ptree->m_iSelEnd, iColumnX);
+                     auto iColumn = plain_edit_sel_to_column_x(pdraw2dgraphics, m_ptree->m_iSelEnd, iColumnX);
 
                      if (iColumn != m_iColumn)
                      {
@@ -8648,10 +8834,10 @@ namespace user
       if (bUpdate)
       {
 
-         queue_graphics_call([this, bFullUpdate, iLineUpdate](::draw2d::graphics_pointer & pgraphics)
+         queue_graphics_call([this, bFullUpdate, iLineUpdate](::draw2d::graphics_pointer & pdraw2dgraphics)
             {
 
-               plain_edit_update(pgraphics, bFullUpdate, iLineUpdate);
+               plain_edit_update(pdraw2dgraphics, bFullUpdate, iLineUpdate);
 
             });
 
@@ -8683,10 +8869,10 @@ namespace user
 
             str = pkey->m_strText;
 
-            if (str == "\b")
+            if (str == "\b" || str == "\x7f")
             {
 
-               // Ignores backspace
+               // Ignores backspace and delete control characters
 
                // Should be handled as key message (_001MessageKey)
 
@@ -8705,7 +8891,15 @@ namespace user
    }
 
 
-   void plain_edit::get_text_composition_area(::int_rectangle & rectangle)
+   int plain_edit::get_tab_width()
+   {
+
+      return minimum_maximum(m_iPlainEditTabWidth, 1, 64);
+
+   }
+
+
+   void plain_edit::get_text_composition_area(::i32_rectangle & rectangle)
    {
 
       character_count iBeg;
@@ -8714,27 +8908,27 @@ namespace user
 
       get_text_selection(iBeg, iEnd);
 
-      // int x;
+      // ::i32 x;
 
-      //auto pgraphics = ::draw2d::create_memory_graphics();
+      //auto pdraw2dgraphics = ::draw2d::create_memory_graphics();
 
-      //auto iLine = plain_edit_sel_to_line_x(pgraphics, iEnd, x);
+      //auto iLine = plain_edit_sel_to_line_x(pdraw2dgraphics, iEnd, x);
 
-      int x = m_iLastSelectionEndX;
+      ::i32 x = m_iLastSelectionEndX;
 
-      double y = m_iLastSelectionEndLine * m_dLineHeight - get_context_offset().y;
+      ::f64 y = m_iLastSelectionEndLine * m_dLineHeight - get_context_offset().y;
 
-      double y2 = y + m_dLineHeight;
+      ::f64 y2 = y + m_dLineHeight;
 
-      ::int_point point((int)x, (int)y);
+      ::i32_point point((::i32)x, (::i32)y);
 
       rectangle = this->rectangle();
 
-      rectangle.left = (int)x;
+      rectangle.left = (::i32)x;
 
-      rectangle.top = (int)y;
+      rectangle.top = (::i32)y;
 
-      rectangle.bottom = (int)y2;
+      rectangle.bottom = (::i32)y2;
 
       client_to_screen()(rectangle);
 
@@ -8771,10 +8965,10 @@ namespace user
 
          ::collection::index i1 = (::collection::index)(m_pitemComposing->m_position + m_pitemComposing->get_extent());
 
-         queue_graphics_call([this, i1](::draw2d::graphics_pointer & pgraphics)
+         queue_graphics_call([this, i1](::draw2d::graphics_pointer & pdraw2dgraphics)
             {
 
-               int iLineUpdate = (int)plain_edit_sel_to_line(pgraphics, i1);
+               ::i32 iLineUpdate = (::i32)plain_edit_sel_to_line(pdraw2dgraphics, i1);
 
                m_ptree->m_iSelEnd = i1;
                m_ptree->m_iSelBeg = m_ptree->m_iSelEnd;
@@ -8783,19 +8977,19 @@ namespace user
 
                bool bFullUpdate = false;
 
-               plain_edit_update(pgraphics, bFullUpdate, iLineUpdate);
+               plain_edit_update(pdraw2dgraphics, bFullUpdate, iLineUpdate);
 
                if (iLineUpdate < 0)
                {
 
-                  iLineUpdate = (int)plain_edit_sel_to_line(pgraphics, m_ptree->m_iSelEnd);
+                  iLineUpdate = (::i32)plain_edit_sel_to_line(pdraw2dgraphics, m_ptree->m_iSelEnd);
 
                }
 
                if (iLineUpdate >= 0)
                {
 
-                  _001EnsureVisibleLine(pgraphics, iLineUpdate + 1);
+                  _001EnsureVisibleLine(pdraw2dgraphics, iLineUpdate + 1);
 
                }
 
@@ -8844,10 +9038,10 @@ namespace user
 
          ::collection::index i1 = (::collection::index)(m_pitemComposing->m_position + m_pitemComposing->get_extent());
 
-         queue_graphics_call([this, i1](::draw2d::graphics_pointer & pgraphics)
+         queue_graphics_call([this, i1](::draw2d::graphics_pointer & pdraw2dgraphics)
             {
 
-               int iLineUpdate = (int)plain_edit_sel_to_line(pgraphics, i1);
+               ::i32 iLineUpdate = (::i32)plain_edit_sel_to_line(pdraw2dgraphics, i1);
 
                m_ptree->m_iSelEnd = i1;
                m_ptree->m_iSelBeg = m_ptree->m_iSelEnd;
@@ -8856,19 +9050,19 @@ namespace user
 
                bool bFullUpdate = false;
 
-               plain_edit_update(pgraphics, bFullUpdate, iLineUpdate);
+               plain_edit_update(pdraw2dgraphics, bFullUpdate, iLineUpdate);
 
                if (iLineUpdate < 0)
                {
 
-                  iLineUpdate = (int)plain_edit_sel_to_line(pgraphics, m_ptree->m_iSelEnd);
+                  iLineUpdate = (::i32)plain_edit_sel_to_line(pdraw2dgraphics, m_ptree->m_iSelEnd);
 
                }
 
                if (iLineUpdate >= 0)
                {
 
-                  _001EnsureVisibleLine(pgraphics, iLineUpdate + 1);
+                  _001EnsureVisibleLine(pdraw2dgraphics, iLineUpdate + 1);
 
                }
 
@@ -8969,10 +9163,10 @@ namespace user
    bool plain_edit::InputConnectionDeleteSurroundingText(character_count iBeforeLength, character_count iAfterLength, bool bSuper)
    {
 
-      queue_graphics_call([this, iBeforeLength, iAfterLength](::draw2d::graphics_pointer & pgraphics)
+      queue_graphics_call([this, iBeforeLength, iAfterLength](::draw2d::graphics_pointer & pdraw2dgraphics)
       {
 
-         plain_edit_on_delete_surrounding_text(pgraphics, iBeforeLength, iAfterLength);
+         plain_edit_on_delete_surrounding_text(pdraw2dgraphics, iBeforeLength, iAfterLength);
 
       });
 
@@ -8990,7 +9184,7 @@ namespace user
 
       string strText(scopedstrTextParam);
 
-      queue_graphics_call([this, strText, iNewCursorPosition](::draw2d::graphics_pointer & pgraphics)
+      queue_graphics_call([this, strText, iNewCursorPosition](::draw2d::graphics_pointer & pdraw2dgraphics)
          {
 
             if (m_ptextcompositionclient)
@@ -9017,7 +9211,7 @@ namespace user
             else
             {
 
-               insert_text(pgraphics, strText, false);
+               insert_text(pdraw2dgraphics, strText, false);
 
                if (!m_pitemComposing)
                {
@@ -9034,7 +9228,7 @@ namespace user
 
             ::collection::index iAfterComposingCursorPosition = -1;
 
-            plain_edit_on_after_change_text(pgraphics, ::e_source_user);
+            plain_edit_on_after_change_text(pdraw2dgraphics, ::e_source_user);
 
 
             //if (::is_set(m_pitemComposing))
@@ -9136,23 +9330,23 @@ namespace user
             if (bAlreadyComposing)
             {
 
-               int iLineUpdate = (int)plain_edit_sel_to_line(pgraphics, iAfterComposingCursorPosition);
+               ::i32 iLineUpdate = (::i32)plain_edit_sel_to_line(pdraw2dgraphics, iAfterComposingCursorPosition);
 
                bool bFullUpdate = false;
 
-               plain_edit_update(pgraphics, bFullUpdate, iLineUpdate);
+               plain_edit_update(pdraw2dgraphics, bFullUpdate, iLineUpdate);
 
                if (iLineUpdate < 0)
                {
 
-                  iLineUpdate = (int)plain_edit_sel_to_line(pgraphics, m_ptree->m_iSelEnd);
+                  iLineUpdate = (::i32)plain_edit_sel_to_line(pdraw2dgraphics, m_ptree->m_iSelEnd);
 
                }
 
                if (iLineUpdate >= 0)
                {
 
-                  _001EnsureVisibleLine(pgraphics, iLineUpdate + 1);
+                  _001EnsureVisibleLine(pdraw2dgraphics, iLineUpdate + 1);
 
                }
 
@@ -9165,7 +9359,7 @@ namespace user
 
             }
 
-            _ensure_selection_visible_x(pgraphics);
+            _ensure_selection_visible_x(pdraw2dgraphics);
 
          });
 
@@ -9177,7 +9371,7 @@ namespace user
    bool plain_edit::InputConnectionSetComposingRegion(character_count iComposingStart, character_count iComposingEnd, bool bSuper)
    {
 
-      queue_graphics_call([this, iComposingStart, iComposingEnd](::draw2d::graphics_pointer & pgraphics)
+      queue_graphics_call([this, iComposingStart, iComposingEnd](::draw2d::graphics_pointer & pdraw2dgraphics)
          {
 
             _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -9274,7 +9468,7 @@ namespace user
    bool plain_edit::InputConnectionFinishComposingText(bool bSuper)
    {
 
-      queue_graphics_call([this](::draw2d::graphics_pointer & pgraphics)
+      queue_graphics_call([this](::draw2d::graphics_pointer & pdraw2dgraphics)
          {
 
             m_pitemComposing.release();
@@ -9298,7 +9492,7 @@ namespace user
    void plain_edit::queue_selection_synchronization()
    {
 
-      queue_graphics_call([this](::draw2d::graphics_pointer & pgraphics)
+      queue_graphics_call([this](::draw2d::graphics_pointer & pdraw2dgraphics)
          {
 
             auto pwindowing = windowing();
@@ -9358,7 +9552,7 @@ namespace user
             }
             else if (m_ptree->m_iSelEnd < m_ptree->m_peditfile->get_length())
             {
-               char buf[512];
+               ::i8 buf[512];
                memory_set(buf, 0, sizeof(buf));
                character_count iProperBegin = maximum(0, m_ptree->m_iSelEnd - 256);
                character_count iCur = m_ptree->m_iSelEnd - iProperBegin;
@@ -9379,7 +9573,7 @@ namespace user
    }
 
 
-   void plain_edit::_001OnKeyboardFocusTimer(::enum_timer etimer)
+   void plain_edit::_001OnKeyboardFocusTimer(const ::e_timer & etimer)
    {
 
       if (etimer == e_timer_caret_flashing)
@@ -9434,14 +9628,14 @@ namespace user
    }
 
 
-   void plain_edit::plain_edit_one_line_up(::draw2d::graphics_pointer & pgraphics)
+   void plain_edit::plain_edit_one_line_up(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::int_point pointOffset = get_context_offset();
+      ::i32_point pointOffset = get_context_offset();
 
       set_context_offset_y(pointOffset.y - m_dLineHeight, ::user::e_layout_design);
 
-      double dHeight = 0.;
+      ::f64 dHeight = 0.;
 
       m_iImpactOffset = 0;
 
@@ -9472,17 +9666,17 @@ namespace user
       __UNREFERENCED_PARAMETER(iCount);
       //CreateLineIndex();
       //m_peditor->modifyEvent(0);
-      /*   char flag;
+      /*   ::i8 flag;
          m_iImpactOffset = 0;
-         int iLineSize;
-         unsigned int uRead;
-         int iPos = 0;
-         int iLineStart = -1;
-         int iLineEnd = -1;
-         int iLineStartRemain = -1;
-         int iLineEndRemain = -1;
-         int iLine = 0;
-         int i = 0;
+         ::i32 iLineSize;
+         ::u32 uRead;
+         ::i32 iPos = 0;
+         ::i32 iLineStart = -1;
+         ::i32 iLineEnd = -1;
+         ::i32 iLineStartRemain = -1;
+         ::i32 iLineEndRemain = -1;
+         ::i32 iLine = 0;
+         ::i32 i = 0;
          while(i < m_iaLineLength.get_size())
          {
          iLineSize = m_iaLineLength[i];
@@ -9543,7 +9737,7 @@ namespace user
    }
 
 
-   void plain_edit::plain_edit_on_update(::draw2d::graphics_pointer & pgraphics, const ::action_context & context)
+   void plain_edit::plain_edit_on_update(::draw2d::graphics_pointer & pdraw2dgraphics, const ::action_context & context)
    {
 
       //printf("xxxxxxxxxx1\n");
@@ -9569,13 +9763,13 @@ namespace user
 
          //m_bGetTextNeedUpdate = 1;
 
-         //plain_edit_create_line_index(pgraphics);
+         //plain_edit_create_line_index(pdraw2dgraphics);
 
          m_dy = -1;
 
          //m_bCalcLayoutHintNoTextChange = false;
 
-         //plain_edit_on_calc_layout(pgraphics);
+         //plain_edit_on_calc_layout(pdraw2dgraphics);
 
       }
 
@@ -9584,7 +9778,7 @@ namespace user
       try
       {
 
-         plain_edit_on_set_text(pgraphics, context);
+         plain_edit_on_set_text(pdraw2dgraphics, context);
 
       }
       catch (...)
@@ -9597,7 +9791,7 @@ namespace user
       try
       {
 
-         plain_edit_on_after_change_text(pgraphics, context);
+         plain_edit_on_after_change_text(pdraw2dgraphics, context);
 
       }
       catch (...)
@@ -9627,9 +9821,9 @@ namespace user
 
             ::character_count iSelectionEnd = 0;
 
-            iSelectionBegin = plain_edit_line_x_to_sel(pgraphics, m_iLastSelectionBeginLine, m_iLastSelectionBeginX);
+            iSelectionBegin = plain_edit_line_x_to_sel(pdraw2dgraphics, m_iLastSelectionBeginLine, m_iLastSelectionBeginX);
 
-            iSelectionEnd = plain_edit_line_x_to_sel(pgraphics, m_iLastSelectionEndLine, m_iLastSelectionEndX);
+            iSelectionEnd = plain_edit_line_x_to_sel(pdraw2dgraphics, m_iLastSelectionEndLine, m_iLastSelectionEndX);
 
             set_text_selection(iSelectionBegin, iSelectionEnd, e_source_sync);
 
@@ -9689,7 +9883,7 @@ namespace user
    }
 
 
-   void plain_edit::plain_edit_on_line_update(::draw2d::graphics_pointer & pgraphics, ::collection::index iLine, const ::action_context & context)
+   void plain_edit::plain_edit_on_line_update(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iLine, const ::action_context & context)
    {
 
       {
@@ -9712,12 +9906,12 @@ namespace user
             m_ptree->m_iSelEnd = 0;
 
          //m_bGetTextNeedUpdate = 1;
-         plain_edit_update_line_index(pgraphics, iLine);
+         plain_edit_update_line_index(pdraw2dgraphics, iLine);
          m_dy = -1;
 
          m_bCalcLayoutHintNoTextChange = false;
 
-         plain_edit_on_calc_layout(pgraphics, iLine);
+         plain_edit_on_calc_layout(pdraw2dgraphics, iLine);
 
          //m_peditor->lineCountEvent(m_plinea->lines.get_count());
 
@@ -9726,7 +9920,7 @@ namespace user
       try
       {
 
-         plain_edit_on_set_text(pgraphics, context);
+         plain_edit_on_set_text(pdraw2dgraphics, context);
 
       }
       catch (...)
@@ -9738,7 +9932,7 @@ namespace user
       try
       {
 
-         plain_edit_on_after_change_text(pgraphics, context);
+         plain_edit_on_after_change_text(pdraw2dgraphics, context);
 
       }
       catch (...)
@@ -9862,7 +10056,7 @@ namespace user
       if (!CanRedo())
          return false;
 
-      //queue_graphics_call([this](::draw2d::graphics_pointer & pgraphics)
+      //queue_graphics_call([this](::draw2d::graphics_pointer & pdraw2dgraphics)
         // {
 
 
@@ -9891,7 +10085,7 @@ namespace user
             m_ptreeitem = ptreeitem;
 
             ::pointer<plain_text_command>pcommand = ptreeitem->m_pitem;
-            //m_pgraphicsPlainEdit = pgraphics;
+            //m_pgraphicsPlainEdit = pdraw2dgraphics;
 
             pcommand->Redo(m_ptree);
             //m_pgraphicsPlainEdit.release();
@@ -9914,14 +10108,14 @@ namespace user
 
       }
 
-      //queue_graphics_call([this](::draw2d::graphics_pointer & pgraphics)
+      //queue_graphics_call([this](::draw2d::graphics_pointer & pdraw2dgraphics)
       //{
 
-      //   //plain_edit_create_line_index(pgraphics);
+      //   //plain_edit_create_line_index(pdraw2dgraphics);
 
       //   //m_bGetTextNeedUpdate = true;
 
-      //   plain_edit_on_update(pgraphics, ::e_source_user);
+      //   plain_edit_on_update(pdraw2dgraphics, ::e_source_user);
 
       //});
 
@@ -9944,15 +10138,15 @@ namespace user
 
       }
 
-      queue_graphics_call([this](::draw2d::graphics_pointer & pgraphics)
+      queue_graphics_call([this](::draw2d::graphics_pointer & pdraw2dgraphics)
       {
 
-         //plain_edit_create_line_index(pgraphics);
+         //plain_edit_create_line_index(pdraw2dgraphics);
 
          //m_bGetTextNeedUpdate = true;
 
-         plain_edit_on_update(pgraphics, ::e_source_user);
-         //plain_edit_on_after_change_text(pgraphics, ::e_source_user);
+         plain_edit_on_update(pdraw2dgraphics, ::e_source_user);
+         //plain_edit_on_after_change_text(pdraw2dgraphics, ::e_source_user);
 
       });
 
@@ -10028,7 +10222,10 @@ namespace user
 
                __check_refdbg
 
-                  psystem->_001AddPacks(m_base64map, str);
+                  ::cast<::platform::data_pack_name_filter>
+                     pdatapacknamefilter = m_papplication;
+
+                  psystem->_001AddPacks(m_base64map, str, pdatapacknamefilter);
 
                __check_refdbg
 
@@ -10077,10 +10274,10 @@ namespace user
 
       __check_refdbg
 
-         queue_graphics_call([this, actioncontext](::draw2d::graphics_pointer & pgraphics)
+         queue_graphics_call([this, actioncontext](::draw2d::graphics_pointer & pdraw2dgraphics)
          {
 
-            plain_edit_on_update(pgraphics, actioncontext);
+            plain_edit_on_update(pdraw2dgraphics, actioncontext);
 
          });
 
@@ -10117,7 +10314,10 @@ namespace user
 
             auto psystem = system();
 
-            psystem->_001AddPacks(m_base64map, str);
+                              ::cast<::platform::data_pack_name_filter> pdatapacknamefilter = m_papplication;
+
+
+            psystem->_001AddPacks(m_base64map, str, pdatapacknamefilter);
 
          }
 
@@ -10154,10 +10354,10 @@ namespace user
 
       }
 
-      queue_graphics_call([this, actioncontext](::draw2d::graphics_pointer & pgraphics)
+      queue_graphics_call([this, actioncontext](::draw2d::graphics_pointer & pdraw2dgraphics)
       {
 
-         plain_edit_on_update(pgraphics, actioncontext);
+         plain_edit_on_update(pdraw2dgraphics, actioncontext);
 
       });
 
@@ -10242,7 +10442,7 @@ namespace user
    }
 
 
-   void plain_edit::plain_edit_on_after_change_text(::draw2d::graphics_pointer & pgraphics, const ::action_context & actioncontext)
+   void plain_edit::plain_edit_on_after_change_text(::draw2d::graphics_pointer & pdraw2dgraphics, const ::action_context & actioncontext)
    {
 
 
@@ -10250,15 +10450,15 @@ namespace user
 
       //auto pdraw2d = psystem->draw2d();
 
-      //auto pgraphics = pdraw2d->create_memory_graphics(this);
+      //auto pdraw2dgraphics = pdraw2d->create_memory_graphics({}, this);
 
-      //plain_edit_create_line_index(pgraphics);
+      //plain_edit_create_line_index(pdraw2dgraphics);
 
       //m_bGetTextNeedUpdate = true;
 
       //set_need_redraw();
 
-      //plain_edit_on_calc_layout(pgraphics);
+      //plain_edit_on_calc_layout(pdraw2dgraphics);
 
 
       if (m_callbackOnAfterChangeText)
@@ -10366,7 +10566,22 @@ namespace user
 
       }
 
-      insert_text(str, true, e_source_user);
+      ::string strPaste;
+
+      if (m_functionClipboardPasteFilter)
+      {
+
+         strPaste = m_functionClipboardPasteFilter(this, str);
+
+      }
+      else
+      {
+
+         strPaste = str;
+
+      }
+      
+      insert_text(strPaste, true, e_source_user);
 
       if (m_bEnterKeyOnPaste)
       {
@@ -10397,10 +10612,10 @@ namespace user
    }
 
 
-   int plain_edit::get_wheel_scroll_delta()
+   ::i32 plain_edit::get_wheel_scroll_delta()
    {
 
-      return (int)(m_dLineHeight * 3.0);
+      return (::i32)(m_dLineHeight * 3.0);
 
    }
 
@@ -10413,12 +10628,12 @@ namespace user
    }
 
 
-   void plain_edit::plain_edit_on_set_text(::draw2d::graphics_pointer & pgraphics, const ::action_context & context)
+   void plain_edit::plain_edit_on_set_text(::draw2d::graphics_pointer & pdraw2dgraphics, const ::action_context & context)
    {
 
       m_bCalcLayoutHintNoTextChange = false;
 
-      plain_edit_on_calc_layout(pgraphics);
+      plain_edit_on_calc_layout(pdraw2dgraphics);
 
    }
 
@@ -10470,7 +10685,7 @@ namespace user
    bool plain_edit::keyboard_focus_is_focusable()
    {
 
-      return is_window_visible();
+      return is_window_enabled() && is_window_visible(::user::e_layout_sketch);
 
    }
 
@@ -10588,6 +10803,16 @@ namespace user
       set_need_redraw();
 
       post_redraw();
+
+      {
+
+         auto ptopic = create_topic(::id_kill_focus);
+
+         ptopic->m_puserelement = this;
+
+         route(ptopic);
+
+      }
 
    }
 
@@ -10755,12 +10980,12 @@ namespace user
    {
 
       _001DeleteSel(false, actioncontext);
-      //::draw2d::graphics_pointer pgraphics;
+      //::draw2d::graphics_pointer pdraw2dgraphics;
 
       //if (is_window_enabled())
       //{
 
-      //   plain_edit_on_delete(pgraphics);
+      //   plain_edit_on_delete(pdraw2dgraphics);
 
       //}
 
@@ -10777,7 +11002,7 @@ namespace user
    }
 
 
-   void plain_edit::on_layout(::draw2d::graphics_pointer & pgraphics)
+   void plain_edit::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
 #ifdef WINDOWS_DESKTOP
@@ -10788,7 +11013,7 @@ namespace user
 
       //m_bCalcLayoutHintNoTextChange = true;
 
-      plain_edit_on_calc_layout(pgraphics);
+      plain_edit_on_calc_layout(pdraw2dgraphics);
 
    }
 
@@ -10824,7 +11049,7 @@ namespace user
    }
 
 
-   //double_size plain_edit::get_total_size(::user::enum_layout elayout)
+   //::f64_size plain_edit::get_total_size(::user::enum_layout elayout)
    //{
 
    //   return m_sizeaTotal[elayout];
@@ -10844,10 +11069,10 @@ namespace user
    }
 
 
-   string plain_edit::plain_edit_get_expanded_line(::draw2d::graphics_pointer & pgraphics, ::collection::index iLine, array < character_count * > intptra)
+   string plain_edit::plain_edit_get_expanded_line(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iLine, array < character_count * > intptra)
    {
 
-      string strLine = plain_edit_get_line(pgraphics, iLine);
+      string strLine = plain_edit_get_line(pdraw2dgraphics, iLine);
 
       replace_tab(0, strLine, m_iTabWidth, intptra);
 
@@ -10856,7 +11081,7 @@ namespace user
    }
 
 
-   string plain_edit::plain_edit_get_line(::draw2d::graphics_pointer & pgraphics, ::collection::index iLine)
+   string plain_edit::plain_edit_get_line(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iLine)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -10877,7 +11102,7 @@ namespace user
 
          character_count iLineLen = m_iaLineLength[iLine] - (m_iaLineFlags[iLine] & e_line_end_length);
 
-         char * psz = strLine.get_buffer(iLineLen);
+         char_pointer psz = strLine.get_buffer(iLineLen);
 
          m_ptree->m_peditfile->seek(m_iaLineIndex[iLine], ::e_seek_set);
 
@@ -10912,12 +11137,12 @@ namespace user
 
       ::string strText(scopedstrText);
 
-      queue_graphics_call([this, strText, bForceNewStep, actioncontext](::draw2d::graphics_pointer & pgraphics)
+      queue_graphics_call([this, strText, bForceNewStep, actioncontext](::draw2d::graphics_pointer & pdraw2dgraphics)
          {
 
             on_reset_focus_start_tick();
 
-            insert_text(pgraphics, strText, bForceNewStep);
+            insert_text(pdraw2dgraphics, strText, bForceNewStep);
 
             if (is_text_composition_active() && !m_pitemComposing)
             {
@@ -10926,7 +11151,7 @@ namespace user
 
             }
 
-            plain_edit_on_after_change_text(pgraphics, actioncontext);
+            plain_edit_on_after_change_text(pdraw2dgraphics, actioncontext);
 
          });
 
@@ -10937,7 +11162,7 @@ namespace user
    }
 
 
-   void plain_edit::_plain_edit_update_for_insert(::draw2d::graphics_pointer & pgraphics, const ::block & block, ::character_count i1, ::collection::index & iLine1, ::collection::index & iLine2)
+   void plain_edit::_plain_edit_update_for_insert(::draw2d::graphics_pointer & pdraw2dgraphics, const ::block & block, ::character_count i1, ::collection::index & iLine1, ::collection::index & iLine2)
    {
 
       //::string strInsertText;
@@ -10948,7 +11173,7 @@ namespace user
 
          //auto i2 = i1 + strText.length();
 
-         iLine1 = plain_edit_sel_to_line(pgraphics, i1);
+         iLine1 = plain_edit_sel_to_line(pdraw2dgraphics, i1);
 
          ::string_array_base straLinesHere;
 
@@ -11075,7 +11300,7 @@ namespace user
    }
 
 
-   void plain_edit::insert_text(::draw2d::graphics_pointer & pgraphics, const ::scoped_string & scopedstrText, bool bForceNewStep)
+   void plain_edit::insert_text(::draw2d::graphics_pointer & pdraw2dgraphics, const ::scoped_string & scopedstrText, bool bForceNewStep)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -11101,7 +11326,10 @@ namespace user
 
       ::string strText(scopedstrText);
 
-      psystem->_001AddPacks(m_base64map, strText);
+                        ::cast<::platform::data_pack_name_filter> pdatapacknamefilter = m_papplication;
+
+
+      psystem->_001AddPacks(m_base64map, strText, pdatapacknamefilter);
 
       if (m_bMultiLine)
       {
@@ -11139,7 +11367,7 @@ namespace user
 
       ::sort_non_negative(i1, i2);
 
-      iLine1 = plain_edit_sel_to_line(pgraphics, i1);
+      iLine1 = plain_edit_sel_to_line(pdraw2dgraphics, i1);
 
       bFullUpdate = strText.find_index('\n') >= 0 || strText.find_index('\r') >= 0;
 
@@ -11179,14 +11407,14 @@ namespace user
 
          bool bDeleted = false;
 
-         //iLine1 = plain_edit_sel_to_line(pgraphics, i1);
+         //iLine1 = plain_edit_sel_to_line(pdraw2dgraphics, i1);
 
          MacroBegin();
 
          if (i1 != i2)
          {
 
-            bDeleted = _plain_edit_on_delete(pgraphics, iLine1, i1, i2, false);
+            bDeleted = _plain_edit_on_delete(pdraw2dgraphics, iLine1, i1, i2, false);
 
          }
 
@@ -11217,7 +11445,7 @@ namespace user
          //if (!bFullUpdate)
          //{
 
-         //   iLineUpdate = plain_edit_sel_to_line(pgraphics, i1);
+         //   iLineUpdate = plain_edit_sel_to_line(pdraw2dgraphics, i1);
 
          //}
 
@@ -11244,9 +11472,9 @@ namespace user
 
          m_ptree->m_peditfile->MacroBegin();
 
-         //_plain_edit_update_for_insert(pgraphics, strText, i1, i2, iLineUpdate, iLineHere);
+         //_plain_edit_update_for_insert(pdraw2dgraphics, strText, i1, i2, iLineUpdate, iLineHere);
 
-         _plain_edit_update_for_insert(pgraphics, strText, i1, iLine1, iLine2);
+         _plain_edit_update_for_insert(pdraw2dgraphics, strText, i1, iLine1, iLine2);
 
          //::string strInsertText;
 
@@ -11296,25 +11524,25 @@ namespace user
 
       _unlocked_plain_edit_on_change_text_selection(e_source_sync);
 
-      informationf("insert tree->iSelBeg=%lld,iSelEnd=%lld", m_ptree->m_iSelBeg, m_ptree->m_iSelEnd);
+      informationf("insert tree->iSelBeg=%lld,iSelEnd=%lld", static_cast<long long>(m_ptree->m_iSelBeg), static_cast<long long>(m_ptree->m_iSelEnd));
       informationf("insert edit file size=%lld", m_ptree->m_peditfile->m_sizeEditFile);
 
       //}
 
-      _plain_edit_update_extents(pgraphics, iLine1, iLine2);
+      _plain_edit_update_extents(pdraw2dgraphics, iLine1, iLine2);
 
-      //plain_edit_update(pgraphics, bFullUpdate, iLineUpdate);
+      //plain_edit_update(pdraw2dgraphics, bFullUpdate, iLineUpdate);
 
       //if (iLineUpdate < 0)
       //{
 
-      //   iLineUpdate = plain_edit_sel_to_line(pgraphics, m_ptree->m_iSelEnd);
+      //   iLineUpdate = plain_edit_sel_to_line(pdraw2dgraphics, m_ptree->m_iSelEnd);
 
       //}
 
-      int iColumnX = -1;
+      ::i32 iColumnX = -1;
 
-      auto iColumn = plain_edit_sel_to_column_x(pgraphics, m_ptree->m_iSelEnd, iColumnX);
+      auto iColumn = plain_edit_sel_to_column_x(pdraw2dgraphics, m_ptree->m_iSelEnd, iColumnX);
 
       m_iColumn = iColumn;
       m_iColumnX = iColumnX;
@@ -11325,13 +11553,13 @@ namespace user
          if (iLine1 >= 0)
          {
 
-            _001EnsureVisibleLine(pgraphics, iLine1 + 1);
+            _001EnsureVisibleLine(pdraw2dgraphics, iLine1 + 1);
 
          }
          else
          {
 
-            _001EnsureVisibleLine(pgraphics, 0);
+            _001EnsureVisibleLine(pdraw2dgraphics, 0);
 
          }
 
@@ -11339,17 +11567,17 @@ namespace user
       else
       {
 
-         _001EnsureVisibleLine(pgraphics, 0);
+         _001EnsureVisibleLine(pdraw2dgraphics, 0);
 
       }
 
-      _ensure_selection_visible_x(pgraphics);
+      _ensure_selection_visible_x(pdraw2dgraphics);
 
 
    }
 
 
-   void plain_edit::plain_edit_update(::draw2d::graphics_pointer & pgraphics, bool bFullUpdate, ::collection::index iLineUpdate)
+   void plain_edit::plain_edit_update(::draw2d::graphics_pointer & pdraw2dgraphics, bool bFullUpdate, ::collection::index iLineUpdate)
    {
 
       if (!m_bMultiLine)
@@ -11358,7 +11586,7 @@ namespace user
          if (bFullUpdate || iLineUpdate >= 0)
          {
 
-            plain_edit_on_update(pgraphics, ::e_source_user);
+            plain_edit_on_update(pdraw2dgraphics, ::e_source_user);
 
          }
 
@@ -11366,13 +11594,13 @@ namespace user
       else if (bFullUpdate)
       {
 
-         plain_edit_on_update(pgraphics, ::e_source_user);
+         plain_edit_on_update(pdraw2dgraphics, ::e_source_user);
 
       }
       else if (iLineUpdate >= 0)
       {
 
-         plain_edit_on_line_update(pgraphics, iLineUpdate, ::e_source_user);
+         plain_edit_on_line_update(pdraw2dgraphics, iLineUpdate, ::e_source_user);
 
       }
 
@@ -11394,7 +11622,7 @@ namespace user
 
 
 
-   void plain_edit_style::on_update(::draw2d::graphics_pointer & pgraphics, ::user::style * pstyle, ::user::interaction * puserinteraction)
+   void plain_edit_style::on_update(::draw2d::graphics_pointer & pdraw2dgraphics, ::user::style * pstyle, ::user::interaction * puserinteraction)
    {
 
       m_ppenCaret.release();
@@ -11434,16 +11662,16 @@ namespace user
    }
 
 
-   void plain_edit::_001OnNcDraw(::draw2d::graphics_pointer & pgraphics)
+   void plain_edit::_001OnNcDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::user::interaction::_001OnNcDraw(pgraphics);
+      ::user::interaction::_001OnNcDraw(pdraw2dgraphics);
 
    }
 
 
 
-   void plain_edit::on_updata_data(::data::simple_data * pdata, int iHint)
+   void plain_edit::on_updata_data(::data::simple_data * pdata, ::i32 iHint)
    {
 
       //if (pdata == m_ptree)
@@ -11456,9 +11684,9 @@ namespace user
 
             auto pdraw2d = psystem->draw2d();
 
-            auto pgraphics = pdraw2d->create_memory_graphics(this);
+            auto pdraw2dgraphics = pdraw2d->create_memory_graphics({}, draw2d_domain());
 
-            plain_edit_on_file_update(pgraphics);
+            plain_edit_on_file_update(pdraw2dgraphics);
 
          }
 

@@ -2,6 +2,9 @@ cmake_minimum_required(VERSION 3.16)
 project(core CXX)
 
 
+message("PROJECT_NAME = ${PROJECT_NAME}")
+
+
 list(APPEND library_source
    #asset/cube_new.cpp
    #asset/new.cpp
@@ -231,7 +234,7 @@ list(APPEND library_source
 #   operating_system/file.h
 #   operating_system/graphics.h
 #   operating_system/os_windowing2.h
-#   #   operating_system/process.h
+#   #   operating_system/process_process.h
 #   operating_system/text.h
 #   operating_system/threading.h
 #   operating_system/time.h
@@ -473,6 +476,8 @@ list(APPEND library_source
    user/userex/image_list.h
    user/userex/impact_host.cpp
    user/userex/impact_host.h
+   user/userex/impact_host_host.cpp
+   user/userex/impact_host_host.h
    user/userex/menu_document.cpp
    user/userex/menu_document.h
    user/userex/menu_frame.cpp
@@ -513,8 +518,8 @@ list(APPEND library_source
    version/version.h
    _.cpp
    _.h
-   framework.cpp
-   framework.h
+   platform.cpp
+   platform.h
 )
 
 if (WIN32)
@@ -646,7 +651,7 @@ if (APPLE)
 endif ()
 
 
-if (ANDROID)
+if (__ANDROID__)
    list(APPEND core_source
 
       operating_system/android/Kerr/kerr.h
@@ -683,7 +688,7 @@ if (ANDROID)
       operating_system/android/main.cpp
       operating_system/android/os_context.cpp
       operating_system/android/os_context.h
-      #      operating_system/android/process.cpp
+      #      operating_system/android/process_process.cpp
       operating_system/android/shell.cpp
       operating_system/android/shell.h
       operating_system/android/thread.cpp
@@ -727,8 +732,8 @@ if (ANDROID)
       operating_system/android/main_android.cpp
       operating_system/android/message_loop.cpp
       operating_system/android/multithreading.cpp
-      #      operating_system/android/process.cpp
-      #      operating_system/android/process.h
+      #      operating_system/android/process_process.cpp
+      #      operating_system/android/process_process.h
       #      operating_system/android/process_pid.cpp
       operating_system/android/simple_shell_launcher.cpp
       operating_system/android/small_ipca_channel.cpp
@@ -765,7 +770,7 @@ if (WIN32 OR LINUX OR APPLE)
       #operating_system/ansios/language.cpp
       #operating_system/ansios/memory.cpp
       #operating_system/ansios/multithreading.h
-      #operating_system/ansios/process.cpp
+      #operating_system/ansios/process_process.cpp
       #operating_system/ansios/user.cpp
       #operating_system/ansios/win.cpp
       #operating_system/posix/base_file.cpp
@@ -840,10 +845,10 @@ add_library(${PROJECT_NAME} SHARED ${library_source})
 add_library(static_${PROJECT_NAME} STATIC ${library_source})
 
 
-if (NOT ${NO_PRECOMPILED_HEADER})
+if (${USE_PRECOMPILED_HEADER})
 
-   target_precompile_headers(${PROJECT_NAME} PRIVATE framework.h)
-   target_precompile_headers(static_${PROJECT_NAME} PRIVATE framework.h)
+   target_precompile_headers(${PROJECT_NAME} PRIVATE platform.h)
+   target_precompile_headers(static_${PROJECT_NAME} PRIVATE platform.h)
 #   message(FATAL_ERROR "Let me see if reaches here" )
 
 endif ()
@@ -858,14 +863,41 @@ target_compile_definitions(static_${PROJECT_NAME} PRIVATE CUBE)
 if(${WIN32})
 
 
-   target_compile_options(${PROJECT_NAME} PRIVATE "/MD$<$<CONFIG:Debug>:d>")
-   target_link_options(${PROJECT_NAME} PRIVATE "/DEFAULTLIB:msvcrt$<$<CONFIG:Debug>:d>")
-   target_link_options(${PROJECT_NAME} PRIVATE "/IMPLIB:${LIBRARY_OUTPUT_PATH}/${PROJECT_NAME}.lib")
-   target_link_options(${PROJECT_NAME} PRIVATE "/DEF:${CMAKE_CURRENT_SOURCE_DIR}/${PROJECT_NAME}.def")
+
+
+
+
+   if(MSVC)
+
+
+      target_compile_options(${PROJECT_NAME} PRIVATE    "/MD$<$<CONFIG:Debug>:d>")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/DEFAULTLIB:msvcrt$<$<CONFIG:Debug>:d>")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/SUBSYSTEM:WINDOWS")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/bigobj")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/IMPLIB:${LIBRARY_OUTPUT_PATH}/${PROJECT_NAME}.lib")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/DEF:${CMAKE_CURRENT_SOURCE_DIR}/${PROJECT_NAME}.def")
+
+
+   else()
+
+
+      target_link_options(${PROJECT_NAME} PRIVATE "-mwindows")
+      target_sources(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/${PROJECT_NAME}.def")
+
+
+   endif()
+
+
+
+
+   ##target_link_options(${PROJECT_NAME}   PRIVATE "/IMPLIB:${LIBRARY_OUTPUT_PATH}/${PROJECT_NAME}.lib")
+   ##target_link_options(${PROJECT_NAME}   PRIVATE "/DEF:${CMAKE_CURRENT_SOURCE_DIR}/${PROJECT_NAME}.def")
+
+
    target_link_libraries(${PROJECT_NAME} PRIVATE ${library_references} ${global_library_references})
 
 
-elseif (${LINUX} OR ${__BSD__} OR ${ANDROID})
+elseif (${LINUX} OR ${__BSD__} OR ${__ANDROID__} OR ${__SUNOS__} OR ${__HAIKU__})
 
    target_compile_features(${PROJECT_NAME} PRIVATE cxx_std_20)
    #set_target_properties(${PROJECT_NAME} PROPERTIES CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
@@ -879,7 +911,7 @@ elseif (${LINUX} OR ${__BSD__} OR ${ANDROID})
    target_compile_definitions(static_${PROJECT_NAME} PRIVATE CUBE)
 
 
-   target_link_libraries(core PRIVATE ${library_references} ${global_library_references})
+   target_link_libraries(${PROJECT_NAME} PRIVATE ${library_references} ${global_library_references})
    target_link_options(${PROJECT_NAME} PRIVATE -Wl,-z,defs)
    # target_link_options(static_${PROJECT_NAME} PRIVATE --whole-archive)
 
@@ -897,6 +929,140 @@ target_include_directories(static_${PROJECT_NAME} PRIVATE ${library_include_dire
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE _${PROJECT_NAME}_project)
 
+if(BUILD_TESTING)
+    enable_testing()
+    add_executable(filemanager_path_impact_test test/filemanager_path_impact.cpp)
+    target_compile_features(filemanager_path_impact_test PRIVATE cxx_std_20)
+    target_include_directories(filemanager_path_impact_test PRIVATE ${library_include_directories})
+    target_link_libraries(filemanager_path_impact_test PRIVATE core bred berg axis aura aqua apex acme)
+    if(MSVC)
+        target_compile_options(filemanager_path_impact_test PRIVATE /bigobj)
+    endif()
+    add_test(NAME filemanager_path_impact_test COMMAND filemanager_path_impact_test)
+endif()
 
 
 
+
+
+if(BUILD_TESTING AND TARGET folder_google_drive)
+    add_executable(google_drive_listing_test test/google_drive_listing.cpp)
+    target_compile_features(google_drive_listing_test PRIVATE cxx_std_20)
+    target_include_directories(google_drive_listing_test PRIVATE ${library_include_directories})
+    target_link_libraries(google_drive_listing_test PRIVATE core bred berg axis aura aqua apex acme folder_google_drive)
+    if(MSVC)
+        target_compile_options(google_drive_listing_test PRIVATE /bigobj)
+    endif()
+    add_test(NAME google_drive_listing_test COMMAND google_drive_listing_test)
+endif()
+
+if(BUILD_TESTING)
+    add_executable(provider_file_images_test test/provider_file_images.cpp)
+    target_compile_features(provider_file_images_test PRIVATE cxx_std_20)
+    target_include_directories(provider_file_images_test PRIVATE ${library_include_directories})
+    target_link_libraries(provider_file_images_test PRIVATE core bred berg axis aura aqua apex acme)
+    if(MSVC)
+        target_compile_options(provider_file_images_test PRIVATE /bigobj)
+    endif()
+    add_test(NAME provider_file_images_test COMMAND provider_file_images_test)
+endif()
+
+if(BUILD_TESTING)
+    add_executable(filemanager_loading_test test/filemanager_loading.cpp)
+    target_compile_features(filemanager_loading_test PRIVATE cxx_std_20)
+    target_include_directories(filemanager_loading_test PRIVATE ${library_include_directories})
+    target_link_libraries(filemanager_loading_test PRIVATE core bred berg axis aura aqua apex acme)
+    if(MSVC)
+        target_compile_options(filemanager_loading_test PRIVATE /bigobj)
+    endif()
+    add_test(NAME filemanager_loading_test COMMAND filemanager_loading_test)
+endif()
+
+if(BUILD_TESTING)
+    add_executable(dialog_lifecycle_test test/dialog_lifecycle.cpp)
+    target_compile_features(dialog_lifecycle_test PRIVATE cxx_std_20)
+    target_include_directories(dialog_lifecycle_test PRIVATE ${library_include_directories})
+    target_link_libraries(dialog_lifecycle_test PRIVATE core bred berg axis aura aqua apex acme)
+    if(MSVC)
+        target_compile_options(dialog_lifecycle_test PRIVATE /bigobj)
+    endif()
+    add_test(NAME dialog_lifecycle_test COMMAND dialog_lifecycle_test)
+endif()
+
+if(BUILD_TESTING)
+    add_executable(dialog_response_wait_test test/dialog_response_wait.cpp)
+    target_compile_features(dialog_response_wait_test PRIVATE cxx_std_20)
+    target_include_directories(dialog_response_wait_test PRIVATE ${library_include_directories})
+    target_link_libraries(dialog_response_wait_test PRIVATE acme)
+    if(MSVC)
+        target_compile_options(dialog_response_wait_test PRIVATE /bigobj)
+    endif()
+    add_test(NAME dialog_response_wait_test COMMAND dialog_response_wait_test)
+endif()
+
+if(BUILD_TESTING)
+    add_executable(filemanager_toolbar_commands_test test/filemanager_toolbar_commands.cpp)
+    target_compile_features(filemanager_toolbar_commands_test PRIVATE cxx_std_20)
+    target_include_directories(filemanager_toolbar_commands_test PRIVATE ${library_include_directories})
+    target_link_libraries(filemanager_toolbar_commands_test PRIVATE core bred berg axis aura aqua apex acme)
+    if(MSVC)
+        target_compile_options(filemanager_toolbar_commands_test PRIVATE /bigobj)
+    endif()
+    add_test(NAME filemanager_toolbar_commands_test COMMAND filemanager_toolbar_commands_test)
+endif()
+
+if(BUILD_TESTING)
+    add_executable(filemanager_paste_registration_test test/filemanager_paste_registration.cpp)
+    target_compile_features(filemanager_paste_registration_test PRIVATE cxx_std_20)
+    target_include_directories(filemanager_paste_registration_test PRIVATE ${library_include_directories})
+    target_link_libraries(filemanager_paste_registration_test PRIVATE core bred berg axis aura aqua apex acme)
+    if(MSVC)
+        target_compile_options(filemanager_paste_registration_test PRIVATE /bigobj)
+    endif()
+    add_test(NAME filemanager_paste_registration_test COMMAND filemanager_paste_registration_test)
+endif()
+
+if(BUILD_TESTING)
+    add_executable(filemanager_provider_paths_test test/filemanager_provider_paths.cpp)
+    target_compile_features(filemanager_provider_paths_test PRIVATE cxx_std_20)
+    target_include_directories(filemanager_provider_paths_test PRIVATE ${library_include_directories})
+    target_link_libraries(filemanager_provider_paths_test PRIVATE core bred berg axis aura aqua apex acme)
+    if(MSVC)
+        target_compile_options(filemanager_provider_paths_test PRIVATE /bigobj)
+    endif()
+    add_test(NAME filemanager_provider_paths_test COMMAND filemanager_provider_paths_test)
+endif()
+
+if(BUILD_TESTING)
+    foreach(regression toolbar_probe_sequence list_edit_shortcuts)
+        add_executable(${regression}_test test/${regression}.cpp)
+        target_compile_features(${regression}_test PRIVATE cxx_std_20)
+        target_include_directories(${regression}_test PRIVATE ${library_include_directories})
+        target_link_libraries(${regression}_test PRIVATE core bred berg axis aura aqua apex acme)
+        if(MSVC)
+            target_compile_options(${regression}_test PRIVATE /bigobj)
+        endif()
+        add_test(NAME ${regression}_test COMMAND ${regression}_test)
+    endforeach()
+endif()
+
+if(BUILD_TESTING)
+    add_executable(clipboard_file_probe_test test/clipboard_file_probe.cpp)
+    target_compile_features(clipboard_file_probe_test PRIVATE cxx_std_20)
+    target_include_directories(clipboard_file_probe_test PRIVATE ${library_include_directories})
+    target_link_libraries(clipboard_file_probe_test PRIVATE core bred berg axis aura aqua apex acme)
+    if(MSVC)
+        target_compile_options(clipboard_file_probe_test PRIVATE /bigobj)
+    endif()
+    add_test(NAME clipboard_file_probe_test COMMAND clipboard_file_probe_test)
+endif()
+
+if(BUILD_TESTING)
+    add_executable(filemanager_paste_conflict_test test/filemanager_paste_conflict.cpp)
+    target_compile_features(filemanager_paste_conflict_test PRIVATE cxx_std_20)
+    target_include_directories(filemanager_paste_conflict_test PRIVATE ${library_include_directories})
+    if(MSVC)
+        target_compile_options(filemanager_paste_conflict_test PRIVATE /bigobj)
+    endif()
+    add_test(NAME filemanager_paste_conflict_test COMMAND filemanager_paste_conflict_test)
+endif()

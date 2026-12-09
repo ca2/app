@@ -17,9 +17,9 @@ namespace http
    public:
 
 
-      ::pointer < ::mutex >                  m_pmutexPac;
+      ::pointer < ::parallelization::mutex >                  m_pmutexPac;
       string_map_base < ::pointer<pac >>          m_mapPac;
-      ::pointer < ::mutex >                  m_pmutexProxy;
+      ::pointer < ::parallelization::mutex >                  m_pmutexProxy;
       string_map_base < ::pointer<proxy >>        m_mapProxy;
 
       // ::property_set                         m_setHttp;
@@ -74,8 +74,8 @@ namespace http
       virtual ::url::url get_effective_url(const ::url::url & url) override;
 
       virtual void defer_auto_initialize_proxy_configuration() override;
-      virtual void auto_config_proxy(int i) override;
-      virtual int auto_config_proxy_count() override;
+      virtual void auto_config_proxy(::i32 i) override;
+      virtual ::i32 auto_config_proxy_count() override;
       virtual void config_proxy(const ::url::url & url, ::sockets::http_tunnel * psocket) override;
       virtual void config_proxy(const ::url::url & url, proxy * pproxy) override;
       virtual bool try_pac_script(const ::scoped_string & scopedstrScriptUrl, const ::url::url & url, proxy * pproxy) override;

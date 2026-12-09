@@ -27,6 +27,7 @@ namespace filemanager
    public:
 
 
+      ::collection::index                    m_iImpact;
       // most changed parameters
       /// ::aura::application *   m_pappOnBehalfOf; use this data app; (through * pobjec parameter)
       /// a filemanager doesn't actually act in behalf of app but of user!
@@ -44,7 +45,7 @@ namespace filemanager
       ::pointer < ::filemanager::callback >  m_pfilemanagercallback;
       //bool bMakeVisible = true, bool bTransparentBackground = false, ::pointer<::user::interaction>puiParent = nullptr, ::fs::data * pfsdata = nullptr, ::pointer<data>data = nullptr, callback * pcallback = nullptr
       //::user::multiple_document_template *   m_pimpactsystem;
-      ::write_text::font_pointer             m_pfont;
+      ::write_text::font_pointer             m_pwritetextfont;
       ::pointer < ::user::document >         m_pdocumentTopic;
       ::pointer < ::filemanager::document >  m_pfilemanagerdocument;
       string                                 m_strTitle;
@@ -78,7 +79,7 @@ namespace filemanager
       ::pointer<file_list_callback>          m_pfilelistcallback;
 
       string                                 m_strLevelUp;
-      int                                    m_iIconSize;
+      ::i32                                    m_iIconSize;
       bool                                   m_bListText;
       bool                                   m_bListSelection;
       bool                                   m_bFileSize;
@@ -108,7 +109,7 @@ namespace filemanager
       //virtual ::filemanager::document * document();
       
 
-      //virtual bool do_prompt_file_name(::payload & payloadFile, string nIDSTitle, unsigned int lFlags, bool bOpenFileDialog, ::user::impact_system * ptemplate, ::user::document * pdocument);
+      //virtual bool do_prompt_file_name(::payload & payloadFile, string nIDSTitle, ::u32 lFlags, bool bOpenFileDialog, ::user::impact_system * ptemplate, ::user::document * pdocument);
 
       //virtual bool open_document(::user::document * pdocument);
 

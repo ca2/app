@@ -1,9 +1,10 @@
-#include "framework.h"
+#include "platform.h"
+#include "acme/operating_system/posix/shared_memory.h"
 
 
 //
 //
-//extern int CLASS_DECL_ACME __win_main(HINSTANCE hInstance, HINSTANCE hPrevInstance, char * lpCmdLine, int nCmdShow);
+//extern ::i32 CLASS_DECL_ACME __win_main(HINSTANCE hInstance, HINSTANCE hPrevInstance, char_pointer lpCmdLine, ::i32 nCmdShow);
 //
 
 
@@ -42,5 +43,15 @@ void ios_factory(::factory::factory * pfactory)
 {
 
    ios_message_box_factory(pfactory);
+
+}
+
+
+
+
+void operating_system_factory(::factory::factory * pfactory)
+{
+
+   pfactory->add_factory_item< ::posix::shared_memory, ::shared_memory>();
 
 }

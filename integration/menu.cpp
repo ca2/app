@@ -1,5 +1,5 @@
 // From impact.cpp on 2023-01-15 09:24 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "menu.h"
 #include "application.h"
 //#include "render.h"
@@ -7,6 +7,7 @@
 #include "acme/constant/id.h"
 #include "acme/constant/user_message.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/message/user.h"
 #include "aura/user/user/button.h"
 #include "berg/user/user/impact_system.h"
@@ -21,9 +22,9 @@ namespace app_integration
    menu::menu()
    {
 
-      m_flagNonClient.erase(e_non_client_background);
+      m_enonclient.erase(::user::e_non_client_background);
 
-      m_flagNonClient.erase(e_non_client_focus_rect);
+      m_enonclient.erase(::user::e_non_client_focus_rect);
 
    }
 
@@ -53,7 +54,7 @@ namespace app_integration
 #ifdef _DEBUG
 
 
-   long long menu::increment_reference_count()
+   ::i64 menu::increment_reference_count()
    {
 
       return  ::user::impact::increment_reference_count();
@@ -61,7 +62,7 @@ namespace app_integration
    }
 
 
-   long long menu::decrement_reference_count()
+   ::i64 menu::decrement_reference_count()
    {
 
       return  ::user::impact::decrement_reference_count();
@@ -86,7 +87,7 @@ namespace app_integration
    void menu::on_message_create(::message::message * pmessage)
    {
 
-      payload(FONTSEL_IMPACT) = true;
+      payload("font_selection_impact") = true;
 
       ::pointer<::message::create> pcreate(pmessage);
 
@@ -231,18 +232,18 @@ namespace app_integration
    }
 
 
-   //void menu::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   //void menu::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    //{
 
    //   if (get_app()->application_properties().m_echeckNoClientFrame != ::e_check_checked)
    //   {
 
-   //      ::int_rectangle rectangle = this->rectangle();
+   //      ::i32_rectangle rectangle = this->rectangle();
 
    //      for (::collection::index i = 0; i < 11; i++)
    //      {
 
-   //         pgraphics->draw_inset_rectangle(rectangle, argb(180, 80, 80, 80));
+   //         pdraw2dgraphics->draw_inset_rectangle(rectangle, argb(180, 80, 80, 80));
 
    //         rectangle.deflate(1, 1);
 
@@ -250,12 +251,12 @@ namespace app_integration
 
    //   }
 
-   //   m_prender->_001OnDraw(pgraphics);
+   //   m_prender->_001OnDraw(pdraw2dgraphics);
 
    //}
 
 
-   void menu::on_layout(::draw2d::graphics_pointer & pgraphics)
+   void menu::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       auto rectangleX = this->rectangle();

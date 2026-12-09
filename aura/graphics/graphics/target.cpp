@@ -1,6 +1,6 @@
 // Created by camilo on 2021-01-29 14:13 <3ThomasBS_!!
 // From animated_wallpaper to graphics::target by camilo on 2022-05-12 17:41 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "target.h"
 
 
@@ -66,7 +66,7 @@ namespace graphics
    //
    //   //   }
    //
-   //   //   m_pimage->create({ m_cx, m_cy });
+   //   //   m_pimage->create_as_descriptor({ m_cx, m_cy });
    //
    //   //   time time;
    //
@@ -78,7 +78,7 @@ namespace graphics
    //
    //   //      ::image::image_source imagesource(pimage);
    //
-   //   //      ::image::image_drawing_options imagedrawingoptions(int_rectangle(0, 0, m_cx, m_cy));
+   //   //      ::image::image_drawing_options imagedrawingoptions(i32_rectangle(0, 0, m_cx, m_cy));
    //
    //   //      ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
    //

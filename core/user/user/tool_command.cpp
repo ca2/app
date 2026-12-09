@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "tool_command.h"
 #include "berg/user/user/toolbar.h"
 
@@ -50,7 +50,7 @@ namespace user
 
    }
 
-   void tool_command::SetCheck(int nCheck)
+   void tool_command::SetCheck(::i32 nCheck)
    {
       ASSERT(nCheck >= 0 && nCheck <= 2); // 0=>off, 1=>on, 2=>indeterminate
 

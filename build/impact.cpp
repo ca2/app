@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "impact.h"
 #include "acme/_operating_system.h"
 #include "acme/filesystem/filesystem/directory_system.h"
@@ -233,7 +233,7 @@ namespace app_build
 
       //file()->get_lines(straLine, directory_system()->home() /"build.log");
 
-      ::int_point p;
+      ::i32_point p;
 
       p.x = 10;
 

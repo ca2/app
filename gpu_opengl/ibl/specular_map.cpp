@@ -1,10 +1,10 @@
 // From github:/tristancalderbank/OpenGL-PBR-Renderer/specular_map.cpp by
 // camilo on 2025-09-26 19:55 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "specular_map.h"
 //#include "brdf_convolution_framebuffer.h"
 #include "bred/graphics3d/_functions.h"
-#include "bred/graphics3d/engine.h"
+#include "bred/graphics3d/engine_instance.h"
 #include "bred/graphics3d/render_system.h"
 #include "bred/graphics3d/scene_base.h"
 #include "bred/graphics3d/skybox.h"
@@ -82,10 +82,10 @@ namespace gpu_opengl
       }
 
 
-      void specular_map::computePrefilteredEnvMap(::gpu::command_buffer *pgpucommandbuffer)
+      void specular_map::computePrefilteredEnvMap(::gpu::command_buffer *pgpucommandbuffer, ::graphics3d::scene_base * pscenebase)
       {
 
-         ::gpu::ibl::specular_map::computePrefilteredEnvMap(pgpucommandbuffer);
+         ::gpu::ibl::specular_map::computePrefilteredEnvMap(pgpucommandbuffer, pscenebase);
 //
 //          ::bred::Timer timer;
 //
@@ -107,7 +107,7 @@ namespace gpu_opengl
 //             lookAt(origin, -unitZ, -unitY)
 //          };
 //
-//          floating_matrix4 projection = m_pgpucontext->m_pengine->perspective(
+//          floating_matrix4 projection = m_pgpucontext->m_pgraphics3dengineinstance->perspective(
 //             90.0f_degrees, // 90 degrees to cover one face
 //             1.0f, // its a square
 //             0.1f,
@@ -122,7 +122,7 @@ namespace gpu_opengl
 //          //auto pcube = createø < ::gpu::cube >();
 //          //::cast < ::gpu_gpu::context > pcontext = m_pgpucontext;
 //          //auto pcube = createø<::gpu::cube>();
-//          auto prenderableCube = m_pgpucontext->m_pengine->shape_factory()->create_cube_001(m_pgpucontext, 2.f);
+//          auto prenderableCube = m_pgpucontext->m_pgraphics3dengineinstance->shape_factory()->create_cube_001(m_pgpucontext, 2.f);
 //          //pcube->initialize_gpu_cube(m_pgpucontext);
 //          ::cast<::gpu_opengl::texture> ptextureSkybox = ptexture;
 //
@@ -147,8 +147,8 @@ namespace gpu_opengl
 //             glViewport(0, 0, mipWidth, mipHeight);
 //             ::opengl::check_error("");
 //             // each mip level has increasing roughness
-//             float roughness = (float)iCurrentMip / (float)(mipCount - 1);
-//             m_pshaderPrefilteredEnvMap->set_float("roughness", roughness);
+//             ::f32 roughness = (::f32)iCurrentMip / (::f32)(mipCount - 1);
+//             m_pshaderPrefilteredEnvMap->set_f32("roughness", roughness);
 //
 //             // render to each side of the cubemap
 //             for (auto iFace = 0; iFace < 6; iFace++)
@@ -166,7 +166,7 @@ namespace gpu_opengl
 // //               glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 //   //             ::opengl::check_error("");
 //
-//                int iTextureId = ptextureSkybox->m_gluTextureID;
+//                ::i32 iTextureId = ptextureSkybox->m_gluTextureID;
 //
 //                glBindTexture(GL_TEXTURE_CUBE_MAP, iTextureId);
 //                ::opengl::check_error("");
@@ -202,12 +202,12 @@ namespace gpu_opengl
       }
 
 
-      // unsigned int specular_map::getPrefilteredEnvMapId()
+      // ::u32 specular_map::getPrefilteredEnvMapId()
       // {
       //
       //    ::cast <gpu_opengl::ibl::aaa_mipmap_cubemap_framebuffer> pframebuffer = m_pframebufferPrefilteredEnvMap;
       //
-      //    return pframebuffer->getCubemapTextureId();
+      //    return pframebuffer.getCubemapTextureId();
       //
       // }
 
@@ -226,7 +226,7 @@ namespace gpu_opengl
          // auto pfullscreenquad = createø<::gpu::full_screen_quad>();
          //
          // pfullscreenquad->initialize_full_screen_quad(m_pgpucontext);
-         // //m_pbrdfconvolutionframebuffer->bind();
+         // //m_pbrdfconvolutionframebuffer.bind();
          //
          // //     auto pskybox = m_pscene->current_skybox();
          //
@@ -234,8 +234,8 @@ namespace gpu_opengl
          //
          // //auto ptexture = pskybox->m_ptexture;
          //
-         // //m_pshaderBrdfConvolution->bind(m_pbrdfconvolutionframebuffer->m_ptexture, ptexture);
-         // m_pshaderBrdfConvolution->bind(nullptr, m_pbrdfconvolutionframebuffer->m_ptexture);
+         // //m_pshaderBrdfConvolution->bind(m_pbrdfconvolutionframebuffer.m_ptexture, ptexture);
+         // m_pshaderBrdfConvolution->bind(nullptr, m_pbrdfconvolutionframebuffer.m_ptexture);
          // //m_pshaderPrefilteredEnvMap->set_int("environmentCubemap", 0);
          //
          // glViewport(0, 0, m_uBrdfConvolutionMapWidth, m_uBrdfConvolutionMapHeight);
@@ -264,12 +264,12 @@ namespace gpu_opengl
       }
 
 
-      // unsigned int specular_map::getBrdfConvolutionMapId()
+      // ::u32 specular_map::getBrdfConvolutionMapId()
       // {
       //
       //    ::cast <::gpu_opengl::ibl::brdf_convolution_framebuffer> pframebuffer = m_pbrdfconvolutionframebuffer;
       //
-      //    return pframebuffer->getColorTextureId();
+      //    return pframebuffer.getColorTextureId();
       //
       // }
 

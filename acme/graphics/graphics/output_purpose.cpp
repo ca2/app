@@ -1,5 +1,5 @@
 // From _impl.h by camilo on 2022-08-27 13:29 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "output_purpose.h"
 //#include "interaction.h"
 
@@ -42,7 +42,7 @@ namespace graphics
    }
 
 
-   output_purpose::output_purpose(::particle * pparticleGraphicalOutputPurposeOriginator, enum_output_purpose eoutputpurpose) :
+   output_purpose::output_purpose(::particle * pparticleGraphicalOutputPurposeOriginator, const e_output_purpose & eoutputpurpose) :
       m_egraphicsoutputpurpose(eoutputpurpose)
    {
 

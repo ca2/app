@@ -11,8 +11,8 @@ public:
    virtual ~MetaControlBox();
 
 
-   virtual void _001OnNcDraw(::draw2d::graphics_pointer & pgraphics) override;
-   virtual void _001OnDraw(::draw2d::graphics_pointer & pgraphics) override;
+   virtual void _001OnNcDraw(::draw2d::graphics_pointer & pdraw2dgraphics) override;
+   virtual void _001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
    void install_message_routing(::channel * pchannel) override;
 
@@ -20,7 +20,7 @@ public:
    DECLARE_MESSAGE_HANDLER(on_message_show_window);
    DECLARE_MESSAGE_HANDLER(on_message_left_button_down);
    DECLARE_MESSAGE_HANDLER(on_message_left_button_up);
-   void on_timer(::timer * ptimer) override;
+   void operator()(::timer * ptimer) override;
 
 
 };

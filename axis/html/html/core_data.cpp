@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "core_data.h"
 #include "data.h"
 #include "acme/constant/id.h"
@@ -12,6 +12,7 @@
 #include "acme/platform/hyperlink.h"
 #include "acme/prototype/data/listener.h"
 #include "acme/filesystem/filesystem/file_context.h"
+#include "aura/graphics/draw2d/graphics_lease.h"
 #include "aura/graphics/image/context.h"
 #include "axis/html/element/element.h"
 #include "axis/html/impl/element.h"
@@ -92,7 +93,7 @@ namespace html
 
    }
 
-   //long long core_data::increment_reference_count()
+   //::i64 core_data::increment_reference_count()
    //{
 
    //   return ::object::increment_reference_count();
@@ -100,7 +101,7 @@ namespace html
    //}
 
 
-   //long long core_data::decrement_reference_count()
+   //::i64 core_data::decrement_reference_count()
    //{
 
    //   return ::object::decrement_reference_count();
@@ -111,7 +112,7 @@ namespace html
    font * core_data::get_font(::html::element * pelement)
    {
 
-      int iFont = -1;
+      ::i32 iFont = -1;
 
       if (pelement->m_pimpl->m_bHover)
       {
@@ -146,7 +147,7 @@ namespace html
    }
 
 
-   int core_data::create_font(::html::element * pelement)
+   ::i32 core_data::create_font(::html::element * pelement)
    {
 
       string strSubClass;
@@ -163,12 +164,12 @@ namespace html
          }
       }
       if (!pelement->m_pimpl->m_bHover
-         || !pelement->m_pstyle->get_text("font-int_size", "hover", this, pelement, font.m_strSize))
+         || !pelement->m_pstyle->get_text("font-i32_size", "hover", this, pelement, font.m_strSize))
       {
          if (!pelement->m_pimpl->has_link()
-            || !pelement->m_pstyle->get_text("font-float_size", "link", this, pelement, font.m_strSize))
+            || !pelement->m_pstyle->get_text("font-::f32_size", "link", this, pelement, font.m_strSize))
          {
-            pelement->m_pstyle->get_text("font-int_size", "", this, pelement, font.m_strSize);
+            pelement->m_pstyle->get_text("font-i32_size", "", this, pelement, font.m_strSize);
          }
       }
       if (!pelement->m_pimpl->m_bHover
@@ -193,16 +194,16 @@ namespace html
       font.m_strSize.trim();
       font.m_strWeight.trim();
       font.m_strTextDecoration.trim();
-      for (int i = 0; i < m_fonta.get_count(); i++)
+      for (::i32 i = 0; i < m_fonta.get_count(); i++)
       {
          if (*m_fonta[i] == font)
             return i;
       }
-      auto pfont = allocateø class font (font);
-      pfont->create(this);
-      m_fonta.add(pfont);
-      pfont->m_iIndex = (int)m_fonta.get_upper_bound();
-      return (int)pfont->m_iIndex;
+      auto pwritetextfont = allocateø class font (font);
+      pwritetextfont->create(this);
+      m_fonta.add(pwritetextfont);
+      pwritetextfont->m_iIndex = (::i32)m_fonta.get_upper_bound();
+      return (::i32)pwritetextfont->m_iIndex;
    }
 
 
@@ -311,7 +312,7 @@ namespace html
    }
 
 
-   void core_data::implement(::draw2d::graphics_pointer & pgraphics)
+   void core_data::implement(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
       
       if(::is_null(m_pelement))
@@ -327,7 +328,7 @@ namespace html
 
       __guard_wait(m_bImplement);
 
-      m_pgraphics = pgraphics;
+      m_pgraphics = pdraw2dgraphics;
 
       m_focusptra.erase_all();
 
@@ -398,7 +399,7 @@ namespace html
    }
 
 
-   void core_data::on_layout(::draw2d::graphics_pointer & pgraphics)
+   void core_data::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -406,14 +407,14 @@ namespace html
       if (!m_bImplemented)
       {
 
-         implement(pgraphics);
+         implement(pdraw2dgraphics);
 
       }
 
       if (m_pelement)
       {
 
-         m_pgraphics = pgraphics;
+         m_pgraphics = pdraw2dgraphics;
 
          m_layoutstate1.reset();
 
@@ -441,7 +442,7 @@ namespace html
    }
 
 
-   void core_data::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void core_data::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       if (!m_bImplemented || !m_bLaidout)
@@ -453,16 +454,16 @@ namespace html
 
       synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      m_pgraphics = pgraphics;
+      m_pgraphics = pdraw2dgraphics;
 
-      pgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias);
+      pdraw2dgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias);
 
-      pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
       //if(m_strPathName.case_insensitive_find("alarms_index") >= 0)
       //{
 
-      //   pgraphics->fill_rectangle(100,100,100,100,argb(190, 255, 0, 0));
+      //   pdraw2dgraphics->fill_rectangle(100,100,100,100,argb(190, 255, 0, 0));
 
       //}
 
@@ -473,7 +474,7 @@ namespace html
       //if(m_strPathName.case_insensitive_find("alarms_index") >= 0)
       //{
 
-      //   pgraphics->fill_rectangle(200,200,100,100,argb(190, 0, 255, 0));
+      //   pdraw2dgraphics->fill_rectangle(200,200,100,100,argb(190, 0, 255, 0));
 
       //}
 
@@ -708,7 +709,7 @@ namespace html
    bool core_data::open_document(const ::payload & payloadFile)
    {
 
-      //int iRetry = 0;
+      //::i32 iRetry = 0;
 
       synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
@@ -887,7 +888,7 @@ namespace html
    }
 
 
-   //void core_data::on_before_navigate(::payload& payloadFile, unsigned int nFlags, const ::scoped_string & scopedstrTargetFrameName, byte_array& baPostedData, const ::scoped_string & scopedstrHeaders, bool* pbCancel)
+   //void core_data::on_before_navigate(::payload& payloadFile, ::u32 nFlags, const ::scoped_string & scopedstrTargetFrameName, byte_array& baPostedData, const ::scoped_string & scopedstrHeaders, bool* pbCancel)
 
    //{
    //   if (m_pcallback != nullptr)
@@ -935,7 +936,7 @@ namespace html
 
       //}
 
-      pimage->create({ 50, 50 });
+      pimage->create_as_descriptor({50, 50}, pform->draw2d_domain());
 
       /*if (!estatus)
       {
@@ -950,11 +951,9 @@ namespace html
 
       m_pform = pform;
 
-      ::draw2d::graphics_pointer pgraphics;
+      auto pdraw2dgraphicsImage = pimage->acquire_graphics();
 
-      pgraphics = pimage->g();
-
-      implement(pgraphics);
+      implement(pdraw2dgraphicsImage);
 
       pform->GetClientBox(m_box);
 
@@ -965,7 +964,7 @@ namespace html
 
       }
 
-      on_layout(pgraphics);
+      on_layout(pdraw2dgraphicsImage);
 
    }
 
@@ -988,7 +987,7 @@ namespace html
       
       //estatus =
       
-      pimage->create( { 50, 50 } );
+      pimage->create_as_descriptor({50, 50}, pform->draw2d_domain());
 
       //if (!estatus)
       //{
@@ -1003,11 +1002,9 @@ namespace html
 
       m_pform = pform;
 
-      ::draw2d::graphics_pointer pgraphics;
+      auto pdraw2dgraphicsImage = pimage->acquire_graphics();
 
-      pgraphics = pimage->g();
-
-      implement(pgraphics);
+      implement(pdraw2dgraphicsImage);
 
    }
 
@@ -1030,7 +1027,7 @@ namespace html
 
       //estatus = 
       
-      pimage->create( { 50, 50 } );
+      pimage->create_as_descriptor({50, 50}, pform->draw2d_domain());
 
       //if (!estatus)
       //{
@@ -1054,11 +1051,9 @@ namespace html
 
       }
 
-      ::draw2d::graphics_pointer pgraphics;
+      auto pdraw2dgraphicsImage = pimage->acquire_graphics();
 
-      pgraphics = pimage->g();
-
-      on_layout(pgraphics);
+      on_layout(pdraw2dgraphicsImage);
 
    }
 

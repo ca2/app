@@ -4,11 +4,11 @@
 #pragma once
 
 
-#include "platform.h"
+#include "acme/platform/platform_platform.h"
 //#include "acme.h"
-#include "context.h"
+#include "acme/platform/context.h"
 //#include "system_factory.h"
-#include "application_flags.h"
+#include "acme/platform/application_flags.h"
 #include "acme/constant/gender.h"
 #include "acme/parallelization/_types.h"
 #include "acme/prototype/collection/map.h"
@@ -17,6 +17,21 @@
 
 namespace platform
 {
+
+
+   class data_pack_name_filter
+   {
+      public:
+
+
+         virtual ::string defer_filter_data_pack_name(const ::scoped_string & scopedstrTag, const ::scoped_string & scopedstrMime, const ::scoped_string & scopedstrPrefix, const ::scoped_string & scopedstrSuffix)
+         {
+
+            return scopedstrTag;
+
+         }
+
+   };
 
 
    struct aura_system_layer_t
@@ -40,9 +55,9 @@ namespace platform
 
       ::factory::factory_pointer                        m_pfactoryTypeface;
 
-      double                                            m_dDpi;
+      ::f64                                            m_dDpi;
 
-      ::pointer < ::mutex >                             m_pmutexUserChildren;
+      ::pointer < ::parallelization::mutex >                             m_pmutexUserChildren;
       ::pointer<class ::image::imaging>                 m_pimaging;
 
       bool                                              m_bProdevianMouse;
@@ -71,7 +86,7 @@ namespace platform
       //void inline_init() override;
       //void inline_term() override;
 
-      //void TermSystem() override;
+      //void on_system_termination() override;
 
       virtual void on_finish_launching();
 
@@ -84,7 +99,7 @@ namespace platform
 
 
       //      virtual void init_system() override;
-      //      virtual void term_system() override;
+      //      virtual void on_system_termination() override;
 
 
       //virtual void system_main() override;
@@ -117,20 +132,20 @@ namespace platform
       //virtual string install_get_version() override;
       //virtual void install_set_version(const ::scoped_string & scopedstrVersion) override;
       //virtual string install_get_latest_build_number(const ::scoped_string & scopedstrVersion) override;
-      //virtual int install_start(const ::scoped_string & scopedstrCommandLine, const ::scoped_string & scopedstrBuild) override;
-      //virtual int install_progress_app_add_up(int iAddUp = 1) override;
+      //virtual ::i32 install_start(const ::scoped_string & scopedstrCommandLine, const ::scoped_string & scopedstrBuild) override;
+      //virtual ::i32 install_progress_app_add_up(::i32 iAddUp = 1) override;
 
       //virtual ::install::canvas * install_create_canvas();
-      //virtual void install_canvas_on_paint(::draw2d::graphics_pointer & pgraphics, const ::int_rectangle & rectangle);
-      //virtual int install_canvas_increment_mode();
+      //virtual void install_canvas_on_paint(::draw2d::graphics_pointer & pdraw2dgraphics, const ::i32_rectangle & rectangle);
+      //virtual ::i32 install_canvas_increment_mode();
 
       //virtual string install_get_platform() override;
       //virtual void install_set_platform(const ::scoped_string & scopedstrPlatform) override;
       //virtual string install_get_version() override;
       //virtual void install_set_version(const ::scoped_string & scopedstrVersion) override;
       //virtual string install_get_latest_build_number(const ::scoped_string & scopedstrVersion) override;
-      //virtual int install_start(const ::scoped_string & scopedstrCommandLine, const ::scoped_string & scopedstrBuild) override;
-      //virtual int install_progress_app_add_up(int iAddUp = 1) override;
+      //virtual ::i32 install_start(const ::scoped_string & scopedstrCommandLine, const ::scoped_string & scopedstrBuild) override;
+      //virtual ::i32 install_progress_app_add_up(::i32 iAddUp = 1) override;
 
       //virtual ::pointer<::factory::factory> & node_factory() override;
 
@@ -176,7 +191,7 @@ namespace platform
 
       //virtual bool initialize_application() override;
 
-      //virtual int exit_instance();
+      //virtual ::i32 exit_instance();
       //virtual bool destroy();
 
       //virtual void destroy() override;
@@ -215,7 +230,7 @@ namespace platform
       //virtual void on_request(::request * prequest) override;
 
 
-      //virtual unsigned int crc32(unsigned int dwPrevious, const ::scoped_string & scopedstr);
+      //virtual ::u32 crc32(::u32 dwPrevious, const ::scoped_string & scopedstr);
 
 
       //virtual string ::url::encode(const ::scoped_string & scopedstr) override;
@@ -252,7 +267,7 @@ namespace platform
 
       //::xml::department                            &  xml();
       //class ::base64                          &  base64();
-      //class ::aura::log                            &  log();
+      //class ::aura::plogwriter                            &  plogwriter();
       //class ::machine_event_central                &  machine_event_central();
       //inline ::parallelization::threading           *  threading() { return m_pthreading; }
 
@@ -315,7 +330,7 @@ namespace platform
 
       virtual void on_allocation_error(const ::scoped_string & scopedstrName, ::object * pobjectSometimes);
 
-      //::pointer< ::mutex > get_openweather_city_mutex();
+      //::pointer< ::parallelization::mutex > get_openweather_city_mutex();
 
 
       template < typename T >
@@ -381,7 +396,7 @@ namespace platform
       //virtual ::acme::library * get_library(const ::scoped_string & scopedstrLibrary, bool bOpenCa2 = false) override;
 
 
-      //virtual unsigned int os_post_to_all_threads(const ::atom & atom,const ::wparam & wparam = {},const ::lparam & lparam = {}) override;
+      //virtual ::u32 os_post_to_all_threads(const ::atom & atom,const ::wparam & wparam = {},const ::lparam & lparam = {}) override;
 
 
       //virtual void session_add(::collection::index iEdge, ::apex::session * psession) overr;
@@ -396,14 +411,15 @@ namespace platform
       virtual void initialize_draw2d();
       //virtual void initialize_write_text();
       virtual ::factory::factory * draw2d_factory();
-      virtual ::string draw2d_get_default_implementation_name();
+      //virtual ::string draw2d_get_implementation_name();
 
+      virtual void initialize_imaging();
       virtual ::factory::factory * imaging_factory();
-      virtual ::string imaging_get_default_implementation_name();
+      //virtual ::string imaging_get_implementation_name();
 
       virtual void initialize_typeface();
       virtual ::factory::factory* typeface_factory();
-      virtual ::string typeface_get_default_implementation_name();
+      //virtual ::string typeface_get_implementation_name();
 
       //virtual void init_task() override;
       //virtual void term_task() override;
@@ -419,7 +435,7 @@ namespace platform
 
       //virtual void post_creation_requests() override;
 
-      //virtual void term_system();
+      //virtual void on_system_termination();
 
       virtual void term2();
 
@@ -427,7 +443,7 @@ namespace platform
 
       //virtual void term();
 
-      //virtual void TermSystem() override;
+      //virtual void on_system_termination() override;
 
 
       virtual void process_term();
@@ -441,17 +457,17 @@ namespace platform
   /*    static inline ::atom atom(const ::std::type_info & info);
       static inline ::atom atom(const ::scoped_string & scopedstr);
       static inline ::atom atom(const ::scoped_string & scopedstr);
-      static inline ::atom atom(long long i);
+      static inline ::atom atom(::i64 i);
       static inline ::atom_space & atom();
       inline ::atom atom(const ::payload & payload);
       inline ::atom atom(const property & prop);*/
 
 
-      //virtual int _001OnDebugReport(int i1, const ::scoped_string & scopedstr1,int i2, const ::scoped_string & scopedstr2, const ::scoped_string & scopedstr3,va_list args) override;
-      //virtual int _debug_logging_report(int iReportType, const ::scoped_string & scopedstrFilename, int iLinenumber, const ::scoped_string & scopedstrModuleName, const ::scoped_string & scopedstrFormat, va_list list_base) override;
-      //virtual bool assert_failed_line(const ::scoped_string & scopedstrFileName,int iLine) override;
+      //virtual ::i32 _001OnDebugReport(::i32 i1, const ::scoped_string & scopedstr1,::i32 i2, const ::scoped_string & scopedstr2, const ::scoped_string & scopedstr3,va_list args) override;
+      //virtual ::i32 _debug_logging_report(::i32 iReportType, const ::scoped_string & scopedstrFilename, ::i32 iLinenumber, const ::scoped_string & scopedstrModuleName, const ::scoped_string & scopedstrFormat, va_list list_base) override;
+      //virtual bool assert_failed_line(const ::scoped_string & scopedstrFileName,::i32 iLine) override;
 
-      //virtual bool on_assert_failed_line(const ::scoped_string & scopedstrFileName,int iLine) override;
+      //virtual bool on_assert_failed_line(const ::scoped_string & scopedstrFileName,::i32 iLine) override;
 
 
 
@@ -495,7 +511,7 @@ namespace platform
 //virtual bool map_application_library(const ::scoped_string & scopedstrLibrary) override;
 
 
-//virtual void install_progress_add_up(int iAddUp = 1) override;
+//virtual void install_progress_add_up(::i32 iAddUp = 1) override;
 
 //virtual void create_session(::collection::index iEdge = 0) override;
 
@@ -506,8 +522,8 @@ virtual ::apex::session * session(::collection::index iEdge = 0) override;*/
 //virtual void on_request(::request * prequest) override;
 
 //::pointer<regex>create_regular_expression(const ::scoped_string & scopedstrStyle, const ::scoped_string & scopedstr);
-//::pointer<regex_context>create_regular_expression_context(const ::scoped_string & scopedstrStyle, int iCount);
-//virtual int pcre_add_tokens(string_array_base& stra, const ::scoped_string & scopedstrTopic, const ::scoped_string & scopedstrRegexp, int nCount);
+//::pointer<regex_context>create_regular_expression_context(const ::scoped_string & scopedstrStyle, ::i32 iCount);
+//virtual ::i32 pcre_add_tokens(string_array_base& stra, const ::scoped_string & scopedstrTopic, const ::scoped_string & scopedstrRegexp, ::i32 nCount);
 
 
 //virtual string get_system_platform() override;
@@ -519,7 +535,7 @@ virtual ::apex::session * session(::collection::index iEdge = 0) override;*/
 
 //#ifndef UNIVERSAL_WINDOWS
 
-//virtual void get_time(timeval * int_point) override;
+//virtual void get_time(timeval * i32_point) override;
 
 //#endif
 
@@ -540,8 +556,8 @@ virtual ::apex::session * session(::collection::index iEdge = 0) override;*/
       //virtual void defer_check_openweather_city_list();
 
       //virtual openweather_city * openweather_find_city(const ::scoped_string & scopedstrQuery);
-      //virtual ::collection::index openweather_find_city2(const ::scoped_string & scopedstrQuery, string & strCit, long long & iId, double & dLat, double & dLon);
-      //virtual ::collection::index openweather_find_city2(const ::scoped_string & scopedstrQ1, const ::scoped_string & scopedstrQ2, string & strCit, long long & iId, double & dLat, double & dLon, bool bPrefix);
+      //virtual ::collection::index openweather_find_city2(const ::scoped_string & scopedstrQuery, string & strCit, ::i64 & iId, ::f64 & dLat, ::f64 & dLon);
+      //virtual ::collection::index openweather_find_city2(const ::scoped_string & scopedstrQ1, const ::scoped_string & scopedstrQ2, string & strCit, ::i64 & iId, ::f64 & dLat, ::f64 & dLon, bool bPrefix);
 
 //#ifdef __ANDROID__
 ////#pragma message("at macos??")
@@ -556,11 +572,11 @@ virtual ::apex::session * session(::collection::index iEdge = 0) override;*/
 //
 //      virtual bool on_open_file(::payload payloadFile, const ::scoped_string & scopedstrExtra) override;
 //
-      //virtual LPWAVEOUT waveout_open(int iChannel, LPAUDIOFORMAT pformat, LPWAVEOUT_CALLBACK pcallback);
+      //virtual LPWAVEOUT waveout_open(::i32 iChannel, LPAUDIOFORMAT pformat, LPWAVEOUT_CALLBACK pcallback);
 
       //virtual bool initialize_native_window1();
 
-      //virtual void * initialize_native_window2(const ::int_rectangle & rectangle);
+      //virtual void * initialize_native_window2(const ::i32_rectangle & rectangle);
 
 
       //virtual void on_os_text(e_os_text etext, const ::scoped_string & scopedstrText) override;
@@ -577,7 +593,7 @@ virtual ::apex::session * session(::collection::index iEdge = 0) override;*/
       //virtual bool set_standalone_setting(const ::scoped_string & scopedstr, const ::scoped_string & scopedstrSetting) override;
 
 
-      //virtual void on_event(unsigned long long u, ::particle * pparticle) override;
+      //virtual void on_event(::u64 u, ::particle * pparticle) override;
 
 
       virtual void on_initial_frame_position(::user::frame_interaction * pframe);
@@ -588,7 +604,7 @@ virtual ::apex::session * session(::collection::index iEdge = 0) override;*/
 
 
 
-      //virtual void __tracea(enum_trace_level elevel, const ::scoped_string & scopedstrFunction, const ::scoped_string & scopedstrFile, int iLine, const ::scoped_string & scopedstr) const override;
+      //virtual void __tracea(enum_trace_level elevel, const ::scoped_string & scopedstrFunction, const ::scoped_string & scopedstrFile, ::i32 iLine, const ::scoped_string & scopedstr) const override;
 
 
       //void chromium(const ::scoped_string & scopedstrUrl, const ::scoped_string & scopedstrBrowser, const ::scoped_string & scopedstrId, ::file::path path, const ::scoped_string & scopedstrProfile, const ::scoped_string & scopedstrParam);
@@ -614,10 +630,10 @@ virtual ::apex::session * session(::collection::index iEdge = 0) override;*/
 
       //virtual void term() override;
 
-      //virtual void term_system() override;
+      //virtual void on_system_termination() override;
 
 
-      //virtual int main();
+      //virtual ::i32 main();
       ///virtual void InitApplication() override;
 
       //virtual void init() override;
@@ -658,7 +674,7 @@ virtual ::apex::session * session(::collection::index iEdge = 0) override;*/
 
 
 
-      //virtual int main();
+      //virtual ::i32 main();
 
       //virtual void on_allocation_error(const ::scoped_string & scopedstr, ::object* pobjectSometimes) override;
 
@@ -688,11 +704,11 @@ virtual ::apex::session * session(::collection::index iEdge = 0) override;*/
 
 
 
-      //      unsigned int guess_code_page(const ::scoped_string & scopedstr);
+      //      ::u32 guess_code_page(const ::scoped_string & scopedstr);
 
 //#ifdef UNIVERSAL_WINDOWS
 //
-//      virtual bool window_rectangle(::int_rectangle* prectangle);
+//      virtual bool window_rectangle(::i32_rectangle* prectangle);
 //
 //
 //#endif
@@ -714,7 +730,7 @@ virtual ::apex::session * session(::collection::index iEdge = 0) override;*/
 
       //      virtual void add_impact_library(::acme::library* plibrary);
 
-            //virtual void get_cursor_position(::int_point * ppoint);
+            //virtual void get_cursor_position(::i32_point * ppoint);
 
 
 
@@ -765,7 +781,7 @@ virtual ::apex::session * session(::collection::index iEdge = 0) override;*/
 
 
       //virtual void process_init() override;
-      //virtual void term_system() override;
+      //virtual void on_system_termination() override;
 
       //virtual ::pointer<::aura::session>on_create_session() override;
 
@@ -773,18 +789,18 @@ virtual ::apex::session * session(::collection::index iEdge = 0) override;*/
 
 
       //virtual ::install::canvas * install_create_canvas() override;
-      //virtual void install_canvas_on_paint(::draw2d::graphics_pointer & pgraphics, const ::int_rectangle & rectangle);
-      //virtual int install_canvas_increment_mode() override;
+      //virtual void install_canvas_on_paint(::draw2d::graphics_pointer & pdraw2dgraphics, const ::i32_rectangle & rectangle);
+      //virtual ::i32 install_canvas_increment_mode() override;
 
 
 
-      //virtual unsigned int get_monitor_color_temperature(::collection::index iMonitor);
-      //virtual bool adjust_monitor(::collection::index iMonitor, unsigned int dwTemperature, double dBrightness, double dwGamma);
-      //virtual bool get_monitor_rectangle(::collection::index iMonitor, ::int_rectangle* prectangle) override;
+      //virtual ::u32 get_monitor_color_temperature(::collection::index iMonitor);
+      //virtual bool adjust_monitor(::collection::index iMonitor, ::u32 dwTemperature, ::f64 dBrightness, ::f64 dwGamma);
+      //virtual bool get_monitor_rectangle(::collection::index iMonitor, ::i32_rectangle* prectangle) override;
 
       //virtual ::collection::count get_monitor_count() override;
 
-      //bool get_workspace_rectangle(::collection::index iWorkspace, ::int_rectangle* prectangle) override;
+      //bool get_workspace_rectangle(::collection::index iWorkspace, ::i32_rectangle* prectangle) override;
 
 
       //virtual ::windowing::window * impl_from_handle(void * pdata) override;
@@ -796,7 +812,9 @@ virtual ::apex::session * session(::collection::index iEdge = 0) override;*/
 
       virtual void initialize_estamira();
 
-      virtual void _001AddPacks(string_to_string_base & base64map, string & str);
+
+
+      virtual void _001AddPacks(string_to_string_base &base64map, string &str, data_pack_name_filter *pdatapackfilter);
 
       //pointer< ::extended::sequence < ::conversation > > message_box(::user::interaction * puserinteraction, const ::scoped_string & scopedstrMessage, const ::scoped_string & scopedstrTitle = nullptr, const ::user::e_message_box & emessagebox = ::user::e_message_box_ok) override;
 

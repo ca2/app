@@ -2,6 +2,7 @@
 
 
 #include "acme/platform/department.h"
+#include "acme/user/micro/user.h"
 #include "aura/user/user/user_aura.h"
 #include "aura/user/user/user_axis.h"
 #include "aura/user/user/user_base.h"
@@ -32,17 +33,17 @@ namespace user
 
 
    class CLASS_DECL_AURA user :
-      virtual public ::platform::department,
+      virtual public ::micro::user,
       virtual public ::user::aura_user_layer_t,
       virtual public ::user::axis_user_layer_t,
       virtual public ::user::base_user_layer_t,
-   virtual public ::user::bred_user_layer_t,
-   virtual public ::user::core_user_layer_t,
+      virtual public ::user::bred_user_layer_t,
+      virtual public ::user::core_user_layer_t,
       virtual public ::user::aura_user_layer,
       virtual public ::user::axis_user_layer,
       virtual public ::user::base_user_layer,
-   virtual public ::user::bred_user_layer,
-   virtual public ::user::core_user_layer
+      virtual public ::user::bred_user_layer,
+      virtual public ::user::core_user_layer
    {
    public:
 
@@ -69,9 +70,9 @@ namespace user
       // pointer_array < ::user::interaction >      m_uiptraToolWindow;
       //
       // //::pointer<::windowing::windowing>      m_pwindowing;
-      // ::pointer <::mutex  >                     m_pmutexUser;
+      // ::pointer <::parallelization::mutex  >                     m_pmutexUser;
       //
-      // ::pointer < ::mutex >                                   m_pmutexRunnable;
+      // ::pointer < ::parallelization::mutex >                                   m_pmutexRunnable;
       //
       // ::list_base < ::pointer<::matter >>           m_listRunnable;
       //
@@ -154,7 +155,7 @@ namespace user
       virtual ::user::interaction_base * get_mouse_focus_RButtonDown() override;
       virtual void set_mouse_focus_RButtonDown(::user::interaction_base * pmousefocus) override;
 
-      virtual bool on_ui_mouse_message(::message::mouse_base * pmouse) override;
+      virtual bool on_ui_mouse_message(::user::mouse * pmouse) override;
 
       virtual void SendMessageToWindows(::user::enum_message eusermessage, ::wparam wparam, ::lparam lparam) override;
 
@@ -169,11 +170,16 @@ namespace user
 
       virtual ::pointer<::user::plain_edit>create_calculator_edit() override;
 
-      virtual void add_impact_system(const ::atom & atom, ::user::impact_system * pimpactsystem) override;
+      //virtual void add_impact_system(const ::atom & atom, ::user::impact_system * pimpactsystem) override;
 
-      virtual ::pointer<::user::impact_system> impact_system(const ::atom & atom) override;
+      //virtual ::pointer<::user::impact_system> impact_system(const ::atom & atom) override;
 
       virtual ::pointer < ::menu::menu > menu_from_xml(::particle * pparticleContext, const ::scoped_string & scopedstrXml) override;
+
+
+      virtual void on_set_application_main_acme_user_interaction(::platform::application * papplication, ::acme::user::interaction* pacmeuserinteractionMain);
+      virtual void on_set_application_active_acme_user_interaction(::platform::application* papplication, ::acme::user::interaction* pacmeuserinteractionMain);
+
 
    };
 

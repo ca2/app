@@ -13,13 +13,17 @@ namespace graphics
    public:
 
 
-      ::color::hls                     m_hls;
+      ::color::hls                        m_hls;
+      ::pointer < ::user::interaction >   m_puserinteractionAffinity;
 
       ::function < void(const ::color::hls & hls, bool bFinal) >    m_callbackHls;
 
 
       color_selector();
       ~color_selector() override;
+      
+      
+      virtual void initialize_color_selector(::user::interaction * puserinteraction);
 
 
       virtual void set_sel_color(const ::color::hls & hls);

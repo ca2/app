@@ -2,6 +2,9 @@ cmake_minimum_required(VERSION 3.16)
 project(coding CXX)
 
 
+message("PROJECT_NAME = ${PROJECT_NAME}")
+
+
 list(APPEND library_source
         #build/_build.h
         #build/build.cpp
@@ -38,8 +41,8 @@ list(APPEND library_source
    #    document.h
    #    frame.cpp
    #    frame.h
-        framework.cpp
-        framework.h
+        platform.cpp
+        platform.h
    #group.cpp
    #    group.h
    #    group_checkout_for_another_system.cpp
@@ -57,7 +60,7 @@ list(APPEND library_source
    #    impact_interface.cpp
    #    impact_interface.h
         install.cpp
-        install.h
+        #install.h
       #coding.cpp
    #coding.h
    #    integration_command.cpp
@@ -101,10 +104,33 @@ list(APPEND library_source
         #task_group.h
         )
 
+if(${NETBSD})
+    list(APPEND library_source install_netbsd.cpp)
+endif()
+
 if(${FREEBSD})
     list(APPEND library_source
             install_freebsd.cpp
+            freebsd.cpp
     )
+endif()
+
+
+if(${OPENBSD})
+    list(APPEND library_source
+            install_openbsd.cpp
+            openbsd.cpp
+    )
+endif()
+if(${__SUNOS__})
+    list(APPEND library_source
+            install_sunos.cpp
+            sunos.cpp
+    )
+endif()
+
+if(${__HAIKU__})
+    list(APPEND library_source install_haiku.cpp)
 endif()
 
 
@@ -162,10 +188,10 @@ target_link_directories(${PROJECT_NAME} PRIVATE ${library_link_directories})
 target_link_directories(static_${PROJECT_NAME} PRIVATE ${library_link_directories})
 
 
-if (NOT ${NO_PRECOMPILED_HEADER})
+if (${USE_PRECOMPILED_HEADER})
 
-    target_precompile_headers(${PROJECT_NAME} PRIVATE framework.h)
-    target_precompile_headers(static_${PROJECT_NAME} PRIVATE framework.h)
+    target_precompile_headers(${PROJECT_NAME} PRIVATE platform.h)
+    target_precompile_headers(static_${PROJECT_NAME} PRIVATE platform.h)
 
 endif ()
 
@@ -173,13 +199,32 @@ endif ()
 set_target_properties(${PROJECT_NAME} PROPERTIES LINKER_LANGUAGE CXX)
 
 
-if (MSVC)
+if (${WIN32})
 
 
-    target_compile_options(${PROJECT_NAME} PRIVATE "/MD$<$<CONFIG:Debug>:d>")
-    target_compile_options(${PROJECT_NAME} PRIVATE "/bigobj")
-    target_link_options(${PROJECT_NAME} PRIVATE "/DEFAULTLIB:msvcrt$<$<CONFIG:Debug>:d>")
-    target_link_options(${PROJECT_NAME} PRIVATE "/SUBSYSTEM:WINDOWS")
+
+
+   if(MSVC)
+
+
+      target_compile_options(${PROJECT_NAME} PRIVATE    "/MD$<$<CONFIG:Debug>:d>")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/DEFAULTLIB:msvcrt$<$<CONFIG:Debug>:d>")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/SUBSYSTEM:WINDOWS")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/bigobj")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/IMPLIB:${LIBRARY_OUTPUT_PATH}/${PROJECT_NAME}.lib")
+      target_link_options(${PROJECT_NAME} PRIVATE    "/DEF:${CMAKE_CURRENT_SOURCE_DIR}/${PROJECT_NAME}.def")
+
+
+   else()
+
+
+      target_link_options(${PROJECT_NAME} PRIVATE "-mwindows")
+      target_sources(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/${PROJECT_NAME}.def")
+
+
+   endif()
+
+
     target_link_libraries(${PROJECT_NAME} PRIVATE ${shared_library_references})
 
 
@@ -201,7 +246,9 @@ elseif(${LINUX} OR ${FREEBSD} OR ${OPENBSD} OR ${NETBSD})
 endif ()
 
 if(${LINUX})
-add_dependencies(${PROJECT_NAME} nano_archive_libarchive fs_folder_sync_dropbox)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE CODING_WORKSPACE_ROOT="${WORKSPACE_FOLDER}")
+    target_compile_definitions(static_${PROJECT_NAME} PRIVATE CODING_WORKSPACE_ROOT="${WORKSPACE_FOLDER}")
+    add_dependencies(${PROJECT_NAME} nano_archive_libarchive fs_folder_sync_dropbox)
 endif()
 
 
@@ -250,9 +297,31 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE _INTEGRATION_INTEGRATION_LIBR
 #
 #if (MSVC)
 #
-#   target_compile_options(${PROJECT_NAME} PRIVATE "/MD$<$<CONFIG:Debug>:d>")
-#   target_link_options(${PROJECT_NAME} PRIVATE "/DEFAULTLIB:msvcrt$<$<CONFIG:Debug>:d>")
-#   target_link_options(${PROJECT_NAME} PRIVATE "/SUBSYSTEM:WINDOWS")
+
+
+
+   if(MSVC)
+
+
+      target_compile_options(${PROJECT_NAME} PRIVATE     "/MD$<$<CONFIG:Debug>:d>")
+      target_link_options(${PROJECT_NAME} PRIVATE     "/DEFAULTLIB:msvcrt$<$<CONFIG:Debug>:d>")
+      target_link_options(${PROJECT_NAME} PRIVATE     "/SUBSYSTEM:WINDOWS")
+      target_link_options(${PROJECT_NAME} PRIVATE     "/bigobj")
+      target_link_options(${PROJECT_NAME} PRIVATE     "/IMPLIB:${LIBRARY_OUTPUT_PATH}/${PROJECT_NAME}.lib")
+      target_link_options(${PROJECT_NAME} PRIVATE     "/DEF:${CMAKE_CURRENT_SOURCE_DIR}/${PROJECT_NAME}.def")
+
+
+   else()
+
+
+      target_link_options(${PROJECT_NAME} PRIVATE "-mwindows")
+      target_sources(${PROJECT_NAME} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/${PROJECT_NAME}.def")
+
+
+   endif()
+
+
+
 #   target_link_libraries(${PROJECT_NAME} PRIVATE ${executable_references})
 #
 #elseif(${LINUX} OR ${FREEBSD} OR ${OPENBSD} OR ${NETBSD})

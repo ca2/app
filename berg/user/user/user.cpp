@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "document_manager.h"
 #include "user.h"
 #include "impact_creator.h"
@@ -80,7 +80,7 @@ namespace berg
 
       print_line("berg::user::initialize (2)");
 
-      ::user::document_manager_container::initialize(pparticle);
+      //::user::document_manager_container::initialize(pparticle);
 
       //if (!estatus)
       //{
@@ -391,7 +391,7 @@ namespace berg
 
 
 
-      ::user::document_manager_container::destroy();
+      //::user::document_manager_container::destroy();
 
       ::axis::user::user::destroy();
 
@@ -542,9 +542,9 @@ namespace berg
       if (pmenuitem->m_pimage->is_set())
       {
 
-         pmenubutton->set_button_style(::user::button::e_style_image_and_text);
+         pmenubutton->set_button_style(::user::e_button_style_image_and_text);
 
-         //auto eimage = (enum_image)pmenuitem->m_pmenu->payload("image_transform").as_int();
+         //auto eimage = (enum_image)pmenuitem->m_pmenu->payload("image_transform").as_i32();
 
          //::image::image_pointer pimage = *pmenuitem->m_pimage + eimage;
 
@@ -576,10 +576,10 @@ namespace berg
 #ifdef WINDOWS_DESKTOP
 
 
-   CLASS_DECL_BERG::pointer<::user::interaction>create_virtual_window(::particle * pparticle, unsigned int dwExStyle, const ::scoped_string & scopedstrClassName, const ::string & lpWindowName, unsigned int uStyle, const ::int_rectangle & rectangle, ::user::interaction * puiParent, atom atom, hinstance hInstance, void * pParam);
+   CLASS_DECL_BERG::pointer<::user::interaction>create_virtual_window(::particle * pparticle, ::u32 dwExStyle, const ::scoped_string & scopedstrClassName, const ::string & lpWindowName, ::u32 uStyle, const ::i32_rectangle & rectangle, ::user::interaction * puiParent, atom atom, hinstance hInstance, void * pParam);
 
 
-   CLASS_DECL_BERG::pointer<::user::interaction>create_virtual_window(::particle * pparticle, unsigned int dwExStyle, const ::scoped_string & scopedstrClassName, const ::scoped_string & scopedstrWindowName, unsigned int uStyle, ::user::interaction * puiParent, hinstance hInstance, void * pParam)
+   CLASS_DECL_BERG::pointer<::user::interaction>create_virtual_window(::particle * pparticle, ::u32 dwExStyle, const ::scoped_string & scopedstrClassName, const ::scoped_string & scopedstrWindowName, ::u32 uStyle, ::user::interaction * puiParent, hinstance hInstance, void * pParam)
    {
 
       __UNREFERENCED_PARAMETER(dwExStyle);
@@ -823,7 +823,7 @@ namespace berg
 //         //      pframe->display(e_display_normal);
 //         //      if(pframe->get_typed_parent < ::plugin::host_interaction > () != nullptr)
 //         //      {
-//         //         pframe->get_typed_parent < ::plugin::host_interaction > ()->on_layout(pgraphics);
+//         //         pframe->get_typed_parent < ::plugin::host_interaction > ()->on_layout(pdraw2dgraphics);
 //         //      }
 //         //      else
 //         //      {
@@ -883,7 +883,7 @@ namespace berg
    //   return nullptr;
    //}
 
-   //bool session::get_monitor_rectangle(::collection::index iMonitor, ::int_rectangle * prectangle)
+   //bool session::get_monitor_rectangle(::collection::index iMonitor, ::i32_rectangle * prectangle)
 
    //{
 
@@ -974,8 +974,8 @@ namespace berg
 //
 //      }*/
 //
-//      if (pcreate->m_bExperienceMainFrame ||
-//            papp->m_bExperienceMainFrame ||
+//      if (pcreate->m_emainuserinterface ||
+//            papp->m_emainuserinterface ||
 //            pcreate->m_bOuterPopupAlertLike)
 //      {
 //         return puiParent;
@@ -1249,7 +1249,7 @@ namespace berg
    }
 
 
-   //   ::pointer<::user::menu> user::track_popup_menu(::user::interaction * pinteraction, ::application_menu * papplicationmenu, int iFlags, const ::int_point & point, const ::int_size & sizeMinimum, ::channel * pchannelNotify)
+   //   ::pointer<::user::menu> user::track_popup_menu(::user::interaction * pinteraction, ::application_menu * papplicationmenu, ::i32 iFlags, const ::i32_point & point, const ::i32_size & sizeMinimum, ::channel * pchannelNotify)
    //   {
    //
    //      ::pointer<::user::menu> pmenu = createø <  ::user::menu  >();
@@ -1261,7 +1261,7 @@ namespace berg
    //   }
 
 
-   //   ::pointer<::user::menu>user::track_popup_menu(::user::interaction * pinteraction, const ::scoped_string & scopedstrXml, int iFlags, const ::int_point & pointCursor, const ::int_size & sizeMinimum, ::channel * pchannelNotify)
+   //   ::pointer<::user::menu>user::track_popup_menu(::user::interaction * pinteraction, const ::scoped_string & scopedstrXml, ::i32 iFlags, const ::i32_point & pointCursor, const ::i32_size & sizeMinimum, ::channel * pchannelNotify)
    //   {
    //      
    //      ::string strXml;
@@ -1498,7 +1498,10 @@ namespace berg
       }
 
       //m_ptemplateForm->request(prequest);
-      impact_system("form")->request(prequest);
+
+      ::cast<::berg::application> pbergapplication = m_papplication;
+          
+      pbergapplication->impact_system("form")->request(prequest);
 
       ::pointer<::form_document>pformdocument = ::user::__document(prequest);
 
@@ -1591,7 +1594,9 @@ namespace berg
 
       //m_ptemplateChildForm->request(prequest);
 
-      impact_system("child_form")->request(prequest);
+      ::cast<::berg::application> pbergapplication = m_papplication;
+
+      pbergapplication->impact_system("child_form")->request(prequest);
 
       ::pointer<::form_document>pformdocument = ::user::__document(prequest);
 
@@ -1644,7 +1649,9 @@ namespace berg
          if (!pimpactsystem)
          {
 
-            auto typeDocument = impact_system("child_form")->m_typeDocument;
+            ::cast<::berg::application> pbergapplication = m_papplication;
+
+            auto typeDocument = pbergapplication->impact_system("child_form")->m_typeDocument;
 
             if (is_html_file(payload.as_file_path()))
             {
@@ -1728,9 +1735,10 @@ namespace berg
 
 #ifdef _DEBUG
 
-         auto pmessageboxpayload = __initialize_new ::message_box_payload(exception, "Failed to create form \"" + pathFile + "\"");
+         auto pmessagebox = createø < ::user_interface::message_box >();
+         pmessagebox->initialize_message_box(exception, "Failed to create form \"" + pathFile + "\"");
 
-         post(pmessageboxpayload);
+         pmessagebox->display(e_display_normal, {});
 
 #endif
 
@@ -1742,9 +1750,10 @@ namespace berg
 
          ::exception exception(error_catch_all_exception);
 
-         auto pmessageboxpayload = __initialize_new ::message_box_payload(exception, "Failed to create form \"" + pathFile + "\"");
+         auto pmessagebox = createø < ::user_interface::message_box >();
+         pmessagebox->initialize_message_box(exception, "Failed to create form \"" + pathFile + "\"");
 
-         post(pmessageboxpayload);
+         pmessagebox->display(e_display_normal, {});
 
 #endif
 
@@ -1800,66 +1809,67 @@ namespace berg
    }
 
 
-   void user::add_impact_system(const ::atom & atom, ::user::impact_system * pimpactsystem)
+   //void user::add_impact_system(const ::atom & atom, ::user::impact_system * pimpactsystem)
+   //{
+
+   //   return add_impact_system(atom, pimpactsystem);
+
+   //}
+
+
+   //bool user::create_impact_system(const ::atom & atom)
+   //{
+
+   //   if (atom == "child_form")
+   //   {
+
+   //      initialize_html();
+
+   //      add_impact_system(
+   //         atom,
+   //         allocateø::user::multiple_document_template(
+   //            "system/form",
+   //            ::type<form_document>(),
+   //            get_simple_child_frame_type_info(),
+   //            ::type<::user::form_impact>()));
+
+   //      return true;
+
+   //   }
+
+   //   throw ::exception(error_failed, "Cannot create impact_system with id " + atom.as_string());
+
+   //   return false;
+
+   //}
+
+
+   ::pointer<::user::impact_system> user::create_impact_system(const ::atom & atom)
    {
 
-      return document_manager_container::add_impact_system(atom, pimpactsystem);
-
-   }
-
-
-   bool user::create_impact_system(const ::atom & atom)
-   {
-
-      if (atom == "child_form")
+      if (atom == "form" || atom == "child_form")
       {
 
          initialize_html();
 
-         add_impact_system(
-            atom,
-            allocateø::user::multiple_document_template(
-               "system/form",
-               ::type<form_document>(),
-               get_simple_child_frame_type_info(),
-               ::type<::user::form_impact>()));
+         auto typeFrame = atom == "form" ? get_simple_frame_window_type_info() : get_simple_child_frame_type_info();
 
-         return true;
+         auto pimpactsystem = allocateø::user::multiple_document_template("system/form", ::type<form_document>(),
+                                                                             typeFrame,
+                                                                             ::type<::user::form_impact>());
+
+         return pimpactsystem;
 
       }
 
-      throw ::exception(error_failed, "Cannot create impact_system with id " + atom.as_string());
+      throw ::not_implemented("Cannot create impact_system with id " + atom.as_string());
 
-      return false;
+      return {};
 
    }
 
 
-   ::pointer<::user::impact_system> user::impact_system(const ::atom & atom)
-   {
-
-      auto pimpactsystem = document_manager_container::impact_system(atom);
-
-      if (atom == "child_form")
-      {
-
-         if (!pimpactsystem)
-         {
-
-            create_impact_system(atom);
-
-         }
-
-         pimpactsystem = document_manager_container::impact_system(atom);
-
-      }
-
-      return pimpactsystem;
-
-   }
-
-
-   ::pointer < ::user::interaction > user::create_menu_button(::user::menu * pusermenu, ::draw2d::graphics_pointer & pgraphics, ::menu::item * pmenuitem)
+   ::pointer < ::user::interaction > user::create_menu_button(::user::menu * pusermenu, ::draw2d::graphics_pointer & pdraw2dgraphics, ::menu::item * pmenuitem)
    {
 
       auto pmenubutton = allocateø::user::menu_button();
@@ -1869,9 +1879,9 @@ namespace berg
       if (pmenuitem->m_pimage->is_set())
       {
 
-         pmenubutton->set_button_style(::user::button::e_style_image_and_text);
+         pmenubutton->set_button_style(::user::e_button_style_image_and_text);
 
-         //auto eimage = (enum_image)pmenuitem->m_pmenu->payload("image_transform").as_int();
+         //auto eimage = (enum_image)pmenuitem->m_pmenu->payload("image_transform").as_i32();
 
          //::image::image_pointer pimage = *pmenuitem->m_pimage + eimage;
 
@@ -1911,22 +1921,22 @@ namespace berg
 //}
 
 
-//CLASS_DECL_BERG int __c_get_text_length(const ::scoped_string & scopedstr)
+//CLASS_DECL_BERG ::i32 __c_get_text_length(const ::scoped_string & scopedstr)
 //{
 //
 //   string str = __get_text(scopedstr);
 //
-//   return (int)str.length();
+//   return (::i32)str.length();
 //
 //}
 
 
-//CLASS_DECL_BERG void __c_get_text(char* pszText, int iLen, const ::scoped_string & scopedstr)
+//CLASS_DECL_BERG void __c_get_text(char_pointer pszText, ::i32 iLen, const ::scoped_string & scopedstr)
 //{
 //
 //   string str = __get_text(scopedstr);
 //
-//   iLen = minimum(iLen, (int)str.length());
+//   iLen = minimum(iLen, (::i32)str.length());
 //
 //   strncpy(scopedstrText, str, iLen);
 //
@@ -1935,10 +1945,10 @@ namespace berg
 //}
 
 
-//static int g_iWeatherDarkness = 0;
+//static ::i32 g_iWeatherDarkness = 0;
 //
 //
-//CLASS_DECL_BERG int get_simple_ui_darkness()
+//CLASS_DECL_BERG ::i32 get_simple_ui_darkness()
 //{
 //
 //   return g_iWeatherDarkness;
@@ -1946,7 +1956,7 @@ namespace berg
 //}
 //
 //
-//CLASS_DECL_BERG void set_simple_ui_darkness(int iWeatherDarkness)
+//CLASS_DECL_BERG void set_simple_ui_darkness(::i32 iWeatherDarkness)
 //{
 //
 //   g_iWeatherDarkness = iWeatherDarkness;
@@ -1958,11 +1968,10 @@ namespace berg
 //::color::color argb_swap_red_blue(::color32_t color32)
 //{
 //   return argb(
-//      color32_byte_opacity(color32),
-//      color32_byte_blue(color32),
-//      color32_byte_green(color32),
-//      color32_byte_red(color32));
+//      color32_u8_opacity(color32),
+//      color32_u8_blue(color32),
+//      color32_u8_green(color32),
+//      color32_u8_red(color32));
 //}
-
 
 

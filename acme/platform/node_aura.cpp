@@ -1,7 +1,7 @@
 //
 // Created by camilo on 2024-10-24 11:33 <3ThomasBorregaardSorensen!!
 //
-#include "framework.h"
+#include "platform.h"
 #include "node_aura.h"
 
 
@@ -31,13 +31,13 @@ namespace platform
 
 
    ::image::image_pointer aura_node_layer::get_file_image_by_type_identifier(
-      int iSize, const ::scoped_string& scopedstrTypeIdentifier)
+      ::i32 iSize, const ::scoped_string& scopedstrTypeIdentifier, ::draw2d::domain * pdraw2ddomain)
    {
       return {};
    }
 
 
-   ::image::image_pointer aura_node_layer::get_file_image(int iSize, const ::file::path& path)
+   ::image::image_pointer aura_node_layer::get_file_image(::i32 iSize, const ::file::path& path, ::draw2d::domain * pdraw2ddomain)
    {
       return {};
    }
@@ -50,7 +50,7 @@ namespace platform
 
    //      void set_application_menu(::application_menu * pmenu, ::apex::application * papp) override{}
 
-   //      virtual void * node_wrap_window(void * pdisplay, long long window){}
+   //      virtual void * node_wrap_window(void * pdisplay, ::i64 window){}
 
    //using apex::node::user_fork{}
 
@@ -79,7 +79,7 @@ namespace platform
 #ifdef WINDOWS_DESKTOP
 
    ///virtual void* HICON_from_ico_file(const ::block& block){}
-   void*  aura_node_layer::HICON_from_image(::image::image* pimage)
+   void*  aura_node_layer::HICON_from_pixmap(::pixmap * ppixma´p)
    {
 
       return nullptr;

@@ -4,45 +4,18 @@
 #include "acme/parallelization/manual_reset_happening.h"
 #include "acme/prototype/geometry2d/point.h"
 #include "acme/prototype/geometry2d/size.h"
+#include "aura/graphics/draw2d/domain_consumer.h"
+#include "aura/graphics/draw2d/graphics_lease.h"
+//#include "aura/graphics/draw2d/graphics_pointer.h"
 
 
 namespace graphics
 {
 
 
-   class CLASS_DECL_AURA buffer_item :
-      virtual public ::particle
-   {
-   public:
-
-      
-      ::e_graphics                  m_egraphics;
-      ::image::image_pointer        m_pimage2;
-      ::mutex_pointer               m_pmutex;
-      ::draw2d::graphics_pointer    m_pgraphicsBufferItem;
-      ::int_point                   m_pointBufferItemDraw;
-      ::int_size                    m_sizeBufferItemDraw;
-      ::int_point                   m_pointBufferItemWindow;
-      ::int_size                    m_sizeBufferItemWindow;
-      ::particle_pointer            m_pparticleData;
-      manual_reset_happening        m_manualresethappening;
-      ::int_size                    m_sizeInternal;
-      int                           m_iScan;
-
-
-      ::draw2d::graphics_pointer g();
-
-
-      virtual void switch_to_draw();
-
-      void destroy() override;
-
-
-   };
-
-
    class CLASS_DECL_AURA graphics :
-      virtual public ::object
+      virtual public ::object,
+      virtual public ::draw2d::domain_consumer
    {
    public:
 
@@ -50,8 +23,8 @@ namespace graphics
       //::pointer<::windowing::window>          m_pimpl;
       ::cast < ::windowing::window >               m_pwindow;
       bool                                         m_bNewBuffer;
-
-      union
+      ::pointer < ::draw2d::graphics >             m_pdraw2dgraphics;
+  /*    union
       {
 
          ::uptr                                    m_uptrBuffer;
@@ -59,9 +32,9 @@ namespace graphics
          ::windowing_universal_windows::buffer *   m_pWindowingUniversalWindowsBuffer;
          ::windowing_win32::buffer *               m_pWindowingWin32Buffer;
 
-      };
+      };*/
 
-
+      ::pointer <::windowing::window_buffer >      m_pwindowbuffer;
       ::pointer_array<buffer_item >                m_bufferitema;
 
 
@@ -90,24 +63,37 @@ namespace graphics
 
       virtual void buffer_size_and_position(buffer_item * pitem);
 
-      virtual long long _001GetTopLeftWeightedOpaqueArea(const ::int_rectangle &rect);
+      virtual ::i64 _001GetTopLeftWeightedOpaqueArea(const ::i32_rectangle &rect);
 
       //virtual ::particle * get_draw_lock();
-      virtual buffer_item * on_begin_draw(::e_graphics egraphics);
 
-      virtual bool _on_begin_draw(buffer_item * pbufferitem);
+      virtual ::collection::index get_buffer_index() const;
+      virtual ::collection::index get_screen_index() const;
+
+      //virtual buffer_item * on_begin(::e_graphics egraphics);
+      //virtual buffer_item * on_begin_layout();
+      //virtual buffer_item * on_begin_draw();
+      virtual ::draw2d::graphics_lease on_begin(::e_graphics egraphics);
+      virtual ::draw2d::graphics_lease on_begin_layout();
+      virtual ::draw2d::graphics_lease on_begin_draw();
+
+      virtual bool _on_begin(buffer_item * pbufferitem);
 
       //virtual void __on_begin_draw();
 
       virtual void on_end_draw();
+      virtual void on_end_layout();
+      virtual void on_end(::e_graphics egraphics);
 
-      //virtual bool update_buffer(const ::int_size & size, int iStrideParam = -1);
+      //virtual bool update_buffer(const ::i32_size & size, ::i32 iStrideParam = -1);
 
       virtual bool update_buffer(buffer_item * pitem);
 
       virtual bool ipc_copy(const pixmap* ppixmap);
 
-      virtual void set_bitmap_source(const ::scoped_string & scopedstrBitmapSource);
+      virtual void set_bitmap_source(const ::scoped_string & scopedstrBitmapSource, bool bCreate = true);
+      virtual void set_bitmap_source(const ::scoped_string & scopedstrAppId,
+         const ::scoped_string & scopedstrBitmapSource, bool bCreate = true);
 
       virtual void clear_bitmap_source();
 

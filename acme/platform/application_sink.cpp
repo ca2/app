@@ -1,7 +1,7 @@
 //
 // Created by camilo on 2025-07-10 00:52 <3ThomasBorregaardSørensen!!
 //
-#include "framework.h"
+#include "platform.h"
 #include "application_sink.h"
 #include "message_sink.h"
 #include "acme/filesystem/file/byte2_stream.h"
@@ -80,6 +80,16 @@ namespace platform
    }
 
 
+   void application_sink::post_google_drive_appdata_operation(::data::block * pdatablock)
+   {
+
+      m_pmessagesinkMediaStore->post_data_block_message(
+         ::e_message_google_drive_appdata_operation,
+         pdatablock);
+
+   }
+
+
 //   void application_sink::on_main_task_iteration()
 //   {
 //
@@ -141,7 +151,7 @@ namespace platform
 //
 
    void
-   application_sink::post_message_box(::message_box_payload * pmessageboxpayload)
+   application_sink::post_message_box(::user_interface::message_box * pmessagebox)
    {
 
       //synchronous_lock synchronouslock(m_pparticleMutexMessageBoxSequencer, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -152,7 +162,7 @@ namespace platform
 
       output_byte2_stream stream(pmessage->m_memory);
 
-      ::message::message_box box(pmessageboxpayload);
+      ::message::message_box box(pmessagebox);
 
       stream << box;
 
@@ -245,7 +255,19 @@ namespace platform
 
       synchronous_lock lock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      m_straOpenUrl.add(scopedstrOpenUrl);
+      //m_straOpenUrl.add(scopedstrOpenUrl);
+
+      auto pmessageOpenUrl = message_sink()->create_message(::e_message_open_url);
+
+      output_byte2_stream stream(pmessageOpenUrl->m_memory);
+
+      ::message::open_url openurl;
+
+      openurl.m_strUrl = scopedstrOpenUrl;
+
+      stream << openurl;
+
+      message_sink()->post_message(pmessageOpenUrl);
 
    }
 

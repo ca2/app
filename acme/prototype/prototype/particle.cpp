@@ -1,5 +1,7 @@
 // Created by camilo on 2022-05-08 20:20 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
+#include "acme/parallelization/mutex.h"
+#include "acme/operating_system/windows/printf_format.h"
 #include "call.h"
 #include "type.h"
 #include "factory.h"
@@ -23,6 +25,7 @@
 #include "acme/user/micro/user.h"
 //#include "acme/prototype/prototype/payload.h"
 #include "acme/filesystem/filesystem/path_system.h"
+#include "acme/windowing/windowing.h"
 
 
 #if defined(__BSD__) || defined(__APPLE__)
@@ -33,8 +36,27 @@
 
 particle::~particle()
 {
-
+   
    m_pparticleSynchronization.release();
+
+}
+
+
+
+particle& particle::operator = (const ::particle& particle)
+{
+
+   if (this != &particle)
+   {
+
+      signal_handler::base::operator=(particle);
+
+      m_papplication = particle.m_papplication;
+      m_pparticleSynchronization = particle.m_pparticleSynchronization;
+
+   }
+
+   return *this;
 
 }
 
@@ -122,6 +144,14 @@ void particle::initialize(::particle* pparticle)
 }
 
 
+enum_trace_level particle::main_trace_level() const
+{
+
+   return ::system()->get_trace_level();
+
+}
+
+
 void particle::set_synchronization(::particle* pparticleSynchronization)
 {
 
@@ -144,7 +174,7 @@ void particle::defer_create_synchronization()
       //
       //#endif
 
-      set_synchronization(createø< ::mutex >(nullptr));
+      set_synchronization(create_newø< ::parallelization::mutex >());
 
    }
 
@@ -757,10 +787,10 @@ bool particle::_is_ok() const
 }
 
 
-bool particle::task_get_run() const
+bool particle::should_run() const
 {
 
-   return true;
+   return !has_finishing_flag();
 
 }
 
@@ -776,6 +806,14 @@ bool particle::on_command_final(const ::atom& atom, ::user::activation_token* pu
 {
 
    return false;
+
+}
+
+
+bool particle::check_pipe_node_client_executable_paths(const file::path& pathNode, const file::path& pathClient)
+{
+
+   return pathNode == pathClient;
 
 }
 
@@ -882,7 +920,7 @@ void particle::printf_line(const_char_pointer pszFormat, ...) const
 
    strLine += "\n";
 
-   vprintf(strLine.c_str(), arguments);
+   vprintf(CA2_PRINTF_FORMAT(strLine.c_str()), arguments);
 
    va_end(arguments);
 
@@ -898,7 +936,7 @@ void particle::printf_out(const_char_pointer pszFormat, ...) const
 
    va_start(arguments, pszFormat);
 
-   vprintf(pszFormat, arguments);
+   vprintf(CA2_PRINTF_FORMAT(pszFormat), arguments);
 
    va_end(arguments);
 
@@ -944,7 +982,7 @@ void particle::errf_line(const_char_pointer pszFormat, ...) const
 
    strLine += "\n";
 
-   vfprintf(stderr, strLine.c_str(), arguments);
+   vfprintf(stderr, CA2_PRINTF_FORMAT(strLine.c_str()), arguments);
 
    va_end(arguments);
 
@@ -960,7 +998,7 @@ void particle::errf_out(const_char_pointer pszFormat, ...) const
 
    va_start(arguments, pszFormat);
 
-   vfprintf(stderr, pszFormat, arguments);
+   vfprintf(stderr, CA2_PRINTF_FORMAT(pszFormat), arguments);
 
    va_end(arguments);
 
@@ -1187,7 +1225,7 @@ void particle::fatal(const scoped_string& scopedstr) const
 }
 
 
-class tracer* particle::tracer() const
+::platform::tracer * particle::tracer() const
 {
 
    auto ptask = get_task();
@@ -1522,7 +1560,7 @@ void particle::fatalf(const_char_pointer pszFormat, ...) const
 
 
 
-//particle::particle(const_char_pointer lpszName)
+//particle::particle(const_char_pointer pszName)
 //{
 //
 //   m_bOwner = true;
@@ -1533,7 +1571,7 @@ void particle::fatalf(const_char_pointer pszFormat, ...) const
 //
 //#endif
 //
-//   if (lpszName == nullptr)
+//   if (pszName == nullptr)
 //   {
 //
 //      m_pszName = nullptr;
@@ -1542,7 +1580,7 @@ void particle::fatalf(const_char_pointer pszFormat, ...) const
 //   else
 //   {
 //
-//      m_pszName = strdup(lpszName);
+//      m_pszName = strdup(pszName);
 //
 //   }
 //
@@ -1552,13 +1590,13 @@ void particle::fatalf(const_char_pointer pszFormat, ...) const
 //#ifdef WINDOWS
 //
 //
-//particle::particle(hsynchronization hsyncobject, const_char_pointer lpszName) :
+//particle::particle(hsynchronization hsyncobject, const_char_pointer pszName) :
 //   m_hsync(hsyncobject)
 //{
 //
 //   m_bOwner = false;
 //
-//   if (lpszName == nullptr)
+//   if (pszName == nullptr)
 //   {
 //
 //      m_pszName = nullptr;
@@ -1567,7 +1605,7 @@ void particle::fatalf(const_char_pointer pszFormat, ...) const
 //   else
 //   {
 //
-//      m_pszName = strdup(lpszName);
+//      m_pszName = strdup(pszName);
 //
 //   }
 //
@@ -1643,7 +1681,7 @@ void particle::fatalf(const_char_pointer pszFormat, ...) const
 //}
 
 
-//bool particle::unlock(int /* lCount */, LPLONG /* pPrevCount=nullptr */)
+//bool particle::unlock(::i32 /* lCount */, LPLONG /* pPrevCount=nullptr */)
 //
 //{
 //
@@ -1705,7 +1743,7 @@ void particle::set_finish()
 
 
 
-void particle::call_member(long long iId)
+void particle::call_member(::i64 iId)
 {
 
    //return ::success_none;
@@ -1766,55 +1804,56 @@ bool particle::is_branch_current() const
 }
 
 
-CLASS_DECL_ACME lresult __call_message(::particle* pparticle, ::user::enum_message eusermessage, ::wparam wparam, ::lparam lparam)
+CLASS_DECL_ACME lresult __call_message(::particle* pparticle, ::user::enum_message eusermessage, ::wparam wparam, ::lparam lparam, ::particle* pparticleCall)
 {
 
-   throw "what?!?!?!";
+   if (::is_null(pparticleCall))
+   {
 
-   //if (::is_null(pparticleCall))
-   //{
+      auto psystem = pparticle->system();
 
-   //   auto psystem = pparticle->system();
+      auto ptopic = psystem->create_topic(eusermessage);
 
-   //   auto ptopic = psystem->create_topic(atom);
+      if(wparam != 0 || lparam != 0)
+      {
 
-   //   if(wParam != 0 || lParam != 0)
-   //   {
+         ptopic->payload("wparam") = (::iptr) wparam;
+         ptopic->payload("lparam") = (::iptr) lparam;
 
-   //      ptopic->payload("wparam") = wParam;
-   //      ptopic->payload("lparam") = lParam;
+      }
 
-   //   }
+      pparticle->handle(ptopic, nullptr);
 
-   //   pparticle->handle(ptopic, nullptr);
+      return ptopic->m_lresult;
 
-   //}
-   //else
-   //{
+   }
+   else
+   {
 
-   //   auto pextendedtopic = create_extended_topic(pparticleCall, atom);
+      auto pextendedtopic = create_extended_topic(pparticleCall, eusermessage);
 
-   //   if(wParam != 0 || lParam != 0)
-   //   {
+      if(wparam != 0 || lparam != 0)
+      {
 
-   //      pextendedtopic->payload("wparam") = wParam;
-   //      pextendedtopic->payload("lparam") = lParam;
+         pextendedtopic->payload("wparam") = (::iptr) wparam;
+         pextendedtopic->payload("lparam") = (::iptr) lparam;
 
-   //   }
+      }
 
-   //   pextendedtopic->m_pparticle = pparticleCall;
+      pextendedtopic->m_pparticle = pparticleCall;
 
-   //   pparticle->handle(pextendedtopic, nullptr);
+      pparticle->handle(pextendedtopic, nullptr);
 
-   //}
+      return pextendedtopic->m_lresult;
+
+   }
 
 }
 
 
-
 //
 //
-//void handler::call(enum_message emessage, long long iData, ::matter * pmatter)
+//void handler::call(enum_message emessage, ::i64 iData, ::matter * pmatter)
 //{
 //
 //   return __call(this, emessage, iData, pmatter);
@@ -1822,7 +1861,7 @@ CLASS_DECL_ACME lresult __call_message(::particle* pparticle, ::user::enum_messa
 //}
 //
 //
-//void handler::call(enum_id eid, long long iData, ::matter * pmatter)
+//void handler::call(enum_id eid, ::i64 iData, ::matter * pmatter)
 //{
 //
 //   return __call(this, eid, iData, pmatter);
@@ -1847,13 +1886,13 @@ lresult particle::message_call(::user::enum_message eusermessage, ::wparam wpara
 
    //   auto ptopic = create_topic(atom);
 
-   //   ptopic->payload("wparam") = (long long) wparam.m_number;
+   //   ptopic->payload("wparam") = (::i64) wparam.m_number;
 
-   //   ptopic->payload("lparam") = (long long) lparam.m_lparam;
+   //   ptopic->payload("lparam") = (::i64) lparam.m_lparam;
 
    //   handle(ptopic, nullptr);
 
-   //   return ptopic->payload("lresult").as_long_long();
+   //   return ptopic->payload("lresult").as_i64();
 
    //}
 
@@ -1863,7 +1902,7 @@ lresult particle::message_call(::user::enum_message eusermessage, ::wparam wpara
 lresult particle::message_handler(::user::enum_message eusermessage, ::wparam wparam, ::lparam lparam)
 {
 
-   return __call_message(this, eusermessage, wparam, lparam);
+   return __call_message(this, eusermessage, wparam, lparam, nullptr);
 
 }
 
@@ -1923,7 +1962,7 @@ bool particle::_handle_call(::payload& payload, const ::scoped_string& scopedstr
 
 
 //
-//void handler::call(enum_id eid, long long iData, ::matter * pmatter)
+//void handler::call(enum_id eid, ::i64 iData, ::matter * pmatter)
 //{
 //
 //   return __call(this, eid, iData, pmatter);
@@ -1937,10 +1976,6 @@ bool particle::_handle_call(::payload& payload, const ::scoped_string& scopedstr
 //   return handle_uri(blockUri);
 //
 //}
-
-
-
-
 
 
 ::payload particle::realize()
@@ -2139,7 +2174,6 @@ void particle::set_library_name(const ::scoped_string& scopedstrLibraryName)
 }
 
 
-
 ::task_pool* particle::taskpool()
 {
 
@@ -2164,12 +2198,6 @@ void particle::set_library_name(const ::scoped_string& scopedstrLibraryName)
 }
 
 
-
-
-
-
-
-
 bool particle::should_run_async() const
 {
 
@@ -2177,22 +2205,109 @@ bool particle::should_run_async() const
 
 }
 
-
-
-::pointer < ::message_box_payload > particle::message_box(const ::scoped_string& scopedstrMessage, const ::scoped_string& scopedstrTitle, const ::user::e_message_box& emessagebox, const ::scoped_string& scopedstrDetails, ::nano::graphics::icon* picon)
+::pointer<::user_interface::message_box> particle::message_box(const ::scoped_string &scopedstrMessage,
+                                                            const ::scoped_string &scopedstrTitle,
+                                                            const ::user::e_message_box &emessagebox,
+                                                            const ::scoped_string &scopedstrDetails, 
+                                                       const ::string_array_base * pstraIconUrl)
 {
 
-   return __initialize_new::message_box_payload(scopedstrMessage, scopedstrTitle, emessagebox, scopedstrDetails, picon);
+    auto pmessagebox = createø < ::user_interface::message_box >();
 
+    pmessagebox->initialize_message_box(scopedstrMessage, scopedstrTitle, emessagebox, scopedstrDetails,
+    *pstraIconUrl);
+
+    return pmessagebox;
 }
 
 
-::pointer < ::message_box_payload > particle::message_box(const ::exception& exception, const ::scoped_string& scopedstrMessage, const ::scoped_string& scopedstrTitle, const ::user::e_message_box& emessagebox, const ::scoped_string& scopedstrDetails, ::nano::graphics::icon* picon)
+::pointer<::user_interface::message_box>
+particle::message_box(const ::exception &exception, const ::scoped_string &scopedstrMessage,
+                           const ::scoped_string &scopedstrTitle, const ::user::e_message_box &emessagebox,
+                      const ::scoped_string &scopedstrDetails, const ::string_array_base *pstraIconUrl)
 {
 
-   return __initialize_new::message_box_payload(exception, scopedstrMessage, scopedstrTitle, emessagebox, scopedstrDetails, picon);
+    auto pmessagebox = createø < ::user_interface::message_box >();
 
+   if (::is_null(pstraIconUrl))
+   {
+      pmessagebox->initialize_message_box(exception, scopedstrMessage, scopedstrTitle, emessagebox,
+      scopedstrDetails);
+   }
+   else
+   {
+      pmessagebox->initialize_message_box(exception, scopedstrMessage, scopedstrTitle, emessagebox,
+      scopedstrDetails, *pstraIconUrl);
+   }
+
+    return pmessagebox;
 }
+
+
+//::pointer<::message_box_payload> particle::send_message_box(const ::scoped_string &scopedstrMessage,
+//                                                            const ::scoped_string &scopedstrTitle,
+//                                                            const ::user::e_message_box &emessagebox,
+//                                                            const ::scoped_string &scopedstrDetails,
+//                                                            const ::string_array_base *pstraIconUrl)
+//{
+//
+//   auto pmessagebox = message_box(scopedstrMessage, scopedstrTitle, emessagebox, scopedstrDetails, pstraIconUrl);
+//
+//   main_send(pmessagebox);
+//
+//   return pmessagebox;
+//
+//   //return m_papplication->send_message_box(scopedstrMessage, scopedstrTitle, emessagebox, scopedstrDetails, picon);
+//   //return __initialize_new::message_box_payload(scopedstrMessage, scopedstrTitle, emessagebox, scopedstrDetails, picon);
+//
+//}
+//
+//
+//::pointer<::message_box_payload>
+//particle::send_message_box(const ::exception &exception, const ::scoped_string &scopedstrMessage,
+//                           const ::scoped_string &scopedstrTitle, const ::user::e_message_box &emessagebox,
+//                           const ::scoped_string &scopedstrDetails, const ::string_array_base *pstraIconUrl)
+//{
+//
+//   auto pmessagebox = message_box(exception, scopedstrMessage, scopedstrTitle, emessagebox, scopedstrDetails, pstraIconUrl);
+//
+//   main_send(pmessagebox);
+//
+//   return pmessagebox;
+//   //return m_papplication->send_message_box(exception,scopedstrMessage, scopedstrTitle, emessagebox, scopedstrDetails, picon);
+//   //return __initialize_new::message_box_payload(exception, scopedstrMessage, scopedstrTitle, emessagebox, scopedstrDetails, picon);
+//
+//}
+//
+//
+//void particle::post_message_box(const ::scoped_string &scopedstrMessage,
+//                                                            const ::scoped_string &scopedstrTitle,
+//                                                            const ::user::e_message_box &emessagebox,
+//                                const ::function < void(::message_box_payload *) > & functionOnResult, 
+//                                                            const ::scoped_string &scopedstrDetails, const ::string_array_base *pstraIconUrl)
+//{
+//
+//
+//   auto pmessagebox = message_box(scopedstrMessage, scopedstrTitle, emessagebox, scopedstrDetails, pstraIconUrl);
+//
+//   pmessagebox->m_functionOnMessageBoxResult = functionOnResult;
+//
+//   post(pmessagebox);
+//
+//   //m_papplication->post_message_box(scopedstrMessage, scopedstrTitle,
+//   //   emessagebox,
+//   //    functionOnResult, scopedstrDetails, picon);
+//   //// return __initialize_new::message_box_payload(scopedstrMessage, scopedstrTitle, emessagebox, scopedstrDetails,
+//   //// picon);
+//}
+//
+
+//void particle::post_message_box_payload(::message_box_payload * pmessageboxpayload)
+//{
+//
+//   m_papplication->post_message_box_payload(pmessageboxpayload);
+//
+//}
 
 
 ::pointer < particle > particle::__call__create_by_type(const ::platform::type& type, ::factory::factory* pfactory)
@@ -2206,6 +2321,11 @@ bool particle::should_run_async() const
    }
 
    auto pfactoryitem = pfactory->_find_factory_item(type);
+
+   if (!pfactoryitem)
+   {
+      throw ::exception(error_not_found, "No factory registered for " + type.text());
+   }
 
    auto p = pfactoryitem->__call__create_particle();
 
@@ -2518,6 +2638,24 @@ void particle::kick_idle()
 //}
 
 
+void particle::if_or_when_ok(const ::procedure & procedure)
+{
+
+   //try
+   //{
+
+      procedure();
+
+   //}
+   //catch(...)
+   //{
+   
+   
+   //}
+
+}
+
+
 void particle::app_post(const ::procedure& procedure)
 {
 
@@ -2550,10 +2688,53 @@ void particle::task_post(const ::procedure& procedure)
 }
 
 
+void particle::user_call(::enum_parallelization eparallelization, const ::procedure& procedure)
+{
+
+   if (eparallelization == e_parallelization_synchronous)
+   {
+
+      user_send(procedure);
+
+   }
+   else
+   {
+
+      user_post(procedure);
+
+   }
+
+}
+
+
 void particle::user_send(const ::procedure& procedure)
 {
 
-   node()->user_send(procedure);
+   auto psystem = ::system();
+
+   if (::is_null(psystem))
+   {
+
+      throw ::exception(error_wrong_state);
+
+   }
+
+   auto pacmewindowing = psystem->m_pacmewindowing;
+
+   // The windowing object may inherit this dispatcher. Do not route it
+   // back to itself; use the node dispatcher below in that case.
+   if (::is_set(pacmewindowing) && pacmewindowing.m_p != this)
+   {
+
+      pacmewindowing->user_send(procedure);
+
+      return;
+
+   }
+
+   auto pnode = node();
+
+   pnode->user_send(procedure);
 
 }
 
@@ -2563,6 +2744,25 @@ void particle::user_post(const ::procedure& procedure)
 {
 
    node()->user_post(procedure);
+
+}
+
+
+void particle::main_call(::enum_parallelization eparallelization, const ::procedure& procedure)
+{
+
+   if (eparallelization == e_parallelization_synchronous)
+   {
+
+      main_send(procedure);
+
+   }
+   else
+   {
+
+      main_post(procedure);
+
+   }
 
 }
 
@@ -2593,7 +2793,7 @@ void particle::main_post(const ::procedure& procedure)
 //}
 
 //
-//CLASS_DECL_ACME class tracer * tracer()
+//CLASS_DECL_ACME ::platform::tracer * tracer()
 //{
 //
 //   auto ptask = get_task();
@@ -3005,6 +3205,28 @@ void particle::send(const ::procedure& procedure)
    m_papplication->send(procedure);
 
 }
+
+//
+//void particle::post_message_box_payload(const ::scoped_string & scopedstrMessage,
+//                                     const ::scoped_string & scopedstrTitle,
+//                           const ::user::e_message_box & emessagebox,
+//                           const ::function<void(const ::payload &)> functionOnResult,
+//                           const ::scoped_string & scopedstrDetails,
+//                           ::nano::graphics::icon * picon)
+//{
+//
+//   m_papplication->post_message_box_payload(scopedstrMessage, scopedstrTitle, emessagebox, functionOnResult,
+//                                            scopedstrDetails, picon);       
+//
+//}
+//
+
+//void particle::post_message_box_payload(message_box_payload * pmessageboxpayload)
+//{
+//
+//   m_papplication->post_message_box_payload(pmessageboxpayload);
+//
+//}
 
 
 void particle::dispatch_procedure(enum_dispatch edispatch, const procedure& procedure)

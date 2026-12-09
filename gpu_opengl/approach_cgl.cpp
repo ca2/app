@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "_gpu_opengl.h"
 #include "device_cgl.h"
 #include "bred/gpu/device.h"
@@ -46,7 +46,7 @@ namespace gpu_opengl
    // }
 
 
-   void approach::_on_before_create_window(::acme::windowing::window* pwindowParam)
+   void approach::gpu_on_before_create_window(::acme::windowing::window* pwindowParam)
    {
 
 //      ::cast < ::gpu_opengl::device_cgl > pegldevice = get_gpu_device(pwindowParam);
@@ -64,7 +64,7 @@ namespace gpu_opengl
    }
 
 
-   void approach::_on_create_window(::acme::windowing::window* pacmewindowingwindow)
+   void approach::gpu_on_create_window(::acme::windowing::window* pacmewindowingwindow)
    {
 
       //auto pgpucontextMain = m_pgpudevice->main_context(pwindowParam);

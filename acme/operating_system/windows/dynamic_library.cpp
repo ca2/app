@@ -4,14 +4,18 @@
 // camilo on 2024-06-02 17:58 <3ThomasBorregaardSorensen!!
 // Merged from acme/operating_system/windows/library.cpp by
 // camilo on 2024-06-02 21:27 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "dynamic_library.h"
 #include "acme/exception/interface_only.h"
 #include "acme/exception/library_not_loaded.h"
 #include "acme/platform/application.h"
 #include "acme/_operating_system.h"
+#include <Shlwapi.h>
+
 
 #pragma comment(lib, "shlwapi.lib")
+
+
 namespace windows
 {
 
@@ -182,7 +186,7 @@ namespace windows
 
    //   string strPath(pathParam);
 
-   //   unsigned int uiError;
+   //   ::u32 uiError;
 
    //   void* plibrary = nullptr;
 
@@ -372,7 +376,7 @@ namespace windows
 
       string strPath(pathParam);
 
-      unsigned int uiError;
+      ::u32 uiError = 0;
 
       void* plibrary = nullptr;
 
@@ -403,22 +407,33 @@ namespace windows
       ::file::path path;
 
       path = strPath;
-
-      try
+      auto loadPath = [&](const ::file::path &candidate) -> void *
       {
+         try
+         {
+            wstring nativePath(candidate);
+#if defined(__REACTOS__)
+            // Extended paths must not be normalized to forward slashes.
+            auto characters = nativePath.get_buffer(nativePath.length());
+            for (auto cursor = characters; *cursor; ++cursor)
+               if (*cursor == L'/')
+                  *cursor = L'\\';
+            nativePath.release_buffer();
+#endif
+            SetLastError(ERROR_SUCCESS);
+            void *result = LoadLibraryW(nativePath.c_str());
+            uiError = result ? ERROR_SUCCESS : GetLastError();
+            return result;
+         }
+         catch (...)
+         {
+            uiError = ERROR_DLL_INIT_FAILED;
+            return nullptr;
+         }
+      };
 
-         wstring wstr(path);
 
-         auto pwsz = wstr.c_str();
-
-         plibrary = ::LoadLibraryW(pwsz);
-
-      }
-      catch (...)
-      {
-
-
-      }
+      plibrary = loadPath(path);
 
       if (plibrary != nullptr)
       {
@@ -429,24 +444,16 @@ namespace windows
 
       }
 
-      uiError = ::GetLastError();
+
 
       strError = "\n (1) LoadLibraryW " + path + " failed with (" + ::as_string(uiError) + ") " + ::windows::last_error_message(uiError);
 
       strMessage += strError;
 
+#if !defined(__REACTOS__)
       path = "\\\\?\\" + strPath;
 
-      try
-      {
-
-         plibrary = ::LoadLibraryW(wstring(path));
-
-      }
-      catch (...)
-      {
-
-      }
+      plibrary = loadPath(path);
 
       if (plibrary != nullptr)
       {
@@ -455,43 +462,31 @@ namespace windows
 
       }
 
-      uiError = ::GetLastError();
+
 
       strError = "\n (2) LoadLibraryW " + path + " failed with (" + ::as_string(uiError) + ") " + ::windows::last_error_message(uiError);
 
       strMessage += strError;
 
+#endif
+
       path = application()->get_module_folder() / strPath;
 
-      try
-      {
+      plibrary = loadPath(path);
 
-         plibrary = ::LoadLibraryW(wstring(path));
 
-      }
-      catch (...)
-      {
 
-      }
-
-      uiError = ::GetLastError();
+      if (plibrary != nullptr)
+         goto finished;
 
       strError = "\n (3) LoadLibraryW " + path + " failed with (" + ::as_string(uiError) + ") " + ::windows::last_error_message(uiError);
 
       strMessage += strError;
 
+#if !defined(__REACTOS__)
       path = "\\\\?\\" + string(application()->get_module_folder() / strPath);
 
-      try
-      {
-
-         plibrary = ::LoadLibraryW(wstring(path));
-
-      }
-      catch (...)
-      {
-
-      }
+      plibrary = loadPath(path);
 
       if (plibrary != nullptr)
       {
@@ -500,11 +495,11 @@ namespace windows
 
       }
 
-      uiError = ::GetLastError();
+
 
       strError = "\n (4) LoadLibraryW " + path + " failed with (" + ::as_string(uiError) + ") " + ::windows::last_error_message(uiError);
 
-      //strMessage += strError;
+      strMessage += strError;
 
       //path = ::dir_base_module() / strPath;
 
@@ -558,20 +553,28 @@ namespace windows
 
       //strMessage += strError;
 
+#endif
+
    finished:
 
       if (::is_null(plibrary))
       {
 
-         strMessage = "node_library_open Failed opening " + strPath;
+         string strDetails(strMessage);
 
-         throw library_not_loaded(strMessage, strError);
+         auto strError = "LoadLibraryW Failed opening " + strPath;
+
+         error() << strError << ": " << strMessage;
+
+         print_line(strError);
+
+         throw library_not_loaded(strError, strDetails);
 
          return nullptr;
 
       }
 
-      strMessage = "node_library_open Success opening " + path;
+      strMessage = "LoadLibraryW Success opening " + path;
 
       information() << strMessage;
 
@@ -594,7 +597,7 @@ namespace windows
       else
       {
 
-         unsigned int uiError = GetLastError();
+         ::u32 uiError = GetLastError();
 
          strMessage = "Failed to Load Library (2) " + string(path) + " with error (" + ::as_string(uiError) +
             ")" + ::windows::last_error_message(uiError);
@@ -638,7 +641,7 @@ namespace windows
    void* dynamic_library::raw_get(library_t* plibrary, const ::scoped_string& scopedstrEntryName)
    {
 
-      return ::GetProcAddress((HINSTANCE)plibrary, scopedstrEntryName);
+      return reinterpret_cast<void *>(::GetProcAddress((HINSTANCE)plibrary, scopedstrEntryName));
 
 
    }

@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "acme/prototype/collection/_sort.h"
 #include "acme/prototype/data/listener.h"
 #include "core/user/simple/list_control.h"
@@ -71,7 +71,7 @@ void simple_list_control::pre_subclass_window()
 }
 
 
-bool simple_list_control::erase_item(int iItem)
+bool simple_list_control::erase_item(::i32 iItem)
 {
    
    if (!m_psimplelistdata->erase_item(iItem))

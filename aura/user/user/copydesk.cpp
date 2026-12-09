@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "copydesk.h"
 #include "acme/exception/interface_only.h"
 #include "acme/prototype/string/base64.h"
@@ -10,7 +10,7 @@
 #include "apex/networking/internet.h"
 #include "aura/graphics/draw2d/draw2d.h"
 #include "aura/graphics/image/encoding_options.h"
-#include "aura/graphics/image/frame_array.h"
+#include "acme/graphics/image/frame_array.h"
 #include "aura/graphics/image/context.h"
 #include "aura/windowing/window.h"
 #include "aura/platform/node.h"
@@ -59,7 +59,7 @@ namespace user
       
       auto pwritetext = pdraw2d->write_text();
 
-      m_pfont = pwritetext->font(e_font_sans, 14_pt);
+      m_pwritetextfont = pwritetext->font(e_font_sans, 14_pt);
 
       //return true;
 
@@ -89,27 +89,27 @@ namespace user
 
       for (auto & strPath : stra)
       {
-
-         if (strPath.has_character() && 
-            (
-               directory_system()->is(strPath)
-            || file_system()->exists(strPath)
-            || system()->internet()->is_common_internet_protocol(strPath)
-            )
-            )
+         strPath.trim();
+         if (strPath.is_empty()) continue;
+         ::file::path path(strPath);
+         // Plain clipboard text (including debugger output) is not a filename.
+         // File-list text must contain an absolute path or a supported URI.
+         if (path.is_relative() && !strPath.contains("://")) continue;
+         bool exists = false;
+         try
          {
-
-            if (ppatha == nullptr)
-            {
-
-               return true;
-
-            }
-
-            ppatha->add(::file::path(strPath));
-
+            exists = (strPath.contains("://") && system()->internet()->is_common_internet_protocol(strPath))
+               || directory_system()->is(strPath) || file_system()->exists(strPath);
          }
-
+         catch (...)
+         {
+            // Missing, malformed, inaccessible, and overlong paths are normal
+            // negative probe results; toolbar updates must not show dialogs.
+            continue;
+         }
+         if (!exists) continue;
+         if (ppatha == nullptr) return true;
+         ppatha->add(path);
       }
 
       if (ppatha != nullptr && ppatha->has_elements())
@@ -142,16 +142,11 @@ namespace user
          if(_get_plain_text(str))
          {
 
-            if(string_to_filea(nullptr, str))
-            {
-
-               return true;
-
-            }
+            return string_to_filea(nullptr, str);
 
          }
 
-         return true;
+         return false;
 
       }
 
@@ -186,6 +181,7 @@ namespace user
 
       }
 
+      eop = e_op_copy;
       return true;
 
    }
@@ -406,21 +402,31 @@ namespace user
 
             auto pmemory = create_memory();
 
-            {
+            //{
 
-               ::payload payloadFile;
+               //::payload payloadFile;
 
-               payloadFile["url"] = str;
-               payloadFile["http_set"]["raw_http"] = true;
-               payloadFile["http_set"]["disable_common_name_cert_check"] = true;
+               //payloadFile["url"] = str;
+               //payloadFile["http_set"]["raw_http"] = true;
+               //payloadFile["http_set"]["disable_common_name_cert_check"] = true;
 
                // auto pcontext = get_context();
 
-               file()->as_memory(payloadFile, *pmemory);
+            ::file::path path = str;
+
+               auto pfile = file()->get_reader(path);
+
+            //}
+
+            pimage = image()->get_image(pfile);
+                             
+
+            if (pimage.ok())
+            {
+
+               return true;
 
             }
-
-            image()->_load_image(pimage, pmemory);
             //{
 
                // Couldn't load image from file/URL path...
@@ -439,16 +445,18 @@ namespace user
 
                   //estatus = 
             
-            pimage->create({ 1, 1 });
+            pimage->create_as_descriptor({1, 1}, m_pwindow->draw2d_domain());
 
                   //if (is_status_ok())
                   //{
 
-                     auto pfont = m_pfont;
+                     auto pwritetextfont = m_pwritetextfont;
 
-                     pimage->g()->set(pfont);
+                     auto pdraw2dgraphicsImage = pimage->acquire_graphics();
 
-                     double_size s = pimage->g()->get_text_extent(str);
+                     pdraw2dgraphicsImage->set(pwritetextfont);
+
+                     ::f64_size s = pdraw2dgraphicsImage->get_text_extent(str);
 
                      if (s.area() > 0.)
                      {
@@ -458,18 +466,20 @@ namespace user
                         //if(estatus.succeeded())
                         {
 
-                           pimage->create({ (int)ceil(s.cx), (int)ceil(s.cy) });
+                           pimage->create_as_descriptor({(::i32)ceil(s.cx), (::i32)ceil(s.cy)}, m_pwindow->draw2d_domain());
 
                            //if (is_status_ok())
                            //{
 
-                              pimage->fill_byte(0);
+                            auto pdraw2dgraphicsImage = pimage->acquire_graphics();
 
-                              pimage->g()->set(pfont);
+                              pdraw2dgraphicsImage->clear(::color::transparent);
 
-                              pimage->g()->set_text_color(argb(255, 0, 0, 0));
+                              pdraw2dgraphicsImage->set(pwritetextfont);
 
-                              pimage->g()->draw_text(str, ::int_rectangle(pimage->get_size()), e_align_bottom_left);
+                              pdraw2dgraphicsImage->set_solid_color(argb(255, 0, 0, 0));
+
+                              pdraw2dgraphicsImage->draw_text(str, ::i32_rectangle(pimage->get_size()), e_align_bottom_left);
 
                               return true;
 

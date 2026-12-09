@@ -18,7 +18,7 @@ namespace file
 
          bool           m_bIsDir;
          class ::time m_timeLastCheck;
-         unsigned int       m_dwError;
+         ::u32       m_dwError;
 
 
       };
@@ -30,16 +30,16 @@ namespace file
       public:
 
 
-         ::pointer < ::mutex >                m_pmutex;
+         ::pointer < ::parallelization::mutex >                m_pmutex;
          class ::time m_timeTimeout;
 
 
          is_dir_map(::particle * pparticle);
 
 
-         bool find(const ::file::path & strPath, bool &bIsDir, unsigned int & dwLastError);
-         bool find(const ::file::path & strPath, bool &bIsDir, unsigned int & dwLastError, int iLast);
-         void set(const ::file::path & strPath, bool bIsDir, unsigned int dwLastError);
+         bool find(const ::file::path & strPath, bool &bIsDir, ::u32 & dwLastError);
+         bool find(const ::file::path & strPath, bool &bIsDir, ::u32 & dwLastError, ::i32 iLast);
+         void set(const ::file::path & strPath, bool bIsDir, ::u32 dwLastError);
 
 
       };

@@ -29,15 +29,15 @@ namespace filemanager
 
       void on_insert_columns() override;
 
-      virtual void OnDraw(::draw2d::graphics_pointer & pgraphics);
+      virtual void OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics);
 
       DECLARE_MESSAGE_HANDLER(on_message_create);
-      void on_timer(::timer * ptimer) override;
+      void operator()(::timer * ptimer) override;
 
       virtual ::collection::count _001GetItemCount() override;
       virtual void _001GetSubItemText(::user::mesh_subitem * psubitem) override;
 
-      void OnFileOperationStep(int iOperation,bool bFinal);
+      void OnFileOperationStep(::i32 iOperation,bool bFinal);
 
 
       void handle(::topic * ptopic, ::handler_context * phandlercontext) override;

@@ -1,8 +1,7 @@
-#include "framework.h"
+#include "platform.h"
 #include "pen.h"
 #include "brush.h"
 #include "acme/exception/interface_only.h"
-
 
 namespace draw2d
 {
@@ -28,6 +27,52 @@ namespace draw2d
    }
 
 
+   bool pen::is_similar_attributes(const pen * ppenSrc)
+   {
+      
+      if(m_epen == ppenSrc->m_epen
+         && m_elinecapBeg == ppenSrc->m_elinecapBeg
+         && m_elinecapEnd == ppenSrc->m_elinecapEnd
+         && m_elinejoin == ppenSrc->m_elinejoin
+         && m_epenalign == ppenSrc->m_epenalign
+         && is_similar(m_dWidth, ppenSrc->m_dWidth)
+         && m_color == ppenSrc->m_color
+         && m_pdraw2dbrush == ppenSrc->m_pdraw2dbrush)
+      {
+         
+         return true;
+         
+      }
+      
+      return false;
+      
+   }
+
+
+   bool pen::copy_attributes(const pen * ppenSrc)
+   {
+      
+      if(is_similar_attributes(ppenSrc))
+      {
+         
+         return false;
+         
+      }
+      
+      m_epen = ppenSrc->m_epen;
+      m_elinecapBeg = ppenSrc->m_elinecapBeg;
+      m_elinecapEnd = ppenSrc->m_elinecapEnd;
+      m_elinejoin = ppenSrc->m_elinejoin;
+      m_epenalign = ppenSrc->m_epenalign;
+      m_dWidth = ppenSrc->m_dWidth;
+      m_color = ppenSrc->m_color;
+      m_pdraw2dbrush = ppenSrc->m_pdraw2dbrush;
+      
+      return true;
+
+   }
+
+
 //   void pen::dump(dump_context & dumpcontext) const
 //   {
 //      __UNREFERENCED_PARAMETER(dumpcontext);
@@ -49,7 +94,7 @@ namespace draw2d
    }
 
 
-   bool pen::create_solid(double dWidth, const ::color::color& color)
+   bool pen::create_solid(::f64 dWidth, const ::color::color& color)
    {
 
       if (m_epen == e_pen_solid
@@ -69,12 +114,12 @@ namespace draw2d
    }
 
 
-   bool pen::create_brush(double dWidth, ::draw2d::brush * pbrush)
+   bool pen::create_brush(::f64 dWidth, ::draw2d::brush * pdraw2dbrush)
    {
 
       m_epen = e_pen_brush;
       m_dWidth = dWidth;
-      m_pbrush = pbrush;
+      m_pdraw2dbrush = pdraw2dbrush;
 
       set_modified();
 
@@ -89,7 +134,7 @@ namespace draw2d
       m_epen            = ppenSrc.m_epen;
       m_dWidth          = ppenSrc.m_dWidth;
       m_color           = ppenSrc.m_color;
-      m_pbrush          = ppenSrc.m_pbrush;
+      m_pdraw2dbrush          = ppenSrc.m_pdraw2dbrush;
       m_elinecapBeg     = ppenSrc.m_elinecapBeg;
       m_elinecapEnd     = ppenSrc.m_elinecapEnd;
       m_elinejoin       = ppenSrc.m_elinejoin;

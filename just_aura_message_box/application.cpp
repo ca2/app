@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "application.h"
 
 
@@ -62,18 +62,20 @@ namespace app_just_aura_message_box
    //}
 
 
-   //void application::on_request(::request * prequest)
-   //{
+   void application::on_request(::request * prequest)
+   {
 
    //   show_message_box();
 
-   //}
+      ::just_message_box::application::on_request(prequest);
+
+   }
 
 
    ////#ifdef _DEBUG
    ////
    ////
-   ////   long long application::increment_reference_count()
+   ////   ::i64 application::increment_reference_count()
    ////   {
    ////
    ////      return ::object::increment_reference_count();
@@ -81,7 +83,7 @@ namespace app_just_aura_message_box
    ////   }
    ////
    ////
-   ////   long long application::decrement_reference_count()
+   ////   ::i64 application::decrement_reference_count()
    ////   {
    ////
    ////      return ::object::decrement_reference_count();

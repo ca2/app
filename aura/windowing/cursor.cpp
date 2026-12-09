@@ -1,6 +1,6 @@
 // created by Camilo <3CamiloSasukeThomasBorregaardSoerensen  - Honoring Thomas Borregaard Soerensen MY ONLY LORD
 // recreated by Camilo 2021-02-01 20:19
-#include "framework.h"
+#include "platform.h"
 #include "cursor.h"
 #include "acme/exception/interface_only.h"
 #include "aura/graphics/image/image.h"
@@ -59,7 +59,7 @@ namespace windowing
 //   }
 
    
-   void cursor::set_image(::image::image *pimage, int xHotspot, int yHotspot)
+   void cursor::set_image(::image::image *pimage, ::i32 xHotspot, ::i32 yHotspot)
    {
 
       m_pimage = pimage;

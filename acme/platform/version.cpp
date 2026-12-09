@@ -1,9 +1,9 @@
-#include "framework.h"
+#include "platform.h"
 
 //#include "acme/prototype/collection/string_array.h"
 
 
-CLASS_DECL_ACME int framework_is_basis()
+CLASS_DECL_ACME ::i32 framework_is_basis()
 {
 #if CA2_PLATFORM_VERSION == CA2_BASIS
    return true;
@@ -13,7 +13,7 @@ CLASS_DECL_ACME int framework_is_basis()
 }
 
 
-CLASS_DECL_ACME int framework_is_stage()
+CLASS_DECL_ACME ::i32 framework_is_stage()
 {
 #if CA2_PLATFORM_VERSION == CA2_STAGE
    return true;
@@ -23,11 +23,15 @@ CLASS_DECL_ACME int framework_is_stage()
 }
 
 
-namespace version
+namespace platform
 {
 
 
-   CLASS_DECL_ACME int compare(const ::scoped_string & scopedstr1, const ::scoped_string & scopedstr2)
+namespace release
+{
+
+
+   CLASS_DECL_ACME ::i32 compare(const ::scoped_string & scopedstr1, const ::scoped_string & scopedstr2)
    {
 
 
@@ -44,14 +48,14 @@ namespace version
 
       stra2.add_smallest_tokens(scopedstr2, straSep);
 
-      int iCmp = 0;
+      ::i32 iCmp = 0;
 
-      for (int i = 0; i < maximum(stra1.get_size(), stra2.get_size()); i++)
+      for (::i32 i = 0; i < maximum(stra1.get_size(), stra2.get_size()); i++)
       {
 
-         int iVersion1 = 0;
+         ::i32 iVersion1 = 0;
 
-         int iVersion2 = 0;
+         ::i32 iVersion2 = 0;
 
          if(i < stra1.get_size())
          {
@@ -83,7 +87,10 @@ namespace version
    }
 
 
-} // namespace version
+} // namespace release
+
+
+} // namespace platform
 
 
 

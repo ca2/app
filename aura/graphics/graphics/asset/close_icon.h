@@ -4,39 +4,39 @@ namespace user
 {
 
 
-   inline void draw_close_icon(::draw2d::graphics_pointer& pgraphics, ::user::interaction * puserinteraction,  ::item* pitem)
+   inline void draw_close_icon(::draw2d::graphics_pointer& pdraw2dgraphics, ::user::interaction * puserinteraction,  ::item* pitem)
    {
 
-      pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
       ::draw2d::brush_pointer pbrush(e_create);
 
-      auto pstyle = puserinteraction->get_style(pgraphics);
+      auto pstyle = puserinteraction->get_style(pdraw2dgraphics);
 
-      if (!pitem->m_ppath)
+      if (!pitem->m_pdraw2dpath)
       {
 
-         ::double_rectangle rectangle(pitem->m_rectangle);
+         ::f64_rectangle rectangle(pitem->m_rectangle);
 
-         double dMinimumDimension = rectangle.minimum_dimension();
+         ::f64 dMinimumDimension = rectangle.minimum_dimension();
 
-         double dDeflate = dMinimumDimension / 3.0;
+         ::f64 dDeflate = dMinimumDimension / 3.0;
 
-         double w = rectangle.width();
+         ::f64 w = rectangle.width();
 
-         double h = rectangle.height();
+         ::f64 h = rectangle.height();
 
          rectangle.deflate(0, dDeflate);
 
-         double w2 = rectangle.width();
+         ::f64 w2 = rectangle.width();
 
-         double h2 = rectangle.height();
+         ::f64 h2 = rectangle.height();
 
-         pitem->m_ppath.create();
+         pitem->m_pdraw2dpath.create();
 
-         pitem->m_ppath->add_rect(rectangle, 45_degrees);
+         pitem->m_pdraw2dpath->add_rect(rectangle, 45_degrees);
 
-         pitem->m_ppath->add_rect(rectangle, -45_degrees);
+         pitem->m_pdraw2dpath->add_rect(rectangle, -45_degrees);
 
       }
 
@@ -57,9 +57,9 @@ namespace user
 
       pbrush->create_solid(color);
 
-      pgraphics->set(pbrush);
+      pdraw2dgraphics->set(pbrush);
 
-      pgraphics->fill_path(pitem->m_ppath);
+      pdraw2dgraphics->fill_path(pitem->m_pdraw2dpath);
 
    }
 

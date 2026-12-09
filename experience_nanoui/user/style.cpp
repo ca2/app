@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "style.h"
 #include "acme/handler/item.h"
 #include "acme/platform/node.h"
@@ -8,6 +8,7 @@
 #include "acme/user/user/content.h"
 #include "aura/graphics/draw2d/brush.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/graphics/draw2d/path.h"
 #include "aura/graphics/draw2d/pen.h"
 #include "aura/graphics/image/drawing.h"
@@ -21,7 +22,7 @@
 
 
 
-// pgraphics->get_text_extent("->:<-"); // oh no!! omg!! The int_size is the int_size of the alien!!
+// pdraw2dgraphics->get_text_extent("->:<-"); // oh no!! omg!! The i32_size is the i32_size of the alien!!
 #define MAGIC_PALACE_TAB_SPLT "->:<-"
 #define MAGIC_PALACE_TAB_SIZE "-/-"
 #define MAGIC_PALACE_TAB_TEXT "/"
@@ -60,43 +61,43 @@ namespace experience_nanoui
    }
 
 
-   bool style::_001TabOnDrawSchema01(::draw2d::graphics_pointer & pgraphics,::user::tab * ptab)
+   bool style::_001TabOnDrawSchema01(::draw2d::graphics_pointer & pdraw2dgraphics,::user::tab * ptab)
    {
 
-      ::int_rectangle rectangle;
-      ::int_rectangle rectangleBorder;
-      ::int_rectangle rectangleText;
-      ::int_rectangle rectangleX;
-      ::int_rectangle rectangleIcon;
-      ::int_rectangle rectangleClose;
+      ::i32_rectangle rectangle;
+      ::i32_rectangle rectangleBorder;
+      ::i32_rectangle rectangleText;
+      ::i32_rectangle rectangleX;
+      ::i32_rectangle rectangleIcon;
+      ::i32_rectangle rectangleClose;
 
       //return true;
 
       ptab->get_data()->m_ppen->create_solid(1,rgb(32,32,32));
 
-      pgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias_grid_fit);
+      pdraw2dgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias_grid_fit);
 
-      pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
       ::collection::index iTab = -1;
 
-      ::int_rectangle rcClient;
+      ::i32_rectangle rcClient;
 
       rcClient = ptab->rectangle();
 
-      auto pstyle = ptab->get_style(pgraphics);
+      auto pstyle = ptab->get_style(pdraw2dgraphics);
 
       auto pbrushText = createø < ::draw2d::brush > ();
 
       auto ppenBorder = createø < ::draw2d::pen > ();
 
-      static int iCurrentTab = -1;
+      static ::i32 iCurrentTab = -1;
 
-      int iTabWidth = 0;
+      ::i32 iTabWidth = 0;
 
-      int iTabHeight = 0;
+      ::i32 iTabHeight = 0;
 
-      for(int iPane = 0; iPane < ptab->get_data()->m_tabpanea.get_size(); iPane++)
+      for(::i32 iPane = 0; iPane < ptab->get_data()->m_tabpanea.get_size(); iPane++)
       {
             
          auto ppane = ptab->get_data()->m_tabpanea[iPane].get();
@@ -165,7 +166,7 @@ namespace experience_nanoui
             if(ptab->get_element_rectangle(iTab,rectangleIcon, ::e_element_icon))
             {
 
-               pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+               pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
                ::image::image_source imagesource(ppane->m_pimage);
 
@@ -173,7 +174,7 @@ namespace experience_nanoui
 
                ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-               pgraphics->draw(imagedrawing);
+               pdraw2dgraphics->draw(imagedrawing);
 
             }
 
@@ -196,28 +197,28 @@ namespace experience_nanoui
 
                ppane->m_pbrushFillSel->CreateLinearGradientBrush(rectangleBorder.top_left(),rectangleBorder.bottom_left(),argb(230,235,235,230),argb(250,255,255,250));
 
-               pgraphics->set(ppane->m_pbrushFillSel);
+               pdraw2dgraphics->set(ppane->m_pbrushFillSel);
 
-               pgraphics->fill(ppath);
+               pdraw2dgraphics->fill(ppath);
 
                ppenBorder->create_solid(1.0, ptab->get_color(pstyle, ::e_element_border, ::user::e_state_selected));
 
-               pgraphics->set(ppenBorder);
+               pdraw2dgraphics->set(ppenBorder);
 
-               pgraphics->draw(ppath);
+               pdraw2dgraphics->draw(ppath);
 
                if (::is_item(ptab->m_pitemHover, iTab)
                   && !::is_element(ptab->m_pitemHover, ::e_element_close_tab_button)
                   && !::in_element_range(ptab->m_pitemHover, ::e_element_split, 100))
                {
 
-                  pgraphics->set_font(ptab, ::e_element_none, (::user::e_state_selected | ::user::e_state_hover));
+                  pdraw2dgraphics->set_font(ptab, ::e_element_none, (::user::e_state_selected | ::user::e_state_hover));
 
                }
                else
                {
 
-                  pgraphics->set_font(ptab, ::e_element_none, ::user::e_state_selected);
+                  pdraw2dgraphics->set_font(ptab, ::e_element_none, ::user::e_state_selected);
 
                }
 
@@ -244,17 +245,17 @@ namespace experience_nanoui
 
                   ppane->m_pbrushFillHover->CreateLinearGradientBrush(rectangleBorder.top_left(),rectangleBorder.bottom_left(),argb(230,215,215,210),argb(250,235,235,230));
 
-                  pgraphics->set(ppane->m_pbrushFillHover);
+                  pdraw2dgraphics->set(ppane->m_pbrushFillHover);
 
-                  pgraphics->fill(ppath);
+                  pdraw2dgraphics->fill(ppath);
 
                   ppenBorder->create_solid(1.0, ptab->get_color(pstyle, ::e_element_border, ::user::e_state_hover));
 
-                  pgraphics->set(ppenBorder);
+                  pdraw2dgraphics->set(ppenBorder);
 
-                  pgraphics->draw(ppath);
+                  pdraw2dgraphics->draw(ppath);
 
-                  pgraphics->set_font(ptab, ::e_element_none, ::user::e_state_hover);
+                  pdraw2dgraphics->set_font(ptab, ::e_element_none, ::user::e_state_hover);
 
                   pbrushText->create_solid(ptab->get_color(pstyle, ::e_element_item_text, ::user::e_state_hover));
 
@@ -264,17 +265,17 @@ namespace experience_nanoui
 
                   ppane->m_pbrushFill->CreateLinearGradientBrush(rectangleBorder.top_left(),rectangleBorder.bottom_left(),argb(230,175,175,170),argb(250,195,195,190));
 
-                  pgraphics->set(ppane->m_pbrushFill);
+                  pdraw2dgraphics->set(ppane->m_pbrushFill);
 
-                  pgraphics->fill(ppath);
+                  pdraw2dgraphics->fill(ppath);
 
                   ppenBorder->create_solid(1.0, ptab->get_color(pstyle, ::e_element_border));
 
-                  pgraphics->set(ppenBorder);
+                  pdraw2dgraphics->set(ppenBorder);
 
-                  pgraphics->draw(ppath);
+                  pdraw2dgraphics->draw(ppath);
 
-                  pgraphics->set_font(ptab, ::e_element_none);
+                  pdraw2dgraphics->set_font(ptab, ::e_element_none);
 
                   pbrushText->create_solid(ptab->get_color(pstyle, ::e_element_item_text));
 
@@ -289,7 +290,7 @@ namespace experience_nanoui
             if(ptab->get_element_rectangle(iTab,rectangleIcon, ::e_element_icon))
             {
 
-               pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+               pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
                ::image::image_source imagesource(ppane->m_pimage);
 
@@ -297,7 +298,7 @@ namespace experience_nanoui
 
                ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-               pgraphics->draw(imagedrawing);
+               pdraw2dgraphics->draw(imagedrawing);
 
             }
 
@@ -323,28 +324,28 @@ namespace experience_nanoui
 
                ppane->m_pbrushFillSel->CreateLinearGradientBrush(rectangleBorder.top_left(),rectangleBorder.bottom_left(),argb(230,235,235,230),argb(250,255,255,250));
 
-               pgraphics->set(ppane->m_pbrushFillSel);
+               pdraw2dgraphics->set(ppane->m_pbrushFillSel);
 
-               pgraphics->fill(ppath);
+               pdraw2dgraphics->fill(ppath);
 
                ppenBorder->create_solid(1.0, ptab->get_color(pstyle, ::e_element_border, ::user::e_state_hover));
 
-               pgraphics->set(ppenBorder);
+               pdraw2dgraphics->set(ppenBorder);
 
-               pgraphics->draw(ppath);
+               pdraw2dgraphics->draw(ppath);
 
                if (::is_item(ptab->m_pitemHover, iTab)
                   && ::is_element(ptab->m_pitemHover, ::e_element_close_tab_button)
                   && !::in_element_range(ptab->m_pitemHover, ::e_element_split, 100))
                {
 
-                  pgraphics->set_font(ptab, ::e_element_none, ::user::e_state_selected | ::user::e_state_hover);
+                  pdraw2dgraphics->set_font(ptab, ::e_element_none, ::user::e_state_selected | ::user::e_state_hover);
 
                }
                else
                {
 
-                  pgraphics->set_font(ptab, ::e_element_none, ::user::e_state_selected);
+                  pdraw2dgraphics->set_font(ptab, ::e_element_none, ::user::e_state_selected);
 
                }
 
@@ -371,17 +372,17 @@ namespace experience_nanoui
 
                   ppane->m_pbrushFillHover->CreateLinearGradientBrush(rectangleBorder.top_left(),rectangleBorder.bottom_left(),argb(230,215,215,210),argb(250,235,235,230));
 
-                  pgraphics->set(ppane->m_pbrushFillHover);
+                  pdraw2dgraphics->set(ppane->m_pbrushFillHover);
 
-                  pgraphics->fill(ppath);
+                  pdraw2dgraphics->fill(ppath);
 
                   ppenBorder->create_solid(1.0, ptab->get_color(pstyle, ::e_element_border, ::user::e_state_hover));
 
-                  pgraphics->set(ppenBorder);
+                  pdraw2dgraphics->set(ppenBorder);
 
-                  pgraphics->draw(ppath);
+                  pdraw2dgraphics->draw(ppath);
 
-                  pgraphics->set_font(ptab, ::e_element_none, ::user::e_state_hover);
+                  pdraw2dgraphics->set_font(ptab, ::e_element_none, ::user::e_state_hover);
 
                   pbrushText->create_solid(ptab->get_color(pstyle, ::e_element_item_text, ::user::e_state_hover));
 
@@ -399,17 +400,17 @@ namespace experience_nanoui
 
                      // pbrushFill->create_solid(::color::color::white);
 
-                  pgraphics->set(pbrushFill);
+                  pdraw2dgraphics->set(pbrushFill);
 
-                  pgraphics->fill(ppath);
+                  pdraw2dgraphics->fill(ppath);
 
                   ppenBorder->create_solid(1.0, ptab->get_color(pstyle, ::e_element_border));
 
-                  pgraphics->set(ppenBorder);
+                  pdraw2dgraphics->set(ppenBorder);
 
-                  pgraphics->draw(ppath);
+                  pdraw2dgraphics->draw(ppath);
 
-                  pgraphics->set_font(ptab, ::e_element_none);
+                  pdraw2dgraphics->set_font(ptab, ::e_element_none);
 
                   auto colorText = ptab->get_color(pstyle, ::e_element_item_text);
 
@@ -424,14 +425,14 @@ namespace experience_nanoui
          if(bTextRect)
          {
 
-            _001OnTabPaneDrawTitle(*ppane,ptab,pgraphics,rectangleText, pbrushText, estate);
+            _001OnTabPaneDrawTitle(*ppane,ptab,pdraw2dgraphics,rectangleText, pbrushText, estate);
 
          }
 
          if(ptab->get_element_rectangle(iTab,rectangleClose, ::e_element_close_tab_button))
          {
 
-            pgraphics->set_font(ptab, ::e_element_close_tab_button);
+            pdraw2dgraphics->set_font(ptab, ::e_element_close_tab_button);
 
             if (::is_item(ptab->m_pitemHover, iTab)
                && ::is_element(ptab->m_pitemHover, ::e_element_close_tab_button))
@@ -447,15 +448,15 @@ namespace experience_nanoui
 
             }
 
-            pgraphics->set(pbrushText);
+            pdraw2dgraphics->set(pbrushText);
 
-            pgraphics->draw_text("x",rectangleClose,e_align_center);
+            pdraw2dgraphics->draw_text("x",rectangleClose,e_align_center);
 
          }
 
       }
 
-      ::int_rectangle rectangleScroll;
+      ::i32_rectangle rectangleScroll;
 
       bool bScroll = ptab->_001HasBarXDragScrolling() || ptab->_001HasBarYDragScrolling();
 
@@ -465,14 +466,14 @@ namespace experience_nanoui
          if(ptab->get_element_rectangle(-1,rectangleScroll, ::e_element_tab_near_scroll))
          {
 
-            pgraphics->fill_rectangle(rectangleScroll, argb(255, 255, 255, 255));
+            pdraw2dgraphics->fill_rectangle(rectangleScroll, argb(255, 255, 255, 255));
 
          }
 
          if(ptab->get_element_rectangle(-1,rectangleScroll, ::e_element_tab_far_scroll))
          {
 
-            pgraphics->fill_rectangle(rectangleScroll, argb(255, 255, 255, 255));
+            pdraw2dgraphics->fill_rectangle(rectangleScroll, argb(255, 255, 255, 255));
 
          }
 
@@ -483,44 +484,44 @@ namespace experience_nanoui
    }
 
 
-   void style::_001OnTabPaneDrawTitle(::user::tab_pane & pane,::user::tab * ptab,::draw2d::graphics_pointer & pgraphics, const ::int_rectangle & rectangle,::draw2d::brush_pointer & pbrushText, const ::user::e_state & estate)
+   void style::_001OnTabPaneDrawTitle(::user::tab_pane & pane,::user::tab * ptab,::draw2d::graphics_pointer & pdraw2dgraphics, const ::i32_rectangle & rectangle,::draw2d::brush_pointer & pbrushText, const ::user::e_state & estate)
    {
 
       string_array_base & straTitle = pane.m_straTitle;
 
-      pgraphics->set(pbrushText);
+      pdraw2dgraphics->set(pbrushText);
 
       if(straTitle.get_count() <= 1)
       {
 
-         pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+         pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-         pgraphics->_DrawText(pane.get_title(), rectangle, e_align_bottom_left, e_draw_text_no_prefix);
+         pdraw2dgraphics->_DrawText(pane.get_title(), rectangle, e_align_bottom_left, e_draw_text_no_prefix);
 
       }
       else
       {
 
-         ::int_rectangle rectangleText(rectangle);
+         ::i32_rectangle rectangleText(rectangle);
 
          ::write_text::font_pointer pfont;
 
-         pfont = pgraphics->get_current_font();
+         pfont = pdraw2dgraphics->get_current_font();
 
-         int_size sSep = ptab->get_data()->m_sizeSep;
+         i32_size sSep = ptab->get_data()->m_sizeSep;
 
-         ::int_rectangle rectangleEmp;
+         ::i32_rectangle rectangleEmp;
 
          for(::collection::index i = 0; i < straTitle.get_size(); i++)
          {
 
             string str = straTitle[i];
 
-            int_size s = pane.m_sizeaText[i];
+            i32_size s = pane.m_sizeaText[i];
 
             rectangleText.right =rectangleText.left + s.cx;
 
-            pgraphics->_DrawText(str,rectangleText, e_align_bottom_left, e_draw_text_no_prefix);
+            pdraw2dgraphics->_DrawText(str,rectangleText, e_align_bottom_left, e_draw_text_no_prefix);
 
             rectangleText.left += s.cx;
 
@@ -533,16 +534,16 @@ namespace experience_nanoui
 
                rectangleEmp.deflate(1, 1);
 
-               ::draw2d::enum_alpha_mode emode = pgraphics->alpha_mode();
+               ::draw2d::enum_alpha_mode emode = pdraw2dgraphics->alpha_mode();
 
-               pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+               pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
                status < ::color::color > colorText;
 
                if(::is_item(ptab->m_pitemHover,(::collection::index) ::e_element_split + i))
                {
 
-                  pgraphics->fill_rectangle(rectangleEmp,argb(128, 150, 190, 255));
+                  pdraw2dgraphics->fill_rectangle(rectangleEmp,argb(128, 150, 190, 255));
 
                   colorText = ptab->get_color(this, ::e_element_item_text, ::user::e_state_hover);
 
@@ -558,13 +559,13 @@ namespace experience_nanoui
 
                pbrush->create_solid(colorText);
 
-               pgraphics->set(pbrush);
+               pdraw2dgraphics->set(pbrush);
 
-               pgraphics->set_font(ptab, ::e_element_close_tab_button);
+               pdraw2dgraphics->set_font(ptab, ::e_element_close_tab_button);
 
-               pgraphics->set_alpha_mode(emode);
+               pdraw2dgraphics->set_alpha_mode(emode);
 
-               pgraphics->_DrawText(MAGIC_PALACE_TAB_TEXT,rectangleText, e_align_center, e_draw_text_no_prefix);
+               pdraw2dgraphics->_DrawText(MAGIC_PALACE_TAB_TEXT,rectangleText, e_align_center, e_draw_text_no_prefix);
 
                rectangleText.left += sSep.cx;
 
@@ -577,7 +578,7 @@ namespace experience_nanoui
    }
 
 
-   bool style::_001OnTabLayout(::draw2d::graphics_pointer & pgraphics, ::user::tab * ptab)
+   bool style::_001OnTabLayout(::draw2d::graphics_pointer & pdraw2dgraphics, ::user::tab * ptab)
    {
 
       if (!ptab->get_data()->m_bCreated)
@@ -624,17 +625,17 @@ namespace experience_nanoui
 
       //ptab->defer_handle_auto_hide_tabs(false);
 
-      pgraphics->set_font(ptab, ::e_element_none, ::user::e_state_selected);
+      pdraw2dgraphics->set_font(ptab, ::e_element_none, ::user::e_state_selected);
 
-      ptab->m_pgraphicsextension->get_text_extent(pgraphics,MAGIC_PALACE_TAB_SIZE,ptab->get_data()->m_sizeSep);
+      ptab->m_pgraphicsextension->get_text_extent(pdraw2dgraphics,MAGIC_PALACE_TAB_SIZE,ptab->get_data()->m_sizeSep);
 
       if(ptab->get_data()->m_bVertical)
       {
-         int iTabWidth = 16;
-         int iTabHeight = 8;
-         double cx;
-         double cy;
-         for(int iPane = 0; iPane < ptab->get_data()->m_tabpanea.get_size(); iPane++)
+         ::i32 iTabWidth = 16;
+         ::i32 iTabHeight = 8;
+         ::f64 cx;
+         ::f64 cy;
+         for(::i32 iPane = 0; iPane < ptab->get_data()->m_tabpanea.get_size(); iPane++)
          {
 
             auto ppane = ptab->get_data()->m_tabpanea[iPane].get();
@@ -644,11 +645,11 @@ namespace experience_nanoui
 
             string str = ppane->get_title();
 
-            ppane->do_split_layout(ptab->m_pgraphicsextension, pgraphics);
+            ppane->do_split_layout(ptab->m_pgraphicsextension, pdraw2dgraphics);
 
-            ::double_size size;
+            ::f64_size size;
 
-            ptab->m_pgraphicsextension->get_text_extent(pgraphics,str, size);
+            ptab->m_pgraphicsextension->get_text_extent(pdraw2dgraphics,str, size);
 
             if(ppane->m_pimage->is_set())
             {
@@ -664,12 +665,12 @@ namespace experience_nanoui
 
             if(cx > iTabWidth)
             {
-               iTabWidth =(int) cx;
+               iTabWidth =(::i32) cx;
             }
             cy = size.cy + 2;
             if(cy > iTabHeight)
             {
-               iTabHeight =(int) cy;
+               iTabHeight =(::i32) cy;
             }
          }
 
@@ -677,7 +678,7 @@ namespace experience_nanoui
          cy = 2 + 16 + 2;
          if(cy > iTabHeight)
          {
-            iTabHeight =(int) cy;
+            iTabHeight =(::i32) cy;
          }
 
          iTabWidth += ptab->get_data()->m_rectangleBorder.left + ptab->get_data()->m_rectangleBorder.right +
@@ -692,7 +693,7 @@ namespace experience_nanoui
 
          ptab->get_data()->m_iTabHeight = iTabHeight;
 
-         ::int_rectangle rectangleX = ptab->rectangle();
+         ::i32_rectangle rectangleX = ptab->rectangle();
 
          ptab->get_data()->m_rectangleTab.left       = rectangleX.left;
          ptab->get_data()->m_rectangleTab.top        = rectangleX.top;
@@ -707,7 +708,7 @@ namespace experience_nanoui
          m_rectangleTab.height(),
          0);*/
 
-         ptab->get_data()->m_rectangleHosting.left       = ptab->m_bEffectiveVisibleControl ? ptab->get_data()->m_rectangleTab.right : rectangleX.left;
+         ptab->get_data()->m_rectangleHosting.left       = ptab->m_pAutoHide->m_bEffectiveVisibleControl ? ptab->get_data()->m_rectangleTab.right : rectangleX.left;
          ptab->get_data()->m_rectangleHosting.top        = ptab->get_data()->m_rectangleTab.top;
          ptab->get_data()->m_rectangleHosting.right      = rectangleX.right;
          ptab->get_data()->m_rectangleHosting.bottom     = ptab->get_data()->m_rectangleTab.bottom;
@@ -716,18 +717,18 @@ namespace experience_nanoui
       else
       {
 
-         int iTabHeight = 16;
+         ::i32 iTabHeight = 16;
 
-         int cy;
+         ::i32 cy;
 
-         pgraphics->set_font(ptab, ::e_element_none, ::user::e_state_selected);
+         pdraw2dgraphics->set_font(ptab, ::e_element_none, ::user::e_state_selected);
 
-         ::int_rectangle rectangleX = ptab->rectangle();
+         ::i32_rectangle rectangleX = ptab->rectangle();
          //ptab->rectangle(rectangleX);
-         int x = rectangleX.left;
+         ::i32 x = rectangleX.left;
 
-         int ixAdd;
-         for(int iPane = 0; iPane < ptab->get_data()->m_tabpanea.get_size(); iPane++)
+         ::i32 ixAdd;
+         for(::i32 iPane = 0; iPane < ptab->get_data()->m_tabpanea.get_size(); iPane++)
          {
 
             auto ppane = ptab->get_data()->m_tabpanea[iPane].get();
@@ -741,11 +742,11 @@ namespace experience_nanoui
 
             string str = ppane->get_title();
 
-            ppane->do_split_layout(ptab->m_pgraphicsextension, pgraphics);
+            ppane->do_split_layout(ptab->m_pgraphicsextension, pdraw2dgraphics);
 
-            double_size size;
+            ::f64_size size;
 
-            ptab->m_pgraphicsextension->get_text_extent(pgraphics, str, size);
+            ptab->m_pgraphicsextension->get_text_extent(pdraw2dgraphics, str, size);
 
             if(ppane->m_pimage.ok())
             {
@@ -754,7 +755,7 @@ namespace experience_nanoui
 
             }
 
-            cy = (int) ( size.cy + 2.0);
+            cy = (::i32) ( size.cy + 2.0);
 
             if(cy > iTabHeight)
             {
@@ -767,7 +768,7 @@ namespace experience_nanoui
 
             //            string str = ppane->get_title();
 
-            //            int_size size;
+            //            i32_size size;
 
             ixAdd = 5;
 
@@ -785,7 +786,7 @@ namespace experience_nanoui
 
 
 
-            ppane->m_size.cx = (int) ( size.cx + ixAdd
+            ppane->m_size.cx = (::i32) ( size.cx + ixAdd
                                  + ptab->get_data()->m_rectangleBorder.left + ptab->get_data()->m_rectangleBorder.right
                                  + ptab->get_data()->m_rectangleMargin.left + ptab->get_data()->m_rectangleMargin.right
                                  + ptab->get_data()->m_rectangleTextMargin.left + ptab->get_data()->m_rectangleTextMargin.right);
@@ -805,7 +806,7 @@ namespace experience_nanoui
 
          ptab->get_data()->m_iTabHeight = iTabHeight;
 
-         for(int iPane = 0; iPane < ptab->get_data()->m_tabpanea.get_size(); iPane++)
+         for(::i32 iPane = 0; iPane < ptab->get_data()->m_tabpanea.get_size(); iPane++)
          {
 
             auto ppane = ptab->get_data()->m_tabpanea[iPane].get();
@@ -830,10 +831,10 @@ namespace experience_nanoui
          m_rectangleTab.height(),
          0);*/
 
-         int_rectangle & rectangleHosting = ptab->get_data()->m_rectangleHosting;
+         i32_rectangle & rectangleHosting = ptab->get_data()->m_rectangleHosting;
 
          //bool bTabbedClient = ptab->m_bShowTabs && !ptab->top_level_frame()->layout().is_full_screen();
-         bool bTabbedClient = ptab->m_bEffectiveVisibleControl;
+         bool bTabbedClient = ptab->m_pAutoHide->m_bEffectiveVisibleControl;
 
          rectangleHosting.left = ptab->get_data()->m_rectangleTab.left;
          rectangleHosting.top = bTabbedClient ? ptab->get_data()->m_rectangleTab.bottom : rectangleX.top;
@@ -844,7 +845,7 @@ namespace experience_nanoui
          //TRACE0("rectangleHosting");
       }
 
-      for(int iPane = 0; iPane < ptab->get_data()->m_tabpanea.get_size(); iPane++)
+      for(::i32 iPane = 0; iPane < ptab->get_data()->m_tabpanea.get_size(); iPane++)
       {
 
          if(iPane != ptab->get_current_tab_id())
@@ -858,14 +859,14 @@ namespace experience_nanoui
 
       ptab->layout_pane(ptab->get_current_tab_index(), ptab->is_this_visible());
 
-      ::int_rectangle rcClient;
+      ::i32_rectangle rcClient;
 
       rcClient = ptab->rectangle();
 
       if(ptab->get_data()->m_bVertical)
       {
 
-         ptab->m_iTabSize = (int) (ptab->get_data()->m_tabpanea.get_count() * ptab->get_data()->m_iTabHeight);
+         ptab->m_iTabSize = (::i32) (ptab->get_data()->m_tabpanea.get_count() * ptab->get_data()->m_iTabHeight);
 
          //ptab->m_iTabScrollMax = ptab->m_iTabSize - rcClient.height();
 
@@ -886,7 +887,7 @@ namespace experience_nanoui
    }
 
 
-   ::color::color style::get_color(::user::interaction* pinteraction, ::enum_element eelement, ::user::enum_state estate)
+   ::color::color style::get_color(::user::interaction* pinteraction, const ::e_element & eelement, const ::user::e_state & estate)
    {
 
       if (::is_set(pinteraction))
@@ -1460,17 +1461,17 @@ namespace experience_nanoui
    }
 
 
-   bool style::_001DrawSimpleScrollBar(::draw2d::graphics_pointer & pgraphics, ::user::scroll_bar * pscrollbar)
+   bool style::_001DrawSimpleScrollBar(::draw2d::graphics_pointer & pdraw2dgraphics, ::user::scroll_bar * pscrollbar)
    {
 
       ::color::color colorBackground = pscrollbar->get_color(this, ::e_element_scrollbar);
 
-      ::int_rectangle rectangleX = pscrollbar->rectangle();
+      ::i32_rectangle rectangleX = pscrollbar->rectangle();
 
       if (colorBackground.has_opacity())
       {
 
-         pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+         pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
          
 
@@ -1481,13 +1482,13 @@ namespace experience_nanoui
 
          }
 
-         pgraphics->fill_rectangle(rectangleX, colorBackground);
+         pdraw2dgraphics->fill_rectangle(rectangleX, colorBackground);
 
       }
 
       auto rectangleTrack = pscrollbar->get_track_rectangle(::user::e_layout_design);
 
-      ::int_rectangle rectangleWindow;
+      ::i32_rectangle rectangleWindow;
 
       rectangleWindow = pscrollbar->window_rectangle();
 
@@ -1505,11 +1506,11 @@ namespace experience_nanoui
 
       pbrushDraw->create_solid(colorTrack);
 
-      pgraphics->set(ppenDraw);
+      pdraw2dgraphics->set(ppenDraw);
 
-      pgraphics->set(pbrushDraw);
+      pdraw2dgraphics->set(pbrushDraw);
 
-      pgraphics->rectangle(rectangleTrack);
+      pdraw2dgraphics->rectangle(rectangleTrack);
 
       if (pbar->m_bTracking || pbar->is_true("tracking_on"))
       {
@@ -1518,7 +1519,7 @@ namespace experience_nanoui
 
          auto periodFadeOut = 490_ms;
 
-         double dRate = maximum(0u, minimum(1.0, pbar->get_unsigned_int("tracking_alpha")/255.0));
+         ::f64 dRate = maximum(0u, minimum(1.0, pbar->get_u32("tracking_alpha")/255.0));
 
          if (pbar->m_bTracking)
          {
@@ -1549,7 +1550,7 @@ namespace experience_nanoui
 
          }
 
-         ::int_point point1 = rectangleTrack.top_left() + pbar->m_sizeTrackOffset;
+         ::i32_point point1 = rectangleTrack.top_left() + pbar->m_sizeTrackOffset;
 
          pbar->client_to_screen()(point1);
 
@@ -1567,7 +1568,7 @@ namespace experience_nanoui
 
          //    prop("tracking_window").cast < trw >()->point2 = pointCursor;
 
-         unsigned char uchAlpha;
+         ::u8 uchAlpha;
 
          if (pbar->is_true("tracking_fade_in"))
          {
@@ -1618,38 +1619,38 @@ namespace experience_nanoui
             uchAlpha = 255;
          }
 
-         ::int_rectangle rectangleMachineThumb;
+         ::i32_rectangle rectangleMachineThumb;
 
          bool bSimple = pbar->is_true("tracking_simple");
 
          if (bSimple)
          {
 
-            int iSize = (int) (rectangleTrack.size().get_normal_dimension(pbar->m_eorientation) * 6 / 8);
+            ::i32 iSize = (::i32) (rectangleTrack.size().get_normal_dimension(pbar->m_eorientation) * 6 / 8);
 
-            rectangleMachineThumb.top_left() = rectangleTrack.top_left() + pbar->m_sizeTrackOffset - ::int_size(iSize / 2, iSize / 2);
+            rectangleMachineThumb.top_left() = rectangleTrack.top_left() + pbar->m_sizeTrackOffset - ::i32_size(iSize / 2, iSize / 2);
 
-            rectangleMachineThumb.bottom_right() = rectangleMachineThumb.top_left() + ::int_size(iSize, iSize);
+            rectangleMachineThumb.bottom_right() = rectangleMachineThumb.top_left() + ::i32_size(iSize, iSize);
 
-            ::int_rectangle rectangleIntersect;
+            ::i32_rectangle rectangleIntersect;
 
             rectangleIntersect.intersect(rectangleMachineThumb, rectangleTrack);
 
-            int iArea = (int)(maximum(1, rectangleIntersect.area()));
+            ::i32 iArea = (::i32)(maximum(1, rectangleIntersect.area()));
 
             rectangleMachineThumb.inflate(1 + iSize * (iSize * iSize) * 4 / (iArea * 5), 1 + iSize * (iSize * iSize) * 2 / (iArea * 3));
 
-            pbar->draw_mac_thumb_simple(pgraphics, rectangleMachineThumb, rectangleTrack, uchAlpha);
+            pbar->draw_mac_thumb_simple(pdraw2dgraphics, rectangleMachineThumb, rectangleTrack, uchAlpha);
 
          }
          else
          {
 
-            int iSize = (int) rectangleTrack.size().get_normal_dimension(pbar->m_eorientation);
+            ::i32 iSize = (::i32) rectangleTrack.size().get_normal_dimension(pbar->m_eorientation);
 
-            rectangleMachineThumb.top_left() = rectangleTrack.top_left() + pbar->m_sizeTrackOffset - ::int_size(iSize / 2, iSize / 2);
+            rectangleMachineThumb.top_left() = rectangleTrack.top_left() + pbar->m_sizeTrackOffset - ::i32_size(iSize / 2, iSize / 2);
 
-            rectangleMachineThumb.bottom_right() = rectangleMachineThumb.top_left() + ::int_size(iSize, iSize);
+            rectangleMachineThumb.bottom_right() = rectangleMachineThumb.top_left() + ::i32_size(iSize, iSize);
 
             rectangleMachineThumb.assign_normal(rectangleTrack, pbar->m_eorientation);
 
@@ -1657,7 +1658,7 @@ namespace experience_nanoui
 
             rectangleMachineThumb.deflate(1, 1);
 
-            pbar->draw_mac_thumb_dots(pgraphics, rectangleMachineThumb, rectangleTrack, uchAlpha);
+            pbar->draw_mac_thumb_dots(pdraw2dgraphics, rectangleMachineThumb, rectangleTrack, uchAlpha);
 
          }
 
@@ -1669,20 +1670,20 @@ namespace experience_nanoui
 
       ppenGrip->create_solid(2.0, pbar->scrollbar_lite_border_color(this, ::e_element_scrollbar_trackbar));
 
-      pgraphics->set(ppenGrip);
+      pdraw2dgraphics->set(ppenGrip);
 
-      ::int_point pointCenter = rectangleTrack.center();
+      ::i32_point pointCenter = rectangleTrack.center();
 
       if (pbar->m_eorientation == e_orientation_horizontal)
       {
 
-         pgraphics->line(
+         pdraw2dgraphics->line(
                  pointCenter.x - 5, pointCenter.y - 5,
                  pointCenter.x - 5, pointCenter.y + 5);
-         pgraphics->line(
+         pdraw2dgraphics->line(
                  pointCenter.x, pointCenter.y - 5,
                  pointCenter.x, pointCenter.y + 5);
-         pgraphics->line(
+         pdraw2dgraphics->line(
                  pointCenter.x + 5, pointCenter.y - 5,
                  pointCenter.x + 5, pointCenter.y + 5);
 
@@ -1690,13 +1691,13 @@ namespace experience_nanoui
       else
       {
 
-         pgraphics->line(
+         pdraw2dgraphics->line(
                  pointCenter.x - 5, pointCenter.y - 5,
                  pointCenter.x + 5, pointCenter.y - 5);
-         pgraphics->line(
+         pdraw2dgraphics->line(
                  pointCenter.x - 5, pointCenter.y,
                  pointCenter.x + 5, pointCenter.y);
-         pgraphics->line(
+         pdraw2dgraphics->line(
                  pointCenter.x - 5, pointCenter.y + 5,
                  pointCenter.x + 5, pointCenter.y + 5);
 
@@ -1706,29 +1707,29 @@ namespace experience_nanoui
 
       ppenArrow->create_solid(1.0, pbar->scrollbar_lite_border_color(this, ::e_element_scrollbar_rectA));
 
-      pgraphics->set(ppenArrow);
+      pdraw2dgraphics->set(ppenArrow);
 
       pbar->m_pbrushDraw->create_solid(pbar->scrollbar_color(this, ::e_element_scrollbar_rectA));
 
-      pgraphics->set(pbar->m_pbrushDraw);
+      pdraw2dgraphics->set(pbar->m_pbrushDraw);
 
       auto rectangleA = pbar->get_buttonA_rectangle(rectangleX);
 
-      pgraphics->rectangle(rectangleA);
+      pdraw2dgraphics->rectangle(rectangleA);
 
       ppenArrow->create_solid(1.0, pbar->scrollbar_lite_border_color(this, ::e_element_scrollbar_rectB));
 
-      pgraphics->set(ppenArrow);
+      pdraw2dgraphics->set(ppenArrow);
 
       pbar->m_pbrushDraw->create_solid(pbar->scrollbar_color(this, ::e_element_scrollbar_rectB));
 
-      pgraphics->set(pbar->m_pbrushDraw);
+      pdraw2dgraphics->set(pbar->m_pbrushDraw);
 
       auto rectangleB = pbar->get_buttonB_rectangle(rectangleX);
 
-      pgraphics->rectangle(rectangleB);
+      pdraw2dgraphics->rectangle(rectangleB);
 
-      ::status < ::int_rectangle > rectangle;
+      ::status < ::i32_rectangle > rectangle;
 
       if (::is_element(pbar->main_content().m_pitemCurrent, ::e_element_scrollbar_pageA)
          || ::is_element(pbar->m_pitemHover, ::e_element_scrollbar_pageA))
@@ -1741,9 +1742,9 @@ namespace experience_nanoui
 
             pbar->m_pbrushDraw->create_solid(pbar->scrollbar_color(this, ::e_element_scrollbar_pageA));
 
-            pgraphics->set(pbar->m_pbrushDraw);
+            pdraw2dgraphics->set(pbar->m_pbrushDraw);
 
-            pgraphics->fill_rectangle(rectangle);
+            pdraw2dgraphics->fill_rectangle(rectangle);
 
          }
 
@@ -1759,9 +1760,9 @@ namespace experience_nanoui
 
             pbar->m_pbrushDraw->create_solid(pbar->scrollbar_color(this, ::e_element_scrollbar_pageB));
 
-            pgraphics->set(pbar->m_pbrushDraw);
+            pdraw2dgraphics->set(pbar->m_pbrushDraw);
 
-            pgraphics->fill_rectangle(rectangle);
+            pdraw2dgraphics->fill_rectangle(rectangle);
 
          }
 
@@ -1773,19 +1774,19 @@ namespace experience_nanoui
 
       ppenArrow->create_solid(1.0, pbar->scrollbar_lite_border_color(this, ::e_element_scrollbar_rectA));
 
-      pgraphics->set(ppenArrow);
+      pdraw2dgraphics->set(ppenArrow);
 
       auto arrowA = pbar->get_arrowA(rectangleX);
 
-      pgraphics->polyline(arrowA);
+      pdraw2dgraphics->polyline(arrowA);
 
       ppenArrow->create_solid(1.0, pbar->scrollbar_lite_border_color(this, ::e_element_scrollbar_rectB));
 
-      pgraphics->set(ppenArrow);
+      pdraw2dgraphics->set(ppenArrow);
 
       auto arrowB = pbar->get_arrowA(rectangleX);
 
-      pgraphics->polyline(arrowB);
+      pdraw2dgraphics->polyline(arrowB);
 
       return true;
 

@@ -1,5 +1,5 @@
 // Created by camilo on 2023-08-28 00:49 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "font_list_impact.h"
 //#include "acme/constant/id.h"
 //#include "acme/handler/item.h"
@@ -199,18 +199,18 @@ namespace user
 
    //}
 
-   void font_list_impact::_001OnNcDraw(::draw2d::graphics_pointer & pgraphics)
+   void font_list_impact::_001OnNcDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::user::show < font_list >::_001OnNcDraw(pgraphics);
+      ::user::show < font_list >::_001OnNcDraw(pdraw2dgraphics);
 
    }
 
 
-   void font_list_impact::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void font_list_impact::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::user::show < font_list >::_001OnDraw(pgraphics);
+      ::user::show < font_list >::_001OnDraw(pdraw2dgraphics);
 
    }
 
@@ -231,25 +231,25 @@ namespace user
    //}
 
 
-   void font_list_impact::on_timer(::timer * ptimer)
+   void font_list_impact::operator()(::timer * ptimer)
    {
 
-      ::user::show < font_list >::on_timer(ptimer);
+      ::user::show < font_list >::operator()(ptimer);
 
-   //   ::user::form_impact::on_timer(ptimer);
+   //   ::user::form_impact::operator()(ptimer);
 
    }
 
 
-   //void font_list_impact::set_context_offset(::draw2d::graphics_pointer & pgraphics, int x, int y)
+   //void font_list_impact::set_context_offset(::draw2d::graphics_pointer & pdraw2dgraphics, ::i32 x, ::i32 y)
    //{
 
-   //   ::user::list_impact::set_context_offset(pgraphics, x, y);
+   //   ::user::list_impact::set_context_offset(pdraw2dgraphics, x, y);
 
    //}
 
 
-   //::int_point font_list_impact::get_context_offset()
+   //::i32_point font_list_impact::get_context_offset()
    //{
 
    //   return ::user::list_impact::get_context_offset();
@@ -257,7 +257,7 @@ namespace user
    //}
 
 
-   //::double_size font_list_impact::get_total_size()
+   //::f64_size font_list_impact::get_total_size()
    //{
 
    //   return ::user::list_impact::get_total_size();
@@ -308,10 +308,10 @@ namespace user
    //}
 
 
-   void font_list_impact::on_layout(::draw2d::graphics_pointer & pgraphics)
+   void font_list_impact::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::user::show < font_list >::on_layout(pgraphics);
+      ::user::show < font_list >::on_layout(pdraw2dgraphics);
 
    }
 

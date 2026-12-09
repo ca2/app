@@ -36,6 +36,8 @@ namespace windowing
    class monitor;
    class placement_log;
 
+   class window_buffer;
+
 
    enum enum_status
    {
@@ -50,7 +52,7 @@ namespace windowing
    };
 
    
-   DECLARE_ENUMERATION(e_status, enum_status);
+   DECLARE_C_FLAG(e_status, enum_status);
 
    class menu_item;
    class menu;

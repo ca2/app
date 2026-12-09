@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "dialog_frame.h"
 #include "acme/constant/user_message.h"
 #include "aura/message/user.h"
@@ -155,7 +155,7 @@ namespace userex
 
       auto papp = get_app();
 
-      m_bWindowFrame = !papp->m_bExperienceMainFrame;
+      //m_bWindowFrame = !papp->m_emainuserinterface;
 
       if (papp->has_property("opaque"))
       {
@@ -197,7 +197,7 @@ namespace userex
 //   }
 
 
-   //bool dialog_frame::get_translucency(::user::enum_translucency & etranslucency, ::enum_element eelement, ::user::interaction * pinteraction)
+   //bool dialog_frame::get_translucency(::user::enum_translucency & etranslucency, const ::e_element & eelement, ::user::interaction * pinteraction)
    //{
 
    //   if (m_bExplicitTranslucency)

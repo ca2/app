@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "interaction_array.h"
 #include "interaction.h"
 #include "acme/parallelization/manual_reset_happening.h"
@@ -15,15 +15,19 @@
 #include "aura/graphics/image/list.h"
 #include "aura/graphics/image/context.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/domain.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/graphics/draw2d/lock.h"
 #include "aura/graphics/image/icon.h"
 #include "aura/graphics/image/drawing.h"
 #include "aura/platform/node.h"
 #include "aura/user/user/shell.h"
 #include "aura/windowing/icon.h"
+#include "acme/filesystem/filesystem/enumerator.h"
 
 
 #include "acme/prototype/collection/_array.h"
+#include <chrono>
 
 #if defined(RASPBERRYPIOS)
 #define OPERATING_SYSTEM_NAMESPACE linux
@@ -50,6 +54,8 @@ namespace user
       m_eattribute = key.m_eattribute;
       m_eicon = key.m_eicon;
       m_strExtension = key.m_strExtension;
+      m_bProviderImage = key.m_bProviderImage;
+      m_strLocalThumbnailPath = key.m_strLocalThumbnailPath;
       m_strShellThemePrefix = key.m_strShellThemePrefix;
 
    }
@@ -144,7 +150,7 @@ namespace user
       m_iaSize.add(24);
       m_iaSize.add(32);
       m_iaSize.add(48);
-      m_iaSize.add(256);
+      //m_iaSize.add(256);
 
       m_imagemap.InitHashTable(16383);
 
@@ -216,16 +222,18 @@ namespace user
    bool shell::reserve_image(_get_file_image_ & getfileimage)
    {
 
-      ::draw2d::lock lock(this);
-
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      if (contains_image(getfileimage.m_imagekey, getfileimage.m_iImage))
+      if (contains_image(getfileimage.m_imagekey, getfileimage.m_iImage)
+         && getfileimage.m_iImage != (::i32)0x80000001)
       {
 
          return false;
 
       }
+
+      // A queued placeholder is not an allocated atlas slot.
+      // The worker must replace it before drawing a provider's generic icon.
 
       getfileimage.m_iImage = _reserve_image(getfileimage.m_imagekey);
 
@@ -234,19 +242,19 @@ namespace user
    }
 
 
-   int shell::_reserve_image(const image_key & key)
+   ::i32 shell::_reserve_image(const image_key & key)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      int iImage = -1;
+      ::i32 iImage = -1;
 
       for (auto iSize : m_iaSize)
       {
 
-         iImage = m_pimagelist[iSize]->reserve_image(iImage);
+         iImage = m_pimagelistUserShell[iSize]->reserve_image(iImage);
 
-         iImage = m_pimagelistHover[iSize]->reserve_image(iImage);
+         iImage = m_pimagelistUserShellHover[iSize]->reserve_image(iImage);
 
       }
 
@@ -257,7 +265,7 @@ namespace user
    }
 
 
-   bool shell::contains_image(const image_key & imagekey, int & iImage)
+   bool shell::contains_image(const image_key & imagekey, ::i32 & iImage)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -274,7 +282,7 @@ namespace user
    }
 
 
-   void shell::add_size_interest(::int_array_base iaSize)
+   void shell::add_size_interest(::i32_array_base iaSize)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -293,7 +301,7 @@ namespace user
    }
 
 
-   void shell::set_size_interest(::int_array_base iaSize)
+   void shell::set_size_interest(::i32_array_base iaSize)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -344,8 +352,25 @@ namespace user
    {
 
       auto pimagecontext = image();
+      auto pathThumbnail = getfileimage.m_imagekey.m_strLocalThumbnailPath;
+      if (pathThumbnail.is_empty()) pathThumbnail = getfileimage.m_imagekey.m_strPath;
 
-      auto pimageTemplate = image()->load_image(getfileimage.m_imagekey.m_strPath);
+#if defined(__REACTOS__)
+      // The shell already caches completed thumbnails. Decode the current file
+      // synchronously instead of reusing an earlier image-loader cache entry.
+      ::image::load_options options;
+      options.sync = true;
+      options.cache = false;
+      options.draw2d_domain = draw2d_domain();
+      if (!getfileimage.m_imagekey.m_bProviderImage)
+         pathThumbnail = final_path(getfileimage);
+      if (pathThumbnail.is_empty()) pathThumbnail = getfileimage.m_imagekey.m_strPath;
+      auto pimageTemplate = pimagecontext->load_image(pathThumbnail, options);
+      if (pimageTemplate.nok())
+         warningf("[shell.thumbnail] decode failed path=%s", getfileimage.m_imagekey.m_strPath.c_str());
+#else
+      auto pimageTemplate = image()->load_image(pathThumbnail);
+#endif
 
       if (pimageTemplate.ok())
       {
@@ -358,29 +383,29 @@ namespace user
             for (auto & iSize : m_iaSize)
             {
 
-//               double dSize = (double)iSize;
+//               ::f64 dSize = (::f64)iSize;
 //
-//               double dRateWidth = dSize / (double)pimageTemplate->width();
+//               ::f64 dRateWidth = dSize / (::f64)pimageTemplate->width();
 //
-//               double dRateHeight = dSize / (double)pimageTemplate->height();
+//               ::f64 dRateHeight = dSize / (::f64)pimageTemplate->height();
 //
-//               double dRateMinimum = minimum(dRateWidth, dRateHeight);
+//               ::f64 dRateMinimum = minimum(dRateWidth, dRateHeight);
 //
-//               int cx = (int) maximum(1.0, dRateMinimum * (double)pimageTemplate->width());
+//               ::i32 cx = (::i32) maximum(1.0, dRateMinimum * (::f64)pimageTemplate->width());
 //
-//               int cy = (int) maximum(1.0, dRateMinimum * (double)pimageTemplate->height());
+//               ::i32 cy = (::i32) maximum(1.0, dRateMinimum * (::f64)pimageTemplate->height());
 //
 //               auto pimage = pimageTemplate->get_image(cx, cy);
 
                ::image::image_source imagesource(pimageTemplate);
 
-               double_rectangle rectangle(::double_size(iSize, iSize));
+               ::f64_rectangle rectangle(::f64_size(iSize, iSize));
 
                ::image::image_drawing_options imagedrawingoptions(rectangle, ::image::e_placement_aspect_fit, {0.0, 0.0});
 
                ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-               set_image(getfileimage.m_iImage, iSize, imagedrawing);
+               set_image(getfileimage.m_iImage, iSize, imagedrawing, draw2d_domain());
 
             }
 
@@ -414,32 +439,32 @@ namespace user
       for (auto iSize : m_iaSize)
       {
 
-         if (m_pimagelist[iSize].is_null())
+         if (m_pimagelistUserShell[iSize].is_null())
          {
 
-            m_pimagelist[iSize] = create_newø < ::image::image_list >();
-            m_pimagelist[iSize]->create(iSize, iSize, 0, 10, 10);
+            m_pimagelistUserShell[iSize] = create_newø < ::image::image_list >();
+            m_pimagelistUserShell[iSize]->create(iSize, iSize, draw2d_domain(),  0, 10, 10);
 
          }
          else
          {
 
-            m_pimagelist[iSize]->erase_all();
+            m_pimagelistUserShell[iSize]->erase_all();
 
          }
 
-         if (m_pimagelistHover[iSize].is_null())
+         if (m_pimagelistUserShellHover[iSize].is_null())
          {
 
-            m_pimagelistHover[iSize] = create_newø < ::image::image_list >();
+            m_pimagelistUserShellHover[iSize] = create_newø<::image::image_list>();
 
-            m_pimagelistHover[iSize]->create(iSize, iSize, 0, 10, 10);
+            m_pimagelistUserShellHover[iSize]->create(iSize, iSize, draw2d_domain(), 0, 10, 10);
 
          }
          else
          {
 
-            m_pimagelistHover[iSize]->erase_all();
+            m_pimagelistUserShellHover[iSize]->erase_all();
 
          }
 
@@ -490,6 +515,10 @@ namespace user
 
    void shell::on_add_default_file_image(_get_file_image_ & getfileimage)
    {
+
+      create_file_icon_image("google-drive://", e_file_attribute_directory, e_icon_normal, "matter://google-drive.ico", getfileimage);
+
+      create_file_icon_image("google-drive://", e_file_attribute_directory, e_icon_open, "matter://google-drive.ico", getfileimage);
 
       create_file_icon_image("bookmark://", e_file_attribute_directory, e_icon_normal, "icon://quickaccess", getfileimage);
 
@@ -557,7 +586,7 @@ namespace user
    }
 
 
-   ::image::image_list * shell::GetImageList(int iSize)
+   ::image::image_list * shell::GetImageList(::i32 iSize)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -597,12 +626,12 @@ namespace user
 
       }
 
-      return m_pimagelist[m_iaSize[i]];
+      return m_pimagelistUserShell[m_iaSize[i]];
 
    }
 
 
-   ::image::image_list * shell::GetImageListHover(int iSize)
+   ::image::image_list * shell::GetImageListHover(::i32 iSize)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -642,7 +671,7 @@ namespace user
 
       }
 
-      return m_pimagelistHover[m_iaSize[i]];
+      return m_pimagelistUserShellHover[m_iaSize[i]];
 
    }
 
@@ -685,7 +714,7 @@ namespace user
    }
 
 
-   int shell::get_file_image(const ::file::path & path, const ::user::shell::enum_file_attribute & eattribute, ::user::shell::enum_icon eicon)
+   ::i32 shell::get_file_image(const ::file::path & path, const ::user::shell::enum_file_attribute & eattribute, ::user::shell::enum_icon eicon)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -697,7 +726,70 @@ namespace user
    }
 
 
-   int shell::get_file_image(const image_key & imagekey)
+   ::i32 shell::get_file_image(const ::file::path& path, enum_file_attribute eattribute, enum_icon eicon,
+      ::file::enumerator* pprovider, const ::particle_array & particleaNotify)
+   {
+      image_key key(path, m_strShellThemePrefix, eattribute, eicon);
+      try
+      {
+         
+         if (pprovider)
+         {
+
+            ::file::image_info info;
+
+            info.m_particleaNotify = particleaNotify;
+
+            if (pprovider->get_file_image_info(path, info))
+            {
+               key.m_bProviderImage = true;
+               key.m_eattribute = info.m_bFolder ? e_file_attribute_directory : e_file_attribute_normal;
+               key.set_extension(info.m_strName);
+               auto psz = info.m_strLocalThumbnailPath.c_str();
+               if (info.m_strLocalThumbnailPath.has_character())
+               {
+                  if (1)
+                  {
+                     pprovider->get_file_image_info(path, info);
+                  }
+                  key.m_strLocalThumbnailPath = info.m_strLocalThumbnailPath;
+               }
+               else
+               {
+                  key.m_strLocalThumbnailPath.empty();
+               }
+            }
+         }
+      }
+      catch (...) { /* Missing or stale cached metadata falls back to the ordinary icon. */ }
+      return get_file_image(key);
+   }
+
+   bool shell::defer_get_provider_image(_get_file_image_ & getfileimage)
+   {
+      if (!getfileimage.m_imagekey.m_bProviderImage) return false;
+      if (getfileimage.m_imagekey.m_strLocalThumbnailPath.has_character()
+         && getfileimage.m_imagekey.m_eattribute != e_file_attribute_directory)
+      {
+         // Explicitly use our decoder, bypassing OS thumbnail providers.
+         try
+         {
+            if (::user::shell::defer_set_thumbnail(getfileimage)) return true;
+         }
+         catch (...) { /* A cached image can disappear or fail to decode. Use a type icon. */ }
+      }
+      // Drive paths contain opaque IDs. Resolve a local type icon using the
+      // metadata extension, without probing the remote URI or downloading it.
+      auto & key = getfileimage.m_imagekey;
+      getfileimage.m_pathFinal = key.m_eattribute == e_file_attribute_directory
+         ? directory_system()->home()
+         : ::file::path("file" + (key.m_strExtension.has_character() ? ::string("." + key.m_strExtension) : ::string()));
+      getfileimage.m_pathProcessed = getfileimage.m_pathFinal;
+      defer_get_file_image_by_icon_path(getfileimage);
+      return true; // Do not fall through to a remote URI or an OS thumbnail handler.
+   }
+
+   ::i32 shell::get_file_image(const image_key & imagekey)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -709,7 +801,7 @@ namespace user
 
       }
 
-      int iImage;
+      ::i32 iImage;
 
       if (m_imagemap.find(imagekey, iImage))
       {
@@ -734,7 +826,7 @@ namespace user
    }
 
 
-   int shell::schedule_get_file_image(const image_key & imagekey)
+   ::i32 shell::schedule_get_file_image(const image_key & imagekey)
    {
 
       {
@@ -825,7 +917,7 @@ namespace user
 //
 ////         image_key imagekey(imagekeyParam);
 ////
-////         int iImage = I32_MINIMUM;
+////         ::i32 iImage = I32_MINIMUM;
 //
 //      if (case_insensitive_string_begins(getfileimage.m_imagekey.m_strPath, "uifs:"))
 //      {
@@ -997,7 +1089,7 @@ namespace user
 
 //         image_key imagekey(imagekeyParam);
 //
-//         int iImage = I32_MINIMUM;
+//         ::i32 iImage = I32_MINIMUM;
 
       if (strPath.case_insensitive_begins("uifs:"))
       {
@@ -1316,158 +1408,21 @@ namespace user
 
          }
 
-         ::image::image_pointer pimage1 = m_papplication->m_pimagecontext->load_image(strIcon16);
-
-         if (pimage1.nok())
-         {
-
-            return false;
-
-         }
-
-         ::image::image_pointer pimage = image()->load_image(strIcon48);
-
+         // Decode synchronously in the shell's draw domain and populate every
+         // requested atlas size (the list and tree need different sizes).
+         auto pimage = image()->get_image(strIcon48,
+            { .sync = true, .draw2d_domain = draw2d_domain() });
          if (pimage.nok())
          {
-
+            warning() << "Could not decode filesystem icon: " << strIcon48;
             return false;
-
          }
-
-         ::image::image_pointer image16;
-
-         if(pimage1->get_size() == ::int_size(16, 16))
+         for (auto iSize : m_iaSize)
          {
-
-            image16 = pimage1;
-
-         }
-         else
-         {
-
-            image16 = image()->create_image({16, 16});
-
-            if (image16.nok())
-            {
-
-               return false;
-
-            }
-
-            image16->get_graphics()->set_interpolation_mode(::draw2d::e_interpolation_mode_high_quality_bicubic);
-
-            ::image::image_source imagesource(pimage1, pimage1->rectangle());
-
-            double_rectangle rectangle(::int_size(16, 16));
-
-            ::image::image_drawing_options imagedrawingoptions(rectangle);
-
-            ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
-
-            image16->get_graphics()->draw(imagedrawing);
-
-         }
-
-         ::image::image_pointer image48;
-
-         if(pimage->get_size() == ::int_size(48, 48))
-         {
-
-            image48 = pimage;
-
-         }
-         else
-         {
-
-            image48 = image()->create_image({48, 48});
-
-            if (image48.nok())
-            {
-
-               return false;
-
-            }
-
-            image48->get_graphics()->set_interpolation_mode(::draw2d::e_interpolation_mode_high_quality_bicubic);
-
-            ::image::image_source imagesource(pimage, pimage->rectangle());
-
-            double_rectangle rectangle(::int_size(48, 48));
-
-            ::image::image_drawing_options imagedrawingoptions(rectangle);
-
-            ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
-
-            image48->get_graphics()->draw(imagedrawing);
-
-         }
-
-         {
-
-            _synchronous_lock sl1(m_pimagelist[16]->synchronization());
-
-            ::image::image_source imagesource(pimage1, pimage1->rectangle());
-
-            double_rectangle rectangle(::int_size(16, 16));
-
-            ::image::image_drawing_options imagedrawingoptions(rectangle);
-
-            ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
-
-            getfileimage.m_iImage = m_pimagelist[16]->set(getfileimage.m_iImage, imagedrawing);
-
-         }
-
-         {
-
-            _synchronous_lock sl2(m_pimagelist[48]->synchronization());
-
-            ::image::image_source imagesource(image48, image48->rectangle());
-
-            double_rectangle rectangle(::int_size(48, 48));
-
-            ::image::image_drawing_options imagedrawingoptions(rectangle);
-
-            ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
-
-            getfileimage.m_iImage = m_pimagelist[48]->set(getfileimage.m_iImage, imagedrawing);
-
-         }
-
-         {
-
-            _synchronous_lock sl1(m_pimagelistHover[16]->synchronization());
-
-            ::image::image_source imagesource(image16, image16->rectangle());
-
-            double_rectangle rectangle(::int_size(16, 16));
-
-            ::image::image_drawing_options imagedrawingoptions(rectangle);
-
-            ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
-
-            getfileimage.m_iImage = m_pimagelist[16]->set(getfileimage.m_iImage, imagedrawing);
-
-            m_pimagelistHover[16]->color_blend(m_pimagelist[16], rgb(255, 255, 240), 64);
-
-         }
-
-         {
-
-            _synchronous_lock sl1(m_pimagelistHover[48]->synchronization());
-
-            ::image::image_source imagesource(image48, image48->rectangle());
-
-            double_rectangle rectangle(::int_size(48, 48));
-
-            ::image::image_drawing_options imagedrawingoptions(rectangle);
-
-            ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
-
-            getfileimage.m_iImage = m_pimagelist[48]->set(getfileimage.m_iImage, imagedrawing);
-
-            m_pimagelistHover[48]->color_blend(m_pimagelist[48], rgb(255, 255, 240), 64);
-
+            ::image::image_source source(pimage, pimage->rectangle());
+            ::image::image_drawing_options options(::f64_rectangle(::i32_size(iSize, iSize)));
+            set_image(getfileimage.m_iImage, iSize,
+               ::image::image_drawing(options, source), draw2d_domain());
          }
 
          return true;
@@ -1517,10 +1472,10 @@ namespace user
       
       ::sort::QuickSortDesc(iaSize);
 
-      for(int & iSize : iaSize)
+      for(::i32 & iSize : iaSize)
       {
          
-         auto pimage = pnode->get_file_image_by_type_identifier(iSize, strTypeIdentifier);
+         auto pimage = pnode->get_file_image_by_type_identifier(iSize, strTypeIdentifier, draw2d_domain());
          
          if(pimage.nok())
          {
@@ -1548,7 +1503,7 @@ namespace user
 
          ::image::image_source imagesource(pimage);
 
-         set_image(getfileimage.m_iImage, iSize, imagesource);
+         set_image(getfileimage.m_iImage, iSize, imagesource, draw2d_domain());
 
       }
 
@@ -1576,7 +1531,7 @@ namespace user
 //
 //         pimage.create();
 //
-//         pimage->create({ 48, 48});
+//         pimage->create_as_descriptor({ 48, 48});
 //
 //         if (macos_get_file_image_by_type_identifier(pimage, strUniversalTypeIdentifier))
 //         {
@@ -1586,7 +1541,7 @@ namespace user
 //
 //               ::image::image_source imagesource(pimage);
 //
-//               for(int & iSize : m_iaSize)
+//               for(::i32 & iSize : m_iaSize)
 //               {
 //
 //                  set_image(getfileimage.m_iImage, iSize, imagesource);
@@ -1625,10 +1580,10 @@ namespace user
       
       ::sort::QuickSortDesc(iaSize);
       
-      for(int & iSize : iaSize)
+      for(::i32 & iSize : iaSize)
       {
          
-         auto pimage = pnode->get_file_image(iSize, strPath);
+         auto pimage = pnode->get_file_image(iSize, strPath, draw2d_domain());
          
          if(pimage.nok())
          {
@@ -1654,7 +1609,7 @@ namespace user
 
          ::image::image_source imagesource(pimage);
 
-         set_image(getfileimage.m_iImage, iSize, imagesource);
+         set_image(getfileimage.m_iImage, iSize, imagesource, draw2d_domain());
 
       }
 
@@ -1666,7 +1621,7 @@ namespace user
    void shell::init_task()
    {
 
-      m_pgetfileimage = new_get_file_image();
+      m_pgetfileimage = ::as_pointer(new_get_file_image());
 
       do_initialize();
 
@@ -1708,9 +1663,8 @@ namespace user
             
             m_pgetfileimage->m_pathFinal.empty();
 
-            auto strPath = m_pgetfileimage->m_imagekey.m_strPath;
-
-            auto eicon = m_pgetfileimage->m_imagekey.m_eicon;
+            auto imagekeyRequest = m_pgetfileimage->m_imagekey;
+            auto strPath = imagekeyRequest.m_strPath;
 
             if (strPath == "C:/Users/camilo/OneDrive/Pictures/_")
             {
@@ -1725,15 +1679,11 @@ namespace user
 
             }
 
-            _get_file_image(*m_pgetfileimage);
+            m_pgetfileimage->m_iImage = I32_MINIMUM;
+            if (!defer_get_provider_image(*m_pgetfileimage))
+               _get_file_image(*m_pgetfileimage);
 
-            m_pgetfileimage->m_imagekey.m_strPath = strPath;
-
-            m_pgetfileimage->m_imagekey.m_strExtension.empty();
-
-            m_pgetfileimage->m_imagekey.m_iIcon = 0;
-
-            m_pgetfileimage->m_imagekey.m_eicon = eicon;
+            m_pgetfileimage->m_imagekey = imagekeyRequest;
 
             _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
@@ -1772,7 +1722,7 @@ namespace user
    }
 
 
-   void shell::set_icon(int iImage, const ::file::path & pathIcon)
+   void shell::set_icon(::i32 iImage, const ::file::path & pathIcon, ::draw2d::domain * pdraw2ddomain)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -1783,42 +1733,42 @@ namespace user
 
       ::file::path path = m_papplication->defer_process_matter_path(pathIcon);
 
-      auto pwindowingicon = createø < windowing::icon >();
-
-      pwindowingicon->load_file(path);
-
-      auto pdraw2dicon = createø < ::image::icon >();
-
-      pdraw2dicon->initialize_with_windowing_icon(pwindowingicon);
-
-      for (auto iSize : m_iaSize)
+      // An optional matter icon may not be installed for this application.
+      // Keep the icon worker running instead of trying to open an empty path.
+      if (path.is_empty())
       {
 
-         auto pimage = pdraw2dicon->image_source_image(::double_size(iSize, iSize));
+         warning() << "Optional shell icon is unavailable: " << pathIcon;
 
-         if (::is_null(pimage))
-         {
+         // Keep a visible filesystem icon when the optional branded asset is absent.
+         path = node()->get_file_icon_path(directory_system()->home(), 48);
+         if (path.is_empty()) return;
 
-            information("error loading image: \"" + path + "\"\n");
+      }
 
-         }
+      auto pimageIcon = image()->get_image(path,
+         { .sync = true, .draw2d_domain = pdraw2ddomain });
+      if (pimageIcon.nok()) return;
 
-         ::image::image_source imagesource(pimage);
+      for (auto iSize : iaSize)
+      {
 
-         double_rectangle rectangle(::double_size(iSize, iSize));
+         ::image::image_source imagesource(pimageIcon, pimageIcon->rectangle());
+
+         ::f64_rectangle rectangle(::f64_size(iSize, iSize));
 
          ::image::image_drawing_options imagedrawingoptions(rectangle);
 
          ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-         set_image(iImage, iSize, imagedrawing);
+         set_image(iImage, iSize, imagedrawing, pdraw2ddomain);
 
       }
 
    }
 
    
-//   void shell::set_image(int iImage, int iSize, ::image::image *pimage)
+//   void shell::set_image(::i32 iImage, ::i32 iSize, ::image::image *pimage)
 //   {
 //
 //      _synchronous_lock synchronouslock(m_pimagelist[iSize]->synchronization());
@@ -1829,43 +1779,80 @@ namespace user
 //
 //      auto pimageHover = m_pimagelist[iSize]->get_image(iImage);
 //
-//      pimageHover->g()->fill_rectangle(pimage->rectangle(), ::rgba(255, 255, 240, 64));
+//      pdraw2dgraphicsImageHover->fill_rectangle(pimage->rectangle(), ::rgba(255, 255, 240, 64));
 //
 //      m_pimagelistHover[iSize]->set(iImage, pimageHover);
 //
 //   }
 
 
-   void shell::set_image(int iImage, int iSize, ::image::image_drawing imagedrawing)
+   void shell::set_image(::i32 iImage, ::i32 iSize, ::image::image_drawing imagedrawing, ::draw2d::domain * pdraw2ddomain)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      auto pimagelist = m_pimagelist[iSize];
+      auto pimagelist = m_pimagelistUserShell[iSize];
 
-      auto pimagelistHover = m_pimagelistHover[iSize];
+      auto pimagelistHover = m_pimagelistUserShellHover[iSize];
 
       synchronouslock.unlock();
 
-      _synchronous_lock sl(pimagelist->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
-
-      _synchronous_lock slHover(pimagelistHover->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      // image_list operations synchronize themselves after acquiring draw2d.
+      // Holding either list here would invert that order against reserve_image().
+      auto timeStart = ::std::chrono::steady_clock::now();
 
       pimagelist->set(iImage, imagedrawing);
 
-      auto pimageHover = pimagelist->get_image(iImage);
+      auto timeAfterNormal = ::std::chrono::steady_clock::now();
+      
+      // Use the committed normal atlas slot as the hover source. In particular,
+      // freshly decoded thumbnails and icons may change representation during
+      // their first GPU realization; drawing that original source again can
+      // apply its vertical orientation a second time.
+      auto pimageHover = pimagelist->get_image(iImage, pdraw2ddomain);
 
-      pimageHover->g()->fill_rectangle(pimageHover->rectangle(), ::rgba(255, 255, 240, 64));
+      if (::is_ok(pimageHover))
+      {
 
-      pimagelistHover->set(iImage, imagedrawing);
+         ::image::image_source imagesourceHover(pimageHover);
+
+         ::image::image_drawing imagedrawingHover(imagesourceHover);
+
+         pimagelistHover->set(iImage, imagedrawingHover);
+
+      }
+      else
+      {
+
+         pimagelistHover->set(iImage, imagedrawing);
+
+      }
+
+      auto timeAfterHover = ::std::chrono::steady_clock::now();
+      auto iNormalMilliseconds = ::std::chrono::duration_cast<::std::chrono::milliseconds>(
+         timeAfterNormal - timeStart).count();
+      auto iHoverMilliseconds = ::std::chrono::duration_cast<::std::chrono::milliseconds>(
+         timeAfterHover - timeAfterNormal).count();
+
+      if (iNormalMilliseconds + iHoverMilliseconds >= 10)
+      {
+
+         informationf(
+            "[shell.icon.performance] image=%d size=%d normal=%lldms hover=%lldms",
+            iImage,
+            iSize,
+            iNormalMilliseconds,
+            iHoverMilliseconds);
+
+      }
 
    }
 
 
-   int shell::create_file_icon_image(const ::scoped_string & scopedstrPath, enum_file_attribute eattribute, enum_icon eicon, const ::scoped_string & scopedstrIcon, _get_file_image_ & getfileimage)
+   ::i32 shell::create_file_icon_image(const ::scoped_string & scopedstrPath, enum_file_attribute eattribute, enum_icon eicon, const ::scoped_string & scopedstrIcon, _get_file_image_ & getfileimage)
    {
 
-      int iReturn = -1;
+      ::i32 iReturn = -1;
 
       auto pcontext = m_papplication;
 
@@ -1885,9 +1872,11 @@ namespace user
    }
 
 
-   int shell::_create_file_icon_image(const ::scoped_string & scopedstrPath, enum_file_attribute eattribute, enum_icon eicon, const ::scoped_string & scopedstrIconParam, _get_file_image_ & getfileimage)
+   ::i32 shell::_create_file_icon_image(const ::scoped_string & scopedstrPath, enum_file_attribute eattribute, enum_icon eicon, const ::scoped_string & scopedstrIconParam, _get_file_image_ & getfileimage)
    {
 
+      getfileimage.m_imagekey.m_bProviderImage = false;
+      getfileimage.m_imagekey.m_strLocalThumbnailPath.empty();
       getfileimage.m_imagekey.set_path(scopedstrIconParam, false);
       getfileimage.m_imagekey.m_strShellThemePrefix = m_strShellThemePrefix;
       getfileimage.m_imagekey.m_eattribute = eattribute;
@@ -1933,7 +1922,7 @@ namespace user
 
          ::pointer<::image::image>pimage;
 
-         ::int_array_base iaSizeFallback;
+         ::i32_array_base iaSizeFallback;
 
          iaSizeFallback.add(1024);
          iaSizeFallback.add(512);
@@ -1945,7 +1934,7 @@ namespace user
          iaSizeFallback.add(24);
          iaSizeFallback.add(16);
 
-         for (int & iSize : m_iaSize)
+         for (::i32 & iSize : m_iaSize)
          {
 
             string strSize;
@@ -1966,7 +1955,7 @@ namespace user
             if (pimage.nok())
             {
 
-               for (int & iSizeFallback : iaSizeFallback)
+               for (::i32 & iSizeFallback : iaSizeFallback)
                {
 
                   if (iSizeFallback != iSize)
@@ -2001,13 +1990,13 @@ namespace user
 
                ::image::image_source imagesource(pimage);
 
-               double_rectangle rectangle(::double_size(iSize, iSize));
+               ::f64_rectangle rectangle(::f64_size(iSize, iSize));
 
                ::image::image_drawing_options imagedrawingoptions(rectangle);
 
                ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-               set_image(getfileimage.m_iImage, iSize, imagedrawing);
+               set_image(getfileimage.m_iImage, iSize, imagedrawing, draw2d_domain());
 
             }
 
@@ -2028,7 +2017,7 @@ namespace user
 
       }
 
-      set_icon(getfileimage.m_iImage, pathIcon);
+      set_icon(getfileimage.m_iImage, pathIcon, draw2d_domain());
 
       return getfileimage.m_iImage;
 
@@ -2036,7 +2025,7 @@ namespace user
 
 
 
-   //int shell::add_hover_image(int iSize, int iImage, ::color::color crBk)
+   //::i32 shell::add_hover_image(::i32 iSize, ::i32 iImage, ::color::color crBk)
    //{
 
    //   _synchronous_lock synchronouslock(m_pimagelistHover[iSize]->synchronization());
@@ -2061,29 +2050,29 @@ namespace user
    //      {
 
    //         ::image::image_pointer pimage(this);
-   //         pimage->create({ iSize, iSize });
-   //         pimage->fill(255, color32_byte_red(crBk), color32_byte_green(crBk), color32_byte_blue(crBk));
-   //         pimage->get_graphics()->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+   //         pimage->create_as_descriptor({ iSize, iSize });
+   //         pimage->fill(255, color32_u8_red(crBk), color32_u8_green(crBk), color32_u8_blue(crBk));
+   //         pdraw2dgraphicsImage->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-   //         m_pimagelistHover[iSize]->draw(pimage->get_graphics(), iImage, nullptr, 0);
-   //         m_pimagelistHover[iSize]->m_pimage->g()->set_alpha_mode(::draw2d::e_alpha_mode_set);
-   //         m_pimagelistHover[iSize]->m_pimage->g()->BitBlt(iImage * 48, 0, 48, 48, pimage->get_graphics());
-   //         m_pimagelistHover[iSize]->m_pimage->g()->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+   //         m_pimagelistHover[iSize]->draw(pdraw2dgraphicsImage, iImage, nullptr, 0);
+   //         m_pimagelistHover[iSize]->m_pgraphicsImage->set_alpha_mode(::draw2d::e_alpha_mode_set);
+   //         m_pimagelistHover[iSize]->m_pgraphicsImage->BitBlt(iImage * 48, 0, 48, 48, pdraw2dgraphicsImage);
+   //         m_pimagelistHover[iSize]->m_pgraphicsImage->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
    //      }
 
    //      {
    //         ::image::image_pointer d = m_pimagelistHover[iSize]->m_pimage;
-   //         int_size s = m_pimagelist[iSize]->m_pimage->get_size();
+   //         i32_size s = m_pimagelist[iSize]->m_pimage->get_size();
    //         ::image::image_pointer pimage(this);
-   //         pimage->create(d->size());
-   //         pimage->fill(255, color32_byte_red(crBk), color32_byte_green(crBk), color32_byte_blue(crBk));
-   //         pimage->get_graphics()->set_alpha_mode(::draw2d::e_alpha_mode_blend);
-   //         pimage->get_graphics()->draw(nullptr, d->size(), d->get_graphics());
-   //         pimage->get_graphics()->fill_solid_rect_dim(0, 0, d->size().cx, d->size().cy, argb(123, color32_byte_red(crBk), color32_byte_green(crBk), color32_byte_blue(crBk)));
-   //         m_pimagelist[iSize]->m_pimage->g()->set_alpha_mode(::draw2d::e_alpha_mode_set);
-   //         m_pimagelist[iSize]->m_pimage->g()->draw(d->rectangle(), pimage->get_graphics());
-   //         m_pimagelist[iSize]->m_pimage->g()->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+   //         pimage->create_as_descriptor(d->size());
+   //         pimage->fill(255, color32_u8_red(crBk), color32_u8_green(crBk), color32_u8_blue(crBk));
+   //         pdraw2dgraphicsImage->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+   //         pdraw2dgraphicsImage->draw(nullptr, d->size(), d->get_graphics());
+   //         pdraw2dgraphicsImage->fill_solid_rect_dim(0, 0, d->size().cx, d->size().cy, argb(123, color32_u8_red(crBk), color32_u8_green(crBk), color32_u8_blue(crBk)));
+   //         m_pimagelist[iSize]->m_pgraphicsImage->set_alpha_mode(::draw2d::e_alpha_mode_set);
+   //         m_pimagelist[iSize]->m_pgraphicsImage->draw(d->rectangle(), pdraw2dgraphicsImage);
+   //         m_pimagelist[iSize]->m_pgraphicsImage->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
    //      }
 
@@ -2094,7 +2083,7 @@ namespace user
 
    //}
 
-   //int shell::add_hover_image(int iSize, int iImage, const ::color::color& colorBackground)
+   //::i32 shell::add_hover_image(::i32 iSize, ::i32 iImage, const ::color::color& colorBackground)
    //{
 
    //   _synchronous_lock synchronouslock(m_pimagelistHover[iSize]->synchronization());
@@ -2104,7 +2093,7 @@ namespace user
 
    //      auto pimage = m_pimagelist[iSize]->get_image(iImage);
    //      
-   //      pimage->g()->fill_rectangle(pimage->rectangle(), ::rgba(255, 255, 240, 64));
+   //      pdraw2dgraphicsImage->fill_rectangle(pimage->rectangle(), ::rgba(255, 255, 240, 64));
 
    //      m_pimagelistHover[iSize]->add_image(pimage, 0, 0, iImage);
 
@@ -2122,23 +2111,23 @@ namespace user
 
    //         ::image::image_pointer pimage(this);
 
-   //         pimage->create({ iSize, iSize });
+   //         pimage->create_as_descriptor({ iSize, iSize });
 
    //         pimage->fill(255, colorBackground.red, colorBackground.green, colorBackground.blue);
 
-   //         pimage->get_graphics()->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+   //         pdraw2dgraphicsImage->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-   //         ::draw2d::graphics_pointer pgraphics = pimage->get_graphics();
+   //         ::draw2d::graphics_pointer pdraw2dgraphics = pdraw2dgraphicsImage;
 
-   //         m_pimagelistHover[iSize]->draw(pgraphics, iImage, nullptr, 0);
+   //         m_pimagelistHover[iSize]->draw(pdraw2dgraphics, iImage, nullptr, 0);
 
-   //         m_pimagelistHover[iSize]->m_pimage->g()->set_alpha_mode(::draw2d::e_alpha_mode_set);
+   //         m_pimagelistHover[iSize]->m_pgraphicsImage->set_alpha_mode(::draw2d::e_alpha_mode_set);
 
-   //         auto rectangleDraw = ::double_rectangle(::double_point(iImage * 48, 0), ::double_size(48, 48));
+   //         auto rectangleDraw = ::f64_rectangle(::f64_point(iImage * 48, 0), ::f64_size(48, 48));
 
-   //         m_pimagelistHover[iSize]->m_pimage->g()->draw(rectangleDraw, pimage->get_graphics());
+   //         m_pimagelistHover[iSize]->m_pgraphicsImage->draw(rectangleDraw, pdraw2dgraphicsImage);
 
-   //         m_pimagelistHover[iSize]->m_pimage->g()->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+   //         m_pimagelistHover[iSize]->m_pgraphicsImage->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
    //      }
 
@@ -2148,15 +2137,15 @@ namespace user
 
    //         ::image::image_pointer pimage(this);
 
-   //         pimage->create(d->size());
+   //         pimage->create_as_descriptor(d->size());
 
    //         pimage->fill(255, colorBackground.red, colorBackground.green, colorBackground.blue);
-   //         pimage->get_graphics()->set_alpha_mode(::draw2d::e_alpha_mode_blend);
-   //         pimage->get_graphics()->stretch(d->size(), d);
-   //         pimage->get_graphics()->fill_rectangle(d->size(), argb(123, colorBackground.red, colorBackground.green, colorBackground.blue));
-   //         m_pimagelist[iSize]->m_pimage->g()->set_alpha_mode(::draw2d::e_alpha_mode_set);
-   //         m_pimagelist[iSize]->m_pimage->g()->draw(d->rectangle(), pimage->get_graphics());
-   //         m_pimagelist[iSize]->m_pimage->g()->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+   //         pdraw2dgraphicsImage->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+   //         pdraw2dgraphicsImage->stretch(d->size(), d);
+   //         pdraw2dgraphicsImage->fill_rectangle(d->size(), argb(123, colorBackground.red, colorBackground.green, colorBackground.blue));
+   //         m_pimagelist[iSize]->m_pgraphicsImage->set_alpha_mode(::draw2d::e_alpha_mode_set);
+   //         m_pimagelist[iSize]->m_pgraphicsImage->draw(d->rectangle(), pdraw2dgraphicsImage);
+   //         m_pimagelist[iSize]->m_pgraphicsImage->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
    //      }
 
@@ -2180,22 +2169,22 @@ namespace user
 
       ::task::destroy();
 
-      if(m_pimagelist.size()>0)
+      if (m_pimagelistUserShell.size() > 0)
       {
-         for(auto &pimagelist : m_pimagelist.payloads())
+         for (auto &pimagelist: m_pimagelistUserShell.payloads())
          {
-            pimagelist.defer_destroy();
+            pimagelist.defer_destroy_and_release();
          }
       }
-      if(m_pimagelistHover.size()>0)
+      if (m_pimagelistUserShellHover.size() > 0)
       {
-         for(auto &pimagelist : m_pimagelistHover.payloads())
+         for (auto &pimagelist: m_pimagelistUserShellHover.payloads())
          {
-            pimagelist.defer_destroy();
+            pimagelist.defer_destroy_and_release();
          }
       }
-      m_pimagelist.clear();
-      m_pimagelistHover.clear();
+      m_pimagelistUserShell.clear();
+      m_pimagelistUserShellHover.clear();
 
 
       //task_erase_all();

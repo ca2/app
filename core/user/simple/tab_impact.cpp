@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "tab_impact.h"
 #include "aura/message/user.h"
 
@@ -29,15 +29,15 @@ simple_tab_impact::~simple_tab_impact()
 //}
 
 
-void simple_tab_impact::on_layout(::draw2d::graphics_pointer & pgraphics)
+void simple_tab_impact::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
 {
 
-   ::user::tab::on_layout(pgraphics);
+   ::user::tab::on_layout(pdraw2dgraphics);
 
 }
 
 
-::int_rectangle simple_tab_impact::rectangle(::user::enum_layout elayout)
+::i32_rectangle simple_tab_impact::rectangle(::user::enum_layout elayout)
 {
 
    return ::user::impact::rectangle(elayout);
@@ -64,10 +64,10 @@ void simple_tab_impact::on_message_create(::message::message * pmessage)
 }
 
 
-void simple_tab_impact::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+void simple_tab_impact::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
 {
 
-   ::user::tab::_001OnDraw(pgraphics);
+   ::user::tab::_001OnDraw(pdraw2dgraphics);
 
 }
 

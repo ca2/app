@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "exclusive.h"
 #include "acme/filesystem/filesystem/directory_system.h"
 #include "acme/platform/node.h"
@@ -34,7 +34,7 @@ namespace acme
 
       //   m_pmutex = pparticle->node()->create_global_named_mutex(pparticle, false, strId);
 
-      //   //m_pmutex = //allocateø ::pointer < ::mutex > (pparticle, false, strId ADD_PARAM_SEC_ATTRS);
+      //   //m_pmutex = //allocateø ::pointer < ::parallelization::mutex > (pparticle, false, strId ADD_PARAM_SEC_ATTRS);
 
       //   //m_dwLastError = ::GetLastError();
 
@@ -47,7 +47,7 @@ namespace acme
       //   //try
       //   //{
 
-      //   //   m_pmutex = allocateø ::pointer < ::mutex > (pparticle, false, strId);
+      //   //   m_pmutex = allocateø ::pointer < ::parallelization::mutex > (pparticle, false, strId);
 
       //   //   m_dwLastError = ::GetLastError();
 

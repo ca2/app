@@ -4,9 +4,21 @@
 #include "acme/prototype/prototype/memory.h"
 #include "acme/filesystem/file/plain_text_file_options.h"
 #include "file_context_interface.h"
+#include "resource_folder_pool.h"
+#include "acme/parallelization/critical_section.h"
 ////#include "acme/prototype/prototype/object.h"
 //#include "acme/prototype/collection/string_array.h"
+class CLASS_DECL_ACME file_system_time_path : virtual public ::file::path
+{
+public:
 
+
+   ::pointer<file_context> m_pfilecontext;
+
+   file_system_time_path(file_context *pfilecontext, const ::file::path &path);
+   ~file_system_time_path();
+
+};
 
 class CLASS_DECL_ACME file_context :
    virtual public file_context_interface
@@ -14,9 +26,9 @@ class CLASS_DECL_ACME file_context :
 public:
 
 
-   ::pointer<::folder>           m_pfolderResource;
-   bool                          m_bFolderResourceCalculated;
-   bool                          m_bMainResourceMemoryCalculated;
+   ::pointer<memory_base>        m_pmemoryResource;
+   bool                          m_bMainResourceMemoryCalculated = false;
+   critical_section              m_criticalsectionMainResource;
    ::memory                      m_memoryMainResource;
 
 
@@ -30,7 +42,7 @@ public:
    virtual void init_system();
    virtual void init_context();
 
-   virtual void term_system();
+   virtual void on_system_termination();
    virtual void term_context();
 
 
@@ -46,7 +58,7 @@ public:
    virtual ::block get_main_resource_block();
 
    
-   virtual ::folder* resource_folder();
+   virtual resource_folder_lease resource_folder();
    virtual ::memory_file_pointer create_resource_file(const ::file::path & path);
    virtual ::memory get_resource_memory(const ::file::path & path);
    virtual ::file::enum_type resource_get_type(const ::file::path & path, ::string  * pstrLogNotFound = nullptr);
@@ -63,6 +75,11 @@ public:
    virtual void trash_that_is_not_trash(const ::file::path & path);
    virtual void trash_that_is_not_trash(::file::path_array_base & patha);
 
+   virtual void move_to_trash(const ::file::path & path);
+   virtual void move_to_trash(const ::file::path_array_base & patha);
+
+
+   virtual ::file_system_time_path time_path(const ::file::path &path);
 
    virtual ::file::path get_filesystem_file(const ::file::path& path);
 
@@ -94,7 +111,7 @@ public:
    virtual ::file::path module();
 
    
-   ::file::path time(const ::file::path & pathBasePath, int iDepth = 0, const ::scoped_string & scopedstrPrefix = nullptr, const ::scoped_string & scopedstrSuffix = nullptr, bool bTryDelete = false);
+   ::file::path time(const ::file::path & pathBasePath, ::i32 iDepth = 0, const ::scoped_string & scopedstrPrefix = nullptr, const ::scoped_string & scopedstrSuffix = nullptr, bool bTryDelete = false);
    ::file::path time_square(const ::scoped_string & scopedstrPrefix = nullptr, const ::scoped_string & scopedstrSuffix = nullptr);
    ::file::path time_log(const ::scoped_string & scopedstr);
 
@@ -162,12 +179,13 @@ public:
    //}
 
 
-   virtual int filterex_time_square(const ::scoped_string & scopedstrPrefix, ::file::path_array_base & stra);
+   virtual ::i32 filterex_time_square(const ::scoped_string & scopedstrPrefix, ::file::path_array_base & stra);
    virtual bool try_create_file(const ::file::path & path, bool bTryDelete);
 
 
    virtual ::payload as_network_payload(const ::payload & payloadFile);
    virtual ::payload safe_get_network_payload(const ::payload & payloadFile);
+   virtual ::pointer_array<::string_array> as_comma_separated(const ::payload &payloadFile);
    virtual ::memory _005SignedMemory(const ::payload & payloadFile);
    virtual string _005SignedString(const ::payload & payloadFile);
    virtual string as_string(const ::payload & payloadFile);
@@ -215,7 +233,7 @@ public:
    virtual file_pointer resource_get_file(const ::file::path & path);
 
    virtual ::file::path sys_temp(const ::scoped_string & scopedstrName, const ::scoped_string & scopedstrExtension);
-   virtual ::file::path sys_temp_unique(const ::file::path & lpszName);
+   virtual ::file::path sys_temp_unique(const ::file::path & pszName);
 
 
    virtual ::file::path replace_with_extension(const ::scoped_string & scopedstrExtension,  const ::file::path & pathFile);
@@ -252,8 +270,8 @@ public:
 
    // 'n' (natural) terminated ascii number, example: 245765487n
    // pmd5ctx = openssl/md5.h's MD5_CTX
-   //virtual void write_n_number(::file::file * pfile, void * pmd5ctx, long long iNumber);
-   //virtual void read_n_number(::file::file * pfile, void * pmd5ctx, long long & iNumber);
+   //virtual void write_n_number(::file::file * pfile, void * pmd5ctx, ::i64 iNumber);
+   //virtual void read_n_number(::file::file * pfile, void * pmd5ctx, ::i64 & iNumber);
 
    //virtual void write_gen_string(::file::file * pfile, void * pmd5ctx, string & str);
    //virtual void read_gen_string(::file::file * pfile, void * pmd5ctx, string & str);
@@ -321,7 +339,7 @@ public:
   // virtual ::payload length(const ::file::path & path);
 
 
-   //::file::path time(const ::file::path & pathBasePath, int iDepth = 1, const ::scoped_string & scopedstrPrefix = nullptr, const ::scoped_string & scopedstrSuffix = nullptr);
+   //::file::path time(const ::file::path & pathBasePath, ::i32 iDepth = 1, const ::scoped_string & scopedstrPrefix = nullptr, const ::scoped_string & scopedstrSuffix = nullptr);
 
 
    //virtual file_pointer time_square_file(const ::scoped_string & scopedstrPrefix = nullptr, const ::scoped_string & scopedstrSuffix = nullptr);
@@ -387,10 +405,10 @@ public:
    //virtual bool add_contents(const ::payload & payloadFile, const ::scoped_string & scopedstrContents);
 
 
-   string sys_temp(const_char_pointer lpszName, const ::scoped_string & scopedstrExtension);
+   string sys_temp(const_char_pointer pszName, const ::scoped_string & scopedstrExtension);
 
 
-   //virtual ::file_pointer get_file(const ::payload & payloadFile, unsigned int nOpenFlags);
+   //virtual ::file_pointer get_file(const ::payload & payloadFile, ::u32 nOpenFlags);
 
 
    //virtual bool is_read_only(const ::file::path & path);
@@ -470,7 +488,7 @@ CLASS_DECL_ACME void set_bypass_cache_if_empty(::payload & payloadFile);
 CLASS_DECL_ACME bool get_bypass_cache_if_empty(const ::payload & payloadFile);
 
 CLASS_DECL_ACME void set_bypass_cache(::payload & payloadFile);
-CLASS_DECL_ACME bool get_bypass_cache(const ::payload & payloadFile);
+CLASS_DECL_ACME ::i32_boolean get_bypass_cache(const ::payload & payloadFile);
 
 
 

@@ -1,10 +1,10 @@
 // From github:/tristancalderbank/OpenGL-PBR-Renderer/equirectangular_cubemap.cpp by
 // camilo on 2025-09-26 19:53 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "equirectangular_cubemap.h"
 #include "bred/gpu/context.h"
 #include "bred/graphics3d/_functions.h"
-#include "bred/graphics3d/engine.h"
+#include "bred/graphics3d/engine_instance.h"
 #include "bred/graphics3d/skybox.h"
 #include "bred/gpu/device.h"
 //#include "glad/glad.h"
@@ -80,7 +80,7 @@ namespace gpu_opengl
          //
          // };
          //
-         // floating_matrix4 projection = m_pgpucontext->m_pengine->perspective(
+         // floating_matrix4 projection = m_pgpucontext->m_pgraphics3dengineinstance->perspective(
          //    90f_degrees, // 90 degrees to cover one face
          //    1.0f, // its a square
          //    0.1f,
@@ -147,12 +147,12 @@ namespace gpu_opengl
       }
 
 
-      // unsigned int equirectangular_cubemap::getCubemapId()
+      // ::u32 equirectangular_cubemap::getCubemapId()
       // {
       //
       //    ::cast<cubemap_framebuffer> pframebuffer = m_pframebuffer;
       //
-      //    return pframebuffer->getCubemapTextureId();
+      //    return pframebuffer.getCubemapTextureId();
       //
       // }
 

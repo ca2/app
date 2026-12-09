@@ -10,7 +10,7 @@
 namespace dynamic_source
 {
 
-   using library_map = string_map_base < ::pointer<library >>;
+   using library_map = ø < string_map_base < ::pointer<library >> >;
 
 
    class CLASS_DECL_APP_PROGRAMMING script_compiler :
@@ -40,7 +40,7 @@ namespace dynamic_source
 //      string                                    m_strVsTools;
 //      string                                    m_strVCVersion;
 //#endif
-      //::file::path                              m_pathProjectFolder;
+      //::file::path                              m_pathProjectRoot;
       //string                                    m_strDynamicSourceConfiguration;
       //::file::path                              m_strDynamicSourceStage;
       //::file::path                              m_strDynamicSourceStageFolder;
@@ -64,9 +64,9 @@ namespace dynamic_source
       //::file::path                              m_strTime;
 
 
-      ::pointer < ::mutex >                                     m_pmutex;
+      ::pointer < ::parallelization::mutex >                                     m_pmutex;
 
-      ::pointer < ::mutex >                                     m_pmutexLibrary;
+      ::pointer < ::parallelization::mutex >                                     m_pmutexLibrary;
 
       //::pointer < ::integration::context >                        m_pintegrationcontext;
 

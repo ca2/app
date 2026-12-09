@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "system.h"
 #include "session.h"
 #include "application.h"
@@ -11,12 +11,13 @@
 #include "axis/account/user_set.h"
 #include "axis/database/database/field.h"
 #include "axis/user/user/user.h"
-
+#include "acme/platform/node.h"
+//#include "axis/accessibility/accessibility.h"
 
 //void axis_factory(::factory::factory * pfactory);
 
 
-//int get_main_screen_rectangle(::int_rectangle * lprect);
+//::i32 get_main_screen_rectangle(::i32_rectangle * lprect);
 
 //
 //const_char_pointer g_pszMultimediaLibraryName = nullptr;
@@ -52,7 +53,7 @@ CLASS_DECL_AXIS ::user::interaction * create_system_message_window(::particle * 
 extern string_map_base < ::pointer<::acme::library >>* g_pmapLibrary;
 
 
-CLASS_DECL_AXIS void __simple_tracea(::particle * pparticle, enum_trace_level elevel, const ::scoped_string & scopedstrFunction, const ::scoped_string & scopedstrFile, int iLine, const ::scoped_string & scopedstr);
+CLASS_DECL_AXIS void __simple_tracea(::particle * pparticle, enum_trace_level elevel, const ::scoped_string & scopedstrFunction, const ::scoped_string & scopedstrFile, ::i32 iLine, const ::scoped_string & scopedstr);
 
 
 #ifdef WINDOWS
@@ -64,7 +65,7 @@ CLASS_DECL_AXIS void __simple_tracea(::particle * pparticle, enum_trace_level el
 
 void os_post_quit();
 
-//extern ::pointer< ::mutex > psystem->m_pmutexLibrary;
+//extern ::pointer< ::parallelization::mutex > psystem->m_pmutexLibrary;
 
 
 
@@ -85,9 +86,9 @@ namespace axis
 
 
 
-   // ::pointer< ::mutex > g_pmutexImage = nullptr;
+   // ::pointer< ::parallelization::mutex > g_pmutexImage = nullptr;
 
-   // ::pointer< ::mutex > get_image_mutex()
+   // ::pointer< ::parallelization::mutex > get_image_mutex()
    // {
 
    //    return g_pmutexImage;
@@ -394,20 +395,20 @@ namespace axis
 
 
 
-   void system::term_system()
+   void system::on_system_termination()
    {
 
-      ::aura::system::term_system();
+      ::aura::system::on_system_termination();
 
    }
 
 
-   void system::TermSystem()
-   {
+   //void system::on_system_termination()
+   //{
 
-      ::aura::system::TermSystem();
+   //   ::aura::system::on_system_termination();
 
-   }
+   //}
 
 
    void system::process_term()
@@ -480,7 +481,7 @@ namespace axis
 //
 //      operating_system_driver::get()->m_bGetUserWallpaper = true;
 //
-//      for(int i = 0; i < 10; i++)
+//      for(::i32 i = 0; i < 10; i++)
 //      {
 //
 //         if (!operating_system_driver::get()->m_bGetUserWallpaper)
@@ -528,7 +529,7 @@ namespace axis
 //   }
 //
 //
-//   ::pointer<regex_context>system::create_regular_expression_context(const ::scoped_string & scopedstrStyle, int iCount)
+//   ::pointer<regex_context>system::create_regular_expression_context(const ::scoped_string & scopedstrStyle, ::i32 iCount)
 //   {
 //
 //      string strStyle(scopedstrStyle);
@@ -558,7 +559,7 @@ namespace axis
 
 
 
-   //CLASS_DECL_AXIS void black_body(float* r, float* g, float* b, unsigned int dwTemp);
+   //CLASS_DECL_AXIS void black_body(::f32* r, ::f32* g, ::f32* b, ::u32 dwTemp);
 
 
    
@@ -599,6 +600,31 @@ namespace axis
 //      ::thread::dump(context);
 //
 //   }
+
+
+   //::pointer<::accessibility::application>
+   //system::application_predicate(const ::function<bool(::accessibility::application *papplication)> &function)
+   //{
+
+   //   auto processidentifiera = node()->processes_identifiers();
+
+   //   for (auto &processidentifier: processidentifiera)
+   //   {
+
+   //      auto papplication = createø<::accessibility::application>();
+
+   //      papplication->open_by_process_identifier(processidentifier);
+
+   //      if (function(papplication))
+   //      {
+
+   //         return papplication;
+   //      }
+   //   }
+
+   //   return nullptr;
+   //}
+
 
 
 

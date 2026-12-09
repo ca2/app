@@ -1,6 +1,7 @@
-#include "framework.h"
+#include "platform.h"
 #include "frame_001.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/graphics/draw2d/path.h"
 #include "berg/user/experience/frame_window.h"
 #include "berg/user/experience/size_manager.h"
@@ -44,16 +45,16 @@ namespace experience_anthill
    }
 
 
-   // ::experience::enum_frame frame_001::experience_frame_hit_test(const ::int_point & point, ::user::e_zorder ezorder)
+   // ::experience::enum_frame frame_001::experience_frame_hit_test(const ::i32_point & point, ::user::e_zorder ezorder)
    //{
    //    ::experience::enum_frame etest = ::experience::e_frame_client;
    //   {
    //      //      m_pframewindow->GetEventWindow()->screen_to_client()(point);
-   //      ::int_rectangle rectangleEvent;
+   //      ::i32_rectangle rectangleEvent;
    //      m_pframewindow->window_rectangle(rectangleEvent);
-   //      ::int_rectangle rectangle;
-   //      ::int_point pointCenter = rectangleEvent.center();
-   //      enum_grip egrip = m_pframewindow->size_manager()->GetGripMask();
+   //      ::i32_rectangle rectangle;
+   //      ::i32_point pointCenter = rectangleEvent.center();
+   //      auto egrip = m_pframewindow->size_manager()->GetGripMask();
 
    //      if (egrip & e_grip_top_left)
    //      {
@@ -191,12 +192,12 @@ namespace experience_anthill
 
 
 
-   void frame_001::draw_border_side(::draw2d::graphics_pointer & pgraphics, const ::int_rectangle & rectangleXParam, enum_border eside)
+   void frame_001::draw_border_side(::draw2d::graphics_pointer & pdraw2dgraphics, const ::i32_rectangle & rectangleXParam, enum_border eside)
    {
 
       //      
 
-      ::int_rectangle rectangleX(rectangleXParam);
+      ::i32_rectangle rectangleX(rectangleXParam);
 
       auto pframewindow = m_pframewindow;
 
@@ -220,7 +221,7 @@ namespace experience_anthill
       {
          //   
 
-         auto pstyle = pframewindow->get_style(pgraphics);
+         auto pstyle = pframewindow->get_style(pdraw2dgraphics);
 
          crMoveableBorder = pframewindow->get_color(pstyle, ::e_element_button_background);
 
@@ -232,65 +233,65 @@ namespace experience_anthill
 
 
 
-      //               enum_dock edock = m_pframewindow->dock_manager()->GetDockState();
+      //               auto edock = m_pframewindow->dock_manager()->GetDockState();
 
-                     //::int_rectangle rectangleA(rectangleX);
+                     //::i32_rectangle rectangleA(rectangleX);
 
       if (is_translucid())
       {
 
-         ::int_rectangle rectangle;
+         ::i32_rectangle rectangle;
 
          GetBorderRectangle(rectangleX, &rectangle, eside);
 
-         pgraphics->fill_rectangle(rectangle, crMoveableBorder & 127_opacity);
+         pdraw2dgraphics->fill_rectangle(rectangle, crMoveableBorder & 127_opacity);
 
       }
       /*else if(m_estyle == StyleLightBlue)
       {
 
-         ::int_rectangle rectangle;
+         ::i32_rectangle rectangle;
 
          GetBorderRectangle(rectangleX, &rectangle, eside);
 
 
 
-         pgraphics->fill_rectangle( rectangle, crMoveableBorder, 127);
+         pdraw2dgraphics->fill_rectangle( rectangle, crMoveableBorder, 127);
 
 
 
          rectangleA.deflate(2, 2, 2, 2);
-         Draw3dRectSide(pgraphics, rectangleA, eside, crMoveableBorderHilight, crMoveableBorderShadow);
+         Draw3dRectSide(pdraw2dgraphics, rectangleA, eside, crMoveableBorderHilight, crMoveableBorderShadow);
 
          rectangleA.deflate(1, 1, 1, 1);
-         Draw3dRectSide(pgraphics, rectangleA, eside, crMoveableBorder, crMoveableBorder);
+         Draw3dRectSide(pdraw2dgraphics, rectangleA, eside, crMoveableBorder, crMoveableBorder);
 
          rectangleA.deflate(1, 1, 1, 1);
-         Draw3dRectSide(pgraphics, rectangleA, eside, crMoveableBorder, crMoveableBorder);
+         Draw3dRectSide(pdraw2dgraphics, rectangleA, eside, crMoveableBorder, crMoveableBorder);
 
 
       }*/
       else
       {
 
-         ::int_rectangle rectangleX(rectangleXParam);
+         ::i32_rectangle rectangleX(rectangleXParam);
 
          rectangleX.deflate(2, 2, 2, 2);
 
-         ::int_rectangle rectangle;
+         ::i32_rectangle rectangle;
 
          GetBorderRectangle(rectangleX, &rectangle, eside);
 
 
 
-         pgraphics->fill_rectangle(rectangle, crMoveableBorder & 127_opacity);
+         pdraw2dgraphics->fill_rectangle(rectangle, crMoveableBorder & 127_opacity);
 
       }
 
    }
 
 
-   void frame_001::on_draw_frame(::draw2d::graphics_pointer & pgraphics)
+   void frame_001::on_draw_frame(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       auto pframewindow = m_pframewindow;
@@ -305,7 +306,7 @@ namespace experience_anthill
 
       string str;
 
-      ::int_rectangle rectangleWindow;
+      ::i32_rectangle rectangleWindow;
 
       pframewindow->window_rectangle(rectangleWindow);
 
@@ -314,32 +315,32 @@ namespace experience_anthill
       if (!pframewindow->layout().is_full_screen())
       {
 
-         DrawBorder(pgraphics, rectangleWindow);
+         DrawBorder(pdraw2dgraphics, rectangleWindow);
 
       }
 
       if (!bZoomed && !pframewindow->layout().is_full_screen())
       {
 
-         DrawGripSet(pgraphics, rectangleWindow);
+         DrawGripSet(pdraw2dgraphics, rectangleWindow);
 
       }
 
    }
 
 
-   void frame_001::DrawBorder(::draw2d::graphics_pointer & pgraphics, const ::int_rectangle & rectangleX)
+   void frame_001::DrawBorder(::draw2d::graphics_pointer & pdraw2dgraphics, const ::i32_rectangle & rectangleX)
    {
 
 
 
       auto pmovemanager = m_pframewindow->move_manager();
 
-      enum_border eborder = pmovemanager->GetBorderMask();
+      auto eborder = pmovemanager->GetBorderMask();
 
       if (m_pframewindow->layout().is_zoomed())
       {
-         eborder = (enum_border)
+         eborder = 
             (eborder &
                ~(e_border_right
                   | e_border_bottom
@@ -349,43 +350,43 @@ namespace experience_anthill
       if (eborder & e_border_top)
       {
 
-         draw_border_side(pgraphics, rectangleX, e_border_top);
+         draw_border_side(pdraw2dgraphics, rectangleX, e_border_top);
 
       }
 
       if (eborder & e_border_right)
       {
 
-         draw_border_side(pgraphics, rectangleX, e_border_right);
+         draw_border_side(pdraw2dgraphics, rectangleX, e_border_right);
 
       }
 
       if (eborder & e_border_bottom)
       {
 
-         draw_border_side(pgraphics, rectangleX, e_border_bottom);
+         draw_border_side(pdraw2dgraphics, rectangleX, e_border_bottom);
 
       }
 
       if (eborder & e_border_left)
       {
 
-         draw_border_side(pgraphics, rectangleX, e_border_left);
+         draw_border_side(pdraw2dgraphics, rectangleX, e_border_left);
 
       }
 
    }
 
-   //void frame_001::GetBorderRectangle(const ::int_rectangle & rectangleX, ::int_rectangle * lprect, enum_border eside)
+   //void frame_001::GetBorderRectangle(const ::i32_rectangle & rectangleX, ::i32_rectangle * lprect, enum_border eside)
    //{
 
-   //   ::int_rectangle rectangleBig(rectangleX);
+   //   ::i32_rectangle rectangleBig(rectangleX);
 
-   //   ::int_rectangle rectangleSmall;
+   //   ::i32_rectangle rectangleSmall;
 
    //   rectangleSmall = m_pframewindow->rectangle();
 
-   //   ::int_rectangle rectangle;
+   //   ::i32_rectangle rectangle;
 
    //   if (eside == e_border_top)
    //   {
@@ -419,36 +420,36 @@ namespace experience_anthill
    //}
 
 
-   void frame_001::_on_style_change(::draw2d::graphics_pointer & pgraphics)
+   void frame_001::_on_style_change(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      on_style_change_001_and_002(pgraphics);
+      on_style_change_001_and_002(pdraw2dgraphics);
 
    }
 
 
-   void frame_001::DrawGrip(::draw2d::graphics_pointer & pgraphics, const ::int_rectangle & rectangleXParam, enum_grip egrip)
+   void frame_001::DrawGrip(::draw2d::graphics_pointer & pdraw2dgraphics, const ::i32_rectangle & rectangleXParam, enum_grip egrip)
    {
 
-      ::int_rectangle rectangleC(rectangleXParam);
+      ::i32_rectangle rectangleC(rectangleXParam);
 
-      ::int_rectangle rectangleX(rectangleXParam);
+      ::i32_rectangle rectangleX(rectangleXParam);
 
       rectangleX.right--;
 
       rectangleX.bottom--;
 
-      ::int_rectangle rectangleXB(rectangleX);
+      ::i32_rectangle rectangleXB(rectangleX);
 
-      ::int_rectangle rectangleA;
+      ::i32_rectangle rectangleA;
 
-      ::int_point pointA;
+      ::i32_point pointA;
 
-      ::int_point pointB;
+      ::i32_point pointB;
 
-      ::int_point pointC;
+      ::i32_point pointC;
 
-      ::int_rectangle rectangle(rectangleX);
+      ::i32_rectangle rectangle(rectangleX);
 
 
 
@@ -456,7 +457,7 @@ namespace experience_anthill
       {
       case e_grip_top_left:
       {
-         pgraphics->set(m_ppenHilight1);
+         pdraw2dgraphics->set(m_ppenHilight1);
 
          rectangleA = rectangleX;
 
@@ -473,19 +474,19 @@ namespace experience_anthill
 
          {
 
-            auto ppath = pgraphics->create_path();
+            auto ppath = pdraw2dgraphics->create_path();
 
             ppath->set_current_point(pointA);
             ppath->add_line(pointB);
             ppath->add_line(pointC);
 
-            pgraphics->draw(ppath);
+            pdraw2dgraphics->draw(ppath);
 
          }
 
-         pgraphics->set(m_ppenFace1);
+         pdraw2dgraphics->set(m_ppenFace1);
 
-         // Most external int_rectangle
+         // Most external i32_rectangle
 
          rectangleA = rectangleX;
 
@@ -497,13 +498,13 @@ namespace experience_anthill
 
          {
 
-            auto ppath = pgraphics->create_path();
+            auto ppath = pdraw2dgraphics->create_path();
 
             ppath->set_current_point(pointA);
             ppath->add_line(pointB);
             ppath->add_line(pointC);
 
-            pgraphics->draw(ppath);
+            pdraw2dgraphics->draw(ppath);
 
          }
 
@@ -524,17 +525,17 @@ namespace experience_anthill
 
          {
 
-            auto ppath = pgraphics->create_path();
+            auto ppath = pdraw2dgraphics->create_path();
 
             ppath->set_current_point(pointA);
             ppath->add_line(pointB);
             ppath->add_line(pointC);
 
-            pgraphics->draw(ppath);
+            pdraw2dgraphics->draw(ppath);
 
          }
 
-         pgraphics->set(m_ppenShadow1);
+         pdraw2dgraphics->set(m_ppenShadow1);
 
          rectangleA = rectangleX;
 
@@ -557,17 +558,17 @@ namespace experience_anthill
 
          {
 
-            auto ppath = pgraphics->create_path();
+            auto ppath = pdraw2dgraphics->create_path();
 
             ppath->set_current_point(pointA);
             ppath->add_line(pointB);
             ppath->add_line(pointC);
 
-            pgraphics->draw(ppath);
+            pdraw2dgraphics->draw(ppath);
 
          }
 
-         pgraphics->set(m_ppenDkShadow1);
+         pdraw2dgraphics->set(m_ppenDkShadow1);
 
          rectangleA = rectangleX;
 
@@ -584,17 +585,17 @@ namespace experience_anthill
 
          {
 
-            auto ppath = pgraphics->create_path();
+            auto ppath = pdraw2dgraphics->create_path();
 
             ppath->set_current_point(pointA);
             ppath->add_line(pointB);
             ppath->add_line(pointC);
 
-            pgraphics->draw(ppath);
+            pdraw2dgraphics->draw(ppath);
 
          }
 
-         pgraphics->set(m_ppenShadow1);
+         pdraw2dgraphics->set(m_ppenShadow1);
 
          // Details
 
@@ -602,7 +603,7 @@ namespace experience_anthill
          pointA.y = rectangleXB.top + 1;
          pointB.x = rectangleXB.left + 14;
          pointB.y = rectangleXB.top + 3;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
 
          // Details
@@ -611,9 +612,9 @@ namespace experience_anthill
          pointA.y = rectangleXB.top + 14;
          pointB.x = rectangleXB.left + 3;
          pointB.y = rectangleXB.top + 14;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
-         pgraphics->set(m_ppenDkShadow1);
+         pdraw2dgraphics->set(m_ppenDkShadow1);
 
          // Details
 
@@ -621,7 +622,7 @@ namespace experience_anthill
          pointA.y = rectangleXB.top + 1;
          pointB.x = rectangleXB.left + 15;
          pointB.y = rectangleXB.top + 5;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
          // Details
 
@@ -629,13 +630,13 @@ namespace experience_anthill
          pointA.y = rectangleXB.top + 15;
          pointB.x = rectangleXB.left + 5;
          pointB.y = rectangleXB.top + 15;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
       }
       break;
       case e_grip_top_right:
       {
-         pgraphics->set(m_ppenHilight1);
+         pdraw2dgraphics->set(m_ppenHilight1);
 
          rectangleA = rectangleX;
 
@@ -647,7 +648,7 @@ namespace experience_anthill
          pointA = rectangleA.top_right();
          pointA.x -= 15;
          pointB = rectangleA.top_right();
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
          rectangleA.top += 2;
          rectangleA.left += 2;
@@ -657,21 +658,21 @@ namespace experience_anthill
          pointB = rectangleA.top_right();
          pointC = rectangleA.top_right();
          pointC.y += 13;
-         pgraphics->line(pointB, pointC);
+         pdraw2dgraphics->line(pointB, pointC);
 
-         pgraphics->set(m_ppenFace1);
+         pdraw2dgraphics->set(m_ppenFace1);
 
-         // Most external int_rectangle
+         // Most external i32_rectangle
 
          rectangleA = rectangleX;
 
          pointA = rectangleA.top_right();
          pointA.x -= 16;
          pointB = rectangleA.top_right();
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
 
-         // Most internal int_rectangle
+         // Most internal i32_rectangle
 
          rectangleA.top += 4;
          rectangleA.left += 4;
@@ -681,7 +682,7 @@ namespace experience_anthill
          pointB = rectangleA.top_right();
          pointC = rectangleA.top_right();
          pointC.y += 12;
-         pgraphics->line(pointB, pointC);
+         pdraw2dgraphics->line(pointB, pointC);
 
          // Midle Rectangle
 
@@ -700,17 +701,17 @@ namespace experience_anthill
 
          {
 
-            auto ppath = pgraphics->create_path();
+            auto ppath = pdraw2dgraphics->create_path();
 
             ppath->set_current_point(pointA);
             ppath->add_line(pointB);
             ppath->add_line(pointC);
 
-            pgraphics->draw(ppath);
+            pdraw2dgraphics->draw(ppath);
 
          }
 
-         pgraphics->set(m_ppenShadow1);
+         pdraw2dgraphics->set(m_ppenShadow1);
 
          rectangleA = rectangleX;
 
@@ -722,7 +723,7 @@ namespace experience_anthill
          pointB = rectangleA.top_right();
          pointC = rectangleA.top_right();
          pointC.y += 15;
-         pgraphics->line(pointB, pointC);
+         pdraw2dgraphics->line(pointB, pointC);
 
          rectangleA.top += 2;
          rectangleA.left += 2;
@@ -732,16 +733,16 @@ namespace experience_anthill
          pointA = rectangleA.top_right();
          pointA.x -= 12;
          pointB = rectangleA.top_right();
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
-         pgraphics->set(m_ppenDkShadow1);
+         pdraw2dgraphics->set(m_ppenDkShadow1);
 
          rectangleA = rectangleX;
 
          pointB = rectangleA.top_right();
          pointC = rectangleA.top_right();
          pointC.y += 16;
-         pgraphics->line(pointB, pointC);
+         pdraw2dgraphics->line(pointB, pointC);
 
          rectangleA.top += 4;
          rectangleA.left += 4;
@@ -751,17 +752,17 @@ namespace experience_anthill
          pointA = rectangleA.top_right();
          pointA.x -= 11;
          pointB = rectangleA.top_right();
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
-         pgraphics->set(m_ppenHilight1);
+         pdraw2dgraphics->set(m_ppenHilight1);
 
          pointA.x = rectangleXB.right - 14;
          pointA.y = rectangleXB.top + 1;
          pointB.x = rectangleXB.right - 14;
          pointB.y = rectangleXB.top + 4;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
-         pgraphics->set(m_ppenFace1);
+         pdraw2dgraphics->set(m_ppenFace1);
 
          // Details
 
@@ -769,9 +770,9 @@ namespace experience_anthill
          pointA.y = rectangleXB.top;
          pointB.x = rectangleXB.right - 15;
          pointB.y = rectangleXB.top + 5;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
-         pgraphics->set(m_ppenShadow1);
+         pdraw2dgraphics->set(m_ppenShadow1);
 
          // Details
 
@@ -779,9 +780,9 @@ namespace experience_anthill
          pointA.y = rectangleXB.top + 14;
          pointB.x = rectangleXB.right - 1;
          pointB.y = rectangleXB.top + 14;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
-         pgraphics->set(m_ppenDkShadow1);
+         pdraw2dgraphics->set(m_ppenDkShadow1);
 
          // Details
 
@@ -789,13 +790,13 @@ namespace experience_anthill
          pointA.y = rectangleXB.top + 15;
          pointB.x = rectangleXB.right;
          pointB.y = rectangleXB.top + 15;
-         pgraphics->line(pointB, pointA);
+         pdraw2dgraphics->line(pointB, pointA);
       }
       break;
       case e_grip_bottom_left:
       {
 
-         pgraphics->set(m_ppenHilight1);
+         pdraw2dgraphics->set(m_ppenHilight1);
 
          rectangleA = rectangleX;
 
@@ -806,7 +807,7 @@ namespace experience_anthill
          pointA = rectangleA.bottom_left();
          pointA.y -= 16;
          pointB = rectangleA.bottom_left();
-         pgraphics->line(pointB, pointA);
+         pdraw2dgraphics->line(pointB, pointA);
 
          rectangleA = rectangleX;
 
@@ -817,20 +818,20 @@ namespace experience_anthill
          pointB = rectangleA.bottom_left();
          pointC = rectangleA.bottom_left();
          pointC.x += 12;
-         pgraphics->line(pointC, pointB);
+         pdraw2dgraphics->line(pointC, pointB);
 
-         pgraphics->set(m_ppenFace1);
+         pdraw2dgraphics->set(m_ppenFace1);
 
-         // Most external int_rectangle 0
+         // Most external i32_rectangle 0
 
          rectangleA = rectangleX;
 
          pointA = rectangleA.bottom_left();
          pointA.y -= 15;
          pointB = rectangleA.bottom_left();
-         pgraphics->line(pointB, pointA);
+         pdraw2dgraphics->line(pointB, pointA);
 
-         // Most internal int_rectangle 4
+         // Most internal i32_rectangle 4
 
          rectangleA.top += 4;
          rectangleA.left += 4;
@@ -840,7 +841,7 @@ namespace experience_anthill
          pointB = rectangleA.bottom_left();
          pointC = rectangleA.bottom_left();
          pointC.x += 12;
-         pgraphics->line(pointB, pointC);
+         pdraw2dgraphics->line(pointB, pointC);
 
          // Midle Rectangle 2
 
@@ -859,17 +860,17 @@ namespace experience_anthill
 
          {
 
-            auto ppath = pgraphics->create_path();
+            auto ppath = pdraw2dgraphics->create_path();
 
             ppath->set_current_point(pointA);
             ppath->add_line(pointB);
             ppath->add_line(pointC);
 
-            pgraphics->draw(ppath);
+            pdraw2dgraphics->draw(ppath);
 
          }
 
-         pgraphics->set(m_ppenShadow1);
+         pdraw2dgraphics->set(m_ppenShadow1);
 
          rectangleA = rectangleX;
 
@@ -879,7 +880,7 @@ namespace experience_anthill
          pointB = rectangleA.bottom_left();
          pointC = rectangleA.bottom_left();
          pointC.x += 14;
-         pgraphics->line(pointB, pointC);
+         pdraw2dgraphics->line(pointB, pointC);
 
          rectangleA = rectangleX;
 
@@ -889,9 +890,9 @@ namespace experience_anthill
          pointA = rectangleA.bottom_left();
          pointA.y -= 12;
          pointB = rectangleA.bottom_left();
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
-         pgraphics->set(m_ppenDkShadow1);
+         pdraw2dgraphics->set(m_ppenDkShadow1);
 
          rectangleA = rectangleX;
 
@@ -899,7 +900,7 @@ namespace experience_anthill
          pointB.x++;
          pointC = rectangleA.bottom_left();
          pointC.x += 16;
-         pgraphics->line(pointB, pointC);
+         pdraw2dgraphics->line(pointB, pointC);
 
          rectangleA.left += 4;
          rectangleA.bottom -= 3;
@@ -907,29 +908,29 @@ namespace experience_anthill
          pointA = rectangleA.bottom_left();
          pointA.y -= 11;
          pointB = rectangleA.bottom_left();
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
          // Details - top most
 
-         pgraphics->set(m_ppenHilight1);
+         pdraw2dgraphics->set(m_ppenHilight1);
 
          pointA.x = rectangleXB.left + 1;
          pointA.y = rectangleXB.bottom - 15;
          pointB.x = rectangleXB.left + 4;
          pointB.y = rectangleXB.bottom - 15;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
          // Details - top most
 
-         pgraphics->set(m_ppenFace1);
+         pdraw2dgraphics->set(m_ppenFace1);
 
          pointA.x = rectangleXB.left;
          pointA.y = rectangleXB.bottom - 15;
          pointB.x = rectangleXB.left + 5;
          pointB.y = rectangleXB.bottom - 15;
-         pgraphics->line(pointA, pointB);
+         pdraw2dgraphics->line(pointA, pointB);
 
-         pgraphics->set(m_ppenShadow1);
+         pdraw2dgraphics->set(m_ppenShadow1);
 
          // Details - right most
 
@@ -937,9 +938,9 @@ namespace experience_anthill
          pointA.y = rectangleXB.bottom - 4;
          pointB.x = rectangleXB.left + 14;
          pointB.y = rectangleXB.bottom - 1;
-         pgraphics->line(pointB, pointA);
+         pdraw2dgraphics->line(pointB, pointA);
 
-         pgraphics->set(m_ppenDkShadow1);
+         pdraw2dgraphics->set(m_ppenDkShadow1);
 
          // Details - right most
 
@@ -947,12 +948,12 @@ namespace experience_anthill
          pointA.y = rectangleXB.bottom - 4;
          pointB.x = rectangleXB.left + 15;
          pointB.y = rectangleXB.bottom;
-         pgraphics->line(pointB, pointA);
+         pdraw2dgraphics->line(pointB, pointA);
       }
       break;
       case e_grip_bottom_right:
       {
-         pgraphics->set(m_ppenHilight1);
+         pdraw2dgraphics->set(m_ppenHilight1);
 
          rectangleA = rectangleX;
 
@@ -974,21 +975,21 @@ namespace experience_anthill
 
          {
 
-            auto ppath = pgraphics->create_path();
+            auto ppath = pdraw2dgraphics->create_path();
 
             ppath->set_current_point(pointA);
             ppath->add_line(pointB);
             ppath->add_line(pointC);
 
-            pgraphics->draw(ppath);
+            pdraw2dgraphics->draw(ppath);
 
          }
 
-         pgraphics->set(m_ppenFace1);
+         pdraw2dgraphics->set(m_ppenFace1);
 
          rectangleA = rectangleX;
 
-         // Most internal int_rectangle
+         // Most internal i32_rectangle
 
          rectangleA.top += 4;
          rectangleA.left += 4;
@@ -1003,13 +1004,13 @@ namespace experience_anthill
 
          {
 
-            auto ppath = pgraphics->create_path();
+            auto ppath = pdraw2dgraphics->create_path();
 
             ppath->set_current_point(pointA);
             ppath->add_line(pointB);
             ppath->add_line(pointC);
 
-            pgraphics->draw(ppath);
+            pdraw2dgraphics->draw(ppath);
 
          }
 
@@ -1030,17 +1031,17 @@ namespace experience_anthill
 
          {
 
-            auto ppath = pgraphics->create_path();
+            auto ppath = pdraw2dgraphics->create_path();
 
             ppath->set_current_point(pointA);
             ppath->add_line(pointB);
             ppath->add_line(pointC);
 
-            pgraphics->draw(ppath);
+            pdraw2dgraphics->draw(ppath);
 
          }
 
-         pgraphics->set(m_ppenShadow1);
+         pdraw2dgraphics->set(m_ppenShadow1);
 
          rectangleA = rectangleX;
 
@@ -1057,17 +1058,17 @@ namespace experience_anthill
 
          {
 
-            auto ppath = pgraphics->create_path();
+            auto ppath = pdraw2dgraphics->create_path();
 
             ppath->set_current_point(pointA);
             ppath->add_line(pointB);
             ppath->add_line(pointC);
 
-            pgraphics->draw(ppath);
+            pdraw2dgraphics->draw(ppath);
 
          }
 
-         pgraphics->set(m_ppenDkShadow1);
+         pdraw2dgraphics->set(m_ppenDkShadow1);
 
          rectangleA = rectangleX;
 
@@ -1079,31 +1080,31 @@ namespace experience_anthill
 
          {
 
-            auto ppath = pgraphics->create_path();
+            auto ppath = pdraw2dgraphics->create_path();
 
             ppath->set_current_point(pointA);
             ppath->add_line(pointB);
             ppath->add_line(pointC);
 
-            pgraphics->draw(ppath);
+            pdraw2dgraphics->draw(ppath);
 
          }
 
-         pgraphics->set(m_ppenHilight1);
+         pdraw2dgraphics->set(m_ppenHilight1);
 
          pointA.x = rectangleXB.right - 3;
          pointA.y = rectangleXB.bottom - 14;
          pointB.x = rectangleXB.right - 1;
          pointB.y = rectangleXB.bottom - 14;
-         pgraphics->line(pointB, pointA);
+         pdraw2dgraphics->line(pointB, pointA);
 
          pointA.x = rectangleXB.right - 14;
          pointA.y = rectangleXB.bottom - 3;
          pointB.x = rectangleXB.right - 14;
          pointB.y = rectangleXB.bottom - 1;
-         pgraphics->line(pointB, pointA);
+         pdraw2dgraphics->line(pointB, pointA);
 
-         pgraphics->set(m_ppenFace1);
+         pdraw2dgraphics->set(m_ppenFace1);
 
          // Details
 
@@ -1111,42 +1112,42 @@ namespace experience_anthill
          pointA.y = rectangleXB.bottom - 15;
          pointB.x = rectangleXB.right;
          pointB.y = rectangleXB.bottom - 15;
-         pgraphics->line(pointB, pointA);
+         pdraw2dgraphics->line(pointB, pointA);
 
          pointA.x = rectangleXB.right - 15;
          pointA.y = rectangleXB.bottom - 5;
          pointB.x = rectangleXB.right - 15;
          pointB.y = rectangleXB.bottom;
-         pgraphics->line(pointB, pointA);
+         pdraw2dgraphics->line(pointB, pointA);
       }
       break;
       case e_grip_top:
       {
-         ::int_point pointCenter = rectangle.center();
+         ::i32_point pointCenter = rectangle.center();
 
-         int iMod;
+         ::i32 iMod;
          if (rectangle.width() % 2 == 1)
             iMod = 1;
          else
             iMod = 0;
 
-         ::int_rectangle rectangleB;
+         ::i32_rectangle rectangleB;
 
          rectangleB.top = rectangleC.top;
          rectangleB.left = pointCenter.x - GRIP_CENTER_LARGE_CX / 2 + iMod;
          rectangleB.right = pointCenter.x + GRIP_CENTER_LARGE_CX / 2 + iMod;
          rectangleB.bottom = rectangleC.top + GRIP_CENTER_SMALL_CY;
 
-         DrawRectGrip(pgraphics, rectangleB);
+         DrawRectGrip(pdraw2dgraphics, rectangleB);
       }
       break;
       case e_grip_bottom:
       {
-         ::int_point pointCenter = rectangle.center();
+         ::i32_point pointCenter = rectangle.center();
 
-         ::int_rectangle rectangleB;
+         ::i32_rectangle rectangleB;
 
-         int iMod;
+         ::i32 iMod;
          if (rectangle.width() % 2 == 1)
             iMod = 1;
          else
@@ -1157,49 +1158,49 @@ namespace experience_anthill
          rectangleB.right = pointCenter.x + GRIP_CENTER_LARGE_CX / 2 + iMod;
          rectangleB.top = rectangleC.bottom - GRIP_CENTER_SMALL_CY;
 
-         DrawRectGrip(pgraphics, rectangleB);
+         DrawRectGrip(pdraw2dgraphics, rectangleB);
       }
       break;
       case e_grip_left:
       {
-         ::int_point pointCenter = rectangle.center();
+         ::i32_point pointCenter = rectangle.center();
 
-         int iMod;
+         ::i32 iMod;
          if (rectangle.height() % 2 == 1)
             iMod = 1;
          else
             iMod = 0;
 
 
-         ::int_rectangle rectangleB;
+         ::i32_rectangle rectangleB;
 
          rectangleB.top = pointCenter.y - GRIP_CENTER_LARGE_CY / 2 + iMod;
          rectangleB.left = rectangleC.left;
          rectangleB.right = rectangleC.left + GRIP_CENTER_SMALL_CX;
          rectangleB.bottom = pointCenter.y + GRIP_CENTER_LARGE_CY / 2 + iMod;
 
-         DrawRectGrip(pgraphics, rectangleB);
+         DrawRectGrip(pdraw2dgraphics, rectangleB);
       }
       break;
       case e_grip_right:
       {
-         ::int_point pointCenter = rectangle.center();
+         ::i32_point pointCenter = rectangle.center();
 
-         int iMod;
+         ::i32 iMod;
          if (rectangle.height() % 2 == 1)
             iMod = 1;
          else
             iMod = 0;
 
 
-         ::int_rectangle rectangleB;
+         ::i32_rectangle rectangleB;
 
          rectangleB.top = pointCenter.y - GRIP_CENTER_LARGE_CY / 2 + iMod;
          rectangleB.right = rectangleC.right;
          rectangleB.left = rectangleC.right - GRIP_CENTER_SMALL_CX;
          rectangleB.bottom = pointCenter.y + GRIP_CENTER_LARGE_CY / 2 + iMod;
 
-         DrawRectGrip(pgraphics, rectangleB);
+         DrawRectGrip(pdraw2dgraphics, rectangleB);
       }
       break;
       default:
@@ -1209,16 +1210,16 @@ namespace experience_anthill
 
    }
 
-   void frame_001::DrawRectGrip(::draw2d::graphics_pointer & pgraphics, const ::int_rectangle & rectangleParam)
+   void frame_001::DrawRectGrip(::draw2d::graphics_pointer & pdraw2dgraphics, const ::i32_rectangle & rectangleParam)
    {
 
-      ::int_rectangle rectangle(rectangleParam);
+      ::i32_rectangle rectangle(rectangleParam);
 
       //  
 
       auto pframewindow = m_pframewindow;
 
-      auto pstyle = pframewindow->get_style(pgraphics);
+      auto pstyle = pframewindow->get_style(pdraw2dgraphics);
 
       auto crButtonHilite = pframewindow->get_color(pstyle, ::e_element_button_hilite);
 
@@ -1228,55 +1229,55 @@ namespace experience_anthill
 
       auto crButtonShadow = pframewindow->get_color(pstyle, ::e_element_button_shadow);
 
-      pgraphics->draw_inset_3d_rectangle(rectangle, crButtonFace.opaque(), crButtonDarkShadow.opaque(), 1.0);
+      pdraw2dgraphics->draw_inset_3d_rectangle(rectangle, crButtonFace.opaque(), crButtonDarkShadow.opaque(), 1.0);
 
       rectangle.deflate(1, 1);
 
-      pgraphics->draw_inset_3d_rectangle(rectangle, crButtonHilite.opaque(), crButtonShadow.opaque(), 1.0);
+      pdraw2dgraphics->draw_inset_3d_rectangle(rectangle, crButtonHilite.opaque(), crButtonShadow.opaque(), 1.0);
 
       rectangle.deflate(1, 1);
 
-      pgraphics->fill_rectangle(rectangle, crButtonFace.opaque());
+      pdraw2dgraphics->fill_rectangle(rectangle, crButtonFace.opaque());
 
    }
 
-   void frame_001::DrawGripSet(::draw2d::graphics_pointer & pgraphics, const ::int_rectangle & rectangleX)
+   void frame_001::DrawGripSet(::draw2d::graphics_pointer & pdraw2dgraphics, const ::i32_rectangle & rectangleX)
    {
       auto psizenager = m_pframewindow->size_manager();
 
-      enum_grip egrip = psizenager->GetGripMask();
+      auto egrip = psizenager->GetGripMask();
 
       if (egrip & e_grip_top)
       {
-         DrawGrip(pgraphics, rectangleX, e_grip_top);
+         DrawGrip(pdraw2dgraphics, rectangleX, e_grip_top);
       }
       if (egrip & e_grip_top_right)
       {
-         DrawGrip(pgraphics, rectangleX, e_grip_top_right);
+         DrawGrip(pdraw2dgraphics, rectangleX, e_grip_top_right);
       }
       if (egrip & e_grip_right)
       {
-         DrawGrip(pgraphics, rectangleX, e_grip_right);
+         DrawGrip(pdraw2dgraphics, rectangleX, e_grip_right);
       }
       if (egrip & e_grip_bottom_right)
       {
-         DrawGrip(pgraphics, rectangleX, e_grip_bottom_right);
+         DrawGrip(pdraw2dgraphics, rectangleX, e_grip_bottom_right);
       }
       if (egrip & e_grip_bottom)
       {
-         DrawGrip(pgraphics, rectangleX, e_grip_bottom);
+         DrawGrip(pdraw2dgraphics, rectangleX, e_grip_bottom);
       }
       if (egrip & e_grip_bottom_left)
       {
-         DrawGrip(pgraphics, rectangleX, e_grip_bottom_left);
+         DrawGrip(pdraw2dgraphics, rectangleX, e_grip_bottom_left);
       }
       if (egrip & e_grip_left)
       {
-         DrawGrip(pgraphics, rectangleX, e_grip_left);
+         DrawGrip(pdraw2dgraphics, rectangleX, e_grip_left);
       }
       if (egrip & e_grip_top_left)
       {
-         DrawGrip(pgraphics, rectangleX, e_grip_top_left);
+         DrawGrip(pdraw2dgraphics, rectangleX, e_grip_top_left);
       }
 
    }

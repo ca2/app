@@ -2,7 +2,7 @@
 // From idn by camilo on 2024-06-02 17:58 <3ThomasBorregaardSorensen!!
 // Merged from acme/operating_system/linux/library.cpp by
 // camilo on 2024-06-02 17:58 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "dynamic_library.h"
 #include "acme/exception/interface_only.h"
 #include "acme/filesystem/filesystem/directory_system.h"
@@ -38,7 +38,7 @@ dynamic_library::~dynamic_library()
 }
 
 
-library_t *__dl_______touch(const      char  ** image_name)
+library_t *__dl_______touch(const_char_pointer * image_name)
 
 
 
@@ -52,7 +52,7 @@ library_t *__dl_______touch(const      char  ** image_name)
 ::file::path dynamic_library::module_path(library_t * plibrary)
 {
    
-   for (int i = _dyld_image_count(); i >= 0 ; i--)
+   for (::i32 i = _dyld_image_count(); i >= 0 ; i--)
    {
 
       ::string strMessage;
@@ -91,7 +91,7 @@ library_t * dynamic_library::module_by_name(const ::scoped_string & scopedstr)
    
    ::file::path pathImage;
    
-   for (int i = _dyld_image_count(); i >= 0 ; i--)
+   for (::i32 i = _dyld_image_count(); i >= 0 ; i--)
    {
       
       pathImage = _dyld_get_image_name(i);
@@ -134,7 +134,7 @@ library_t * dynamic_library::module_by_path(const ::file::path & path)
    
    ::file::path pathImage;
    
-   for (int i = _dyld_image_count(); i >= 0 ; i--)
+   for (::i32 i = _dyld_image_count(); i >= 0 ; i--)
    {
       
       pathImage = _dyld_get_image_name(i);

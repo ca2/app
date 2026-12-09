@@ -1,5 +1,5 @@
 // From list_base.cpp by camilo on 2022-06-29 05:39 <3ThomasBorregaardSorensen!! 
-#include "framework.h"
+#include "platform.h"
 #if !BROAD_PRECOMPILED_HEADER
 //#include "core/user/user/_component.h"
 #endif
@@ -118,10 +118,10 @@ namespace user
    }
 
 
-   void draw_list_item::update_item_color(::draw2d::graphics_pointer & pgraphics)
+   void draw_list_item::update_item_color(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      auto pstyle = m_pmesh->m_plist->get_style(pgraphics);
+      auto pstyle = m_pmesh->m_plist->get_style(pdraw2dgraphics);
 
       auto estate = get_user_state();
 
@@ -149,7 +149,7 @@ namespace user
    }
 
 
-   void draw_list_subitem::draw_image(::draw2d::graphics_pointer & pgraphics)
+   void draw_list_subitem::draw_image(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       if (m_pcolumn->m_bIcon)
@@ -157,10 +157,10 @@ namespace user
 
          ::image::icon * picon;
 
-         if (m_pcolumn->m_mapIcon.find((int)m_iImage, picon))
+         if (m_pcolumn->m_mapIcon.find((::i32)m_iImage, picon))
          {
 
-            pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+            pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
             ::image::image_source imagesource(picon);
 
@@ -170,7 +170,7 @@ namespace user
 
             //m_pgraphics->draw(imagedrawing) != false;
 
-            pgraphics->draw(imagedrawing);
+            pdraw2dgraphics->draw(imagedrawing);
 
          }
 
@@ -199,7 +199,7 @@ namespace user
 
             m_pitem->m_pmesh->defer_constructø(pimage);
 
-            int iRate = 3;
+            ::i32 iRate = 3;
 
             if (pimage.nok() && m_iImage >= 0 && m_iImage < get_image_list()->get_image_count())
             {
@@ -208,58 +208,75 @@ namespace user
                {
 
 
-                  pimage->create(m_rectangleImage.size() + int_size(m_pitem->m_pmesh->m_plist->m_iIconBlurRadius * iRate * 2, m_pitem->m_pmesh->m_plist->m_iIconBlurRadius * iRate * 2));
+                  pimage->create_as_descriptor(m_rectangleImage.size() + i32_size(m_pitem->m_pmesh->m_plist->m_iIconBlurRadius * iRate * 2, m_pitem->m_pmesh->m_plist->m_iIconBlurRadius * iRate * 2), m_pitem->m_pmesh->draw2d_domain());
                   //m_plist->m_pfastblurIcon->initialize(m_rectangleImage.size() , m_plist.m_iIconBlurRadius);
 
                }
                else
                {
 
-                  pimage->create(m_rectangleImage.size());
+                  pimage->create_as_descriptor(m_rectangleImage.size(), m_pitem->m_pmesh->draw2d_domain());
 
                }
 
-               pimage->get_graphics()->set_alpha_mode(::draw2d::e_alpha_mode_set);
-
-               pimage->get_graphics()->fill_rectangle(pimage->size(), ::color::transparent);
-
-               get_image_list()->draw(pimage->g(), (int)m_iImage,
-                  int_point(m_pitem->m_pmesh->m_plist->m_iIconBlurRadius * iRate, m_pitem->m_pmesh->m_plist->m_iIconBlurRadius * iRate), m_rectangleImage.size(), ::int_point(), 0);
-
-               if (m_pitem->m_pmesh->m_plist->m_dIconSaturation < 1.0)
                {
 
-                  pimage->saturation(m_pitem->m_pmesh->m_plist->m_dIconSaturation);
+                  auto pdraw2dgraphicsImage = pimage->acquire_graphics();
+
+                  pdraw2dgraphicsImage->set_alpha_mode(::draw2d::e_alpha_mode_set);
+
+                  pdraw2dgraphicsImage->fill_rectangle(pimage->size(), ::color::transparent);
+
+                  get_image_list()->draw(pdraw2dgraphicsImage, (::i32)m_iImage,
+                     i32_point(m_pitem->m_pmesh->m_plist->m_iIconBlurRadius * iRate, m_pitem->m_pmesh->m_plist->m_iIconBlurRadius * iRate), m_rectangleImage.size(), ::i32_point(), 0);
 
                }
 
-               if (m_pitem->m_pmesh->m_plist->m_dIconLightness < 1.0)
+               if (m_pitem->m_pmesh->m_plist->m_dIconSaturation < 1.0
+                  || m_pitem->m_pmesh->m_plist->m_dIconLightness < 1.0
+                  || m_pitem->m_pmesh->m_plist->m_dIconOpacity < 1.0)
                {
 
-                  pimage->lightness(m_pitem->m_pmesh->m_plist->m_dIconLightness);
+                  auto ppixmapImage = pimage->map();
+
+                  if (m_pitem->m_pmesh->m_plist->m_dIconSaturation < 1.0)
+                  {
+
+                     ppixmapImage->saturation(m_pitem->m_pmesh->m_plist->m_dIconSaturation);
+
+                  }
+
+                  if (m_pitem->m_pmesh->m_plist->m_dIconLightness < 1.0)
+                  {
+
+                     ppixmapImage->lightness(m_pitem->m_pmesh->m_plist->m_dIconLightness);
+
+                  }
+
+
+                  if (m_pitem->m_pmesh->m_plist->m_dIconOpacity < 1.0)
+                  {
+
+                     ppixmapImage->opacity(m_pitem->m_pmesh->m_plist->m_dIconOpacity);
+
+                  }
 
                }
 
-
-               if (m_pitem->m_pmesh->m_plist->m_dIconOpacity < 1.0)
-               {
-
-                  pimage->opacity(m_pitem->m_pmesh->m_plist->m_dIconOpacity);
-
-               }
-
-               //pimage->g()->fill_rectangle(::int_rectangle(pimage->size()), argb(255, 200, 220, 255));
+               //pdraw2dgraphicsImage->fill_rectangle(::i32_rectangle(pimage->size()), argb(255, 200, 220, 255));
                if (m_pitem->m_pmesh->m_plist->m_iIconBlur > 0 && m_pitem->m_pmesh->m_plist->m_iIconBlurRadius > 0)
                {
+
+                  m_pitem->m_pmesh->m_plist->defer_construct_newø(m_pitem->m_pmesh->m_plist->m_pfastblurIcon);
+
+                  m_pitem->m_pmesh->m_plist->m_pfastblurIcon->initialize(pimage->size(), m_pitem->m_pmesh->m_plist->m_iIconBlurRadius);
+
+                  auto ppixmapImage = pimage->map();
 
                   for (::collection::index i = 0; i < m_pitem->m_pmesh->m_plist->m_iIconBlur; i++)
                   {
 
-                     m_pitem->m_pmesh->m_plist->defer_construct_newø(m_pitem->m_pmesh->m_plist->m_pfastblurIcon);
-                     
-                     m_pitem->m_pmesh->m_plist->m_pfastblurIcon->initialize(pimage->size(), m_pitem->m_pmesh->m_plist->m_iIconBlurRadius);
-
-                     m_pitem->m_pmesh->m_plist->m_pfastblurIcon->blur(pimage);
+                     m_pitem->m_pmesh->m_plist->m_pfastblurIcon->blur(ppixmapImage);
 
                   }
 
@@ -274,27 +291,31 @@ namespace user
 
                ::image::image_source imagesource(pimage);
 
-               double_rectangle rectangleDib(m_rectangleImage.top_left() - int_size(m_pitem->m_pmesh->m_plist->m_iIconBlurRadius * iRate, m_pitem->m_pmesh->m_plist->m_iIconBlurRadius * iRate),
-                  m_rectangleImage.size() + int_size(m_pitem->m_pmesh->m_plist->m_iIconBlurRadius * iRate * 2, m_pitem->m_pmesh->m_plist->m_iIconBlurRadius * iRate * 2));
+               ::f64_rectangle rectangleDib(m_rectangleImage.top_left() - i32_size(m_pitem->m_pmesh->m_plist->m_iIconBlurRadius * iRate, m_pitem->m_pmesh->m_plist->m_iIconBlurRadius * iRate),
+                  m_rectangleImage.size() + i32_size(m_pitem->m_pmesh->m_plist->m_iIconBlurRadius * iRate * 2, m_pitem->m_pmesh->m_plist->m_iIconBlurRadius * iRate * 2));
 
                ::image::image_drawing_options imagedrawingoptions(rectangleDib);
 
                ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
+               //m_pitem->m_pdrawlistitem->m_pgraphics->fill_solid_rectangle(rectangleDib, argb(120, 100, 160, 200));
+
+               //m_pitem->m_pdrawlistitem->m_pgraphics->draw(imagedrawing);
                m_pitem->m_pdrawlistitem->m_pgraphics->draw(imagedrawing);
 
             }
 
-            ::int_rectangle rectangleI;
+            ::i32_rectangle rectangleI;
 
             if (m_pitem->m_pmesh->m_plist->m_pimageSpot->is_set() && m_pitem->m_pmesh->m_plist->m_pimageSpot->area() > 0 && rectangleI.intersect(m_rectangleImage, m_pitem->m_pmesh->m_plist->m_rectangleSpot)
                && m_iImage >= 0 && m_iImage < get_image_list()->get_image_count())
             {
                ///return true;
 
-               auto image1 = m_pitem->m_pmesh->image()->pool_image(m_pitem->m_pmesh->m_plist->m_pimageSpot->size());
+               auto image1 = m_pitem->m_pmesh->image()->pool_image(m_pitem->m_pmesh->m_plist->m_pimageSpot->size(),
+                                                                   m_pitem->m_pmesh->draw2d_domain());
 
-               ::int_rectangle rectangle = rectangleI;
+               ::i32_rectangle rectangle = rectangleI;
 
                rectangle.offset(-m_rectangleImage.top_left());
 
@@ -302,21 +323,28 @@ namespace user
 
                //m_plist->m_pimageTime->get_graphics()->fill_rectangle(r, 0);
 
-               ::int_rectangle rect2 = rectangleI;
+               ::i32_rectangle rect2 = rectangleI;
 
                rect2.offset(-m_pitem->m_pmesh->m_plist->m_rectangleSpot.top_left());
 
-               image1.image()->get_graphics()->set_alpha_mode(::draw2d::e_alpha_mode_set);
+               {
+                  auto pdraw2dgraphicsImage1 = image1.image()->acquire_graphics();
 
-               get_image_list()->draw(image1.image()->get_graphics(), (int)m_iImage,
-                  rect2.top_left(),
-                  rectangle.size(), rectangle.top_left(), 0);
+                  pdraw2dgraphicsImage1->set_alpha_mode(::draw2d::e_alpha_mode_set);
 
-               //m_pgraphics->draw(rectangleI + int_point(200,200), m_plist->m_pimageTime->get_graphics(), rect2.top_left());
+                  get_image_list()->draw(pdraw2dgraphicsImage1, (::i32)m_iImage,
+                     rect2.top_left(),
+                     rectangle.size(), rectangle.top_left(), 0);
+               }
+
+               //m_pgraphics->draw(rectangleI + i32_point(200,200), m_plist->m_pimageTime->get_graphics(), rect2.top_left());
 
                //m_plist->m_pimageTime->div_alpha(rect2->top_left(), rect2->size());
-
-               image1.image()->channel_multiply(::color::e_channel_opacity, m_pitem->m_pmesh->m_plist->m_pimageSpot, rect2);
+               {
+                  auto ppixmapImage1 = image1.image()->map();
+                  auto ppixmapImageSpot = m_pitem->m_pmesh->m_plist->m_pimageSpot->map();
+                  ppixmapImage1->channel_multiply(::color::e_channel_opacity, ppixmapImageSpot, rect2);
+               }
 
                //m_plist->m_pimageTime->mult_alpha(rect2->top_left(), rect2->size());
 
@@ -343,7 +371,7 @@ namespace user
          //{
 
          //   m_pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_set);
-         //   return m_pgraphics->BitBlt(m_rectangleImage.left, m_rectangleImage.top, m_rectangleImage.width(), m_rectangleImage.height(),get_image_list()->m_pimage->g(), m_iImage * m_rectangleImage->width());
+         //   return m_pgraphics->BitBlt(m_rectangleImage.left, m_rectangleImage.top, m_rectangleImage.width(), m_rectangleImage.height(),get_image_list()->m_pgraphicsImage->, m_iImage * m_rectangleImage->width());
 
          //}
          else
@@ -353,12 +381,12 @@ namespace user
 
             //auto ret = 
 
-            pimagelist->_draw(m_pitem->m_pdrawlistitem->m_pgraphics, (int)m_iImage, m_rectangleImage.top_left(), m_rectangleImage.size(), ::int_point(), 0);
+            pimagelist->_draw(m_pitem->m_pdrawlistitem->m_pgraphics, (::i32)m_iImage, m_rectangleImage.top_left(), m_rectangleImage.size(), ::i32_point(), 0);
 
             //auto pimageDebug = create_image(m_rectangleImage.size());
             //{
 
-            //   auto ret = get_image_list()->draw(pimageDebug->g(), (int)m_iImage, { 0,0 }, m_rectangleImage.size(), ::int_point(), 0);
+            //   auto ret = get_image_list()->draw(pdraw2dgraphicsImageDebug->, (::i32)m_iImage, { 0,0 }, m_rectangleImage.size(), ::i32_point(), 0);
             //   auto pimage32 = pimageDebug->get_data();
             //   informationf("imageDebug");
 
@@ -380,42 +408,42 @@ namespace user
    }
 
 
-   void draw_list_group::draw_group_image(::draw2d::graphics_pointer & pgraphics)
+   void draw_list_group::draw_group_image(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       //return 
 
-      m_pmesh->m_plist->m_pimagelistGroup->draw(m_pgraphics, (int)m_iImage, m_rectangleImage.top_left(), m_rectangleImage.size(), ::int_point(), 0);
+      m_pmesh->m_plist->m_pimagelistGroup->draw(m_pgraphics, (::i32)m_iImage, m_rectangleImage.top_left(), m_rectangleImage.size(), ::i32_point(), 0);
 
    }
 
 
-   ::color::color draw_list_subitem::calculate_text_color(::draw2d::graphics_pointer & pgraphics, ::user::enum_state estate)
+   ::color::color draw_list_subitem::calculate_text_color(::draw2d::graphics_pointer & pdraw2dgraphics, const ::user::e_state & estate)
    {
 
-      auto pstyle = m_pitem->m_pmesh->m_plist->get_style(pgraphics);
+      auto pstyle = m_pitem->m_pmesh->m_plist->get_style(pdraw2dgraphics);
 
       return m_pitem->m_pmesh->m_plist->get_color(pstyle, ::e_element_item_text, estate);
 
    }
 
 
-   void draw_list_subitem::update_color(::draw2d::graphics_pointer & pgraphics)
+   void draw_list_subitem::update_color(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       auto estate = m_pitem->m_pdrawlistitem->get_user_state();
 
       auto & pdrawlistcolumn = m_pcolumn->m_pdrawlistcolumn;
 
-      if (estate < 16)
+      if (estate <= e_state_mask1)
       {
 
-         auto & color = pdrawlistcolumn->m_coloraText[(int)estate];
+         auto & color = pdrawlistcolumn->m_coloraText[(::i32)estate];
 
          if (!color.is_ok())
          {
 
-            color = calculate_text_color(pgraphics, estate);
+            color = calculate_text_color(pdraw2dgraphics, estate);
 
             color = ::success;
 
@@ -427,7 +455,7 @@ namespace user
       else
       {
 
-         m_colorText = calculate_text_color(pgraphics, estate);
+         m_colorText = calculate_text_color(pdraw2dgraphics, estate);
 
       }
 
@@ -441,14 +469,14 @@ namespace user
    }
 
 
-   void draw_list_subitem::set_text_color(::draw2d::graphics_pointer & pgraphics)
+   void draw_list_subitem::set_text_color(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       auto estate = m_pitem->m_pdrawlistitem->get_user_state();
 
       auto & pdrawlistcolumn = m_pcolumn->m_pdrawlistcolumn;
 
-      auto & pbrushText = pdrawlistcolumn->m_brushaText[estate & 15];
+      auto & pbrushText = pdrawlistcolumn->m_brushaText[(::i32) (estate & e_state_mask1)];
 
       if (!pbrushText)
       {
@@ -503,7 +531,7 @@ namespace user
    }
 
 
-   void draw_list_subitem::draw_text(::draw2d::graphics_pointer & pgraphics)
+   void draw_list_subitem::draw_text(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       if (m_bOk)
@@ -546,7 +574,7 @@ namespace user
                   pdraw2d->embossed_text_out(
                      m_pitem->m_pdrawlistitem->m_pgraphics, m_rectangleText, m_strText,
                      *m_pitem->m_pmesh->m_plist->m_pfastblurIconText, pimage2,
-                     m_pitem->m_pdrawlistitem->m_pgraphics->m_pfont, m_pcolumn->m_pdrawlistcolumn->m_ealign,
+                     m_pitem->m_pdrawlistitem->m_pgraphics->m_pwritetextfont, m_pcolumn->m_pdrawlistcolumn->m_ealign,
                      m_pcolumn->m_pdrawlistcolumn->m_edrawtext, m_pitem->m_pmesh->m_plist->m_colorEmbossedText,
                      m_pitem->m_pmesh->m_plist->m_colorEmbossedTextBackground,
                      m_pitem->m_pmesh->m_plist->m_iTextSpreadRadius, m_pitem->m_pmesh->m_plist->m_iTextBlurRadius,
@@ -572,7 +600,7 @@ namespace user
 
             //auto pbrushText = createø < ::draw2d::brush > ();
 
-            update_color(pgraphics);
+            update_color(pdraw2dgraphics);
 
             //pbrushText->create_solid(m_colorText);
 
@@ -586,9 +614,9 @@ namespace user
 
             auto edrawtext = (::enum_draw_text)m_pitem->m_pmesh->m_plist->get_int(pstyle, e_int_list_item_draw_text_flags);
 
-            set_text_color(pgraphics);
+            set_text_color(pdraw2dgraphics);
 
-            ::int_rectangle rectangleMargin(2, 0, 2, 0);
+            ::i32_rectangle rectangleMargin(2, 0, 2, 0);
 
             auto rectangleText = m_rectangleText;
 

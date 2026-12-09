@@ -20,7 +20,7 @@ namespace turboc
 
       virtual void install_message_handling(::message::dispatch * pdispatch);
 
-      virtual void _001OnDraw(::draw2d::graphics_pointer & pgraphics);
+      virtual void _001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics);
 
       virtual void on_update(::aura::impact * pSender,e_update eupdate,object* pHint);
 
@@ -28,9 +28,9 @@ namespace turboc
 
       DECLARE_MESSAGE_HANDLER(on_message_create);
 
-      virtual long long increment_reference_count();
+      virtual ::i64 increment_reference_count();
 
-      virtual long long decrement_reference_count();
+      virtual ::i64 decrement_reference_count();
 
    };
 

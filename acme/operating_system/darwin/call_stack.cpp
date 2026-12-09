@@ -1,11 +1,11 @@
-#include "framework.h"
+#include "platform.h"
 #include "acme/operating_system/ansi/call_stack.h"
 //#include "_freebsd.h"
 #include <execinfo.h>
 #include <cxxabi.h>
 #undef USE_MISC
 
-string get_callstack(::particle * pparticle, const ::scoped_string & scopedstrFormat, int iSkip, void * caller_address, int iCount)
+string get_callstack(::particle * pparticle, const ::scoped_string & scopedstrFormat, ::i32 iSkip, void * caller_address, ::i32 iCount)
 {
 
 
@@ -34,7 +34,7 @@ string get_callstack(::particle * pparticle, const ::scoped_string & scopedstrFo
 //   }
 
 
-//   const_char_pointer callstack::get_dup(const ::scoped_string & scopedstrFormat, int iSkip, int iCount)
+//   const_char_pointer callstack::get_dup(const ::scoped_string & scopedstrFormat, ::i32 iSkip, ::i32 iCount)
 //   {
 //
 //      return nullptr;

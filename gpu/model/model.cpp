@@ -1,6 +1,6 @@
 // From github:/tristancalderbank/OpenGL-PBR-Renderer/model.cpp by
 // camilo on 2025-09-26 18:14 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "model.h"
 #include "bred/gltf/vertex.h"
 #include "bred/gpu/texture.h"
@@ -145,7 +145,7 @@ namespace gpu
 //
 //                         So triangulation was partial,
 //               not complete.
-            unsigned int nFlags = 0;
+            ::u32 nFlags = aiProcess_Triangulate;
 
 
             //nFlags = aiProcess_Triangulate | aiProcess_SortByPType | aiProcess_JoinIdenticalVertices;
@@ -235,16 +235,16 @@ namespace gpu
 
 
 
-      // ::pointer < ::gpu::texture> model::textureFromFile(const char *fileName, ::string directory, aiTextureType type)
+      // ::pointer < ::gpu::texture> model::textureFromFile(const_char_pointer fileName, ::string directory, aiTextureType type)
       // {
       //
       //    return {};
-      //    // int width, height, numChannels;
+      //    // ::i32 width, height, numChannels;
       //    //
       //    // ::string relativePath = fileName;
       //    // ::string path = directory + '/' + relativePath;
       //    //
-      //    // unsigned char *data = stbi_load(path.c_str(), &width, &height, &numChannels, 0);
+      //    // ::u8 *data = stbi_load(path.c_str(), &width, &height, &numChannels, 0);
       //    //
       //    // if (!data)
       //    // {
@@ -286,7 +286,7 @@ namespace gpu
       //    //    }
       //    // }
       //    //
-      //    // unsigned int textureId;
+      //    // ::u32 textureId;
       //    // glGenTextures(1, &textureId);
       //    // glBindTexture(GL_TEXTURE_2D, textureId);
       //    //
@@ -306,7 +306,7 @@ namespace gpu
       //    // return textureId;
       // }
 
-      ::gpu::texture *model::empty_texture()
+      ::gpu::texture_site *model::empty_texture()
       {
 
          if (!m_ptextureEmpty)
@@ -316,7 +316,7 @@ namespace gpu
 
          }
 
-         return m_ptextureEmpty;
+         return m_ptexturesiteEmpty;
 
       }
 

@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "database.h"
 #include "acme/parallelization/synchronous_lock.h"
 #include "acme/prototype/string/base64.h"
@@ -9,9 +9,11 @@
 #include "axis/database/database/exception.h"
 #include "axis/database/database/field.h"
 #include <stdio.h>
+#include <errno.h>
+#include <string.h>
 
 
-extern "C" int database_sqlite3_sqlite_callback(void * res_ptr,int ncol, char** reslt,char** cols);
+extern "C" ::i32 database_sqlite3_sqlite_callback(void * res_ptr,::i32 ncol, char_pointer * reslt,char_pointer * cols);
 
 
 namespace sqlite
@@ -77,7 +79,7 @@ namespace sqlite
    }
 
 
-   void database::set_error_code(int iErrorCode)
+   void database::set_error_code(::i32 iErrorCode)
    {
 
       switch (iErrorCode)
@@ -157,9 +159,9 @@ namespace sqlite
    bool database::exec(const ::scoped_string & scopedstrQuery)
    {
 
-      char * errmsg = nullptr;
+      char_pointer errmsg = nullptr;
 
-      int iResult = sqlite3_exec((sqlite3 *) get_handle(), scopedstrQuery, nullptr, nullptr, &errmsg);
+      ::i32 iResult = sqlite3_exec((sqlite3 *) get_handle(), scopedstrQuery, nullptr, nullptr, &errmsg);
 
       set_error_code(iResult);
 
@@ -207,7 +209,7 @@ namespace sqlite
 
       ::pointer<::database::result_set>presultset = allocateø ::database::result_set();
 
-      char * errmsg = nullptr;
+      char_pointer errmsg = nullptr;
 
       m_iLastError = sqlite3_exec((sqlite3 *) get_handle(), scopedstrQuery, &database_sqlite3_sqlite_callback, presultset.m_p, &errmsg);
 
@@ -303,7 +305,7 @@ namespace sqlite
       const ::scoped_string & scopedstrUser,
       const ::scoped_string & scopedstrPass,
       const ::scoped_string & scopedstrSckt,
-      unsigned long long uConnectionFlags)
+      ::u64 uConnectionFlags)
    {
 
       m_strHost = scopedstrHost;
@@ -370,20 +372,41 @@ namespace sqlite
 
    void database::_connect()
    {
+      information() << "startup: sqlite::database::_connect: enter";
 
+
+      information() << "startup: sqlite::database::_connect: before _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX)";
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      information() << "startup: sqlite::database::_connect: after _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX)";
 
+      information() << "startup: sqlite::database::_connect: before disconnect()";
       disconnect();
+      information() << "startup: sqlite::database::_connect: after disconnect()";
 
-      if (sqlite3_open(m_strName, (sqlite3 * *) & m_psqlite) == SQLITE_OK)
+      information() << "startup: sqlite::database::_connect: before ::i32 iOpenResult = sqlite3_open(m_strName, (sqlite3 * *) & m_psqlite)";
+      errno = 0;
+      ::i32 iOpenResult = sqlite3_open(m_strName, (sqlite3 * *) & m_psqlite);
+      // Capture errno before tracing or other library calls can overwrite it.
+      int iOpenErrno = errno;
+      int iExtendedError = m_psqlite ? sqlite3_extended_errcode((sqlite3*)m_psqlite) : iOpenResult;
+#if SQLITE_VERSION_NUMBER >= 3012000
+      int iSystemErrno = m_psqlite ? sqlite3_system_errno((sqlite3*)m_psqlite) : 0;
+#endif
+      information() << "startup: sqlite::database::_connect: after ::i32 iOpenResult = sqlite3_open(m_strName, (sqlite3 * *) & m_psqlite)";
+
+      if (iOpenResult == SQLITE_OK)
       {
          //cout << "Connected!\n";
-         char * err = nullptr;
+         char_pointer err = nullptr;
 
-         int iResult = sqlite3_exec((sqlite3 *) get_handle(), "PRAGMA empty_result_callbacks=ON", nullptr, nullptr,
+         information() << "startup: sqlite::database::_connect: before sqlite3_exec(PRAGMA empty_result_callbacks=ON)";
+         ::i32 iResult = sqlite3_exec((sqlite3 *) get_handle(), "PRAGMA empty_result_callbacks=ON", nullptr, nullptr,
                                     &err);
+         information() << "startup: sqlite::database::_connect: after sqlite3_exec, code=" << iResult;
 
+         information() << "startup: sqlite::database::_connect: before set_error_code(iResult)";
          set_error_code(iResult);
+         information() << "startup: sqlite::database::_connect: after set_error_code(iResult)";
 
          if (iResult != SQLITE_OK)
          {
@@ -414,11 +437,29 @@ namespace sqlite
 
          m_bActive = true;
 
+         information() << "startup: sqlite::database::_connect: leave (connected)";
          return;
 
       }
 
-      throw ::exception(error_failed);
+      information() << "sqlite::database::_connect: sqlite3_open failed for " << m_strName
+         << " (code " << iOpenResult << "): "
+         << (m_psqlite ? sqlite3_errmsg((sqlite3*)m_psqlite) : "no SQLite handle");
+
+      information() << "sqlite::database::_connect: extended error=" << iExtendedError
+         << ", captured errno=" << iOpenErrno << " (" << strerror(iOpenErrno) << ")";
+
+#if SQLITE_VERSION_NUMBER >= 3012000
+      information() << "sqlite::database::_connect: SQLite system errno=" << iSystemErrno
+         << " (" << strerror(iSystemErrno) << ")";
+#else
+      information() << "sqlite::database::_connect: SQLite system errno unavailable with these headers";
+#endif
+
+      information() << "sqlite::database::_connect: SQLite runtime=" << sqlite3_libversion()
+         << ", headers=" << SQLITE_VERSION;
+
+      throw ::exception(error_failed, "sqlite3_open failed", m_strName);
 
    }
 
@@ -528,11 +569,11 @@ namespace sqlite
 
    //   }
 
-   //   int atom;
+   //   ::i32 atom;
 
    //   database::result_set res;
 
-   //   char sqlcmd[512];
+   //   ::i8 sqlcmd[512];
 
    //   sprintf(sqlcmd,"select nextid from %s where seq_name = '%s'",sequence_table.c_str(), sname);
 
@@ -562,7 +603,7 @@ namespace sqlite
    //   else
    //   {
 
-   //      atom = res.m_records[0][0].as_int() + 1;
+   //      atom = res.m_records[0][0].as_i32() + 1;
 
    //      sprintf(sqlcmd,"update %s dataset nextid=%d where seq_name = '%s'",sequence_table.c_str(),atom,sname);
 
@@ -736,7 +777,7 @@ namespace sqlite
             if (m_pstmtReplace == nullptr)
             {
 
-               int iResult = sqlite3_prepare_v2(
+               ::i32 iResult = sqlite3_prepare_v2(
                   (sqlite3 *) get_handle(),
                   "REPLACE INTO blobtable (id, value) values (:id, :value);",
                   -1,
@@ -769,7 +810,7 @@ namespace sqlite
 
             character_count iLength = scopedstrKey.length();
 
-            int res = sqlite3_bind_text(m_pstmtReplace, m_iReplaceId, scopedstrKey, (int) iLength,
+            ::i32 res = sqlite3_bind_text(m_pstmtReplace, m_iReplaceId, scopedstrKey, (::i32) iLength,
                                         SQLITE_TRANSIENT);
 
             if (res != SQLITE_OK)
@@ -781,7 +822,7 @@ namespace sqlite
 
             }
 
-            res = sqlite3_bind_blob(m_pstmtReplace, m_iReplaceValue, block.data(), (int) block.size(), SQLITE_TRANSIENT);
+            res = sqlite3_bind_blob(m_pstmtReplace, m_iReplaceValue, block.data(), (::i32) block.size(), SQLITE_TRANSIENT);
 
             if (res != SQLITE_OK)
             {
@@ -815,7 +856,7 @@ namespace sqlite
       if (m_pstmtSelect == nullptr)
       {
 
-         int iResult = sqlite3_prepare_v2(
+         ::i32 iResult = sqlite3_prepare_v2(
             (sqlite3 *) get_handle(),
             "select `value` FROM `blobtable` WHERE `id` = :id;",
             -1,
@@ -857,9 +898,9 @@ namespace sqlite
 
       }
 
-      int iLength = (int) scopedstrKey.length();
+      ::i32 iLength = (::i32) scopedstrKey.length();
 
-      int res = sqlite3_bind_text(m_pstmtSelect, m_iSelectId, scopedstrKey, (int) iLength, SQLITE_TRANSIENT);
+      ::i32 res = sqlite3_bind_text(m_pstmtSelect, m_iSelectId, scopedstrKey, (::i32) iLength, SQLITE_TRANSIENT);
 
       if (res != SQLITE_OK)
       {
@@ -915,7 +956,7 @@ namespace sqlite
 
 
 extern "C"
-int database_sqlite3_sqlite_callback(void * res_ptr,int ncol, char** reslt,char** cols)
+::i32 database_sqlite3_sqlite_callback(void * res_ptr,::i32 ncol, char_pointer * reslt,char_pointer * cols)
 {
 
    database::result_set * presultset = (database::result_set*)res_ptr;//dynamic_cast<result_set*>(res_ptr);
@@ -971,7 +1012,7 @@ int database_sqlite3_sqlite_callback(void * res_ptr,int ncol, char** reslt,char*
       if (iMaxRow > 0 && iCurrentLine >= iMaxRow)
       {
 
-         int iAbort = 1;
+         ::i32 iAbort = 1;
 
          return iAbort;
 
@@ -983,7 +1024,7 @@ int database_sqlite3_sqlite_callback(void * res_ptr,int ncol, char** reslt,char*
 
       ::collection::count iMaxColumn = minimum_non_negative((::collection::count) ncol, presultset->m_iMaxColumnCount);
 
-      for (int i = 0; i < iMaxColumn; i++)
+      for (::i32 i = 0; i < iMaxColumn; i++)
       {
 
          if (reslt[i] == nullptr)
@@ -1005,7 +1046,7 @@ int database_sqlite3_sqlite_callback(void * res_ptr,int ncol, char** reslt,char*
 
       prowa->set_at_grow(iCurrentLine, prow);
 
-      int iAbort = iMaxRow > 0 && prowa->get_size() >= iMaxRow;
+      ::i32 iAbort = iMaxRow > 0 && prowa->get_size() >= iMaxRow;
 
       return iAbort;
 

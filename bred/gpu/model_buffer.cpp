@@ -1,5 +1,5 @@
 // Created by camilo on 2025-06-11 01:08 <3ThomasBorregaardSørensen!!
-#include "framework.h"
+#include "platform.h"
 #include "command_buffer.h"
 #include "context.h"
 #include "frame.h"
@@ -51,8 +51,8 @@ namespace gpu
 
       initialize_gpu_context_object(pcontext);
 
-      float y0;
-      float y1;
+      ::f32 y0;
+      ::f32 y1;
 
       if (bYSwap)
       {
@@ -110,48 +110,93 @@ namespace gpu
    }
 
 
-   void model_buffer::sequence2_uv_create_fullscreen_quad(::gpu::context * pgpucontext)
+   void model_buffer::sequence2_uv_create_fullscreen_quad(
+    ::gpu::context * pgpucontext,
+    const ::i32_rectangle & rectangleQuad,
+    const ::i32_size & sizeQuadRaw,
+    bool bYSwap)
    {
 
       initialize_gpu_context_object(pgpucontext);
 
-      // Vertex data: (x, y, u, v)
-#if 1
-      ::array< ::graphics3d::sequence2_uv > quadvertexes = {
-         //  Position   TexCoords
-         {{ -1.0f,  1.0f},{  0.0f, 1.0f}}, // Top-left
-         {{-1.0f, -1.0f}, { 0.0f, 0.0f}}, // Bottom-left
-          {{1.0f, -1.0f}, { 1.0f, 0.0f}}, // Bottom-right
+      //
+      // Destination geometry:
+      // always fills the current viewport.
+      //
+      constexpr ::f32 left = -1.0f;
+      constexpr ::f32 right = 1.0f;
+      constexpr ::f32 top = 1.0f;
+      constexpr ::f32 bottom = -1.0f;
 
-         {{-1.0f,  1.0f}, { 0.0f, 1.0f}}, // Top-left
-          {{1.0f, -1.0f}, { 1.0f, 0.0f}}, // Bottom-right
-          {{1.0f,  1.0f}, { 1.0f, 1.0f}}  // Top-right
+
+      //
+      // Default source UVs: whole texture.
+      //
+      ::f32 left2 = 0.0f;
+      ::f32 right2 = 1.0f;
+      ::f32 top2 = 1.0f;
+      ::f32 bottom2 = 0.0f;
+
+
+      if (rectangleQuad.is_set() && sizeQuadRaw.is_set())
+      {
+
+         left2 =
+            (::f32)rectangleQuad.left /
+            (::f32)sizeQuadRaw.cx;
+
+         right2 =
+            (::f32)rectangleQuad.right /
+            (::f32)sizeQuadRaw.cx;
+
+         //
+         // rectangleQuad uses top-left screen coordinates,
+         // while OpenGL texture coordinates use bottom-left.
+         //
+         top2 =
+            (::f32)(sizeQuadRaw.cy - rectangleQuad.top) /
+            (::f32)sizeQuadRaw.cy;
+
+         bottom2 =
+            (::f32)(sizeQuadRaw.cy - rectangleQuad.bottom) /
+            (::f32)sizeQuadRaw.cy;
+
+      }
+
+
+      //
+      // Flip only the texture sampling orientation.
+      // Do not change the geometry/winding.
+      //
+      if (bYSwap)
+      {
+
+         auto temp = top2;
+
+         top2 = bottom2;
+         bottom2 = temp;
+
+      }
+
+
+      ::array<::graphics3d::sequence2_uv> quadvertexes =
+      {
+
+         // Position             Texture coordinate
+
+         {{left,  top},          {left2,  top2}},       // Top-left
+         {{left,  bottom},       {left2,  bottom2}},    // Bottom-left
+         {{right, bottom},       {right2, bottom2}},    // Bottom-right
+
+         {{left,  top},          {left2,  top2}},       // Top-left
+         {{right, bottom},       {right2, bottom2}},    // Bottom-right
+         {{right, top},          {right2, top2}},       // Top-right
+
       };
-#else
-      ::array < ::graphics3d::sequence2_uv >quadvertexes = {
-         //  Position   TexCoords
-         {{ 0.0f,  1.0f}, { 0.0f, 1.0f}}, // Top-left
-         {{0.0f, 0.0f}, { 0.0f, 0.0f}}, // Bottom-left
-          {{1.0f, 0.0f}, { 1.0f, 0.0f}}, // Bottom-right
-
-         {{0.0f,  1.0f}, { 0.0f, 1.0f}}, // Top-left
-          {{1.0f, 0.0f}, { 1.0f, 0.0f}}, // Bottom-right
-          {{1.0f,  1.0f},{  1.0f, 1.0f}}  // Top-right
-      };
-#endif
-
-      //this->bind2(pgpuframe->m_pgpucommandbuffer);
 
 
-      this->static_initialize_vertexes<::graphics3d::sequence2_uv >(
+      static_initialize_vertexes<::graphics3d::sequence2_uv>(
          quadvertexes);
-
-      //this->unbind(pgpuframe->m_pgpucommandbuffer);
-
-
-
-      //this->set_vertex_array<::graphics3d::sequence2_uv >(quadvertexes, 6);
-
 
    }
 
@@ -200,18 +245,18 @@ namespace gpu
 
 
    void model_buffer::sequence3_color_set_rectangle(
-      const ::double_point points1[4],
+      const ::f64_point points1[4],
       const  ::color::color& color,
-      const ::double_size& size)
+      const ::f64_size& size)
    {
 
 
    //   //void editQuadVertexBuffer(
    //   //   VkDevice device,
    //   //   VkDeviceMemory outMemory,
-   //   //   const ::double_point points1[4],
+   //   //   const ::f64_point points1[4],
    //   //   const  ::color::color & color,
-   //   //   const ::double_size & size)
+   //   //   const ::f64_size & size)
    //   //{
    //   //   VkBuffer vertexBuffer;
 
@@ -225,7 +270,7 @@ namespace gpu
    //   m.scale(2.0 / size.cx, 2.0 / size.cy);
    //   m.translate(-1.0, -1.0);
 
-   //   ::double_point points[4];
+   //   ::f64_point points[4];
 
    //   points[0] = points1[0]; // top-left
    //   points[1] = points1[1]; // top-right
@@ -237,15 +282,15 @@ namespace gpu
    //   m.transform(points[2]);
    //   m.transform(points[3]);
 
-   //   float fA = color.f32_opacity();
-   //   //float fR = color.f32_red();
-   //   //float fG = color.f32_green();
-   //   //float fB = color.f32_blue();
-   //   float fR = color.f32_red() * fA;
-   //   float fG = color.f32_green() * fA;
-   //   float fB = color.f32_blue() * fA;
+   //   ::f32 fA = color.f32_opacity();
+   //   //::f32 fR = color.f32_red();
+   //   //::f32 fG = color.f32_green();
+   //   //::f32 fB = color.f32_blue();
+   //   ::f32 fR = color.f32_red() * fA;
+   //   ::f32 fG = color.f32_green() * fA;
+   //   ::f32 fB = color.f32_blue() * fA;
 
-   //   float g_z = 0.0f; // Assuming z is 0 for 2D rendering, adjust as needed
+   //   ::f32 g_z = 0.0f; // Assuming z is 0 for 2D rendering, adjust as needed
 
    //   auto data = this->map_base < graphics3d::sequence3_color > ();
 
@@ -260,13 +305,13 @@ namespace gpu
 
    //   //graphics3d::sequence3_color quadvertexes[] = {
    //   //   // Triangle 1
-   //   //   {{(float)points[0].x, (float)points[0].y, g_z}, {fR, fG, fB, fA}}, // Red
-   //   //   {{(float)points[1].x, (float)points[1].y, g_z}, {fR, fG, fB, fA}}, // Green
-   //   //   {{(float)points[2].x, (float)points[2].y, g_z}, {fR, fG, fB, fA}}, // Blue
+   //   //   {{(::f32)points[0].x, (::f32)points[0].y, g_z}, {fR, fG, fB, fA}}, // Red
+   //   //   {{(::f32)points[1].x, (::f32)points[1].y, g_z}, {fR, fG, fB, fA}}, // Green
+   //   //   {{(::f32)points[2].x, (::f32)points[2].y, g_z}, {fR, fG, fB, fA}}, // Blue
    //   //   // Triangle 2
-   //   //   {{(float)points[0].x, (float)points[0].y, g_z}, {fR, fG, fB, fA}}, // Green
-   //   //   {{(float)points[2].x, (float)points[2].y, g_z}, {fR, fG, fB, fA}}, // Yellow
-   //   //   {{(float)points[3].x, (float)points[3].y, g_z}, {fR, fG, fB, fA}}, // Blue
+   //   //   {{(::f32)points[0].x, (::f32)points[0].y, g_z}, {fR, fG, fB, fA}}, // Green
+   //   //   {{(::f32)points[2].x, (::f32)points[2].y, g_z}, {fR, fG, fB, fA}}, // Yellow
+   //   //   {{(::f32)points[3].x, (::f32)points[3].y, g_z}, {fR, fG, fB, fA}}, // Blue
    //   //};
 
    //   //m_pbufferVertex->assign(::as_memory_block(quadvertexes));
@@ -275,18 +320,18 @@ namespace gpu
 
    
    void model_buffer::sequence2_color_set_rectangle(
-      const ::double_point points1[4],
+      const ::f64_point points1[4],
       const  ::color::color& color,
-      const ::double_size& size)
+      const ::f64_size& size)
    {
 
 
       //void editQuadVertexBuffer(
       //   VkDevice device,
       //   VkDeviceMemory outMemory,
-      //   const ::double_point points1[4],
+      //   const ::f64_point points1[4],
       //   const  ::color::color & color,
-      //   const ::double_size & size)
+      //   const ::f64_size & size)
       //{
       //   VkBuffer vertexBuffer;
 
@@ -300,7 +345,7 @@ namespace gpu
       m.scale(2.0 / size.cx, 2.0 / size.cy);
       m.translate(-1.0, -1.0);
 
-      ::double_point points[4];
+      ::f64_point points[4];
 
       points[0] = points1[0]; // top-left
       points[1] = points1[1]; // top-right
@@ -312,25 +357,25 @@ namespace gpu
       m.transform(points[2]);
       m.transform(points[3]);
 
-      float fA = color.f32_opacity();
-      //float fR = color.f32_red();
-      //float fG = color.f32_green();
-      //float fB = color.f32_blue();
-      float fR = color.f32_red() * fA;
-      float fG = color.f32_green() * fA;
-      float fB = color.f32_blue() * fA;
+      ::f32 fA = color.f32_opacity();
+      //::f32 fR = color.f32_red();
+      //::f32 fG = color.f32_green();
+      //::f32 fB = color.f32_blue();
+      ::f32 fR = color.f32_red() * fA;
+      ::f32 fG = color.f32_green() * fA;
+      ::f32 fB = color.f32_blue() * fA;
 
-      //float g_z = 0.0f; // Assuming z is 0 for 2D rendering, adjust as needed
+      //::f32 g_z = 0.0f; // Assuming z is 0 for 2D rendering, adjust as needed
 
       ::array<::graphics3d::sequence2_color> quadvertexes = {
          // Triangle 1
-         {{(float)points[0].x, (float)points[0].y}, {fR, fG, fB, fA}}, // Red
-         {{(float)points[1].x, (float)points[1].y}, {fR, fG, fB, fA}}, // Green
-         {{(float)points[2].x, (float)points[2].y}, {fR, fG, fB, fA}}, // Blue
+         {{(::f32)points[0].x, (::f32)points[0].y}, {fR, fG, fB, fA}}, // Red
+         {{(::f32)points[1].x, (::f32)points[1].y}, {fR, fG, fB, fA}}, // Green
+         {{(::f32)points[2].x, (::f32)points[2].y}, {fR, fG, fB, fA}}, // Blue
          // Triangle 2
-         {{(float)points[0].x, (float)points[0].y}, {fR, fG, fB, fA}}, // Green
-         {{(float)points[2].x, (float)points[2].y}, {fR, fG, fB, fA}}, // Yellow
-         {{(float)points[3].x, (float)points[3].y}, {fR, fG, fB, fA}}, // Blue
+         {{(::f32)points[0].x, (::f32)points[0].y}, {fR, fG, fB, fA}}, // Green
+         {{(::f32)points[2].x, (::f32)points[2].y}, {fR, fG, fB, fA}}, // Yellow
+         {{(::f32)points[3].x, (::f32)points[3].y}, {fR, fG, fB, fA}}, // Blue
       };
 
       this->set_vertexes(quadvertexes);
@@ -341,7 +386,7 @@ namespace gpu
 
 
    void model_buffer::sequence2_color_set_rectangle(
-      const ::double_point * pointa,
+      const ::f64_point * pointa,
       const  ::color::color& color)
    {
 
@@ -352,25 +397,25 @@ namespace gpu
          //  3 l,b
 
 
-      float fA = color.f32_opacity();
-      //float fR = color.f32_red();
-      //float fG = color.f32_green();
-      //float fB = color.f32_blue();
-      float fR = color.f32_red() * fA;
-      float fG = color.f32_green() * fA;
-      float fB = color.f32_blue() * fA;
+      ::f32 fA = color.f32_opacity();
+      //::f32 fR = color.f32_red();
+      //::f32 fG = color.f32_green();
+      //::f32 fB = color.f32_blue();
+      ::f32 fR = color.f32_red() * fA;
+      ::f32 fG = color.f32_green() * fA;
+      ::f32 fB = color.f32_blue() * fA;
 
-      //float g_z = 0.0f; // Assuming z is 0 for 2D rendering, adjust as needed
+      //::f32 g_z = 0.0f; // Assuming z is 0 for 2D rendering, adjust as needed
 
       ::array<::graphics3d::sequence2_color> quadvertexes = {
          // Triangle 1
-         {{(float)pointa[0].x, (float)pointa[0].y}, {fR, fG, fB, fA}}, // Red
-         {{(float)pointa[1].x, (float)pointa[1].y}, {fR, fG, fB, fA}}, // Green
-         {{(float)pointa[2].x, (float)pointa[2].y}, {fR, fG, fB, fA}}, // Blue
+         {{(::f32)pointa[0].x, (::f32)pointa[0].y}, {fR, fG, fB, fA}}, // Red
+         {{(::f32)pointa[1].x, (::f32)pointa[1].y}, {fR, fG, fB, fA}}, // Green
+         {{(::f32)pointa[2].x, (::f32)pointa[2].y}, {fR, fG, fB, fA}}, // Blue
          // Triangle 2
-         {{(float)pointa[0].x, (float)pointa[0].y}, {fR, fG, fB, fA}}, // Green
-         {{(float)pointa[2].x, (float)pointa[2].y}, {fR, fG, fB, fA}}, // Yellow
-         {{(float)pointa[3].x, (float)pointa[3].y}, {fR, fG, fB, fA}}, // Blue
+         {{(::f32)pointa[0].x, (::f32)pointa[0].y}, {fR, fG, fB, fA}}, // Green
+         {{(::f32)pointa[2].x, (::f32)pointa[2].y}, {fR, fG, fB, fA}}, // Yellow
+         {{(::f32)pointa[3].x, (::f32)pointa[3].y}, {fR, fG, fB, fA}}, // Blue
       };
 
       this->set_vertexes(quadvertexes);
@@ -382,10 +427,10 @@ namespace gpu
    
    //
    void model_buffer::sequence3_color_set_line(
-      const ::double_point& pointA,
-      const ::double_point& pointB,
+      const ::f64_point& pointA,
+      const ::f64_point& pointB,
       const  ::color::color& color,
-      const ::double_size& size)
+      const ::f64_size& size)
    {
 //      VkBuffer vertexBuffer;
 
@@ -403,23 +448,23 @@ namespace gpu
       //   {{-0.5f,  0.5f}, {0.0f, 0.0f, 1.0f, 0.5f}}, // Blue
       //};
 
-      float fA = color.f32_opacity();
-      ////float fR = color.f32_red();
-      ////float fG = color.f32_green();
-      ////float fB = color.f32_blue();
-      float fR = color.f32_red() * fA;
-      float fG = color.f32_green() * fA;
-      float fB = color.f32_blue() * fA;
+      ::f32 fA = color.f32_opacity();
+      ////::f32 fR = color.f32_red();
+      ////::f32 fG = color.f32_green();
+      ////::f32 fB = color.f32_blue();
+      ::f32 fR = color.f32_red() * fA;
+      ::f32 fG = color.f32_green() * fA;
+      ::f32 fB = color.f32_blue() * fA;
 
 
       //rectangle is x0 y0 w100 h100;
       // size(100, 100) l = (0 - 100 / 2) / 100 = -0.5
       // size(100, 100) r = (100 - 100 / 2) / 100 = 0.5
 
-      //float l = (float)(2. * (rectangle.left - size.cx/2.)/ (size.cx));
-      //float r = (float)(2. * (rectangle.right - size.cx/2.) / (size.cx));
-      //float t = (float)(2. * (rectangle.bottom - size.cy/2.) / (size.cy));
-      //float b = (float)(2. * (rectangle.top - size.cy/2.) / (size.cy));
+      //::f32 l = (::f32)(2. * (rectangle.left - size.cx/2.)/ (size.cx));
+      //::f32 r = (::f32)(2. * (rectangle.right - size.cx/2.) / (size.cx));
+      //::f32 t = (::f32)(2. * (rectangle.bottom - size.cy/2.) / (size.cy));
+      //::f32 b = (::f32)(2. * (rectangle.top - size.cy/2.) / (size.cy));
 
       //  0 l,t
       //  1 r,t
@@ -430,7 +475,7 @@ namespace gpu
       m.scale(2.0 / size.cx, 2.0 / size.cy);
       m.translate(-1.0, -1.0);
 
-      ::double_point points[2];
+      ::f64_point points[2];
 
       points[0] = pointA;
       points[1] = pointB;
@@ -439,11 +484,11 @@ namespace gpu
       m.transform(points[1]);
 
 
-      float g_z = 0.f;
+      ::f32 g_z = 0.f;
 
       graphics3d::sequence3_color linevertexes[] = {
-         {{(float)points[0].x, (float)points[0].y, g_z}, {fR, fG, fB, fA}},
-         {{(float)points[1].x, (float)points[1].y, g_z}, {fR, fG, fB, fA}},
+         {{(::f32)points[0].x, (::f32)points[0].y, g_z}, {fR, fG, fB, fA}},
+         {{(::f32)points[1].x, (::f32)points[1].y, g_z}, {fR, fG, fB, fA}},
       };
 
 
@@ -515,10 +560,10 @@ namespace gpu
 
 
    void model_buffer::sequence2_color_set_line(
-      const ::double_point& pointA,
-      const ::double_point& pointB,
+      const ::f64_point& pointA,
+      const ::f64_point& pointB,
       const  ::color::color& color,
-      const ::double_size& size)
+      const ::f64_size& size)
    {
       //      VkBuffer vertexBuffer;
 
@@ -536,23 +581,23 @@ namespace gpu
             //   {{-0.5f,  0.5f}, {0.0f, 0.0f, 1.0f, 0.5f}}, // Blue
             //};
 
-      float fA = color.f32_opacity();
-      ////float fR = color.f32_red();
-      ////float fG = color.f32_green();
-      ////float fB = color.f32_blue();
-      float fR = color.f32_red() * fA;
-      float fG = color.f32_green() * fA;
-      float fB = color.f32_blue() * fA;
+      ::f32 fA = color.f32_opacity();
+      ////::f32 fR = color.f32_red();
+      ////::f32 fG = color.f32_green();
+      ////::f32 fB = color.f32_blue();
+      ::f32 fR = color.f32_red() * fA;
+      ::f32 fG = color.f32_green() * fA;
+      ::f32 fB = color.f32_blue() * fA;
 
 
       //rectangle is x0 y0 w100 h100;
       // size(100, 100) l = (0 - 100 / 2) / 100 = -0.5
       // size(100, 100) r = (100 - 100 / 2) / 100 = 0.5
 
-      //float l = (float)(2. * (rectangle.left - size.cx/2.)/ (size.cx));
-      //float r = (float)(2. * (rectangle.right - size.cx/2.) / (size.cx));
-      //float t = (float)(2. * (rectangle.bottom - size.cy/2.) / (size.cy));
-      //float b = (float)(2. * (rectangle.top - size.cy/2.) / (size.cy));
+      //::f32 l = (::f32)(2. * (rectangle.left - size.cx/2.)/ (size.cx));
+      //::f32 r = (::f32)(2. * (rectangle.right - size.cx/2.) / (size.cx));
+      //::f32 t = (::f32)(2. * (rectangle.bottom - size.cy/2.) / (size.cy));
+      //::f32 b = (::f32)(2. * (rectangle.top - size.cy/2.) / (size.cy));
 
       //  0 l,t
       //  1 r,t
@@ -563,7 +608,7 @@ namespace gpu
       m.scale(2.0 / size.cx, 2.0 / size.cy);
       m.translate(-1.0, -1.0);
 
-      ::double_point points[2];
+      ::f64_point points[2];
 
       points[0] = pointA;
       points[1] = pointB;
@@ -572,11 +617,11 @@ namespace gpu
       m.transform(points[1]);
 
 
-      //float g_z = 0.f;
+      //::f32 g_z = 0.f;
 
       graphics3d::sequence2_color linevertexes[] = {
-         {{(float)points[0].x, (float)points[0].y}, {fR, fG, fB, fA}},
-         {{(float)points[1].x, (float)points[1].y}, {fR, fG, fB, fA}},
+         {{(::f32)points[0].x, (::f32)points[0].y}, {fR, fG, fB, fA}},
+         {{(::f32)points[1].x, (::f32)points[1].y}, {fR, fG, fB, fA}},
       };
 
 
@@ -834,7 +879,7 @@ namespace gpu
    }
 
 
-   void model_buffer::initialize_dummy_model(::gpu::context* pgpucontext, int iVertexCount)
+   void model_buffer::initialize_dummy_model(::gpu::context* pgpucontext, ::i32 iVertexCount)
    {
 
       initialize_gpu_context_object(pgpucontext);
@@ -852,9 +897,9 @@ namespace gpu
    void model_buffer::_static_initialize_vertex_buffer(const ::block & blockVertexData)
    {
 
-      //m_iVertexCount = (int) iVertexCount;
+      //m_iVertexCount = (::i32) iVertexCount;
 
-      //m_iVertexTypeSize = (int) iTypeSize;
+      //m_iVertexTypeSize = (::i32) iTypeSize;
 
       //auto size = iTypeSize * iVertexCount;
 
@@ -871,9 +916,9 @@ namespace gpu
    void model_buffer::_static_initialize_index_buffer(const ::block & blockIndexData)
    {
 
-      //m_iIndexCount = (int) iIndexCount;
+      //m_iIndexCount = (::i32) iIndexCount;
 
-      //m_iIndexTypeSize = (int) iTypeSize;
+      //m_iIndexTypeSize = (::i32) iTypeSize;
 
       //auto size = iIndexCount * m_iIndexTypeSize;
 
@@ -894,7 +939,7 @@ namespace gpu
 
    //   m_iVertexTypeSize = -1;
 
-   //   m_iVertexByteSize = (int) blockvertexes.size();
+   //   m_iVertexByteSize = (::i32) blockvertexes.size();
 
    //   defer_constructø(m_pbufferVertex);
 
@@ -916,7 +961,7 @@ namespace gpu
 
    //   m_iIndexTypeSize = -1;
 
-   //   m_iIndexByteSize = (int)blockindexes.size();
+   //   m_iIndexByteSize = (::i32)blockindexes.size();
 
    //   defer_constructø(m_pbufferIndex);
 
@@ -949,7 +994,7 @@ namespace gpu
    }
 
 
-   void model_buffer::initialize_dummy_model(::gpu::renderer *pgpurenderer, int ivertexes)
+   void model_buffer::initialize_dummy_model(::gpu::renderer *pgpurenderer, ::i32 ivertexes)
    {
 
       initialize(pgpurenderer);

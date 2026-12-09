@@ -2,12 +2,13 @@
 // camilo on 2025-06-26 03:46 <3ThomasBorregaardSørensen!!
 // Created by camilo on 2025-06-23 00:14 <3ThomasBorregaardSørensen!!
 #pragma once
-#include "fence.h"
+
 
 
 namespace gpu
 {
 
+   class command_buffer_lease;
 
    class CLASS_DECL_BRED command_buffer :
       virtual public ::particle
@@ -39,6 +40,11 @@ namespace gpu
       //::gpu::binding_set_pointer           m_pbindingsetCurrent;
       ::pointer_array < ::gpu::semaphore >   m_semaphoreaWait;
       ::pointer_array < ::gpu::semaphore >   m_semaphoreaSignal;
+      ::array<::gpu::enum_pipeline_stage>    m_epipelinestageaWait;
+
+      // Non-owning, thread-confined link to the lease currently owning this buffer.
+      // Updated on lease moves and cleared before submission or cancellation.
+      ::gpu::command_buffer_lease *          m_pgpucommandbufferlease = nullptr;
 
       command_buffer();
       ~command_buffer() override;
@@ -52,22 +58,26 @@ namespace gpu
 
       virtual void wait_commands_to_execute();
 
-      virtual void set_viewport(const ::int_rectangle& rectangle);
+      virtual void clear_rectangle(::gpu::texture * pgputexture, const ::i32_rectangle & rectangle, const ::color::color & color);
 
-      virtual void set_scissor(const ::int_rectangle& rectangle);
+      virtual void clear(::gpu::texture * pgputexture, const ::color::color & color);
+
+      virtual void set_viewport(const ::i32_rectangle & rectangle, const ::i32_size & sizeRaw = {});
+
+      virtual void set_scissor(const ::i32_rectangle & rectangle, const ::i32_size & sizeRaw = {});
 
       virtual void reset();
 
       virtual ::gpu::fence * insert_gpu_fence(bool bCreateSignaled);
 
-      virtual void begin_render(::gpu::shader * pgpushader, ::gpu::texture * pgputextureTarget);
+      virtual void begin_render(::gpu::shader * pgpushader, ::gpu::texture_site * pgputexturesiteTarget);
       virtual void set_shader(::gpu::shader *pgpushader);
 
       virtual void end_render();
 
       virtual void set_block3(::gpu::block *pgpublock);
-      virtual void bind_slot_set(int iSet, ::gpu::binding_slot_set *pgpubindingslotset);
-      virtual void set_source(::gpu::texture *pgputexture);
+      virtual void bind_slot_set(::i32 iSet, ::gpu::binding_slot_set *pgpubindingslotset);
+      virtual void set_source(::gpu::texture_site *pgputexturesite);
       virtual void set_source(::gpu::pixmap *pgpupixmap);
       virtual void set_model2(::graphics3d::renderable *prenderable);
       //virtual void draw_model(::graphics3d::renderable *prenderable);
@@ -89,10 +99,10 @@ namespace gpu
 
       //virtual void set_primitive_topology_triangle_strip();
 
-      virtual void draw_int_a_count(int a);
+      virtual void draw_int_a_count(::i32 a);
 
-      virtual void draw_vertexes(int iVertexCount);
-      virtual void draw_indexes(int iIndexCount);
+      virtual void draw_vertexes(::i32 iVertexCount);
+      virtual void draw_indexes(::i32 iIndexCount);
 
 
       virtual void draw(::gpu::pixmap * ppixmap);

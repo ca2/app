@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 //#include "library.h"
 
 #include "acme/_operating_system.h"
@@ -24,7 +24,7 @@ namespace windows
       if (hmodule)
       {
 
-         return ::GetProcAddress(hmodule, scopedstrSymbolName);
+         return (void *) ::GetProcAddress(hmodule, scopedstrSymbolName);
 
       }
 

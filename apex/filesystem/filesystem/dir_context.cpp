@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "directory_context.h"
 #include "file_context.h"
 #include "directory_system.h"
@@ -117,7 +117,7 @@ void directory_context::init_context()
 }
 
 
-inline bool myspace(char ch)
+inline bool myspace(::i8 ch)
 {
    return ch == ' ' ||
       ch == '\t' ||
@@ -883,7 +883,7 @@ bool directory_context::is_cached(bool& bIs, const ::file::path& path)
 
       bool bHasSubFolder;
 
-      //            unsigned int dwLastError;
+      //            ::u32 dwLastError;
 
                   //if (m_isdirmap.find(pcszPath, bHasSubFolder, dwLastError))
 
@@ -983,7 +983,7 @@ bool directory_context::is_cached(bool& bIs, const ::file::path& path)
 
    //         bool bHasSubFolder;
 
-   //         unsigned int dwLastError;
+   //         ::u32 dwLastError;
 
             //if (!m_isdirmap.find(pcszPath, bHasSubFolder, dwLastError))
 
@@ -1013,7 +1013,7 @@ bool directory_context::is(const ::file::path& pathParam)
    if (pathParam.case_insensitive_begins("appmatter://"))
    {
 
-      path = psystem->m_pdirectorysystem->m_pathLocalAppMatterFolder / path.substr(12);
+      path = psystem->m_pdirectorysystem->local_app_matter_folder() / path.substr(12);
 
    }
    else
@@ -1217,7 +1217,7 @@ bool directory_context::name_is(const ::file::path& strPath)
       }
 
       //      zip_context zip(this);
-            //            unsigned int dwLastError;
+            //            ::u32 dwLastError;
                         //if (m_isdirmap.find(strPath, bHasSubFolder, dwLastError))
                         //   return bHasSubFolder;
         //    bHasSubFolder = zip.has_sub_folder(strPath);
@@ -1238,15 +1238,15 @@ bool directory_context::name_is(const ::file::path& strPath)
 //      }
 //
 //
-//      bool directory_context::is_dir_map::find(const ::file::path & path, bool &bIsDir, unsigned int & dwLastError)
+//      bool directory_context::is_dir_map::find(const ::file::path & path, bool &bIsDir, ::u32 & dwLastError)
 //      {
 //
-//         return find(path, bIsDir, dwLastError, (int) path.length());
+//         return find(path, bIsDir, dwLastError, (::i32) path.length());
 //
 //      }
 //
 //
-//      bool directory_context::is_dir_map::find(const ::file::path & path, bool &bIsDir, unsigned int &dwLastError, int iLastChar)
+//      bool directory_context::is_dir_map::find(const ::file::path & path, bool &bIsDir, ::u32 &dwLastError, ::i32 iLastChar)
 //      {
 //
 //         if (path.get_length() <= 0)
@@ -1285,7 +1285,7 @@ bool directory_context::name_is(const ::file::path& strPath)
 //      }
 //
 //
-//      bool directory_context::is_dir_map::lookup_dynamic(const ::file::path & path, bool &bIsDir, unsigned int & dwLastError, int iLastChar)
+//      bool directory_context::is_dir_map::lookup_dynamic(const ::file::path & path, bool &bIsDir, ::u32 & dwLastError, ::i32 iLastChar)
 //      {
 //
 //         is_dir * pdir = this;
@@ -1361,12 +1361,12 @@ bool directory_context::name_is(const ::file::path& strPath)
 //      }
 //
 //
-//      bool directory_context::is_dir_map::lookup_small(const ::file::path & path,bool &bIsDir,unsigned int &dwLastError, int iLastChar)
+//      bool directory_context::is_dir_map::lookup_small(const ::file::path & path,bool &bIsDir,::u32 &dwLastError, ::i32 iLastChar)
 //      {
 //
 //         const_char_pointer pszEnd = path.c_str() + iLastChar;
 //
-//         char sz[2048];
+//         ::i8 sz[2048];
 //
 //         is_dir_work find;
 //
@@ -1376,14 +1376,14 @@ bool directory_context::name_is(const ::file::path& strPath)
 //
 //         is_dir * pdir = this;
 //
-//         char * psz3 = find.m_psz;
+//         char_pointer psz3 = find.m_psz;
 //
 //         while (scopedstr3 != nullptr && psz3 < pszEnd)
 //         {
 //
-//            char * psz1 = strchr(find.m_psz, '/');
+//            char_pointer psz1 = strchr(find.m_psz, '/');
 //
-//            char * psz2 = strchr(find.m_psz, '\\');
+//            char_pointer psz2 = strchr(find.m_psz, '\\');
 //
 //            psz3 = min_non_null(scopedstr1, psz2);
 //
@@ -1522,7 +1522,7 @@ bool directory_context::name_is(const ::file::path& strPath)
 //      }
 //
 //
-//      void directory_context::is_dir_map::set(const ::file::path & path,bool bIsDir,unsigned int dwLastError)
+//      void directory_context::is_dir_map::set(const ::file::path & path,bool bIsDir,::u32 dwLastError)
 //      {
 //
 //         critical_section_lock synchronouslock(m_criticalsection);
@@ -1672,7 +1672,7 @@ bool directory_context::name_is(const ::file::path& strPath)
 
    auto psystem = system();
 
-   return psystem->m_pdirectorysystem->m_pathInstall;
+   return psystem->m_pdirectorysystem->installed_path();
 
 }
 
@@ -1684,7 +1684,7 @@ bool directory_context::name_is(const ::file::path& strPath)
 
    auto psystem = system();
 
-   return psystem->m_pdirectorysystem->m_pathCa2Config;
+   return psystem->m_pdirectorysystem->ca2_config_path();
 
 }
 
@@ -1696,7 +1696,7 @@ bool directory_context::name_is(const ::file::path& strPath)
 
    auto psystem = system();
 
-   return psystem->m_pdirectorysystem->m_pathHome;
+   return psystem->m_pdirectorysystem->home_path();
 
 }
 
@@ -1915,7 +1915,7 @@ bool directory_context::matter_enumerate(const ::file::path& path, ::file::listi
 
          auto purl = psystem->url();
 
-         string strUrl = "https://api.ca2.network/api/matter/list_dir?dir=" + ::url::encode(strMatter);
+         string strUrl = "https://api.ca2.site/api/matter/list_dir?dir=" + ::url::encode(strMatter);
 
          strLs = http()->get(strUrl, set);
 
@@ -2096,14 +2096,14 @@ bool directory_context::matter_enumerate(const ::file::path& path, ::file::listi
    if (psystem->m_pdirectorysystem->m_bMatterFromHttpCache)
    {
 
-      if (psystem->m_pdirectorysystem->m_pathLocalAppMatterCacheFolder.has_character())
+      if (psystem->m_pdirectorysystem->local_app_matter_cache_folder().has_character())
       {
 
          ::file::path pathLs0 = straMatterLocator.first();
 
          pathLs0 /= m_papplication->get_locale_schema_dir();
 
-         pathCache = psystem->m_pdirectorysystem->m_pathLocalAppMatterCacheFolder / pathLs0 / patha[0] + ".map_question";
+         pathCache = psystem->m_pdirectorysystem->local_app_matter_cache_folder() / pathLs0 / patha[0] + ".map_question";
 
          information() << "cache map_base path: " << pathCache;
 
@@ -2112,7 +2112,7 @@ bool directory_context::matter_enumerate(const ::file::path& path, ::file::listi
          if (path.case_insensitive_begins_eat("itdoesntexist."))
          {
 
-            class ::time t = millisecond_time(::as_long_long(path));
+            class ::time t = millisecond_time(::as_i64(path));
 
             auto elapsed = t.elapsed();
 
@@ -2140,7 +2140,7 @@ bool directory_context::matter_enumerate(const ::file::path& path, ::file::listi
             if (strFinal.case_insensitive_begins("appmatter://"))
             {
 
-               strFinal = psystem->m_pdirectorysystem->m_pathLocalAppMatterFolder / strFinal.substr(12);
+               strFinal = psystem->m_pdirectorysystem->local_app_matter_folder() / strFinal.substr(12);
 
             }
 
@@ -2247,13 +2247,13 @@ bool directory_context::matter_enumerate(const ::file::path& path, ::file::listi
       //if (bDir)
       //{
 
-      strUrl = "https://ca2.network/api/matter/query?candidate=" + strParam;
+      strUrl = "https://ca2.site/api/matter/query?candidate=" + strParam;
 
       //}
       //else
       //{
 
-        // strUrl = "https://ca2.network/api/matter/query_file?candidate=" + strParam;
+        // strUrl = "https://ca2.site/api/matter/query_file?candidate=" + strParam;
 
       //}
 
@@ -2263,8 +2263,8 @@ bool directory_context::matter_enumerate(const ::file::path& path, ::file::listi
 
       bool bDir = strMatter.ends("/");
 
-      //strMatter.replace("https://ca2.network/", string(get_server_ca2_cc()));
-      strMatter.replace_with("https://ca2.network/", "https://ca2.network/");
+      //strMatter.replace("https://ca2.site/", string(get_server_ca2_cc()));
+      strMatter.replace_with("https://ca2.site/", "https://ca2.site/");
 
 
       //informationf("");
@@ -2291,7 +2291,7 @@ bool directory_context::matter_enumerate(const ::file::path& path, ::file::listi
          if (bDir)
          {
 
-            directory_system()->create(psystem->m_pdirectorysystem->m_pathLocalAppMatterFolder / strMatter);
+            directory_system()->create(psystem->m_pdirectorysystem->local_app_matter_folder() / strMatter);
 
          }
 
@@ -2346,7 +2346,7 @@ bool directory_context::matter_enumerate(const ::file::path& path, ::file::listi
 
             strMatter = strLs / pathItem;
 
-            path = psystem->m_pdirectorysystem->m_pathLocalAppMatterFolder / strMatter;
+            path = psystem->m_pdirectorysystem->local_app_matter_folder() / strMatter;
 
             auto etype = path_system()->get_type(path);
 
@@ -2367,7 +2367,7 @@ bool directory_context::matter_enumerate(const ::file::path& path, ::file::listi
 
    bOk = false;
 
-   path = "itdoesntexist." + ::as_string(::long_long_millisecond());
+   path = "itdoesntexist." + ::as_string(::i64_millisecond());
 
 ret:
 
@@ -2401,7 +2401,7 @@ ret:
 
       strMatter.case_insensitive_begins_eat("appmatter://");
 
-      ::file::path pathCache = directory_system()->m_pathLocalAppMatterFolder / strMatter;
+      ::file::path pathCache = directory_system()->local_app_matter_folder() / strMatter;
 
       ::file::path pathMeta = pathCache + ".meta_information";
 
@@ -2639,6 +2639,13 @@ ret:
 
    }
 
+   if (strAppId == application()->m_strAppId)
+   {
+
+      return directory_system()->application_app_data_path();
+
+   }
+
    return directory_system()->roaming() / strAppId;
 
 }
@@ -2850,7 +2857,7 @@ bool directory_context::is_inside(const ::file::path & pathFolder, const ::file:
 //
 //   string strCandidate;
 //
-//   for (int i = 0; i < stra.get_count(); i++)
+//   for (::i32 i = 0; i < stra.get_count(); i++)
 //   {
 //
 //      strCandidate = stra[i] / pszTopic;

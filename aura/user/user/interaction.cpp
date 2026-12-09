@@ -1,8 +1,16 @@
-#include "framework.h"
+#include "platform.h"
+#include "aura/graphics/graphics/frame_trace.h"
+#ifndef MORE_LOG
+#define MORE_LOG 0
+#endif
+#ifndef DEEP_LOG_HERE
+#define DEEP_LOG_HERE 0
+#endif
 //#include "interaction_child.h"
 #include "scroll_state.h"
 #include "alpha_source.h"
 #include "interaction.h"
+#include "aura/graphics/draw2d/domain.h"
 #include "interaction_graphics_thread.h"
 #include "interaction_scaler.h"
 #include "interaction_thread.h"
@@ -28,8 +36,8 @@
 //#include "acme/parallelization/asynchronous.h"
 #include "acme/platform/hyperlink.h"
 #include "acme/platform/node.h"
-#include "acme/platform/timer.h"
-#include "acme/platform/timer_array.h"
+//#include "acme/platform/timer.h"
+//#include "acme/platform/timer_array.h"
 #include "acme/platform/scoped_restore.h"
 //#include "acme/prototype/geometry2d/_enhanced.h"
 //#include "acme/prototype/geometry2d/_collection_enhanced.h"
@@ -40,6 +48,7 @@
 #include "acme/user/user/_text_stream.h"
 #include "acme/user/user/content.h"
 #include "acme/user/user/drag.h"
+#include "acme/user/user/keyboard_state.h"
 #include "acme/user/user/tool.h"
 #include "apex/handler/signal.h"
 #include "apex/message/simple_command.h"
@@ -73,27 +82,30 @@
 //#define SPECIAL_DEBUG
 #if defined( WINDOWS_DESKTOP) && defined(SPECIAL_DEBUG)
 #include "acme/_operating_system.h"
-static int g_xLastAbs = -1000;
-CLASS_DECL_AURA int get_last_x_abs()
+static ::i32 g_xLastAbs = -1000;
+CLASS_DECL_AURA ::i32 get_last_x_abs()
 {
 
    return g_xLastAbs;
 }
 #endif
 
-#define REDRAW_LOG_LEVEL 2
+// Define USER_INTERACTION_HOVER_LOG to enable hover/hit-test diagnostics.
+//#define USER_INTERACTION_HOVER_LOG
 
+#define REDRAW_LOG_LEVEL 0
+#undef DEEP_DEBUGGING
 
-CLASS_DECL_AURA::int_point __get_top_right();
-CLASS_DECL_AURA void __set_top_right(const ::int_point & pointTopRight);
-CLASS_DECL_AURA::int_point __get_bottom_right();
-CLASS_DECL_AURA void __set_bottom_right(const ::int_point & pointBottomRight);
-
+CLASS_DECL_AURA::i32_point __get_top_right();
+CLASS_DECL_AURA void __set_top_right(const ::i32_point & pointTopRight);
+CLASS_DECL_AURA::i32_point __get_bottom_right();
+CLASS_DECL_AURA void __set_bottom_right(const ::i32_point & pointBottomRight);
+///CLASS_DECL_ACME ::user::e_key_state wm_mouse_wparam_to_user_key_state(::wparam wparam);
 
 inline void make_parent_mouse_message(::user::enum_message & emessage)
 {
 
-   emessage = (::user::enum_message)((long long)emessage + (long long)(::user::e_message_parent_mouse_first - ::user::e_message_mouse_first));
+   emessage = (::user::enum_message)((::i64)emessage + (::i64)(::user::e_message_parent_mouse_first - ::user::e_message_mouse_first));
 
 }
 
@@ -113,7 +125,7 @@ public:
 #undef EXTRA_LOGGING
 
 
-CLASS_DECL_AURA::int_rectangle bounding_box(const ::user::item * pitem)
+CLASS_DECL_AURA::i32_rectangle bounding_box(const ::user::item * pitem)
 {
 
    if (::is_null(pitem))
@@ -123,12 +135,12 @@ CLASS_DECL_AURA::int_rectangle bounding_box(const ::user::item * pitem)
 
    }
 
-   if (::is_set(pitem->m_ppath))
+   if (::is_set(pitem->m_pdraw2dpath))
    {
 
-      ::double_rectangle rectangleBounding;
+      ::f64_rectangle rectangleBounding;
 
-      pitem->m_ppath->get_bounding_box(rectangleBounding);
+      pitem->m_pdraw2dpath->get_bounding_box(rectangleBounding);
 
       return rectangleBounding;
 
@@ -143,10 +155,10 @@ CLASS_DECL_AURA::int_rectangle bounding_box(const ::user::item * pitem)
 }
 
 //template < typename R >
-//inline int contained_vertex_count(const R & rContains, const R & rContained)
+//inline ::i32 contained_vertex_count(const R & rContains, const R & rContained)
 //{
 //
-//   int iContainedVertexCount = 0;
+//   ::i32 iContainedVertexCount = 0;
 //
 //   if (rContains.contains(rContained.top_left()))
 //   {
@@ -201,8 +213,8 @@ CLASS_DECL_AURA::int_rectangle bounding_box(const ::user::item * pitem)
 
 #define MOUSE_MIDDLE_BUTTON_MESSAGE_HANDLING_DEBUG 0
 
-int g_iMouseHoverCount = 0;
-int g_i134 = 0;
+::i32 g_iMouseHoverCount = 0;
+::i32 g_i134 = 0;
 //#define TEST_PRINT_BUFFER
 
 #ifdef WINDOWS_DESKTOP
@@ -232,7 +244,7 @@ namespace user
 
    interaction::interaction()
    {
-
+      
       m_eelementMain = e_element_none;
 
       m_ekeyboardmode = e_keyboard_mode_none;
@@ -257,8 +269,10 @@ namespace user
 
       m_bTrackMouseLeave = false;
 
-      //m_bVisualChanged = false;
+      m_bNanoPaint = false;
 
+      //m_bVisualChanged = false;
+      m_bDefaultNcHitTest = false;
 
 #ifdef REPORT_OFFSETS
 
@@ -290,6 +304,7 @@ namespace user
       m_bExtendOnParentHostingArea = false;
 
       m_bToolWindow = false;
+      m_bAppWindow = false;
       m_bMessageOnlyWindow = false;
       m_bCompositedFrameWindow = false;
 
@@ -393,15 +408,15 @@ namespace user
 
       //m_playout = NULL;
 
-      m_bWfiUpDownTarget = false;
+      
 
       //m_puserinteraction = this;
 
       m_dItemHeight = -1;
 
-      m_flagNonClient.add(e_non_client_background);
+      m_enonclient.add(::user::e_non_client_background);
 
-      m_flagNonClient.add(e_non_client_focus_rect);
+      m_enonclient.add(::user::e_non_client_focus_rect);
 
       //m_bMouseHover = false;
 
@@ -414,6 +429,8 @@ namespace user
       m_bNeedPerformLayout = false;
 
       m_bNeedLayout = false;
+
+      m_bVisibilityChange = false;
 
       //m_bNeedCheckChildrenLayout = false;
 
@@ -626,7 +643,7 @@ namespace user
 
             //}
 
-      display_visible_trying_to_restore_last_visible({::user::e_activation_set_active, puseractivationtoken});
+      display_visible_trying_to_restore_last_visible({::user::e_activation_default, puseractivationtoken});
 
       set_need_layout();
 
@@ -656,13 +673,13 @@ namespace user
    }
 
 
-   //   void interaction::set_restored_rectangle(const ::int_rectangle & rectangleRestored)
+   //   void interaction::set_restored_rectangle(const ::i32_rectangle & rectangleRestored)
    //   {
    //
    //   }
 
 
-   bool interaction::set_position(const ::int_point & point, enum_layout elayout, ::draw2d::graphics * pgraphics)
+   bool interaction::set_position(const ::i32_point & point, enum_layout elayout, ::draw2d::graphics * pdraw2dgraphics)
    {
 
       auto pointNew = point;
@@ -672,7 +689,7 @@ namespace user
 
          //information() << "interaction::set_position !on_set_position";
 
-//         if (::is_set(pgraphics) && elayout == ::user::e_layout_layout)
+//         if (::is_set(pdraw2dgraphics) && elayout == ::user::e_layout_layout)
 //         {
 //
 //            pointNew = layout().layout().m_point2;
@@ -690,9 +707,9 @@ namespace user
       if (::is_null(get_parent()))
       {
 
-         int x = point.x;
+         ::i32 x = point.x;
 
-         int y = point.y;
+         ::i32 y = point.y;
 
          if (x < 100 || y < 100)
          {
@@ -709,7 +726,7 @@ namespace user
 
       // ::GetWindowRect((HWND)window()->operating_system_window(), &rWindow);
 
-      int iLastXAbs = get_last_x_abs();
+      ::i32 iLastXAbs = get_last_x_abs();
 
       if (pointNew.x< iLastXAbs - 20 && get_last_x_abs() >= 0)
       {
@@ -735,7 +752,7 @@ namespace user
 
       }
 
-      if (::is_set(pgraphics) && elayout == ::user::e_layout_layout)
+      if (::is_set(pdraw2dgraphics) && elayout == ::user::e_layout_layout)
       {
 
          layout().sketch().m_point2 = pointNew;
@@ -749,22 +766,24 @@ namespace user
 
          //window()->set_position(pointNew);
 
-         set_need_redraw({}, pgraphics);
+         set_need_redraw({}, pdraw2dgraphics);
 
       }
       else
       {
 
-         set_need_redraw({}, pgraphics);
+         set_need_redraw({}, pdraw2dgraphics);
 
       }
+
+      set_reposition();
 
       return true;
 
    }
 
 
-   bool interaction::set_size(const ::int_size & size, enum_layout elayout, ::draw2d::graphics * pgraphics)
+   bool interaction::set_size(const ::i32_size & size, enum_layout elayout, ::draw2d::graphics * pdraw2dgraphics)
    {
 
       auto sizeNew = size;
@@ -785,9 +804,9 @@ namespace user
 
       }
 
-      ::int_rectangle rectangleAfter;
+      ::i32_rectangle rectangleAfter;
 
-      ::int_rectangle rectangleBefore;
+      ::i32_rectangle rectangleBefore;
 
       {
 
@@ -799,7 +818,7 @@ namespace user
 
          layoutstate.m_size = sizeNew;
 
-         if (::is_set(pgraphics) && elayout == e_layout_layout)
+         if (::is_set(pdraw2dgraphics) && elayout == e_layout_layout)
          {
 
             layout().sketch().m_size = sizeNew;
@@ -825,26 +844,15 @@ namespace user
 
       set_need_layout();
 
-      if (get_parent() == nullptr)
-      {
+      // Resizing can reflow descendants (for example, a right-aligned control
+      // box). Redrawing only the newly exposed right/bottom strips clips those
+      // descendants at their former positions. Cover both the old and new
+      // client extents whenever geometry changes.
+      auto sizeRedraw = rectangleAfter.size().maximum(rectangleBefore.size());
 
-         auto rectangleaCertainlyDamaged = get_top_left_oriented_damaged_areas_by_resizing(rectangleAfter,
-                                                                                           rectangleBefore, false);
+      set_need_redraw({ { 0, 0, sizeRedraw.cx, sizeRedraw.cy } }, pdraw2dgraphics);
 
-         set_need_redraw(rectangleaCertainlyDamaged, pgraphics);
-
-      }
-      else
-      {
-
-         auto rectangleaCertainlyDamaged = get_top_left_oriented_damaged_areas_by_resizing(rectangleAfter,
-            rectangleBefore, false);
-
-         set_need_redraw(rectangleaCertainlyDamaged, pgraphics);
-
-      }
-
-      if (::is_null(pgraphics))
+      if (::is_null(pdraw2dgraphics))
       {
 
          post_redraw();
@@ -856,7 +864,7 @@ namespace user
    }
 
 
-   void interaction::_set_size(const ::int_size & size, enum_layout elayout)
+   void interaction::_set_size(const ::i32_size & size, enum_layout elayout)
    {
 
       auto & layoutstate = layout().m_statea[elayout];
@@ -866,7 +874,7 @@ namespace user
    }
 
 
-   void interaction::set_width(int width, enum_layout elayout, ::draw2d::graphics * pgraphics)
+   void interaction::set_width(::i32 width, enum_layout elayout, ::draw2d::graphics * pdraw2dgraphics)
    {
 
       auto size = this->size(elayout);
@@ -878,7 +886,7 @@ namespace user
 
          m_layout.m_statea[elayout].m_size = size;
 
-         if (::is_set(pgraphics) && elayout == e_layout_layout)
+         if (::is_set(pdraw2dgraphics) && elayout == e_layout_layout)
          {
 
             m_layout.m_statea[e_layout_sketch].m_size = size;
@@ -896,7 +904,7 @@ namespace user
    }
 
 
-   void interaction::set_height(int height, enum_layout elayout, ::draw2d::graphics * pgraphics)
+   void interaction::set_height(::i32 height, enum_layout elayout, ::draw2d::graphics * pdraw2dgraphics)
    {
 
       auto size = this->size(elayout);
@@ -908,7 +916,7 @@ namespace user
 
          m_layout.m_statea[elayout].m_size = size;
 
-         if (::is_set(pgraphics) && elayout == e_layout_layout)
+         if (::is_set(pdraw2dgraphics) && elayout == e_layout_layout)
          {
 
             m_layout.m_statea[e_layout_sketch].m_size = size;
@@ -926,7 +934,7 @@ namespace user
    }
 
 
-   void interaction::shift_left(int left, enum_layout elayout, ::draw2d::graphics * pgraphics)
+   void interaction::shift_left(::i32 left, enum_layout elayout, ::draw2d::graphics * pdraw2dgraphics)
    {
 
       auto point = this->position(elayout);
@@ -948,7 +956,7 @@ namespace user
 
          m_layout.m_statea[elayout].m_size = size;
 
-         if (::is_set(pgraphics) && elayout == e_layout_layout)
+         if (::is_set(pdraw2dgraphics) && elayout == e_layout_layout)
          {
 
             m_layout.m_statea[e_layout_sketch].set_visual_state_origin(point);
@@ -970,7 +978,7 @@ namespace user
    }
 
 
-   void interaction::set_right(int right, enum_layout elayout, ::draw2d::graphics * pgraphics)
+   void interaction::set_right(::i32 right, enum_layout elayout, ::draw2d::graphics * pdraw2dgraphics)
    {
 
       auto point = this->position(elayout);
@@ -991,7 +999,7 @@ namespace user
 
          m_layout.m_statea[elayout].set_visual_state_origin(point);
 
-         if (::is_set(pgraphics) && elayout == e_layout_layout)
+         if (::is_set(pdraw2dgraphics) && elayout == e_layout_layout)
          {
 
             m_layout.m_statea[e_layout_sketch].set_visual_state_origin(point);
@@ -1005,7 +1013,7 @@ namespace user
    }
 
 
-   void interaction::set_top(const int top, enum_layout elayout, ::draw2d::graphics * pgraphics)
+   void interaction::set_top(const ::i32 top, enum_layout elayout, ::draw2d::graphics * pdraw2dgraphics)
    {
 
       auto point = position(elayout);
@@ -1017,7 +1025,7 @@ namespace user
 
          m_layout.m_statea[elayout].m_point2 = point;
 
-         if (::is_set(pgraphics) && elayout == e_layout_layout)
+         if (::is_set(pdraw2dgraphics) && elayout == e_layout_layout)
          {
 
             m_layout.m_statea[e_layout_sketch].m_point2 = point;
@@ -1031,8 +1039,10 @@ namespace user
    }
 
 
-   bool interaction::on_set_position(::int_point & point, enum_layout elayout)
+   bool interaction::on_set_position(::i32_point & point, enum_layout elayout)
    {
+
+      auto &o = m_layout.m_statea[elayout].origin();
 
       if (point == const_layout().m_statea[elayout].origin())
       {
@@ -1048,7 +1058,7 @@ namespace user
    }
 
 
-   bool interaction::on_set_size(::int_size & size, enum_layout elayout)
+   bool interaction::on_set_size(::i32_size & size, enum_layout elayout)
    {
 
       string strType = typeid(*this).name();
@@ -1131,62 +1141,113 @@ namespace user
    //}
 
 
-   double interaction::point_dpi(double d)
-   {
-
-      auto pwindowThis = window();
-
-      double dTransformed = pwindowThis->point_dpi((float)d);
-
-      return dTransformed;
-
-   }
-
-
-   double interaction::dpiy(double d)
-   {
-
-      auto pwindowThis = window();
-
-      double dTransformed = pwindowThis->dpiy((float)d);
-
-      return dTransformed;
-
-   }
-
-
-   float interaction::get_dpi_for_window()
-   {
-
-      auto pwindowThis = window();
-
-      if (::is_null(pwindowThis))
-      {
-
-         return 96.0f;
-
-      }
-
-      return pwindowThis->get_dpi_for_window();
-
-   }
+//   ::f64 interaction::point_dpi(::f64 d)
+//   {
+//
+//      auto pwindowThis = window();
+//
+//      ::f64 dTransformed = pwindowThis->point_dpi((::f32)d);
+//
+//      return dTransformed;
+//
+//   }
+//
+//
+//   ::f64 interaction::dpiy(::f64 d)
+//   {
+//
+//      auto pwindowThis = window();
+//
+//      ::f64 dTransformed = pwindowThis->dpiy((::f32)d);
+//
+//      return dTransformed;
+//
+//   }
 
 
-   float interaction::get_density_for_window()
-   {
-
-      auto pwindowThis = window();
-
-      if (::is_null(pwindowThis))
-      {
-
-         return 1.0f;
-
-      }
-
-      return pwindowThis->get_density_for_window();
-
-   }
+//   ::f32 interaction::get_dpi_for_window()
+//   {
+//
+//      auto pwindowThis = window();
+//
+//      if (::is_null(pwindowThis))
+//      {
+//
+//         return 96.0f;
+//
+//      }
+//
+//      return pwindowThis->get_dpi_for_window();
+//
+//   }
+//
+//
+//   ::f32 interaction::get_density_for_window()
+//   {
+//
+//      auto pwindowThis = window();
+//
+//      if (::is_null(pwindowThis))
+//      {
+//
+//         return 1.0f;
+//
+//      }
+//
+//      return pwindowThis->get_density_for_window();
+//
+//   }
+//
+//
+//   ::f32 interaction::get_font_scale_for_window()
+//   {
+//
+//      auto pwindowThis = window();
+//
+//      if (::is_null(pwindowThis))
+//      {
+//
+//         return 1.0f;
+//
+//      }
+//
+//      return pwindowThis->get_font_scale_for_window();
+//
+//   }
+//
+//
+//   ::f32 interaction::get_text_scale_for_window()
+//   {
+//
+//      auto pwindowThis = window();
+//
+//      if (::is_null(pwindowThis))
+//      {
+//
+//         return get_density_for_window() * get_font_scale_for_window();
+//
+//      }
+//
+//      return pwindowThis->get_text_scale_for_window();
+//
+//   }
+//
+//
+//   ::f32 interaction::scaler()
+//   {
+//
+//      auto pwindowThis = window();
+//
+//      if (::is_null(pwindowThis))
+//      {
+//
+//         return get_text_scale_for_window();
+//
+//      }
+//
+//      return pwindowThis->scaler();
+//
+//   }
 
 
    ::string interaction::calculate_data_key()
@@ -1379,7 +1440,15 @@ namespace user
    }
 
 
-   ::user::interaction * interaction::get_host_user_interaction()
+   ::acme::user::interaction * interaction::acme_host_interaction()
+   {
+
+      return host_interaction();
+
+   }
+
+
+   ::user::interaction *interaction::host_interaction()
    {
 
       auto psession = session();
@@ -1388,7 +1457,6 @@ namespace user
       {
 
          return nullptr;
-
       }
 
       ::pointer<::user::interaction> puserinteractionHost = psession->m_puserprimitiveHost;
@@ -1397,11 +1465,52 @@ namespace user
       {
 
          return puserinteractionHost;
-
       }
 
       return get_wnd();
+   }
 
+
+
+   ::acme::windowing::window *interaction::acme_host_window() 
+   {
+
+      auto pacmeuserinteraction = acme_host_interaction();
+
+      if (::is_null(pacmeuserinteraction))
+      {
+      
+         return nullptr;
+
+      }
+
+      return pacmeuserinteraction->m_pacmewindowingwindow; 
+   
+   }
+
+
+   ::windowing::window *interaction::host_window() 
+   {
+   
+      auto puserinteraction = host_interaction();
+
+      if (::is_null(puserinteraction))
+      {
+
+         return nullptr;
+      }
+
+      ::cast <::windowing::window > pwindow =  puserinteraction->m_pacmewindowingwindow; 
+
+      if (::is_null(pwindow))
+      {
+
+         return nullptr;
+
+      }
+
+      return pwindow;
+   
    }
 
 
@@ -1439,7 +1548,7 @@ namespace user
    }
 
 
-   ::write_text::font_pointer interaction::get_font(style * pstyle, enum_element eelement, ::user::enum_state estate)
+   ::write_text::font_pointer interaction::get_font(style * pstyle, const ::e_element & eelement, const ::user::e_state & estate)
    {
 
       // If get_font top call is getting null from here,
@@ -1466,10 +1575,10 @@ namespace user
    }
 
 
-   int interaction::get_int(style * pstyle, enum_int eint, ::user::enum_state estate, int iDefault)
+   ::i32 interaction::get_int(style * pstyle, enum_int eint, const ::user::e_state & estate, ::i32 iDefault)
    {
 
-      int i;
+      ::i32 i;
 
       if (::is_set(pstyle))
       {
@@ -1501,15 +1610,15 @@ namespace user
    }
 
 
-   double interaction::get_double(style * pstyle, enum_double edouble, ::user::enum_state estate, double dDefault)
+   ::f64 interaction::get_f64(style * pstyle, enum_f64 ef64, const ::user::e_state & estate, ::f64 dDefault)
    {
 
-      double d;
+      ::f64 d;
 
       if (::is_set(pstyle))
       {
 
-         if (pstyle->get_double(this, d, edouble, estate))
+         if (pstyle->get_f64(this, d, ef64, estate))
          {
 
             return d;
@@ -1524,7 +1633,7 @@ namespace user
 
       auto pstyleSession = puser->user_style();
 
-      if (pstyleSession->get_double(this, d, edouble, estate))
+      if (pstyleSession->get_f64(this, d, ef64, estate))
       {
 
          return d;
@@ -1536,7 +1645,7 @@ namespace user
    }
 
 
-   status<::double_rectangle> interaction::get_border(style * pstyle, enum_element eelement, ::user::enum_state estate)
+   status<::f64_rectangle> interaction::get_border(style * pstyle, const ::e_element & eelement, const ::user::e_state & estate)
    {
 
       return nullptr;
@@ -1544,13 +1653,13 @@ namespace user
    }
 
 
-   status<::double_rectangle> interaction::get_padding(style * pstyle, enum_element eelement, ::user::enum_state estate)
+   status<::f64_rectangle> interaction::get_padding(style * pstyle, const ::e_element & eelement, const ::user::e_state & estate)
    {
 
       if (get_control_type() == ::user::e_control_type_button)
       {
 
-         ::double_rectangle rectangleDefaultPadding(16.0, 8.0, 16.0, 8.0);
+         ::f64_rectangle rectangleDefaultPadding(16.0, 8.0, 16.0, 8.0);
 
          return rectangleDefaultPadding;
 
@@ -1558,7 +1667,7 @@ namespace user
       else if (get_control_type() == ::user::e_control_type_menu_button)
       {
 
-         ::double_rectangle rectangleDefaultPadding(16.0, 8.0, 16.0, 8.0);
+         ::f64_rectangle rectangleDefaultPadding(16.0, 8.0, 16.0, 8.0);
 
          return rectangleDefaultPadding;
 
@@ -1566,7 +1675,7 @@ namespace user
       else
       {
 
-         ::double_rectangle rectangleDefaultPadding(2.0, 2.0, 2.0, 2.0);
+         ::f64_rectangle rectangleDefaultPadding(2.0, 2.0, 2.0, 2.0);
 
          return rectangleDefaultPadding;
 
@@ -1575,29 +1684,29 @@ namespace user
    }
 
 
-   status<::double_rectangle> interaction::get_margin(style * pstyle, enum_element eelement, ::user::enum_state estate)
+   status<::f64_rectangle> interaction::get_margin(style * pstyle, const ::e_element & eelement, const ::user::e_state & estate)
    {
 
-      if (m_flagNonClient.has(e_non_client_focus_rect))
+      if (m_enonclient.has(::user::e_non_client_focus_rect))
       {
 
-         double dFocusHeightWidth = get_double(pstyle, ::user::e_double_focus_height_width, estate, 2.0);
+         ::f64 dFocusHeightWidth = get_f64(pstyle, ::user::e_f64_focus_height_width, estate, 2.0);
 
-         ::double_rectangle rectangleDefaultMargin(dFocusHeightWidth, dFocusHeightWidth, dFocusHeightWidth,
+         ::f64_rectangle rectangleDefaultMargin(dFocusHeightWidth, dFocusHeightWidth, dFocusHeightWidth,
                                                 dFocusHeightWidth);
 
          return rectangleDefaultMargin;
 
       }
 
-      ::double_rectangle rectangleDefaultMargin(0.0, 0.0, 0.0, 0.0);
+      ::f64_rectangle rectangleDefaultMargin(0.0, 0.0, 0.0, 0.0);
 
       return rectangleDefaultMargin;
 
    }
 
 
-   status<::color::color> interaction::get_color(style * pstyle, enum_element eelement, ::user::enum_state estate)
+   status<::color::color> interaction::get_color(style * pstyle, const ::e_element & eelement, const ::user::e_state & estate)
    {
 
       if (eelement == e_element_text)
@@ -1724,10 +1833,10 @@ namespace user
    }
 
 
-   ::user::style * interaction::get_style(::draw2d::graphics_pointer & pgraphics)
+   ::user::style * interaction::get_style(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      return pgraphics ? get_style(pgraphics->m_puserstyleGraphics) : get_style();
+      return pdraw2dgraphics ? get_style(pdraw2dgraphics->m_puserstyleGraphics) : get_style();
 
    }
 
@@ -1764,9 +1873,11 @@ namespace user
 
       bool bDuplicate = true;
 
-      //_synchronous_lock slChildren(::user::pointer < ::mutex >_children());
+      //_synchronous_lock slChildren(::user::pointer < ::parallelization::mutex >_children());
 
-      _synchronous_lock synchronouslock(window()->m_pparticleChildrenSynchronization, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      auto pwindow = window();
+
+      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pparticleChildrenSynchronization : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       auto pacmeuserinteractionaChildren = m_pacmeuserinteractionaChildren;
 
@@ -1979,11 +2090,38 @@ namespace user
 
          }
 
+         pinteraction->m_bNeedLayout = true;
+
          //pinteraction->m_bNeedCheckChildrenLayout = true;
 
       }
 
       //information() << "set_need_layout : " << node()->get_callstack();
+
+   }
+
+
+   void interaction::set_visibility_change()
+   {
+
+      m_bVisibilityChange = true;
+
+      auto pinteraction = this;
+
+      while (true)
+      {
+
+         pinteraction = pinteraction->get_parent();
+
+         if (!pinteraction)
+         {
+
+            break;
+         }
+
+         pinteraction->m_bVisibilityChange = true;
+
+      }
 
    }
 
@@ -2013,8 +2151,8 @@ namespace user
 
 
    void interaction::set_need_redraw(
-      const ::int_rectangle_array_base & rectangleaNeedRedraw,
-      ::draw2d::graphics * pgraphics,
+      const ::i32_rectangle_array_base & rectangleaNeedRedraw,
+      ::draw2d::graphics * pdraw2dgraphics,
       function<void()> function,
       bool bAscendants)
    {
@@ -2028,7 +2166,7 @@ namespace user
 
       //}
 
-      if (::is_set(pgraphics))
+      if (::is_set(pdraw2dgraphics))
       {
 
          if (function)
@@ -2040,10 +2178,7 @@ namespace user
 
       }
 
-      if (
-         m_pacmewindowingwindow &&
-         window()->m_pgraphicsthread &&
-         window()->m_pgraphicsthread->m_bFps)
+      if (has_fps_output_purpose())
       {
 
          //warning() << "graphics thread is going to ignore post redraw as it should be doing Fps drawing";
@@ -2061,7 +2196,7 @@ namespace user
 
          m_setneedredrawa.add({ rectangleaNeedRedraw, function, bAscendants });
 
-#ifdef MORE_LOG
+#if MORE_LOG
 
          if (!window())
          {
@@ -2093,7 +2228,7 @@ namespace user
 
       }
 
-#ifdef MORE_LOG
+#if MORE_LOG
       information() << "set_need_redraw (1)";
 #endif
       //if(m_pdragCurrent && m_pdragCurrent->m_eelement == e_element_resize)
@@ -2134,7 +2269,7 @@ namespace user
          if (!rectangle.is_null())
          {
 
-            if (m_flagNonClient.has(e_non_client_focus_rect) && keyboard_focus_is_focusable())
+            if (m_enonclient.has(::user::e_non_client_focus_rect) && keyboard_focus_is_focusable())
             {
 
                ::draw2d::graphics_pointer pgraphicsGetStyle;
@@ -2158,7 +2293,7 @@ namespace user
 
       }
 
-      if (::is_set(pgraphics))
+      if (::is_set(pdraw2dgraphics))
       {
 
          for (auto & rectangleHost : rectanglea)
@@ -2173,7 +2308,7 @@ namespace user
 
          }
 
-         pgraphics->user_redraw()->set_need_redraw(rectanglea);
+         pdraw2dgraphics->user_redraw()->set_need_redraw(rectanglea);
 
          return;
 
@@ -2222,7 +2357,7 @@ namespace user
    }
 
 
-   bool interaction::needs_to_draw(::draw2d::graphics * pgraphics, const ::int_rectangle & rectangleNeedsToDraw)
+   bool interaction::needs_to_draw(::draw2d::graphics * pdraw2dgraphics, const ::i32_rectangle & rectangleNeedsToDraw)
    {
 
       //return true;
@@ -2274,7 +2409,7 @@ namespace user
 
          }
 
-         auto puserredraw = pgraphics->user_redraw();
+         auto puserredraw = pdraw2dgraphics->user_redraw();
 
          if (::is_set(puserredraw))
          {
@@ -2321,6 +2456,20 @@ namespace user
    void interaction::post_redraw(bool bAscendants)
    {
 
+      if(!(m_ewindowflag & e_window_flag_window_created))
+      {
+
+         m_procedureaOnAfterCreate.add([this, bAscendants]()
+         {
+
+            post_redraw(bAscendants);
+
+         });
+
+         return;
+
+      }
+
       //      if(!is_window())
       //      {
       //
@@ -2330,7 +2479,7 @@ namespace user
       //
       //      }
 
-      auto * pinteraction = get_host_user_interaction();
+      auto * pinteraction = host_interaction();
 
       if (::is_null(pinteraction))
       {
@@ -2524,12 +2673,12 @@ namespace user
    }
 
 
-   ::user::interaction * interaction::get_user_interaction()
-   {
+//   ::user::interaction * interaction::get_user_interaction()
+//   {
 
-      return this;
+//      return this;
 
-   }
+//   }
 
 
    ::user::interaction_base * interaction::get_bind_ui()
@@ -2579,6 +2728,13 @@ namespace user
 
    }
 
+
+   bool interaction::is_host()
+   {
+
+      return !::is_set(m_puserinteractionParent);
+
+   }
 
    //   bool interaction::is_host_window() const
    //   {
@@ -2646,13 +2802,13 @@ namespace user
    //
    //   }
 
-   bool interaction::task_get_run() const
+   bool interaction::should_run() const
    {
 
       if (!(is_top_level() || is_root()))
       {
 
-         return ::user::interaction_base::task_get_run();
+         return ::user::interaction_base::should_run();
 
       }
 
@@ -2795,7 +2951,7 @@ namespace user
 
          //pwindowNew->create_host(this);
 
-         create_window();
+         create_window(e_parallelization_asynchronous);
 
          on_after_set_parent();
 
@@ -2818,7 +2974,7 @@ namespace user
 
          string strName;
 
-         //int iStyle = get_window_long(GWL_STYLE);
+         //::i32 iStyle = get_window_long(GWL_STYLE);
 
          //iStyle |= WS_CHILD;
 
@@ -2829,7 +2985,7 @@ namespace user
 
          //}
 
-         ::int_rectangle rectangleWindow;
+         ::i32_rectangle rectangleWindow;
 
          ::pointer<::user::interaction> pparent = puserinteractionParent;
 
@@ -3444,6 +3600,13 @@ namespace user
       //
       //      }
 
+      if (edisplay == m_layout.m_statea[elayout].m_edisplay)
+      {
+
+         return;
+
+      }
+
       m_layout.m_statea[elayout].m_edisplay = edisplay;
 
       if (::platform::type(this) == "user::list_box")
@@ -3466,13 +3629,15 @@ namespace user
       else if (::platform::type(this).name().contains("main_frame"))
       {
 
-         informationf("main_frame %d %s", elayout, ::as_string(edisplay.m_eenum).c_str());
+         informationf("main_frame %d %s", elayout, ::as_string(edisplay).c_str());
 
-         auto & edisplaySketch = m_layout.m_statea[elayout].m_edisplay;
+         auto &edisplaySketch = m_layout.m_statea[elayout].m_edisplay;
 
-         informationf("main_frame %d %s", elayout, ::as_string(edisplaySketch.m_eenum).c_str());
+         informationf("main_frame %d %s", elayout, ::as_string(edisplaySketch).c_str());
 
       }
+
+      set_visibility_change();
 
    }
 
@@ -3544,12 +3709,14 @@ namespace user
 
       set_display(e_display_zoomed, e_layout_sketch);
 
+      auto & edisplay = m_layout.m_statea[0].m_edisplay;
+
       auto bWindowingHasResizing = system()->acme_windowing()->has_resizing();
 
       if (bWindowingHasResizing)
       {
 
-         ::int_rectangle rectangleRequest = this->screen_rectangle(::user::e_layout_sketch);
+         ::i32_rectangle rectangleRequest = this->screen_rectangle(::user::e_layout_sketch);
 
          best_workspace(nullptr, rectangleRequest, true, layout().sketch().activation(), layout().sketch().zorder());
 
@@ -3589,7 +3756,17 @@ namespace user
 
       information() << "display_visible_trying_to_restore_last_visible : " << edisplayPrevious;
 
-      if (!::is_screen_visible(edisplayPrevious))
+      // Full screen is visible, but it cannot be a useful destination when
+      // exiting full screen. This happens when the application starts in full
+      // screen and records that as its previous visible display.
+      if (edisplayPrevious == e_display_full_screen)
+      {
+
+         information() << "previous visible display is full screen; restoring normal placement";
+         edisplayPrevious = e_display_normal;
+
+      }
+      else if (!::is_screen_visible(edisplayPrevious))
       {
 
          information() << "edisplayPrevious isn't screen visible, using e_display_normal";
@@ -3691,7 +3868,38 @@ namespace user
    }
 
 
-   void interaction::display(::e_display edisplay, const ::user::activation & useractivation)
+   void interaction::display_up()
+   {
+
+      // informationf("----> e_display_up\n");
+
+#ifdef INFO_LAYOUT_DISPLAY
+
+      information() << "interaction::display_up";
+
+#endif
+
+      set_display(e_display_up, e_layout_sketch);
+
+   }
+
+
+   void interaction::display_down()
+   {
+
+      // informationf("----> e_display_down\n");
+
+#ifdef INFO_LAYOUT_DISPLAY
+
+      information() << "interaction::display_down";
+
+#endif
+
+      set_display(e_display_down, e_layout_sketch);
+   }
+
+
+   void interaction::display(::e_display edisplay, const ::user::activation &useractivation)
    {
 
       bool bChange = false;
@@ -3838,6 +4046,24 @@ namespace user
          else
          {
 
+            if (m_pupdowntarget)
+            {
+
+               if (edisplay == e_display_up)
+               {
+
+                  display_up();
+
+               }
+               else if (edisplay == e_display_down)
+               {
+
+                  display_down();
+
+               }
+
+            }
+
 #ifdef INFO_LAYOUT_DISPLAY
 
             //information() << "interaction_layout::display (unknown)";
@@ -3856,6 +4082,21 @@ namespace user
          bChange = true;
 
          layout().sketch() = useractivation;
+
+      }
+
+      if (bChange && !(m_ewindowflag & e_window_flag_window_created))
+      {
+
+         m_procedureaOnAfterCreate.add([this]()
+         {
+
+            set_visibility_change();
+            set_need_layout();
+            set_need_redraw();
+            post_redraw();
+
+         });
 
       }
 
@@ -3909,7 +4150,7 @@ namespace user
          if (pgraphicsthread)
          {
 
-            if (pgraphicsthread->m_bFps)
+            if (has_fps_output_purpose())
             {
 
                //warning() << "graphics thread is going to ignore post redraw as it should be doing Fps drawing";
@@ -3960,10 +4201,12 @@ namespace user
 
          m_bUserInteractionSetFinish = true;
 
-         main_post([this]()
+         ::pointer < ::user::interaction > puserinteraction = this;
+
+         main_post([puserinteraction]()
             {
 
-               destroy_window();
+               puserinteraction->destroy_window();
 
             });
 
@@ -4126,7 +4369,7 @@ namespace user
       //   if (!window()->has_destroying_flag())
       //   {
 
-      //      //_synchronous_lock slChildren(::user::pointer < ::mutex >_children());
+      //      //_synchronous_lock slChildren(::user::pointer < ::parallelization::mutex >_children());
 
       //      auto children = synchronized_get_children();
 
@@ -4320,10 +4563,12 @@ namespace user
 
             ::cast < ::thread > pthread = papplication;
 
-            if (pthread->m_pacmeuserinteractionActive == this)
+            auto pacmeuserinteractionActive = pthread->active_acme_user_interaction();
+
+            if (pacmeuserinteractionActive == this)
             {
 
-               pthread->m_pacmeuserinteractionActive = nullptr;
+               pacmeuserinteractionActive = nullptr;
 
             }
 
@@ -4383,20 +4628,20 @@ namespace user
    }
 
 
-   void interaction::show()
-   {
-         
-      display(e_display_normal); 
-      
-   }
+   //void interaction::show()
+   //{
+   //      
+   //   display(e_display_normal); 
+   //   
+   //}
 
 
-   void interaction::hide()
-   {
+   //void interaction::hide()
+   //{
 
-      display(e_display_hide);
+   //   display(e_display_hide);
 
-   }
+   //}
 
 
    void interaction::get_text_selection(character_count & iBeg, character_count & iEnd) const
@@ -4455,7 +4700,7 @@ namespace user
    void interaction::synthesize_scroll_state_x(scroll_state & scrollstate, ::user::enum_layout elayout)
    {
 
-      ::int_size sizeTotal = get_total_size(elayout);
+      ::i32_size sizeTotal = get_total_size(elayout);
 
       auto sizePage = get_page_size(elayout);
 
@@ -4524,19 +4769,27 @@ namespace user
    void interaction::destroy_children()
    {
 
-      if (m_pacmeuserinteractionaChildren)
+      ::pointer<::pointer_array<::acme::user::interaction>> pacmeuserinteractionaChildrenToDestroy;
+
       {
 
-         m_pacmeuserinteractionaChildrenToDestroy = ::transfer(m_pacmeuserinteractionaChildren);
+         auto pwindow = this->window();
+
+         _synchronous_lock synchronouslock(pwindow ? pwindow->m_pparticleChildrenSynchronization : nullptr);
+
+         if (m_pacmeuserinteractionaChildren)
+         {
+
+            pacmeuserinteractionaChildrenToDestroy = ::transfer(m_pacmeuserinteractionaChildren);
+
+         }
 
       }
 
-      auto puserinteractionpointeraChildrenToDestroy = ::transfer(m_pacmeuserinteractionaChildrenToDestroy);
-
-      if(puserinteractionpointeraChildrenToDestroy)
+      if (pacmeuserinteractionaChildrenToDestroy)
       {
 
-      for (auto & puserinteraction : *puserinteractionpointeraChildrenToDestroy)
+      for (auto &pacmeuserinteraction: *pacmeuserinteractionaChildrenToDestroy)
       {
 
          // try
@@ -4553,7 +4806,7 @@ namespace user
          try
          {
 
-            puserinteraction->destroy_window();
+            pacmeuserinteraction->destroy_window();
 
          }
          catch (...)
@@ -4633,7 +4886,7 @@ namespace user
          try
          {
 
-            hide();
+            display(e_display_hide, {});
 
          }
          catch (...)
@@ -4645,19 +4898,7 @@ namespace user
 
       user_interaction_on_hide();
 
-      {
-
-         auto ptimerarray = m_ptimerarray;
-
-         if (ptimerarray)
-         {
-
-            ptimerarray->delete_all_timers();
-
-         }
-
-      }
-
+      erase_all_timers();
 
       fps_interest_stop();
 
@@ -4753,7 +4994,7 @@ namespace user
          try
          {
 
-            //_synchronous_lock slChildren(::user::pointer < ::mutex >_children());
+            //_synchronous_lock slChildren(::user::pointer < ::parallelization::mutex >_children());
 
             puserinteractionParent->on_erase_child(this);
 
@@ -4918,7 +5159,7 @@ namespace user
       if (this == psession->get_user_interaction_host())
       {
 
-         //_synchronous_lock slChildren(::user::pointer < ::mutex >_children());
+         //_synchronous_lock slChildren(::user::pointer < ::parallelization::mutex >_children());
 
          //auto children = synchronized_get_children();
 
@@ -5041,12 +5282,19 @@ namespace user
       //
       //#endif
 
-#ifdef WINDOWS_DESKTOP
+#if defined(WINDOWS_DESKTOP) || defined(HAS_GTK3) || defined(HAS_Q6) || defined(HAS_Q5) || defined(HAS_KDE6) || defined(HAS_KDE5)
 
                                                                                                                               //auto pwindowingicon = get_windowing_icon();
 
       if (get_parent() == nullptr)
       {
+#if defined(LINUX) || defined(__BSD__)
+         // Desktop identity and the icon cache are application services; neither
+         // KDE nor a native Wayland backend should duplicate this registration.
+         try { node()->defer_create_app_shortcut(application()); }
+         catch (...) { warning("Could not update the application's desktop icon registration"); }
+#endif
+
 
          if (application()->m_bImaging)
             //if (!window()->defer_set_icon())
@@ -5135,7 +5383,7 @@ namespace user
    }
 
 
-   void interaction::set_context_org(::draw2d::graphics_pointer & pgraphics)
+   void interaction::set_context_org(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       //if (window() == nullptr)
@@ -5145,15 +5393,15 @@ namespace user
 
       //}
 
-      //window()->set_origin(pgraphics);
+      //window()->set_origin(pdraw2dgraphics);
 
    }
 
 
-   ::double_point interaction::get_parent_accumulated_scroll(enum_layout elayout)
+   ::f64_point interaction::get_parent_accumulated_scroll(enum_layout elayout)
    {
 
-      ::double_point pointScroll;
+      ::f64_point pointScroll;
 
       auto puserinteraction = get_parent();
 
@@ -5187,10 +5435,10 @@ namespace user
    }
 
 
-   ::double_point interaction::get_accumulated_scroll(enum_layout elayout)
+   ::f64_point interaction::get_accumulated_scroll(enum_layout elayout)
    {
 
-      ::double_point pointScroll;
+      ::f64_point pointScroll;
 
       auto puserinteraction = this;
 
@@ -5224,10 +5472,10 @@ namespace user
    }
 
 
-   ::double_point interaction::get_scroll(enum_layout elayout)
+   ::f64_point interaction::get_scroll(enum_layout elayout)
    {
 
-      ::double_point pointScroll;
+      ::f64_point pointScroll;
 
       auto puserinteraction = this;
 
@@ -5254,33 +5502,82 @@ namespace user
    }
 
 
-   void interaction::_001OnNcClip(::draw2d::graphics_pointer & pgraphics)
+   void interaction::_001OnNcClip(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      //window()->_001OnNcClip(pgraphics);
+      //window()->_001OnNcClip(pdraw2dgraphics);
 
       if (m_pacmewindowingwindow)
       {
 
-         _001OnTopNcClip(pgraphics);
+         _001OnTopNcClip(pdraw2dgraphics);
 
       }
 
    }
 
 
-   void interaction::_001OnTopNcClip(::draw2d::graphics_pointer & pgraphics)
+   void interaction::_001OnTopNcClip(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
+      
+      const char * pszType = nullptr;
+      
+#ifdef _DEBUG
+      
+      pszType = typeid(*this).name();
+      
+#endif
+      
+      const char * pszDebugType = nullptr;
 
-      if (::is_set(pgraphics->m_pgraphicsgraphics) && !pgraphics->m_pgraphicsgraphics->is_single_buffer_mode())
+      if(pszType)
+      {
+         
+         if(::strstr(pszType, "host_interaction"))
+         {
+            
+            pszDebugType = "host_inter";
+            
+         }
+         else if(::strstr(pszType, "main_frame"))
+         {
+            
+            pszDebugType = "main_frame";
+            
+         }
+         
+      }
+
+      if(pszDebugType)
+      {
+       
+         //printf_line("type=%s: _001OnTopNcClip", pszDebugType);
+         
+      }
+      
+      if (::is_set(pdraw2dgraphics->m_pgraphicsgraphics) && !pdraw2dgraphics->m_pgraphicsgraphics->is_single_buffer_mode())
       {
 
+         if(pszDebugType)
+         {
+            
+            printf_line("type=%s: _001OnTopNcClip (exit1)", pszDebugType);
+            
+         }
+         
          return;
 
       }
 
       if (system()->draw2d()->graphics_context_does_full_redraw())
       {
+         
+         if(pszDebugType)
+         {
+            
+            printf_line("type=%s: _001OnTopNcClip (exit2)", pszDebugType);
+            
+         }
 
          return;
 
@@ -5288,24 +5585,53 @@ namespace user
 
       try
       {
+         
+#if !defined(APPLE_IOS)
 
-         auto puserredraw = pgraphics->user_redraw();
+         auto puserredraw = pdraw2dgraphics->user_redraw();
 
          if (::is_set(puserredraw))
          {
+            
+            ::string * pstrDebug = nullptr;
+            
+#ifdef _DEBUG
+            
+            ::string strDebug;
+            
+            if(pszDebugType)
+            {
+               
+               pstrDebug = &strDebug;
+               
+            }
 
-            puserredraw->apply_clip(host_to_client());
+#endif
+
+            puserredraw->apply_clip(host_to_client(), pstrDebug);
+            
+#ifdef _DEBUG
+            
+            if(pszDebugType && pstrDebug)
+            {
+               
+               //printf_line("type=%s: _001OnTopNcClip apply_clip %s", pszDebugType, pstrDebug->c_str());
+               
+            }
+            
+#endif
+
 
          }
 
-         //pgraphics->reset_clip();
+         //pdraw2dgraphics->reset_clip();
 
-         //if (pgraphics->m_rectangleaNeedRedraw.has_element())
+         //if (pdraw2dgraphics->m_rectangleaNeedRedraw.has_element())
          //{
 
          //   ::draw2d::clip_group clipgroup;
 
-         //   for (auto rectangleHostNeedRedraw: pgraphics->m_rectangleaNeedRedraw)
+         //   for (auto rectangleHostNeedRedraw: pdraw2dgraphics->m_rectangleaNeedRedraw)
          //   {
 
          //      auto rectangleNeedRedraw = rectangleHostNeedRedraw;
@@ -5322,9 +5648,11 @@ namespace user
 
          //   }
 
-         //   pgraphics->intersect_clip(clipgroup);
+         //   pdraw2dgraphics->intersect_clip(clipgroup);
 
          //}
+         
+#endif //
 
       }
       catch (...)
@@ -5337,7 +5665,7 @@ namespace user
    }
 
 
-   void interaction::_001OnClip(::draw2d::graphics_pointer & pgraphics)
+   void interaction::_001OnClip(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       try
@@ -5348,7 +5676,7 @@ namespace user
          if (!m_bClipRectangle)
          {
 
-            ::int_rectangle rectangleX;
+            ::i32_rectangle rectangleX;
 
             ::collection::index i = 0;
 
@@ -5384,7 +5712,7 @@ namespace user
 
          }
 
-         pgraphics->intersect_clip(m_rectangleClip);
+         pdraw2dgraphics->intersect_clip(m_rectangleClip);
 
       }
       catch (...)
@@ -5397,23 +5725,23 @@ namespace user
    }
 
 
-   void interaction::_001DrawThis(::draw2d::graphics_pointer & pgraphics)
+   void interaction::_001DrawThis(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      scoped_restore(pgraphics->m_puserinteractionDraw2dGraphics);
+      //scoped_restore(pdraw2dgraphics->m_puserinteractionTopic);
 
-      pgraphics->m_puserinteractionDraw2dGraphics = this;
+      //pdraw2dgraphics->m_puserinteractionTopic = this;
 
-      if (pgraphics == nullptr)
-      {
+      //if (pdraw2dgraphics == nullptr)
+      //{
 
-         throw ::exception(error_bad_argument);
+      //   throw ::exception(error_bad_argument);
 
-      }
+      //}
 
-      //scoped_restore(pgraphics->m_puserinteraction);
+      //scoped_restore(pdraw2dgraphics->m_puserinteraction);
 
-      //pgraphics->m_puserinteraction = this;
+      //pdraw2dgraphics->m_puserinteraction = this;
 
       try
       {
@@ -5422,7 +5750,7 @@ namespace user
 
             //_synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-            if (pgraphics->m_bDraw)
+            if (pdraw2dgraphics->m_bDraw)
             {
 
 #ifdef _DEBUG
@@ -5442,11 +5770,11 @@ namespace user
 
                //}
 
-               //_001OnNcClip(pgraphics);
+               //_001OnNcClip(pdraw2dgraphics);
 
-               ////auto pstyle = get_style(pgraphics);
+               ////auto pstyle = get_style(pdraw2dgraphics);
 
-               //_001OnNcDraw(pgraphics);
+               //_001OnNcDraw(pdraw2dgraphics);
 
 
 #ifdef _DEBUG
@@ -5463,7 +5791,7 @@ namespace user
                   information("\n");
 
                   // let's trye to see what happened?
-                  //_001OnNcDraw(pgraphics);
+                  //_001OnNcDraw(pdraw2dgraphics);
 
 
                }
@@ -5485,12 +5813,12 @@ namespace user
 
             {
 
-               ::draw2d::save_context savecontext(pgraphics);
+               ::draw2d::save_context savecontext(pdraw2dgraphics);
 
                try
                {
 
-                  _001CallOnDraw(pgraphics);
+                  _001CallOnDraw(pdraw2dgraphics);
 
                }
                catch (...)
@@ -5524,7 +5852,7 @@ namespace user
 << timeElapsed.integral_millisecond() << ")!!\n");
 
                // let's trye to see what happened?
-               //_001CallOnDraw(pgraphics);
+               //_001CallOnDraw(pdraw2dgraphics);
 
 #endif
 
@@ -5589,7 +5917,7 @@ namespace user
    }
 
 
-   void interaction::_001CallOnDraw(::draw2d::graphics_pointer & pgraphics)
+   void interaction::_001CallOnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       if (!should_draw())
@@ -5599,29 +5927,29 @@ namespace user
 
       }
 
-      scoped_restore(pgraphics->m_puserinteractionDraw2dGraphics);
+      //scoped_restore(pdraw2dgraphics->m_puserinteractionTopic);
 
-      pgraphics->m_puserinteractionDraw2dGraphics = this;
+      //pdraw2dgraphics->m_puserinteractionTopic = this;
 
-      //int_point pointScroll = m_pointScroll;
+      //i32_point pointScroll = m_pointScroll;
 
       //if (!pointScroll.is_null())
       //{
 
-      //   pgraphics->offset_origin(-pointScroll.x, -pointScroll.y);
+      //   pdraw2dgraphics->offset_origin(-pointScroll.x, -pointScroll.y);
 
       //}
 
-      //int_point pointDragScroll = m_pointDragScroll;
+      //i32_point pointDragScroll = m_pointDragScroll;
 
       //if (!pointDragScroll.is_null())
       //{
 
-      //   pgraphics->offset_origin(-pointDragScroll.x, -pointDragScroll.y);
+      //   pdraw2dgraphics->offset_origin(-pointDragScroll.x, -pointDragScroll.y);
 
       //}
 
-      //on_context_offset(pgraphics);
+      //on_context_offset(pdraw2dgraphics);
 
 #ifdef _DEBUG
 
@@ -5633,7 +5961,7 @@ namespace user
 
       {
 
-         if (pgraphics->m_bDraw)
+         if (pdraw2dgraphics->m_bDraw)
          {
 
 #ifdef _DEBUG
@@ -5642,15 +5970,15 @@ namespace user
 
 #endif //__DEBUG
 
-            _001OnClip(pgraphics);
+            _001OnClip(pdraw2dgraphics);
 
-            ::int_rectangle rectangleDraw;
+            ::i32_rectangle rectangleDraw;
 
             rectangleDraw = this->rectangle();
 
-            pgraphics->m_rectangleDraw = rectangleDraw;
+            pdraw2dgraphics->m_rectangleDraw = rectangleDraw;
 
-            _001OnDraw(pgraphics);
+            _001OnDraw(pdraw2dgraphics);
 
             //#ifdef _DEBUG
             //
@@ -5687,7 +6015,7 @@ namespace user
             //               information()(e_trace_category_graphics_thread) << "\n";
             //
             //               // let's trye to see what happened?
-            //               //_001OnDraw(pgraphics);
+            //               //_001OnDraw(pdraw2dgraphics);
             //
             //            }
             //
@@ -5710,7 +6038,7 @@ namespace user
 
          //string strType = ::platform::type(this).name();
 
-         //         informationf("----> " + strType + "drawing took " + as_string(tickElapsedWithLock.m_i) + "!!");
+         //         informationf("----> " + strType + "drawing took " + as_string(tickElapsedWithLock.m_i32) + "!!");
          //       informationf("----> drawing took more than 3ms to complete!!");
          //     informationf("----> ");
 
@@ -5718,24 +6046,24 @@ namespace user
 
 #endif //__DEBUG
 
-      //pgraphics->offset_origin(pointScroll.x, pointScroll.y);
+      //pdraw2dgraphics->offset_origin(pointScroll.x, pointScroll.y);
 
    }
 
 
-   void interaction::_008CallOnDraw(::draw2d::graphics_pointer & pgraphics)
+   void interaction::_008CallOnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::draw2d::save_context savecontext(pgraphics);
+      ::draw2d::save_context savecontext(pdraw2dgraphics);
 
       try
       {
 
-         set_context_org(pgraphics);
+         set_context_org(pdraw2dgraphics);
 
          _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-         _008OnDraw(pgraphics);
+         _008OnDraw(pdraw2dgraphics);
 
       }
       catch (...)
@@ -5746,10 +6074,10 @@ namespace user
    }
 
 
-   void interaction::on_context_offset_layout(::draw2d::graphics_pointer & pgraphics)
+   void interaction::on_context_offset_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      //::int_point pointOffset;
+      //::i32_point pointOffset;
 
       //if (m_puserinteractionParent != nullptr)
       //{
@@ -5762,22 +6090,30 @@ namespace user
 
       //auto offset = pointOffset - pointContextOffset;
 
-      //pgraphics->offset_origin((int)offset.cx, (int)offset.cy);
+      //pdraw2dgraphics->offset_origin((::i32)offset.cx, (::i32)offset.cy);
 
    }
 
 
-   void interaction::on_context_offset(::draw2d::offset_context & offsetcontext)
+   void interaction::on_context_offset(::draw2d::target_scope & targetscope)
    {
 
       {
 
-         ::int_point pointOffset;
+         ::i32_point pointOffset;
 
-         ::int_size sizeImpact;
+         ::i32_size sizeImpact;
 
-         if (m_puserinteractionParent != nullptr)
+         if (::is_set(m_puserinteractionParent))
          {
+
+         //   pointOffset = m_pacmewindowingwindow->m_pointWindowBuffer;
+
+         //   sizeImpact = m_pacmewindowingwindow->m_sizeWindowBuffer;
+
+         //}
+         //else
+         //{
 
             pointOffset = layout().layout().origin();
 
@@ -5788,15 +6124,15 @@ namespace user
 
             }
 
+            sizeImpact = layout().layout().size();
+
          }
 
-         sizeImpact = layout().layout().size();
+         ::f64_rectangle rectangle(pointOffset, sizeImpact);
 
-         ::double_rectangle rectangle(pointOffset, sizeImpact);
+         targetscope.offset_and_set_size(rectangle);
 
-         offsetcontext += rectangle;
-
-         //pgraphics->shift_impact_area(pointOffset, sizeImpact);
+         //pdraw2dgraphics->shift_impact_area(pointOffset, sizeImpact);
 
       }
 
@@ -5806,17 +6142,17 @@ namespace user
 
          auto sizeImpact = layout().layout().size();
 
-         offsetcontext -=pointContextOffset;
+         targetscope -= pointContextOffset;
 
       }
 
    }
 
 
-   //void interaction::on_context_offset(::draw2d::graphics_pointer & pgraphics)
+   //void interaction::on_context_offset(::draw2d::graphics_pointer & pdraw2dgraphics)
    //{
 
-   //   ::int_point pointOffset;
+   //   ::i32_point pointOffset;
 
    //   if (m_puserinteractionParent != nullptr)
    //   {
@@ -5836,7 +6172,7 @@ namespace user
 
    //   auto offset = pointOffset - pointContextOffset;
 
-   //   pgraphics->offset_origin((int)offset.cx, (int)offset.cy);
+   //   pdraw2dgraphics->offset_origin((::i32)offset.cx, (::i32)offset.cy);
 
    //}
 
@@ -5871,21 +6207,21 @@ namespace user
 
       }
 
-      auto pgraphics = pwindow->m_pgraphicsgraphics;
+      auto pdraw2dgraphics = pwindow->m_pgraphicsgraphics;
 
-      if (::is_null(pgraphics))
+      if (::is_null(pdraw2dgraphics))
       {
 
          return nullptr;
 
       }
 
-      return pgraphics->synchronization();
+      return pdraw2dgraphics->synchronization();
 
    }
 
 
-   int_rectangle interaction::get_rectangle()
+   i32_rectangle interaction::get_rectangle()
    {
 
       return this->window_rectangle(e_layout_sketch);
@@ -5894,12 +6230,12 @@ namespace user
 
 
 
-   void interaction::_001DrawChildren(::draw2d::graphics_pointer & pgraphics)
+   void interaction::_001DrawChildren(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      //int_point pointContextOffset = get_context_offset();
+      //i32_point pointContextOffset = get_context_offset();
 
-      //int_point pointDragScroll = m_pointDragScroll;
+      //i32_point pointDragScroll = m_pointDragScroll;
 
       //bool bParentScrollX = false;
 
@@ -5908,9 +6244,9 @@ namespace user
       try
       {
 
-         //::draw2d::save_context savecontext(pgraphics);
+         //::draw2d::save_context savecontext(pdraw2dgraphics);
 
-         //on_context_offset(pgraphics);
+         //on_context_offset(pdraw2dgraphics);
          //// while drawing layout can occur and machine z-order.
          //// keep this past z-order
          //interaction_pointer_array uia;
@@ -5942,14 +6278,16 @@ namespace user
                   if (puserinteraction->has_destroying_flag() || !puserinteraction->is_window())
                   {
 
+#if DEEP_LOG_HERE >= 6
                      if(!puserinteraction->is_window())
                      {
-                        informationf("trying to draw window being destroyed !window");
+                        informationf("trying to draw !window type=%s flags=%llx", ::platform::type(puserinteraction).name().c_str(), (unsigned long long)puserinteraction->m_ewindowflag);
                      }else{
                         informationf("trying to draw window being destroyed");
 
                         
                      }
+#endif
 
                      continue;
 
@@ -5971,8 +6309,8 @@ namespace user
                      //   if (!bParentScrollX && pinteraction->m_bParentScrollX)
                      //   {
 
-                     //      pgraphics->offset_origin(-pointScroll.x, 0);
-                     //      //pgraphics->offset_origin(-pointDragScroll.x, 0);
+                     //      pdraw2dgraphics->offset_origin(-pointScroll.x, 0);
+                     //      //pdraw2dgraphics->offset_origin(-pointDragScroll.x, 0);
 
                      //      bParentScrollX = true;
 
@@ -5980,8 +6318,8 @@ namespace user
                      //   else if (bParentScrollX && !pinteraction->m_bParentScrollX)
                      //   {
 
-                     //      pgraphics->offset_origin(pointScroll.x, 0);
-                     //      //pgraphics->offset_origin(pointDragScroll.x, 0);
+                     //      pdraw2dgraphics->offset_origin(pointScroll.x, 0);
+                     //      //pdraw2dgraphics->offset_origin(pointDragScroll.x, 0);
 
 
                      //      bParentScrollX = false;
@@ -5991,8 +6329,8 @@ namespace user
                      //   if (!bParentScrollY && pinteraction->m_bParentScrollY)
                      //   {
 
-                     //      pgraphics->offset_origin(0, -pointScroll.y);
-                     //      //pgraphics->offset_origin(0, -pointDragScroll.y);
+                     //      pdraw2dgraphics->offset_origin(0, -pointScroll.y);
+                     //      //pdraw2dgraphics->offset_origin(0, -pointDragScroll.y);
 
                      //      bParentScrollY = true;
 
@@ -6000,8 +6338,8 @@ namespace user
                      //   else if (bParentScrollY && !pinteraction->m_bParentScrollY)
                      //   {
 
-                     //      pgraphics->offset_origin(0, pointScroll.y);
-                     //      //pgraphics->offset_origin(0, pointDragScroll.y);
+                     //      pdraw2dgraphics->offset_origin(0, pointScroll.y);
+                     //      //pdraw2dgraphics->offset_origin(0, pointDragScroll.y);
 
                      //      bParentScrollY = false;
 
@@ -6009,24 +6347,24 @@ namespace user
 
                      //}
 
-                     //pinteraction->_000CallOnDraw(pgraphics);
+                     //pinteraction->_000CallOnDraw(pdraw2dgraphics);
 
                      //synchronouslock.unlock();
 
                      {
 
-                        ::draw2d::save_context savecontext(pgraphics);
+                        ::draw2d::save_context savecontext(pdraw2dgraphics);
 
-                        //puserinteraction->do_graphics(pgraphics);
+                        //puserinteraction->do_graphics(pdraw2dgraphics);
 
-                        puserinteraction->_000CallOnDraw(pgraphics);
+                        puserinteraction->_000CallOnDraw(pdraw2dgraphics);
 
                      }
                      
 //                     if (m_pacmewindowingwindow && !get_parent())
 //                     {
 //
-//                      //  window()->do_graphics(pgraphics);
+//                      //  window()->do_graphics(pdraw2dgraphics);
 //                        
 //                        window()->do_graphics();
 //
@@ -6034,7 +6372,7 @@ namespace user
 //                     else
 //                     {
 //
-//                        _000CallOnDraw(pgraphics);
+//                        _000CallOnDraw(pdraw2dgraphics);
 //
 //                     }
 
@@ -6044,11 +6382,11 @@ namespace user
 
                      //   //::time t1 = ::time::now();
 
-                     //   pinteraction->_000OnDraw(pgraphics);
+                     //   pinteraction->_000OnDraw(pdraw2dgraphics);
 
                      //   ///::time d1 = t1.elapsed();
 
-                     //   //if(d1.m_i > 50)
+                     //   //if(d1.m_i32 > 50)
                      //   //{
 
                      //   //   string strType = ::platform::type(pinteraction).name();
@@ -6060,9 +6398,9 @@ namespace user
 
                      //   //   }
 
-                     //   //   CINFO(prodevian)("(more than 50ms)(D) "+strType+"::_000OnDraw took " + as_string(d1.m_i) + "::time.\n");
+                     //   //   CINFO(prodevian)("(more than 50ms)(D) "+strType+"::_000OnDraw took " + as_string(d1.m_i32) + "::time.\n");
 
-                     //   //   //pinteraction->_000OnDraw(pgraphics);
+                     //   //   //pinteraction->_000OnDraw(pdraw2dgraphics);
 
                      //   //}
 
@@ -6090,31 +6428,31 @@ namespace user
 
       }
 
-      //pgraphics->offset_origin(pointScroll.x, pointScroll.y);
+      //pdraw2dgraphics->offset_origin(pointScroll.x, pointScroll.y);
 
       //if (bParentScrollX && pointContextOffset.x)
       //{
 
-      //   pgraphics->offset_origin(pointContextOffset.x, 0);
+      //   pdraw2dgraphics->offset_origin(pointContextOffset.x, 0);
 
       //}
 
       //if (bParentScrollY && pointContextOffset.y)
       //{
 
-      //   pgraphics->offset_origin(0, pointContextOffset.y);
+      //   pdraw2dgraphics->offset_origin(0, pointContextOffset.y);
 
       //}
 
    }
 
 
-      void interaction::do_graphics(::draw2d::graphics_pointer &pgraphics)
+      void interaction::do_graphics(::draw2d::graphics_pointer &pdraw2dgraphics)
       {
 
       throw "error";
    
-         ::draw2d::save_context savecontext(pgraphics);
+         ::draw2d::save_context savecontext(pdraw2dgraphics);
    
          payload("draw_control_background_counter") = 0;
    
@@ -6123,7 +6461,7 @@ namespace user
          try
          {
    
-            //_000CallOnDraw(pgraphics);
+            //_000CallOnDraw(pdraw2dgraphics);
    
          }
          catch (...)
@@ -6136,7 +6474,7 @@ namespace user
    //      if (::is_set(pwindowing) && pwindowing->m_bDrawCursor)
    //      {
    //
-   //         ::draw2d::save_context savecontext(pgraphics);
+   //         ::draw2d::save_context savecontext(pdraw2dgraphics);
    //
    //         try
    //         {
@@ -6151,12 +6489,12 @@ namespace user
    //
    //            auto *pcursor = pwindowing->get_cursor();
    //
-   //            if (pcursor != nullptr && pgraphics != nullptr)
+   //            if (pcursor != nullptr && pdraw2dgraphics != nullptr)
    //            {
    //
-   //               pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+   //               pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
    //
-   //               //pgraphics->draw(pointCursor, pcursor);
+   //               //pdraw2dgraphics->draw(pointCursor, pcursor);
    //
    //            }
    //
@@ -6184,7 +6522,7 @@ namespace user
 
       return strClass;
 
-      //unsigned int uStyle = get_window_default_style();
+      //::u32 uStyle = get_window_default_style();
 
       //string strIcon = get_window_icon_matter();
 
@@ -6210,7 +6548,7 @@ namespace user
    }
 
 
-   //   void interaction::_000CallOnDraw(::draw2d::graphics_pointer &pgraphics)
+   //   void interaction::_000CallOnDraw(::draw2d::graphics_pointer &pdraw2dgraphics)
    //   {
    //
    //      if (!(m_ewindowflag & e_window_flag_window_created))
@@ -6251,9 +6589,9 @@ namespace user
    //
    //      }
    //
-   //      scoped_restore(pgraphics->m_puserinteraction);
+   //      scoped_restore(pdraw2dgraphics->m_puserinteraction);
    //
-   //      pgraphics->m_puserinteraction = this;
+   //      pdraw2dgraphics->m_puserinteraction = this;
    //
    //      auto phostwindow = this->get_host_user_interaction();
    //
@@ -6286,7 +6624,7 @@ namespace user
    //
    //         m_bSketchToLayoutLading = false;
    //
-   //         design_layout(pgraphics);
+   //         design_layout(pdraw2dgraphics);
    //
    //      }
    //
@@ -6299,7 +6637,7 @@ namespace user
    //
    //      }
    //
-   //      process_graphics_call_queue(pgraphics);
+   //      process_graphics_call_queue(pdraw2dgraphics);
    //
    //      if (!is_this_visible(e_layout_design))
    //      {
@@ -6393,7 +6731,7 @@ namespace user
    //      //
    //      //      }
    //
-   //      ::int_point pointOffset;
+   //      ::i32_point pointOffset;
    //
    //      if (m_puserinteractionParent != nullptr)
    //      {
@@ -6405,14 +6743,14 @@ namespace user
    //      if (!pointOffset.is_null())
    //      {
    //
-   //         pgraphics->offset_origin(pointOffset.x, pointOffset.y);
+   //         pdraw2dgraphics->offset_origin(pointOffset.x, pointOffset.y);
    //
    //      }
    //
    //      try
    //      {
    //
-   //         _000OnDraw(pgraphics);
+   //         _000OnDraw(pdraw2dgraphics);
    //
    //      }
    //      catch (...)
@@ -6423,7 +6761,7 @@ namespace user
    //      if (!pointOffset.is_null())
    //      {
    //
-   //         pgraphics->offset_origin(-pointOffset.x, -pointOffset.y);
+   //         pdraw2dgraphics->offset_origin(-pointOffset.x, -pointOffset.y);
    //
    //      }
    //
@@ -6442,18 +6780,18 @@ namespace user
    //
    //   auto rectangleX = this->rectangle();
    //
-   //   ::int_rectangle rectangleHint(rectangleX);
+   //   ::i32_rectangle rectangleHint(rectangleX);
    //
-   //   pgraphics->SelectClipRgn(nullptr);
+   //   pdraw2dgraphics->SelectClipRgn(nullptr);
    //
-   //   pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+   //   pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
    //
-   //   pgraphics->fill_rectangle(rectangleHint, argb(128, random(128, 255), random(128, 255), random(128, 255)));
+   //   pdraw2dgraphics->fill_rectangle(rectangleHint, argb(128, random(128, 255), random(128, 255), random(128, 255)));
    //
    //   //}
    //
    //#endif
-   ////      pgraphics->fill_solid_rect_dim(10, 50, 200, 200, argb(128, random(128, 255), random(128, 255), random(128, 255)));
+   ////      pdraw2dgraphics->fill_solid_rect_dim(10, 50, 200, 200, argb(128, random(128, 255), random(128, 255), random(128, 255)));
    //
    //
    //      windowing_output_debug_string("\ndo_graphics : after Print");
@@ -6473,19 +6811,19 @@ namespace user
    //   }
    //
    //
-   ////   void interaction::on_graphics(::draw2d::graphics_pointer & pgraphics)
+   ////   void interaction::on_graphics(::draw2d::graphics_pointer & pdraw2dgraphics)
    ////   {
    ////
    ////      windowing_output_debug_string("\n_001Print A");
    ////
    ////      {
    ////
-   ////         ::draw2d::save_context savecontext(pgraphics);
+   ////         ::draw2d::save_context savecontext(pdraw2dgraphics);
    ////
    ////         try
    ////         {
    ////
-   ////            _000CallOnDraw(pgraphics);
+   ////            _000CallOnDraw(pdraw2dgraphics);
    ////
    ////         }
    ////         catch (...)
@@ -6504,7 +6842,7 @@ namespace user
    ////
    ////         {
    ////
-   ////            ::draw2d::save_context savecontext(pgraphics);
+   ////            ::draw2d::save_context savecontext(pdraw2dgraphics);
    ////
    ////            try
    ////            {
@@ -6519,12 +6857,12 @@ namespace user
    ////
    ////               auto * pcursor = pwindowing->get_cursor();
    ////
-   ////               if (pcursor != nullptr && pgraphics != nullptr)
+   ////               if (pcursor != nullptr && pdraw2dgraphics != nullptr)
    ////               {
    ////
-   ////                  pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+   ////                  pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
    ////
-   ////                  //pgraphics->draw(pointCursor, pcursor);
+   ////                  //pdraw2dgraphics->draw(pointCursor, pcursor);
    ////
    ////               }
    ////
@@ -6554,7 +6892,7 @@ namespace user
    ////
    ////      return strClass;
    ////
-   ////      //unsigned int uStyle = get_window_default_style();
+   ////      //::u32 uStyle = get_window_default_style();
    ////
    ////      //string strIcon = get_window_icon_matter();
    ////
@@ -6582,10 +6920,10 @@ namespace user
 
 
 
-   //void interaction::defer_draw(::draw2d::graphics_pointer & pgraphics)
+   //void interaction::defer_draw(::draw2d::graphics_pointer & pdraw2dgraphics)
    //{
 
-   //   window()->defer_draw(pgraphics);
+   //   window()->defer_draw(pdraw2dgraphics);
 
    //}
 
@@ -6598,26 +6936,26 @@ namespace user
    }
 
 
-//   void interaction::do_graphics(::draw2d::graphics_pointer & pgraphics)
+//   void interaction::do_graphics(::draw2d::graphics_pointer & pdraw2dgraphics)
 //   {
 //
 //      if (m_pacmewindowingwindow && !get_parent())
 //      {
 //
-//         window()->do_graphics(pgraphics);
+//         window()->do_graphics(pdraw2dgraphics);
 //
 //      }
 //      else
 //      {
 //
-//         _000CallOnDraw(pgraphics);
+//         _000CallOnDraw(pdraw2dgraphics);
 //
 //      }
 //
 //   }
 
 
-   void interaction::_000TopCallOnLayout(::draw2d::graphics_pointer & pgraphics)
+   void interaction::_000TopCallOnLayout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       //bool bZorder = check_child_zorder();
@@ -6629,17 +6967,18 @@ namespace user
 
       //}
 
-      //if (should_perform_layout(pgraphics))
+      //if (should_perform_layout(pdraw2dgraphics))
       //{
 
-      //   perform_layout(pgraphics);
+      //   perform_layout(pdraw2dgraphics);
 
       //}
 
-      //if (should_perform_layout(pgraphics))
-      //if (pgraphics->m_egraphics & e_graphics_layout)
+      //if (should_perform_layout(pdraw2dgraphics))
+      //if (pdraw2dgraphics->m_egraphics & e_graphics_layout)
       //{
 
+#if AURA_FRAME_TRACE_LEVEL >= 3
       ::string strType = typeid(*this).name();
 
       if (strType.contains("control_box_button"))
@@ -6662,20 +7001,22 @@ namespace user
       }
 
 
-      perform_layout(pgraphics);
+#endif
 
-      defer_do_layout(pgraphics);
+      perform_layout(pdraw2dgraphics);
+
+      defer_do_layout(pdraw2dgraphics);
 
       //}
 
-      //pgraphics->fill_solid_rectangle({ 100, 100, 200, 200 }, ::color::white);
+      //pdraw2dgraphics->fill_solid_rectangle({ 100, 100, 200, 200 }, ::color::white);
 
-      //_000CallOnDraw(pgraphics);
+      //_000CallOnDraw(pdraw2dgraphics);
 
    }
 
 
-   void interaction::_000TopCallOnDraw(::draw2d::graphics_pointer & pgraphics)
+   void interaction::_000TopCallOnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       //bool bZorder = check_child_zorder();
@@ -6687,15 +7028,15 @@ namespace user
 
       //}
 
-      //if (should_perform_layout(pgraphics))
+      //if (should_perform_layout(pdraw2dgraphics))
       //{
 
-      //   perform_layout(pgraphics);
+      //   perform_layout(pdraw2dgraphics);
 
       //}
 
-      //if (should_perform_layout(pgraphics))
-      //if (pgraphics->m_egraphics & e_graphics_layout)
+      //if (should_perform_layout(pdraw2dgraphics))
+      //if (pdraw2dgraphics->m_egraphics & e_graphics_layout)
       //{
 
       //   ::string strType = typeid(*this).name();
@@ -6707,29 +7048,29 @@ namespace user
 
       //   }
 
-      //   perform_layout(pgraphics);
+      //   perform_layout(pdraw2dgraphics);
 
-      //   defer_do_layout(pgraphics);
+      //   defer_do_layout(pdraw2dgraphics);
 
       //}
 
-      //pgraphics->fill_solid_rectangle({ 100, 100, 200, 200 }, ::color::white);
+      //pdraw2dgraphics->fill_solid_rectangle({ 100, 100, 200, 200 }, ::color::white);
 
-      _000CallOnDraw(pgraphics);
+      _000CallOnDraw(pdraw2dgraphics);
 
    }
 
 
-   void interaction::defer_do_layout(::draw2d::graphics_pointer & pgraphics)
+   void interaction::defer_do_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      scoped_restore(pgraphics->m_puserinteractionDraw2dGraphics);
+      //scoped_restore(pdraw2dgraphics->m_puserinteractionTopic);
 
-      pgraphics->m_puserinteractionDraw2dGraphics = this;
+      //pdraw2dgraphics->m_puserinteractionTopic = this;
 
       ::string strType = ::platform::type(this).name();
 
-      if (pgraphics->m_egraphics & e_graphics_layout)
+      if (pdraw2dgraphics->m_egraphics & e_graphics_layout)
       {
 
          layout_to_design();
@@ -6737,7 +7078,7 @@ namespace user
          if (m_bLadingToLayout)
          {
 
-            if (layout_layout(pgraphics))
+            if (layout_layout(pdraw2dgraphics))
             {
 
                m_bLadingToLayout = false;
@@ -6749,7 +7090,7 @@ namespace user
          if (m_bContextOffsetLadingToLayout)
          {
 
-            on_context_offset_layout(pgraphics);
+            on_context_offset_layout(pdraw2dgraphics);
 
             m_bContextOffsetLadingToLayout = false;
 
@@ -6757,10 +7098,10 @@ namespace user
 
       }
 
-      if (pgraphics->m_egraphics & e_graphics_layout)
+      if (pdraw2dgraphics->m_egraphics & e_graphics_layout)
       {
 
-         process_graphics_call_queue(pgraphics);
+         process_graphics_call_queue(pdraw2dgraphics);
 
          if (get_parent() != nullptr)
          {
@@ -6788,22 +7129,49 @@ namespace user
 
       //_synchronous_lock synchronouslock(pwindowThis ? pwindowThis->m_pparticleChildrenSynchronization : nullptr);
 
-      for_user_interaction_children(puserinteraction, this)
+      ::pointer_array<::user::interaction> userinteractionaChild;
+
       {
 
-         //synchronouslock.unlock();
+         auto pwindowThis = window();
+
+         _synchronous_lock synchronouslock(pwindowThis ? pwindowThis->m_pparticleChildrenSynchronization : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+         if (m_pacmeuserinteractionaChildren)
+         {
+
+            for (auto & pchild : *m_pacmeuserinteractionaChildren)
+            {
+
+               ::cast < ::user::interaction > puserinteractionChild = pchild;
+
+               if (puserinteractionChild)
+               {
+
+                  userinteractionaChild.add(puserinteractionChild);
+
+               }
+
+            }
+
+         }
+
+      }
+
+      for (auto & puserinteraction : userinteractionaChild)
+      {
 
          try
          {
 
-            //if (!pchild)
-            //{
+            if (!puserinteraction || puserinteraction->has_flag(e_flag_destroying) || puserinteraction->has_flag(e_flag_destroyed))
+            {
 
-            //   continue;
+               continue;
 
-            //}
+            }
 
-            puserinteraction->defer_do_layout(pgraphics);
+            puserinteraction->defer_do_layout(pdraw2dgraphics);
 
          }
          catch (...)
@@ -6811,21 +7179,19 @@ namespace user
 
          }
 
-         //synchronouslock.lock();
-
       }
 
    }
 
 
-   void interaction::_000CallOnDraw(::draw2d::graphics_pointer & pgraphics)
+   void interaction::_000CallOnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      scoped_restore(pgraphics->m_puserinteractionDraw2dGraphics);
+      scoped_restore(pdraw2dgraphics->m_puserinteractionTopic);
 
-      //pgraphics->m_puserinteraction = m_puserinteraction;
+      //pdraw2dgraphics->m_puserinteraction = m_puserinteraction;
 
-      //if (pgraphics->m_egraphics & e_graphics_layout)
+      //if (pdraw2dgraphics->m_egraphics & e_graphics_layout)
       //{
 
       //   layout_to_design();
@@ -6835,16 +7201,16 @@ namespace user
 
       //      m_bLadingToLayout = false;
 
-      //      layout_layout(pgraphics);
+      //      layout_layout(pdraw2dgraphics);
 
       //   }
 
       //}
 
-      //if (pgraphics->m_egraphics & e_graphics_layout)
+      //if (pdraw2dgraphics->m_egraphics & e_graphics_layout)
       //{
 
-      //   process_graphics_call_queue(pgraphics);
+      //   process_graphics_call_queue(pdraw2dgraphics);
 
       //   if (get_parent() != nullptr)
       //   {
@@ -6951,7 +7317,7 @@ namespace user
       //
       //      }
 
-      ::int_point pointOffset;
+      ::i32_point pointOffset;
 
       //if (m_puserinteractionParent != nullptr)
       //{
@@ -6963,7 +7329,7 @@ namespace user
       //if (!pointOffset.is_null())
       //{
 
-      //   pgraphics->offset_origin(pointOffset.x, pointOffset.y);
+      //   pdraw2dgraphics->offset_origin(pointOffset.x, pointOffset.y);
 
       //}
 
@@ -6975,13 +7341,13 @@ namespace user
          if (pdrawable)
          {
 
-            pdrawable->_000DrawImpl(pgraphics);
+            pdrawable->_000DrawImpl(pdraw2dgraphics);
 
          }
          else
          {
 
-            _000OnDraw(pgraphics);
+            _000OnDraw(pdraw2dgraphics);
 
          }
 
@@ -6994,7 +7360,7 @@ namespace user
       //if (!pointOffset.is_null())
       //{
 
-      //   pgraphics->offset_origin(-pointOffset.x, -pointOffset.y);
+      //   pdraw2dgraphics->offset_origin(-pointOffset.x, -pointOffset.y);
 
       //}
 
@@ -7025,7 +7391,7 @@ namespace user
    }
 
 
-   void interaction::process_graphics_call_queue(::draw2d::graphics_pointer & pgraphics)
+   void interaction::process_graphics_call_queue(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -7043,7 +7409,7 @@ namespace user
             try
             {
 
-               pcall->call(pgraphics);
+               pcall->call(pdraw2dgraphics);
 
             }
             catch (...)
@@ -7060,85 +7426,108 @@ namespace user
    }
 
 
-   void interaction::defer_update_hover(::draw2d::graphics_pointer & pgraphics)
+   //void interaction::defer_update_hover(::draw2d::graphics_pointer & pdraw2dgraphics)
+   //{
+
+   //   {
+
+   //      auto pmouse = ::transfer(m_pmousePendingBackUpdateHover);
+
+   //      if (pmouse)
+   //      {
+
+   //         auto type = ::platform::type(this);
+
+   //         if (type.name().contains("experience") && type.name().contains("button"))
+   //         {
+
+   //            informationf("experience, button");
+
+   //         }
+   //         else if (type.name().contains("app_core_chronometer") && type.name().contains("impact"))
+   //         {
+
+   //            informationf("app_core_chronometer, impact");
+   //         }
+
+   //         __check_refdbg;
+
+
+
+   //         scoped_restore (m_pgraphicsInternalPriority);
+
+   //         m_pgraphicsInternalPriority = pdraw2dgraphics.m_p;
+   //         ::item_pointer pitemFront;
+
+   //         ::item_pointer pitemBack;
+
+   //         //bool bAvoidRedraw = !m_bDefaultMouseHoverHandling;
+
+   //         if (!m_bDefaultParentMouseMessageHandling)
+   //         {
+
+   //            //informationf("on_message_mouse_move %d,%d", pmouse->m_pointAbsolute.x, pmouse->m_pointAbsolute.y);
+
+   //            pitemFront = update_hover(pmouse, e_zorder_front);
+
+   //         }
+
+   //         if (!::is_item_set(pitemFront))
+   //         {
+
+   //            __check_refdbg;
+
+   //            if (type.name().contains("experience") && type.name().contains("button"))
+   //            {
+
+   //               informationf("experience, button going to update_hover with e_zorder_back");
+
+   //            }
+
+   //            //information() << "update_hover pmouse e_zorder_back";
+
+   //            pitemBack = update_hover(pmouse, e_zorder_back);
+
+   //            __check_refdbg;
+
+   //         }
+
+   //         //m_pgraphicsInternalPriority = nullptr;
+
+   //      }
+
+   //   }
+
+
+   //}
+
+
+   void interaction::_000OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      return;
+      scoped_restore(pdraw2dgraphics->m_bInheritDraw);
 
+#if MORE_LOG && defined(__SUNOS__)
+      const bool bTraceFrame = get_parent() == nullptr && is_frame_window();
+
+      if (bTraceFrame)
       {
 
-         auto pmouse = ::transfer(m_pmousePendingBackUpdateHover);
-
-         if (pmouse)
-         {
-
-            auto type = ::platform::type(this);
-
-            if (type.name().contains("experience") && type.name().contains("button"))
-            {
-
-               informationf("experience, button");
-
-            }
-
-            __check_refdbg;
-
-
-
-            scoped_restore (m_pgraphicsInternalPriority);
-
-            m_pgraphicsInternalPriority = pgraphics.m_p;
-            ::item_pointer pitemFront;
-
-            ::item_pointer pitemBack;
-
-            //bool bAvoidRedraw = !m_bDefaultMouseHoverHandling;
-
-            if (!m_bDefaultParentMouseMessageHandling)
-            {
-
-               //informationf("on_message_mouse_move %d,%d", pmouse->m_pointAbsolute.x, pmouse->m_pointAbsolute.y);
-
-               pitemFront = update_hover(pmouse, e_zorder_front);
-
-            }
-
-            if (!::is_item_set(pitemFront))
-            {
-
-               __check_refdbg;
-
-               if (type.name().contains("experience") && type.name().contains("button"))
-               {
-
-                  informationf("experience, button going to update_hover with e_zorder_back");
-
-               }
-
-               //information() << "update_hover pmouse e_zorder_back";
-
-               pitemBack = update_hover(pmouse, e_zorder_back);
-
-               __check_refdbg;
-
-            }
-
-            //m_pgraphicsInternalPriority = nullptr;
-
-         }
+         information() << "interaction frame draw: type=" << ::platform::type(this).name()
+            << ", is_window=" << !!(m_ewindowflag & e_window_flag_is_window)
+            << ", not_visible=" << !!(m_ewindowflag & e_window_flag_not_visible)
+            << ", design display=" << (int) const_layout().design().display()
+            << ", window display=" << (int) const_layout().window().display()
+            << ", design visible=" << const_layout().design().is_visible()
+            << ", inherit draw=" << pdraw2dgraphics->m_bInheritDraw
+            << ", draw enabled=" << pdraw2dgraphics->m_bDraw
+            << ", on draw enabled=" << m_bOnDraw
+            << ", draw pass=" << !!(pdraw2dgraphics->m_egraphics & e_graphics_draw);
 
       }
+#endif
 
-
-   }
-
-
-   void interaction::_000OnDraw(::draw2d::graphics_pointer & pgraphics)
-   {
-
-      scoped_restore(pgraphics->m_bInheritDraw);
-
-      defer_update_hover(pgraphics);
+      //defer_update_hover(pdraw2dgraphics);
 
       //      auto pszType = typeid(*this).name();
       //
@@ -7156,26 +7545,30 @@ namespace user
       //      }
 
 
-      //      if (!pgraphics->m_bInheritDraw)
+      //      if (!pdraw2dgraphics->m_bInheritDraw)
       //      {
       //         if (!get_parent())
       //         {
       //
-      //            information() << "!get_parent !pgraphics->m_bInheritDraw";
+      //            information() << "!get_parent !pdraw2dgraphics->m_bInheritDraw";
       //
       //         }
       //
       //      }
 
-      if (pgraphics->m_bInheritDraw && !(pgraphics->m_egraphics & e_graphics_draw))
+      if (pdraw2dgraphics->m_bInheritDraw && !(pdraw2dgraphics->m_egraphics & e_graphics_draw))
       {
 
-         pgraphics->m_bInheritDraw = false;
+#if MORE_LOG && defined(__SUNOS__)
+         if (bTraceFrame) information() << "interaction frame draw disabled: no draw pass";
+#endif
+
+         pdraw2dgraphics->m_bInheritDraw = false;
 
          //         if (!get_parent())
          //         {
          //
-         //            information() << "!get_parent !(pgraphics->m_egraphics & e_graphics_draw)";
+         //            information() << "!get_parent !(pdraw2dgraphics->m_egraphics & e_graphics_draw)";
          //
          //         }
 
@@ -7184,8 +7577,12 @@ namespace user
 
       bool bIsThisVisible = this->is_this_visible();
 
-      if (pgraphics->m_bInheritDraw && !bIsThisVisible)
+      if (pdraw2dgraphics->m_bInheritDraw && !bIsThisVisible)
       {
+
+#if MORE_LOG && defined(__SUNOS__)
+         if (bTraceFrame) information() << "interaction frame draw disabled: is_this_visible returned false";
+#endif
 
          //         if (!get_parent())
          //         {
@@ -7201,14 +7598,18 @@ namespace user
          //         }
 
 
-         pgraphics->m_bInheritDraw = false;
+         pdraw2dgraphics->m_bInheritDraw = false;
 
       }
 
-      if (pgraphics->m_bInheritDraw && !pgraphics->m_bDraw)
+      if (pdraw2dgraphics->m_bInheritDraw && !pdraw2dgraphics->m_bDraw)
       {
 
-         //         if (pgraphics->payload("set_transparent") == "set_transparent")
+#if MORE_LOG && defined(__SUNOS__)
+         if (bTraceFrame) information() << "interaction frame draw disabled: m_bDraw is false";
+#endif
+
+         //         if (pdraw2dgraphics->payload("set_transparent") == "set_transparent")
          //         {
          //
          //            information() << "Not draw (!m_bDraw) !?!?!";
@@ -7217,16 +7618,20 @@ namespace user
          //         else if (!get_parent())
          //         {
          //
-         //            information() << "!get_parent !pgraphics->m_bDraw";
+         //            information() << "!get_parent !pdraw2dgraphics->m_bDraw";
          //
          //         }
 
-         pgraphics->m_bInheritDraw = false;
+         pdraw2dgraphics->m_bInheritDraw = false;
 
       }
 
-      if (pgraphics->m_bInheritDraw && !needs_to_draw(pgraphics))
+      if (pdraw2dgraphics->m_bInheritDraw && !needs_to_draw(pdraw2dgraphics))
       {
+
+#if MORE_LOG && defined(__SUNOS__)
+         if (bTraceFrame) information() << "interaction frame draw disabled: needs_to_draw returned false";
+#endif
 
          //         ::string strType = ::platform::type(this).name();
          //
@@ -7249,12 +7654,12 @@ namespace user
          //
          //         }
          //
-         //         if (pgraphics->payload("set_transparent") == "set_transparent")
+         //         if (pdraw2dgraphics->payload("set_transparent") == "set_transparent")
          //         {
          //
          //            //information() << "Not draw (!needs_to_draw)!?!?!";
          //
-         //            //if (!needs_to_draw(pgraphics))
+         //            //if (!needs_to_draw(pdraw2dgraphics))
          //            //{
          //
          //
@@ -7264,17 +7669,17 @@ namespace user
          //
          //         //return;
 
-         pgraphics->m_bInheritDraw = false;
+         pdraw2dgraphics->m_bInheritDraw = false;
 
       }
 
-      if (!pgraphics->m_bInheritDraw)
+      if (!pdraw2dgraphics->m_bInheritDraw)
       {
 
          //         if (!get_parent())
          //         {
          //
-         //            information() << "_000OnDraw exit on !pgraphics->m_bInheritDraw";
+         //            information() << "_000OnDraw exit on !pdraw2dgraphics->m_bInheritDraw";
          //
          //         }
 
@@ -7283,6 +7688,9 @@ namespace user
       }
       if (!should_draw())
       {
+#if MORE_LOG && defined(__SUNOS__)
+         if (bTraceFrame) information() << "interaction frame draw skipped: should_draw returned false";
+#endif
          //         if (!get_parent())
          //         {
          //
@@ -7297,23 +7705,42 @@ namespace user
       {
 
 
-         //double_point pointScroll = get_context_offset();
+         //::f64_point pointScroll = get_context_offset();
 
          //if (!pointScroll.is_null())
          //{
 
-         //   pgraphics->offset_origin(-pointScroll.x, -pointScroll.y);
+         //   pdraw2dgraphics->offset_origin(-pointScroll.x, -pointScroll.y);
 
          //}
 
 
-         //pgraphics->m_dFontFactor = 1.0;
+         //pdraw2dgraphics->m_dFontFactor = 1.0;
+         
+         ::draw2d::save_context savecontext(pdraw2dgraphics);
 
-         ::draw2d::save_context savecontext(pgraphics);
+         auto targetscope = pdraw2dgraphics->target_scope();
+         
+         auto pszType = typeid(*this).name();
 
-         auto offsetcontext = pgraphics->offset_context();
+#if 0
+         
+         if(pszType)
+         {
+            
+            if(::strstr(pszType, "host_interaction")
+               || ::strstr(pszType, "main_frame"))
+            {
+               
+               informationf("_000OnDraw type=%s %d, %d", pszType, offsetcontext.m_point.x, offsetcontext.m_point.y);
+               
+            }
+            
+         }
+         
+#endif
 
-         on_context_offset(offsetcontext);
+         on_context_offset(targetscope);
 
          try
          {
@@ -7351,7 +7778,7 @@ namespace user
                //
                //                     }
 
-                                    //if (pgraphics->m_bDraw)
+                                    //if (pdraw2dgraphics->m_bDraw)
                                     //{
 
 #ifdef _DEBUG
@@ -7374,13 +7801,14 @@ namespace user
                //if (is_top_level())
                //{
 
-               _001OnNcClip(pgraphics);
+               _001OnNcClip(pdraw2dgraphics);
+
 
                //}
 
-               //auto pstyle = get_style(pgraphics);
+               //auto pstyle = get_style(pdraw2dgraphics);
 
-               _001OnNcDraw(pgraphics);
+               _001OnNcDraw(pdraw2dgraphics);
 
                //         if (type.name().contains("waven::impact"))
                //         {
@@ -7393,33 +7821,33 @@ namespace user
                //            informationf("menu_list_impact");
                //
                //         }
-               //   if (!is_custom_draw() && pgraphics->m_pnext == nullptr)
+               //   if (!is_custom_draw() && pdraw2dgraphics->m_pnext == nullptr)
                //   {
 
-               //      set_context_org(pgraphics);
+               //      set_context_org(pdraw2dgraphics);
 
                //   }
 
                //}
-               ////         ::int_point pointParentOffset = get_parent_context_offset();
+               ////         ::i32_point pointParentOffset = get_parent_context_offset();
                ////
-               ////         pgraphics->offset_origin(-pointParentOffset.x, -pointParentOffset.y);
+               ////         pdraw2dgraphics->offset_origin(-pointParentOffset.x, -pointParentOffset.y);
                {
 
-                  ::draw2d::save_context savecontextThis(pgraphics);
+                  ::draw2d::save_context savecontextThis(pdraw2dgraphics);
 
                   //{
 
                   //   auto rectangleClient = this->client2_rectangle();
 
-                  //   pgraphics->offset_origin(rectangleClient.left, rectangleClient.top);
+                  //   pdraw2dgraphics->offset_origin(rectangleClient.left, rectangleClient.top);
 
                   //}
 
                   try
                   {
 
-                     _001DrawThis(pgraphics);
+                     _001DrawThis(pdraw2dgraphics);
 
                   }
                   catch (...)
@@ -7442,14 +7870,14 @@ namespace user
                //if (m_puserinteractionpointeraChild && m_puserinteractionpointeraChild->has_interaction())
                {
 
-                  //::draw2d::save_context savecontext(pgraphics);
+                  //::draw2d::save_context savecontext(pdraw2dgraphics);
 
                   //synchronouslock.unlock();
 
                   try
                   {
 
-                     _001DrawChildren(pgraphics);
+                     _001DrawChildren(pdraw2dgraphics);
 
                   }
                   catch (...)
@@ -7470,7 +7898,7 @@ namespace user
 
             }
 
-            if (pgraphics->m_bInheritDraw && should_draw())
+            if (pdraw2dgraphics->m_bInheritDraw && should_draw())
             {
 
                try
@@ -7483,7 +7911,7 @@ namespace user
 
                         auto t1 = ::time::now();
 
-                        _008CallOnDraw(pgraphics);
+                        _008CallOnDraw(pdraw2dgraphics);
 
                         auto d1 = t1.elapsed();
 
@@ -7508,7 +7936,7 @@ namespace user
                   try
                   {
 
-                     _001OnNcPostDraw(pgraphics);
+                     _001OnNcPostDraw(pdraw2dgraphics);
 
                   }
                   catch (...)
@@ -7542,20 +7970,20 @@ namespace user
    }
 
 
-   void interaction::_008OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void interaction::_008OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
    }
 
 
-   void interaction::draw_control_background(::draw2d::graphics_pointer & pgraphics)
+   void interaction::draw_control_background(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::aura::draw_context * pdrawcontext = pgraphics->::aura::simple_chain<::aura::draw_context>::get_last();
+      ::aura::draw_context * pdrawcontext = pdraw2dgraphics->::aura::simple_chain<::aura::draw_context>::get_last();
 
       auto rectangleRaw = this->rectangle();
 
-      auto pstyle = get_style(pgraphics);
+      auto pstyle = get_style(pdraw2dgraphics);
 
       ::string strType = ::platform::type(this).name();
 
@@ -7588,7 +8016,7 @@ namespace user
       {
 
 
-         pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+         pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
          auto colorBackground = get_color(pstyle, e_element_background);
 
@@ -7599,7 +8027,7 @@ namespace user
 
          //}
 
-         //if (colorBackground.byte_red() == 255)
+         //if (colorBackground.u8_red() == 255)
          //{
 
          //   informationf("full red");
@@ -7609,13 +8037,13 @@ namespace user
          if (colorBackground.is_ok())
          {
 
-            auto esmoothmode = pgraphics->get_smooth_mode();
+            auto esmoothmode = pdraw2dgraphics->get_smooth_mode();
 
-            pgraphics->set_smooth_mode(::draw2d::e_smooth_mode_none);
+            pdraw2dgraphics->set_smooth_mode(::draw2d::e_smooth_mode_none);
 
-            pgraphics->fill_rectangle(rectangleRaw, colorBackground);
+            pdraw2dgraphics->fill_rectangle(rectangleRaw, colorBackground);
 
-            pgraphics->set_smooth_mode(esmoothmode);
+            pdraw2dgraphics->set_smooth_mode(esmoothmode);
 
          }
 
@@ -7625,7 +8053,7 @@ namespace user
 
          auto colorBackground = get_color(pstyle, e_element_background);
 
-         //if (color32_byte_red(crBackground) != 255)
+         //if (color32_u8_red(crBackground) != 255)
          //{
 
          //   informationf("no full red");
@@ -7636,24 +8064,25 @@ namespace user
 
 
 
-//         if (colorBackground.m_uchOpacity != 127)
+//         if (colorBackground.m_u8Opacity != 127)
 //         {
 //
-//            information() << "Opacity: " << (unsigned int) colorBackground.byte_opacity();
+//            information() << "Opacity: " << (::u32) colorBackground.u8_opacity();
 //
 //         }
 
          //return;
 
-         pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+         pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-         pgraphics->fill_rectangle(rectangleRaw, colorBackground);
+         pdraw2dgraphics->fill_rectangle(rectangleRaw, colorBackground);
 
-         auto phostwindow = get_host_user_interaction();
+         auto puserinteractionHost = host_interaction();
 
-         auto & iDrawControlBackgroundCounter = phostwindow->payload("draw_control_background_counter").int_reference();
+         auto &iDrawControlBackgroundCounter =
+            puserinteractionHost->payload("draw_control_background_counter").i32_reference();
 
-         auto & iNcDraw0FillCounter = phostwindow->payload("nc_draw_0_fill_counter").int_reference();
+         auto &iNcDraw0FillCounter = puserinteractionHost->payload("nc_draw_0_fill_counter").i32_reference();
 
          iDrawControlBackgroundCounter++;
 
@@ -7819,20 +8248,20 @@ if(get_parent())
 
       }
 
-      auto pwindowThis = window();
+      auto pwindowHost = host_window();
 
-      if (!pwindowThis)
+      if (::is_null(pwindowHost))
       {
 
-         defer_construct_newø(m_pusersystem);
-
-         m_pusersystem->add(allocateø::graphics::output_purpose(pparticle, epurpose));
-
-         return;
+         throw ::exception(error_wrong_state);
 
       }
 
-      pwindowThis->add_graphical_output_purpose(pparticle, epurpose);
+      pwindowHost->add_graphical_output_purpose(pparticle, epurpose);
+
+      set_need_redraw();
+
+      post_redraw();
 
    }
 
@@ -7840,16 +8269,20 @@ if(get_parent())
    void interaction::erase_graphical_output_purpose(::particle * pparticle)
    {
 
-      auto pwindowThis = window();
+      auto pwindowHost = host_window();
 
-      if (!pwindowThis)
+      if (::is_null(pwindowHost))
       {
 
-         return;
+         throw ::exception(error_wrong_state);
 
       }
 
-      pwindowThis->erase_graphical_output_purpose(pparticle);
+      pwindowHost->erase_graphical_output_purpose(pparticle);
+
+      set_need_redraw();
+
+      post_redraw();
 
    }
 
@@ -8079,6 +8512,54 @@ if(get_parent())
 
    }
 
+
+   namespace
+   {
+      void collect_tab_controls(::user::interaction * root, ::pointer_array<::user::interaction> & controls)
+      {
+         for_user_interaction_children(child, root)
+         {
+            if (!child->is_this_visible(::user::e_layout_sketch) || !child->is_window_enabled()) continue;
+            if (child->keyboard_focus_is_focusable()) controls.add(child);
+            collect_tab_controls(child, controls);
+         }
+      }
+   }
+
+   ::user::interaction * interaction::next_tab_focus(::user::interaction * current, bool backwards)
+   {
+      ::pointer_array<::user::interaction> controls;
+      collect_tab_controls(this, controls);
+      if (controls.is_empty()) return nullptr;
+      for (::collection::index i = 0; i < controls.size(); ++i)
+      {
+         if (controls[i] == current)
+         {
+            auto next = backwards ? (i + controls.size() - 1) % controls.size() : (i + 1) % controls.size();
+            return controls[next];
+         }
+      }
+      return backwards ? controls.last().m_p : controls.first().m_p;
+   }
+
+   bool interaction::handle_tab_key(::message::message * pmessage)
+   {
+      auto pkey = pmessage->m_union.m_pkey;
+      if (!pkey || pkey->m_ekey != ::user::e_key_tab) return false;
+      auto psession = session();
+      if (psession && (psession->is_key_pressed(::user::e_key_control) || psession->is_key_pressed(::user::e_key_alt)))
+         return false;
+      for (auto scope = this; scope; scope = scope->get_parent())
+      {
+         if (!scope->is_true("tab_focus_scope")) continue;
+         auto next = scope->next_tab_focus(this, psession && psession->is_key_pressed(::user::e_key_shift));
+         if (next) next->set_keyboard_focus();
+         pmessage->m_bRet = true;
+         pmessage->m_lresult = 1;
+         return true;
+      }
+      return false;
+   }
 
    element * interaction::keyboard_set_focus_next(bool bSkipChild, bool bSkipSiblings, bool bSkipParent)
    {
@@ -8368,6 +8849,38 @@ if(get_parent())
    {
 
 
+
+      if (is_top_level_window() && !is_message_only_window())
+      {
+
+         //_synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+         //if (get_app()->get_context_system() != nullptr)
+         //{
+
+         //   psystem->add_frame(this);
+
+         //}
+
+         //if (get_app()->get_session() != nullptr)
+         //{
+
+         //   psession->add_frame(this);
+
+         //}
+
+         if (get_app() != nullptr)
+         {
+
+            ::pointer<::aura::application> papp = get_app();
+
+            papp->add_user_interaction(this);
+
+         }
+
+      }
+
+
       //m_pwindowbase = this->window();
 
 
@@ -8492,36 +9005,6 @@ if(get_parent())
 
       //
 
-      if (is_top_level_window() && !is_message_only_window())
-      {
-
-         //_synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
-
-         //if (get_app()->get_context_system() != nullptr)
-         //{
-
-         //   psystem->add_frame(this);
-
-         //}
-
-         //if (get_app()->get_session() != nullptr)
-         //{
-
-         //   psession->add_frame(this);
-
-         //}
-
-         if (get_app() != nullptr)
-         {
-
-            ::pointer<::aura::application> papp = get_app();
-
-            papp->add_user_interaction(this);
-
-         }
-
-      }
-
       //try
       //{
       //   if ((get_parent() != nullptr && get_parent() != psession->get_user_interaction_host())
@@ -8583,10 +9066,11 @@ if(get_parent())
    void interaction::on_message_after_create(::message::message * pmessage)
    {
 
-      if (m_procedureOnAfterCreate)
+      if ((m_ewindowflag & e_window_flag_window_created)
+          && m_procedureaOnAfterCreate.has_element())
       {
 
-         m_procedureOnAfterCreate();
+         m_procedureaOnAfterCreate.run();
 
       }
 
@@ -8645,7 +9129,7 @@ if(get_parent())
       //
       //            }
       //
-      //            if (!_001IsPointInside(int_point(pdrag->point.x, pdrag->point.y)))
+      //            if (!_001IsPointInside(i32_point(pdrag->point.x, pdrag->point.y)))
       //            {
       //
       //               return;
@@ -8665,7 +9149,7 @@ if(get_parent())
       //
       //      ::pointer<::user::interaction>pinteraction = top_child();
       //
-      //      //      int iSize;
+      //      //      ::i32 iSize;
       //
       //      try
       //      {
@@ -8676,7 +9160,7 @@ if(get_parent())
       //            try
       //            {
       //
-      //               if (pinteraction->is_window_visible(e_layout_sketch) && (pdrag->id() == MESSAGE_OLE_DRAGLEAVE || pinteraction->_001IsPointInside(int_point(pdrag->point.x, pdrag->point.y))))
+      //               if (pinteraction->is_window_visible(e_layout_sketch) && (pdrag->id() == MESSAGE_OLE_DRAGLEAVE || pinteraction->_001IsPointInside(i32_point(pdrag->point.x, pdrag->point.y))))
       //               {
       //
       //                  try
@@ -8744,7 +9228,7 @@ if(get_parent())
 
    }
 
-   double interaction::get_rotate()
+   ::f64 interaction::get_rotate()
    {
 
       return 0.0;
@@ -8770,7 +9254,7 @@ if(get_parent())
    //void interaction::_000OnMouse(::message::mouse * pmouse)
    //{
 
-   //   // must lock ::user::pointer < ::mutex >_children() at top stack chain
+   //   // must lock ::user::pointer < ::parallelization::mutex >_children() at top stack chain
    //   // and only at top stack chain.
 
    //   bool bThisCapture = false;
@@ -8872,7 +9356,7 @@ if(get_parent())
    //void interaction::_000OnChildrenMouse(::message::mouse * pmouse)
    //{
 
-   //   // must lock ::user::pointer < ::mutex >_children() at top stack chain
+   //   // must lock ::user::pointer < ::parallelization::mutex >_children() at top stack chain
    //   // and only at top stack chain.
 
    //   // these try catchs are needed for multi threading : multi threaded windows: the hell
@@ -8956,7 +9440,7 @@ if(get_parent())
 
          ::user::interaction * pinteraction = top_child();
 
-         //         int iSize;
+         //         ::i32 iSize;
 
          try
          {
@@ -9029,7 +9513,7 @@ if(get_parent())
    }
 
 
-   ::user::interaction * interaction::_001FromPoint(::int_point point, bool bTestedIfParentVisible)
+   ::user::interaction * interaction::_001FromPoint(::i32_point point, bool bTestedIfParentVisible)
    {
 
       if (bTestedIfParentVisible)
@@ -9080,7 +9564,7 @@ if(get_parent())
    }
 
 
-   bool interaction::_001IsPointInside(const ::int_point & point)
+   bool interaction::_001IsPointInside(const ::i32_point & point)
    {
 
       //if (::is_null(window()))
@@ -9097,7 +9581,7 @@ if(get_parent())
 
       }
 
-      ::int_rectangle rectangleWindow;
+      ::i32_rectangle rectangleWindow;
 
       window_rectangle(rectangleWindow, e_layout_sketch);
 
@@ -9106,7 +9590,7 @@ if(get_parent())
    }
 
 
-   ::int_rectangle interaction::client2_rectangle(enum_layout elayout)
+   ::i32_rectangle interaction::client2_rectangle(enum_layout elayout)
    {
 
       return rectangle(elayout);
@@ -9114,7 +9598,7 @@ if(get_parent())
    }
 
 
-   ::int_rectangle interaction::hosting_rectangle(enum_layout elayout)
+   ::i32_rectangle interaction::hosting_rectangle(enum_layout elayout)
    {
 
       return rectangle(elayout);
@@ -9122,7 +9606,7 @@ if(get_parent())
    }
 
 
-   int_rectangle interaction::host_rectangle(enum_layout elayout)
+   i32_rectangle interaction::host_rectangle(enum_layout elayout)
    {
 
       auto rectangle = this->rectangle(elayout);
@@ -9134,7 +9618,7 @@ if(get_parent())
    }
 
 
-   int_rectangle interaction::screen_rectangle(enum_layout elayout)
+   i32_rectangle interaction::screen_rectangle(enum_layout elayout)
    {
 
       auto rectangle = this->rectangle(elayout);
@@ -9146,7 +9630,7 @@ if(get_parent())
    }
 
 
-   bool interaction::_001IsPointInsideInline(const ::int_point & point, enum_layout elayout)
+   bool interaction::_001IsPointInsideInline(const ::i32_point & point, enum_layout elayout)
    {
 
       return host_rectangle(elayout).contains(point);
@@ -9154,7 +9638,7 @@ if(get_parent())
    }
 
 
-   bool interaction::_001IsClientPointInsideInline(const ::int_point & point)
+   bool interaction::_001IsClientPointInsideInline(const ::i32_point & point)
    {
 
       return layout().design().raw_rectangle().contains(point);
@@ -9163,7 +9647,7 @@ if(get_parent())
    }
 
 
-   bool interaction::_001IsParentClientPointInsideInline(const ::int_point & point, enum_layout elayout)
+   bool interaction::_001IsParentClientPointInsideInline(const ::i32_point & point, enum_layout elayout)
    {
 
       return parent_client_rectangle(elayout).contains(point);
@@ -9173,12 +9657,13 @@ if(get_parent())
 
    void interaction::on_message_key_down(::message::message * pmessage)
    {
+      if (handle_tab_key(pmessage)) return;
 
       if (m_ekeyboardmode == e_keyboard_mode_reposition
          || m_ekeyboardmode == e_keyboard_mode_resize)
       {
 
-         ::int_size sizeOffset;
+         ::i32_size sizeOffset;
 
          if (pmessage->m_union.m_pkey->m_ekey == ::user::e_key_up)
          {
@@ -9345,11 +9830,7 @@ if(get_parent())
       if (m_pappearance)
       {
 
-         auto psession = session();
-
-         auto ekeyModifiers = psession->key_modifiers();
-
-         if (m_pappearance->on_key_down(pmessage->m_union.m_pkey->m_ekey, pmessage->m_wparam, ekeyModifiers,
+         if (m_pappearance->on_key_down(pmessage->m_union.m_pkey->m_ekey, pmessage->m_wparam,
             pmessage->m_union.m_pkey->m_strText))
          {
 
@@ -9414,11 +9895,7 @@ if(get_parent())
       if (m_pappearance)
       {
 
-         auto psession = session();
-
-         auto ekeyModifiers = psession->key_modifiers();
-
-         if (m_pappearance->on_key_up(pmessage->m_union.m_pkey->m_ekey, pmessage->m_wparam, ekeyModifiers))
+         if (m_pappearance->on_key_up(pmessage->m_union.m_pkey->m_ekey, pmessage->m_wparam))
          {
 
             pmessage->m_bRet = true;
@@ -9478,7 +9955,7 @@ if(get_parent())
    }
 
 
-   bool interaction::on_drag_start(::int_point & pointDrag, ::user::mouse * pmouse, ::item * pitem)
+   bool interaction::on_drag_start(::i32_point & pointDrag, ::user::mouse * pmouse, ::item * pitem)
    {
 
       get_wnd()->hide_software_keyboard(this);
@@ -9488,14 +9965,14 @@ if(get_parent())
 
          if (!is_top_level())
          {
-
+            information() << "DRAG_START refused: not top level";
             return false;
 
          }
 
          if (is_display_like_maximized() || is_display_like_full_screen())
          {
-
+            information() << "DRAG_START refused: maximized or full screen";
             return false;
 
          }
@@ -9510,6 +9987,7 @@ if(get_parent())
          }
 
          pointDrag = layout().window().origin();
+         informationf("DRAG_START client accepted origin=(%d,%d)", pointDrag.x, pointDrag.y);
 
          return true;
 
@@ -9548,7 +10026,7 @@ if(get_parent())
    }
 
 
-   ::int_point interaction::drag_mouse_cursor_position(::item * pitem, const ::int_point & point)
+   ::i32_point interaction::drag_mouse_cursor_position(::item * pitem, const ::i32_point & point)
    {
 
       auto p = windowing()->try_absolute_mouse_position(this, point);
@@ -9566,7 +10044,7 @@ if(get_parent())
 
          auto pdrag = drag(pitem);
 
-         pdrag->m_ecursor = e_cursor_move;
+         pdrag->m_ecursorDrag = e_cursor_move;
 
          auto point = drag_point(pitem, pmouse);
 
@@ -9591,7 +10069,7 @@ if(get_parent())
 
          auto pdrag = drag(pitem);
 
-         pdrag->m_ecursor = e_cursor_size_bottom_right;
+         pdrag->m_ecursorDrag = e_cursor_size_bottom_right;
 
          auto pointBottomRight = drag_point(pitem, pmouse);
 
@@ -9626,17 +10104,17 @@ if(get_parent())
    }
 
 
-   //void interaction::on_size_change_request(const ::int_rectangle &rectanglePrevious)
+   //void interaction::on_size_change_request(const ::i32_rectangle &rectanglePrevious)
    //{
 
    //   auto rectangle = layout().sketch().raw_rectangle();
 
-   //   ::int_rectangle_array_base rectanglea;
+   //   ::i32_rectangle_array_base rectanglea;
 
    //   if (rectangle.right > rectanglePrevious.right)
    //   {
 
-   //      ::int_rectangle r;
+   //      ::i32_rectangle r;
 
    //      r.left = rectanglePrevious.right;
    //      r.right = rectangle.right;
@@ -9650,7 +10128,7 @@ if(get_parent())
    //   if (rectangle.bottom > rectanglePrevious.bottom)
    //   {
 
-   //      ::int_rectangle r;
+   //      ::i32_rectangle r;
 
    //      r.left = rectangle.left;
    //      r.right = rectangle.right;
@@ -9687,7 +10165,7 @@ if(get_parent())
 
             auto pdrag = drag(pitem);
 
-            pdrag->m_ecursor = e_cursor_arrow;
+            pdrag->m_ecursorDrag = e_cursor_arrow;
 
             return true;
 
@@ -9703,7 +10181,7 @@ if(get_parent())
 
          //information() << "drag_hover e_element_resize";
 
-         pdrag->m_ecursor = e_cursor_size_bottom_right;
+         pdrag->m_ecursorDrag = e_cursor_size_bottom_right;
 
          return true;
 
@@ -9729,7 +10207,7 @@ if(get_parent())
 
       auto pdrag = drag(pitem);
 
-      auto pcursor = pwindowing->get_cursor(pdrag->m_ecursor);
+      auto pcursor = pwindowing->get_cursor(pdrag->m_ecursorDrag);
 
       user_mouse_set_cursor(pmouse, pcursor);
 
@@ -9794,10 +10272,10 @@ if(get_parent())
       if (m_pappearance)
       {
 
-         if (pmessage->m_wparam.m_number != 0)
+         if (pmessage->m_wparam.m_wparam != 0)
          {
 
-            m_pappearance->on_character((int)pmessage->m_wparam.m_number);
+            m_pappearance->on_character((::i32)pmessage->m_wparam.m_wparam);
 
          }
 
@@ -9820,7 +10298,7 @@ if(get_parent())
    }
 
 
-   void interaction::on_timer(::timer * ptimer)
+   void interaction::operator()(::timer * ptimer)
    {
 
       if (ptimer->m_etimer == e_timer_configure_unlocked)
@@ -9829,7 +10307,10 @@ if(get_parent())
          if (window()->on_window_configure_unlocked())
          {
 
-            kill_timer(ptimer->m_etimer);
+            //kill_timer(ptimer->m_etimer);
+            ptimer->cancel();
+
+            return;
 
          }
 
@@ -9838,7 +10319,7 @@ if(get_parent())
    }
 
 
-   //void interaction::on_timer(::timer * ptimer)
+   //void interaction::operator()(::timer * ptimer)
    //{
 
    //   on_timer(ptimer);
@@ -9848,7 +10329,7 @@ if(get_parent())
    //}
 
 
-   ::user::interaction * interaction::get_child_by_name(const ::scoped_string & scopedstrName, ::collection::index iItem, int iLevel)
+   ::user::interaction * interaction::get_child_by_name(const ::scoped_string & scopedstrName, ::collection::index iItem, ::i32 iLevel)
    {
 
       ::pointer<interaction> pinteraction = top_child();
@@ -9909,7 +10390,7 @@ if(get_parent())
    }
 
 
-   ::user::interaction * interaction::get_child_by_id(const atom & atom, ::collection::index iItem, int iLevel)
+   ::user::interaction * interaction::get_child_by_id(const atom & atom, ::collection::index iItem, ::i32 iLevel)
    {
 
       auto pwindow = this->window();
@@ -9978,7 +10459,7 @@ if(get_parent())
    }
 
 
-   ::user::element * interaction::get_primitive_by_id(const atom & atom, ::collection::index iItem, int iLevel)
+   ::user::element * interaction::get_primitive_by_id(const atom & atom, ::collection::index iItem, ::i32 iLevel)
    {
 
       auto pchild = get_child_by_id(atom, iItem, iLevel);
@@ -9995,7 +10476,7 @@ if(get_parent())
    }
 
 
-   ::user::interaction * interaction::child_from_point(const ::int_point & point, int iLevel,
+   ::user::interaction * interaction::child_from_point(const ::i32_point & point, ::i32 iLevel,
                                                        const ::user::interaction_array * pinteractionaExclude)
    {
 
@@ -10080,7 +10561,7 @@ if(get_parent())
 
 
    ::user::interaction *
-      interaction::_child_from_point(const ::int_point & point, const ::user::interaction_array * pinteractionaExclude)
+      interaction::_child_from_point(const ::i32_point & point, const ::user::interaction_array * pinteractionaExclude)
    {
 
       if (::is_null(window()))
@@ -10090,7 +10571,9 @@ if(get_parent())
 
       }
 
-      _synchronous_lock synchronouslock(window()->m_pparticleChildrenSynchronization, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      auto pwindow = window();
+
+      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pparticleChildrenSynchronization : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       //auto puserinteractionpointeraChild = m_puserinteractionpointeraChild.m_p;
 
@@ -10201,7 +10684,7 @@ if(get_parent())
 
 
 
-   lresult interaction::send_message(::user::enum_message eusermessage, ::wparam wparam, ::lparam lparam, const ::int_point & point)
+   lresult interaction::send_message(::user::enum_message eusermessage, ::wparam wparam, ::lparam lparam, const ::i32_point & point)
    {
 
       //if (window() == nullptr)
@@ -10318,7 +10801,7 @@ if(get_parent())
    //   }
 
 
-   lresult interaction::message_call(::user::enum_message eusermessage, ::wparam wparam, ::lparam lparam, const ::int_point & point)
+   lresult interaction::message_call(::user::enum_message eusermessage, ::wparam wparam, ::lparam lparam, const ::i32_point & point)
    {
 
       //if (window() == nullptr)
@@ -10416,6 +10899,10 @@ if(get_parent())
 
       m_ewindowflag.set(e_window_flag_enable, bEnable);
 
+      set_need_redraw();
+
+      post_redraw();
+
    }
 
 
@@ -10471,7 +10958,7 @@ if(get_parent())
 
       //}
 
-      //_synchronous_lock synchronouslock(::user::pointer < ::mutex >_children());
+      //_synchronous_lock synchronouslock(::user::pointer < ::parallelization::mutex >_children());
 
       //_synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
@@ -10558,7 +11045,7 @@ if(get_parent())
 
       // {
 
-      //    //_synchronous_lock slChildren(::user::pointer < ::mutex >_children());
+      //    //_synchronous_lock slChildren(::user::pointer < ::parallelization::mutex >_children());
 
 
 
@@ -10829,7 +11316,7 @@ if(get_parent())
       if (!puserinteractionParent)
       {
 
-         create_window();
+         create_window(e_parallelization_asynchronous);
 
       }
       else
@@ -10988,11 +11475,11 @@ if(get_parent())
 
             //}
 
-            //::int_rectangle rectangle;
+            //::i32_rectangle rectangle;
 
             ////pusersystem->get_rect(rectangle);
 
-            //::int_rectangle rectangleFrame(0, 0, 0, 0);
+            //::i32_rectangle rectangleFrame(0, 0, 0, 0);
 
             //if (IsRectEmpty(&rectangle))
             //{
@@ -11343,13 +11830,6 @@ if(get_parent())
 
       }
 
-      if (m_procedureOnAfterCreate)
-      {
-
-         m_procedureOnAfterCreate();
-
-      }
-
       //}
       //catch (...)
       //{
@@ -11363,6 +11843,22 @@ if(get_parent())
       //}
 
       m_ewindowflag |= e_window_flag_window_created;
+
+      if (m_procedureaOnAfterCreate.has_element())
+      {
+
+         m_procedureaOnAfterCreate.run();
+
+      }
+
+      // A platform may service an invalidation while the create handler is
+      // still running. Request the first paint only after this interaction is
+      // eligible to participate in its host's child-draw pass.
+      set_need_redraw();
+      if (m_pacmewindowingwindow)
+      {
+         m_pacmewindowingwindow->post_redraw();
+      }
 
       //m_bUserImplCreated = true;
 
@@ -11409,10 +11905,10 @@ if(get_parent())
 
       //   }
 
-      //   if(m_procedureOnAfterCreate)
+      //   if(m_procedureaOnAfterCreate.has_element())
       //   {
 
-      //      m_procedureOnAfterCreate();
+      //      m_procedureaOnAfterCreate.run();
 
       //   }
 
@@ -11507,17 +12003,17 @@ if(get_parent())
 
       }
       
-      if (!(m_ewindowflag & e_window_flag_window_created))
-      {
+      //if (!(m_ewindowflag & e_window_flag_window_created))
+      //{
 
-         return false;
+      //   return false;
 
-      }
+      //}
 
       if (((interaction *)this)->get_parent() == nullptr)
       {
 
-         if (!((interaction *)this)->m_pacmewindowingwindow->is_window())
+         if (!((interaction *)this)->acme_windowing_window()->is_window())
          {
 
             return false;
@@ -11531,7 +12027,7 @@ if(get_parent())
    }
 
 
-   //int interaction::get_window_long(int nIndex) const
+   //::i32 interaction::get_window_long(::i32 nIndex) const
    //{
 
    //   if (window() == nullptr)
@@ -11546,7 +12042,7 @@ if(get_parent())
    //}
 
 
-   //int interaction::set_window_long(int nIndex, int lValue)
+   //::i32 interaction::set_window_long(::i32 nIndex, ::i32 lValue)
    //{
 
    //   if (window() == nullptr)
@@ -11589,7 +12085,7 @@ if(get_parent())
    }
 
 
-   //iptr interaction::get_window_long_ptr(int nIndex) const
+   //iptr interaction::get_window_long_ptr(::i32 nIndex) const
    //{
 
    //   if (window() == nullptr)
@@ -11604,7 +12100,7 @@ if(get_parent())
    //}
 
 
-   //void interaction::set_window_long_ptr(int nIndex, iptr lValue)
+   //void interaction::set_window_long_ptr(::i32 nIndex, iptr lValue)
    //{
 
    //   if (window() == nullptr)
@@ -11619,7 +12115,7 @@ if(get_parent())
    //}
 
 
-   void interaction::RedrawWindow(const ::int_rectangle & rectangleUpdate, ::draw2d::region * prgnUpdate, unsigned int flags)
+   void interaction::RedrawWindow(const ::i32_rectangle & rectangleUpdate, ::draw2d::region * prgnUpdate, ::u32 flags)
    {
 
       //if (window() == nullptr)
@@ -11634,7 +12130,7 @@ if(get_parent())
    }
 
 
-   ::user::interaction * interaction::ChildWindowFromPoint(const ::int_point & point)
+   ::user::interaction * interaction::ChildWindowFromPoint(const ::i32_point & point)
    {
 
       //if (window() == nullptr)
@@ -11651,7 +12147,7 @@ if(get_parent())
    }
 
 
-   ::user::interaction * interaction::ChildWindowFromPoint(const ::int_point & point, unsigned int nFlags)
+   ::user::interaction * interaction::ChildWindowFromPoint(const ::i32_point & point, ::u32 nFlags)
    {
 
       //if (window() == nullptr)
@@ -11671,7 +12167,9 @@ if(get_parent())
    ::user::interaction * interaction::get_first_child_window()
    {
 
-      _synchronous_lock synchronouslock(window()->m_pparticleChildrenSynchronization, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      auto pwindow = window();
+
+      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pparticleChildrenSynchronization : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       auto pacmeuserinteractionaChildren = m_pacmeuserinteractionaChildren;
 
@@ -11726,7 +12224,9 @@ if(get_parent())
 
       {
 
-         _synchronous_lock synchronouslock(window()->m_pparticleChildrenSynchronization, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+         auto pwindow = window();
+
+      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pparticleChildrenSynchronization : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
          if (!bIgnoreChildren)
          {
@@ -11858,7 +12358,7 @@ if(get_parent())
    }
 
 
-   ::user::interaction * interaction::get_wnd(unsigned int nCmd)
+   ::user::interaction * interaction::get_wnd(::u32 nCmd)
    {
 
       //if (window() == nullptr)
@@ -11999,7 +12499,7 @@ if(get_parent())
       //}
 
 
-   int interaction::on_text_composition_message(int iMessage)
+   ::i32 interaction::on_text_composition_message(::i32 iMessage)
    {
 
       return -1;
@@ -12116,7 +12616,7 @@ if(get_parent())
    }
 
 
-   //   character_count interaction::get_window_text(char* pszStringBuf, character_count nMaxCount)
+   //   character_count interaction::get_window_text(char_pointer pszStringBuf, character_count nMaxCount)
    //   {
    //
    //      ::string strWindowText = _get_window_text();
@@ -12443,53 +12943,42 @@ if(get_parent())
 
       }
 
-      main_send([this]()
+
+      if (m_pacmewindowingwindow)
+      {
+
+         main_send([this]()
          {
 
+            _synchronous_lock synchronouslock(window()->m_pmutexGraphics, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+               //
+               //   if (!window())
+               //   {
+               //
+               //      throw ::exception(error_wrong_state);
+               //
+               //   }
+
             auto puserinteractionHold = ::as_pointer(this);
+            
             auto pwindowingwindowHold = ::as_pointer(m_pacmewindowingwindow);
 
-         _synchronous_lock synchronouslock(window()->m_pmutexGraphics, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+            auto pacmewindowingwindow = m_pacmewindowingwindow.m_p;
 
-
-            //
-            //   if (!window())
-            //   {
-            //
-            //      throw ::exception(error_wrong_state);
-            //
-            //   }
-
-            if (m_pacmewindowingwindow)
+            if (::is_null(pacmewindowingwindow))
             {
 
-               auto pacmewindowingwindow = m_pacmewindowingwindow.m_p;
-
-               pacmewindowingwindow->destroy_window();
-
-               try
-               {
-
-                  pacmewindowingwindow->destroy();
-
-               }
-               catch (...)
-               {
-
-               }
+               return;
 
             }
-            else
-            {
 
-               _destroy_window();
-
-            }
+            pacmewindowingwindow->destroy_window();
 
             try
             {
 
-               destroy();
+               pacmewindowingwindow->destroy();
 
             }
             catch (...)
@@ -12497,7 +12986,26 @@ if(get_parent())
 
             }
 
-      });
+         });
+
+      }
+      else
+      {
+
+         _destroy_window();
+
+      }
+
+      try
+      {
+
+         destroy();
+
+      }
+      catch (...)
+      {
+
+      }
 
    }
 
@@ -12595,19 +13103,19 @@ if(get_parent())
       //if(m_pinteractiondraw2d)
       //{
       //if (m_pshapeaClip) m_pshapeaClip->destroy();
-      m_pdrawcontext.defer_destroy();
+      m_pdrawcontext.defer_destroy_and_release();
 
       m_pmatterCommandHandler.release();
       //}
-      m_pusersystem.defer_destroy();
+      m_pusersystem.defer_destroy_and_release();
       //      if (m_playout) m_playout->destroy();
-      m_pgraphicscalla.defer_destroy();
-      m_puserinteractionCustomWindowProc.defer_destroy();
-      m_puiLabel.defer_destroy();
+      m_pgraphicscalla.defer_destroy_and_release();
+      m_puserinteractionCustomWindowProc.defer_destroy_and_release();
+      m_puiLabel.defer_destroy_and_release();
       //if (m_puseritema) m_puseritema->destroy_all();
       // tasks should not be destroyed in destroy
       //m_pform && m_pform != this && m_pform->destroy();
-      m_palphasource.defer_destroy();
+      m_palphasource.defer_destroy_and_release();
       //if (m_pdrawableBackground) m_pdrawableBackground->destroy();
       //if (window()) window()->destroy();
       //if (windowing_window()) windowing_window()->destroy();
@@ -12624,8 +13132,8 @@ if(get_parent())
       //user_thread() && user_thread()->destroy();
       // tasks should not be destroyed in destroy
       //user_thread() && user_thread()->destroy();
-      m_ptooltip.defer_destroy();
-      m_pmenuitem.defer_destroy();
+      m_ptooltip.defer_destroy_and_release();
+      m_pmenuitem.defer_destroy_and_release();
       m_menua.clear();
 
       // ownership
@@ -12648,7 +13156,7 @@ if(get_parent())
       //window().release();
       ///windowing_window().release();
 
-      m_pinteractionScaler.defer_destroy();
+      m_pinteractionScaler.defer_destroy_and_release();
 
       {
 
@@ -12839,7 +13347,7 @@ if(get_parent())
 
 
 
-   //void interaction::CalcWindowRect(::int_rectangle * prectangle, unsigned int nAdjustType)
+   //void interaction::CalcWindowRect(::i32_rectangle * prectangle, ::u32 nAdjustType)
    //{
 
    //   if (window() == nullptr)
@@ -12874,8 +13382,9 @@ if(get_parent())
    }
 
 
-   void interaction::RepositionBars(unsigned int nIDFirst, unsigned int nIDLast, ::atom idLeft, unsigned int nFlags,
-                                    ::int_rectangle * prectParam, const ::int_rectangle & rectangleX,
+   void interaction::RepositionBars(::draw2d::graphics_pointer &pdraw2dgraphics, ::u32 nIDFirst, ::u32 nIDLast,
+                                    ::user::interaction *puserinteractionLeftOver, ::u32 nFlags,
+                                    ::i32_rectangle * prectParam, const ::i32_rectangle & rectangleX,
                                     bool bStretch)
    {
 
@@ -12904,7 +13413,7 @@ if(get_parent())
       ASSERT(nFlags == 0 || (nFlags & ~reposNoPosLeftOver) == reposQuery ||
              (nFlags & ~reposNoPosLeftOver) == reposExtra);
 
-      size_parent_layout sizeparentlayout;
+      size_parent_layout sizeparentlayout(pdraw2dgraphics);
 
       ::pointer<::user::interaction> puiLeft;
 
@@ -12937,9 +13446,9 @@ if(get_parent())
       for_user_interaction_children(puserinteraction, this)
       {
 
-         atom atom = puserinteraction->GetDlgCtrlId();
+         //atom atom = puserinteraction->GetDlgCtrlId();
 
-         if (atom == idLeft)
+         if (puserinteraction == puserinteractionLeftOver)
          {
 
             puiLeft = puserinteraction;
@@ -12980,7 +13489,7 @@ if(get_parent())
 
       }
 
-      if (!idLeft.is_empty() && puiLeft != nullptr)
+      if (::is_set(puserinteractionLeftOver) && puiLeft != nullptr)
       {
 
          if ((nFlags & ~reposNoPosLeftOver) == reposExtra)
@@ -13341,7 +13850,7 @@ if(get_parent())
    //   }
 
 
-   void interaction::viewport_client_to_screen(::int_sequence2 & sequence)
+   void interaction::viewport_client_to_screen(::i32_sequence2 & sequence)
    {
 
       //window()->viewport_client_to_screen(sequence);
@@ -13357,7 +13866,7 @@ if(get_parent())
    }
 
 
-   void interaction::viewport_screen_to_client(::int_sequence2 & sequence)
+   void interaction::viewport_screen_to_client(::i32_sequence2 & sequence)
    {
 
       //if (::is_null(window()))
@@ -13367,12 +13876,12 @@ if(get_parent())
 
       //}
 
-      _raw_screen_to_client((::int_point &)sequence);
+      _raw_screen_to_client((::i32_point &)sequence);
 
    }
 
 
-   void interaction::viewport_client_to_screen(::int_rectangle & rectangle)
+   void interaction::viewport_client_to_screen(::i32_rectangle & rectangle)
    {
 
       viewport_client_to_screen(rectangle.top_left());
@@ -13382,7 +13891,7 @@ if(get_parent())
    }
 
 
-   void interaction::viewport_screen_to_client(::int_rectangle & rectangle)
+   void interaction::viewport_screen_to_client(::i32_rectangle & rectangle)
    {
 
       viewport_screen_to_client(rectangle.top_left());
@@ -13465,55 +13974,55 @@ if(get_parent())
    }
 
 
-   float interaction::preferred_dpi_x()
-   {
-
-      auto pwindowThis = window();
-
-      if (::is_null(pwindowThis))
-      {
-
-         return ::user::interaction_base::preferred_dpi_x();
-
-      }
-
-      return pwindowThis->get_dpi_for_window();
-
-   }
-
-
-   float interaction::preferred_dpi_y()
-   {
-
-      auto pwindowThis = window();
-
-      if (::is_null(pwindowThis))
-      {
-
-         return ::user::interaction_base::preferred_dpi_y();
-
-      }
-
-      return pwindowThis->get_dpi_for_window();
-
-   }
-
-
-   float interaction::preferred_density()
-   {
-
-      auto pwindowThis = window();
-
-      if (::is_null(pwindowThis))
-      {
-
-         return ::user::interaction_base::preferred_density();
-
-      }
-
-      return pwindowThis->get_density_for_window();
-
-   }
+//   ::f32 interaction::preferred_dpi_x()
+//   {
+//
+//      auto pwindowThis = window();
+//
+//      if (::is_null(pwindowThis))
+//      {
+//
+//         return ::user::interaction_base::preferred_dpi_x();
+//
+//      }
+//
+//      return pwindowThis->get_dpi_for_window();
+//
+//   }
+//
+//
+//   ::f32 interaction::preferred_dpi_y()
+//   {
+//
+//      auto pwindowThis = window();
+//
+//      if (::is_null(pwindowThis))
+//      {
+//
+//         return ::user::interaction_base::preferred_dpi_y();
+//
+//      }
+//
+//      return pwindowThis->get_dpi_for_window();
+//
+//   }
+//
+//
+//   ::f32 interaction::preferred_density()
+//   {
+//
+//      auto pwindowThis = window();
+//
+//      if (::is_null(pwindowThis))
+//      {
+//
+//         return ::user::interaction_base::preferred_density();
+//
+//      }
+//
+//      return pwindowThis->get_density_for_window();
+//
+//   }
 
 
    void interaction::sort_children_by_zorder(::user::interaction_array & interactiona)
@@ -13532,7 +14041,9 @@ if(get_parent())
    ::collection::index interaction::child_zorder(::user::interaction * puserinteraction)
    {
 
-      _synchronous_lock synchronouslock(window()->m_pparticleChildrenSynchronization, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      auto pwindow = window();
+
+      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pparticleChildrenSynchronization : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       if (!m_pacmeuserinteractionaChildren)
       {
@@ -13558,7 +14069,9 @@ if(get_parent())
 
       }
 
-      _synchronous_lock synchronouslock(window()->m_pparticleChildrenSynchronization, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      auto pwindow = window();
+
+      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pparticleChildrenSynchronization : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       if (m_pacmeuserinteractionaChildren)
       {
@@ -13980,7 +14493,7 @@ if(get_parent())
 
             //information() << "hiding child window";
 
-            set_display(e_display_none, e_layout_lading);
+            set_display(edisplayLading, e_layout_lading);
 
          }
          else
@@ -14054,7 +14567,9 @@ if(get_parent())
 
       //information() << "interaction::layout_children_zorder";
 
-      _synchronous_lock synchronouslock(window()->m_pparticleChildrenSynchronization, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      auto pwindow = window();
+
+      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pparticleChildrenSynchronization : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       //auto preferenceitemaA1 = m_pacmeuserinteractionaChildren->m_preferenceitema;
 
@@ -14069,7 +14584,7 @@ if(get_parent())
 
       m_pacmeuserinteractionaChildren = puiptraChildNew;
 
-      int iZOrder = 1024;
+      ::i32 iZOrder = 1024;
 
       auto pacmeuserinteractionaChildren = m_pacmeuserinteractionaChildren;
 
@@ -14136,11 +14651,11 @@ if(get_parent())
 
 #endif
 
-      ::int_point point = layout().lading().origin();
+      ::i32_point point = layout().lading().origin();
 
-      ::int_point pointScreen;
+      ::i32_point pointScreen;
 
-      ::int_point pointHost;
+      ::i32_point pointHost;
 
       auto type = ::platform::type(this);
 
@@ -14158,9 +14673,9 @@ if(get_parent())
       }
 
 
-      ::int_point screenOriginLadingBefore = layout().lading().origin();
+      ::i32_point screenOriginLadingBefore = layout().lading().origin();
 
-      ::int_point screenOriginLayoutBefore = layout().layout().origin();
+      ::i32_point screenOriginLayoutBefore = layout().layout().origin();
 
       bool bRepositionThis = true;
       //         layout().lading().origin() != point ||
@@ -14227,7 +14742,7 @@ if(get_parent())
    }
 
 
-   ::int_size interaction::preferred_size(::draw2d::graphics_pointer & pgraphics)
+   ::i32_size interaction::preferred_size(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       auto pappearance = get_appearance();
@@ -14235,7 +14750,7 @@ if(get_parent())
       if (::is_set(pappearance))
       {
 
-         return pappearance->preferred_size(pgraphics);
+         return pappearance->preferred_size(pdraw2dgraphics);
 
       }
 
@@ -14256,7 +14771,7 @@ if(get_parent())
 
       auto rectangleWindow = const_layout().design().parent_raw_rectangle();
 
-      ::int_rectangle rectangleWorkspace;
+      ::i32_rectangle rectangleWorkspace;
 
       get_best_workspace(&rectangleWorkspace, rectangleWindow);
 
@@ -14284,7 +14799,7 @@ if(get_parent())
 
       auto rectangleWindow = const_layout().design().parent_raw_rectangle();
 
-      ::int_rectangle rectangleMonitor;
+      ::i32_rectangle rectangleMonitor;
 
       get_best_monitor(&rectangleMonitor, rectangleWindow);
 
@@ -14300,7 +14815,7 @@ if(get_parent())
    }
 
 
-   bool interaction::layout_layout(::draw2d::graphics_pointer & pgraphics)
+   bool interaction::layout_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -14355,14 +14870,14 @@ if(get_parent())
 
       //}
 
-      if (pgraphics)
+      if (pdraw2dgraphics)
       {
 
-         //defer_graphics(pgraphics);
+         //defer_graphics(pdraw2dgraphics);
 
-         //window()->on_layout(pgraphics);
+         //window()->on_layout(pdraw2dgraphics);
 
-         on_layout(pgraphics);
+         on_layout(pdraw2dgraphics);
 
          //on_change_sketch_scroll_state();
 
@@ -14371,7 +14886,7 @@ if(get_parent())
          if (::is_set(pappearance))
          {
 
-            pappearance->perform_layout(pgraphics);
+            pappearance->perform_layout(pdraw2dgraphics);
 
          }
 
@@ -14379,7 +14894,9 @@ if(get_parent())
 
       {
 
-         _synchronous_lock synchronouslock(window()->m_pparticleChildrenSynchronization, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+         auto pwindow = window();
+
+      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pparticleChildrenSynchronization : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
          auto pacmeuserinteractionaChildren = m_pacmeuserinteractionaChildren;
 
@@ -14400,10 +14917,12 @@ if(get_parent())
 
                   ::pointer<::aura::application> papp = get_app();
 
-                  if (::is_set(pinteraction)  &&
-                      (pinteraction->m_bExtendOnParent ||
-                      (pinteraction->m_bExtendOnParentIfOnlyClient
-                         && papp && papp->m_bExperienceMainFrame)))
+                  if (::is_set(pinteraction)
+                  && (
+                        pinteraction->should_extend_on_parent()
+                        || pinteraction->should_extend_on_parent_if_only_client()
+                     )
+                     )
                   {
 
                      synchronouslock.unlock();
@@ -14430,10 +14949,10 @@ if(get_parent())
 
       }
 
-      if (pgraphics)
+      if (pdraw2dgraphics)
       {
 
-         on_drag_scroll_layout(pgraphics);
+         on_drag_scroll_layout(pdraw2dgraphics);
 
       }
 
@@ -14443,7 +14962,7 @@ if(get_parent())
       //   if (m_playout->m_bFillParent)
       //   {
 
-      //      ::int_rectangle rectangleX;
+      //      ::i32_rectangle rectangleX;
 
       //      this->rectangle(rectangleX);
 
@@ -14451,7 +14970,7 @@ if(get_parent())
 
       //   }
 
-      //   m_playout->on_layout(pgraphics);
+      //   m_playout->on_layout(pdraw2dgraphics);
 
       //}
 
@@ -14623,7 +15142,7 @@ if(get_parent())
 
          //}
 
-         //informationf("interaction::message_handler pmessage->m_eusermessage %lld", pmessage->m_eusermessage.as_long_long());
+         //informationf("interaction::message_handler pmessage->m_eusermessage %lld", pmessage->m_eusermessage.as_i64());
 
          if (pre_message_handler(pkey, bKeyMessage, pmessage))
          {
@@ -14897,7 +15416,7 @@ if(get_parent())
          if (pmessage->m_eusermessage == ::user::e_message_create)
          {
 
-            //if (m_puserinteraction->m_procedureOnAfterCreate)
+            //if (m_puserinteraction->m_procedureaOnAfterCreate.has_element())
             //{
 
             //   m_puserinteraction->post_message(::user::e_message_after_create);
@@ -15083,7 +15602,7 @@ if(get_parent())
    //}
 
 
-   //bool interaction::GetUpdateRect(::int_rectangle *prectangle, bool bErase)
+   //bool interaction::GetUpdateRect(::i32_rectangle *prectangle, bool bErase)
    //{
 
    //   //if (window() == nullptr)
@@ -15100,7 +15619,7 @@ if(get_parent())
    //}
 
 
-   //int interaction::GetUpdateRgn(::draw2d::region *pRgn, bool bErase)
+   //::i32 interaction::GetUpdateRgn(::draw2d::region *pRgn, bool bErase)
    //{
 
    //   if (window() == nullptr)
@@ -15130,7 +15649,7 @@ if(get_parent())
    //}
 
 
-   //void interaction::InvalidateRect(const ::int_rectangle &rectangle, bool bErase)
+   //void interaction::InvalidateRect(const ::i32_rectangle &rectangle, bool bErase)
    //{
 
    //   if (window() == nullptr)
@@ -15160,7 +15679,7 @@ if(get_parent())
    //}
 
 
-   //void interaction::ValidateRect(const ::int_rectangle &rectangle)
+   //void interaction::ValidateRect(const ::i32_rectangle &rectangle)
    //{
 
    //   if (window() == nullptr)
@@ -15239,51 +15758,47 @@ if(get_parent())
    }
 
 
-   ::double_size interaction::get_fitting_size(::draw2d::graphics_pointer & pgraphics)
+   ::user::interaction_metrics interaction::get_fitting_size(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      pgraphics->set_font(this, ::e_element_none);
+      pdraw2dgraphics->set_font(this, ::e_element_none);
 
       ::write_text::text_metric metric;
 
-      pgraphics->get_text_metrics(&metric);
+      pdraw2dgraphics->get_text_metrics(&metric);
 
-      ::double_size setFittingFontHeight;
+      ::f64_size setFittingFontHeight;
 
       string strWindowText = get_window_text();
 
-      ::double_size size = pgraphics->get_text_extent(strWindowText);
+      ::f64_size size = pdraw2dgraphics->get_text_extent(strWindowText);
 
-      setFittingFontHeight.cx = size.cx;
-
-      setFittingFontHeight.cy = metric.get_line_height();
-
-      return setFittingFontHeight;
+      return {size, metric.get_line_height()};
 
    }
 
 
-   ::double_size interaction::get_adjusted_fitting_size(::draw2d::graphics_pointer & pgraphics)
+   ::f64_size interaction::get_adjusted_fitting_size(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      auto pstyle = get_style(pgraphics);
+      auto pstyle = get_style(pdraw2dgraphics);
 
-      ::double_rectangle rectanglePadding = get_padding(pstyle);
+      ::f64_rectangle rectanglePadding = get_padding(pstyle);
 
-      auto sizeFitting = get_fitting_size(pgraphics);
+      auto interactionmetrics = get_fitting_size(pdraw2dgraphics);
 
-      ::double_size sizePaddedFitting;
+      ::f64_size sizePaddedFitting;
 
-      sizePaddedFitting.cx = rectanglePadding.left + sizeFitting.cx + rectanglePadding.right;
+      sizePaddedFitting.cx = rectanglePadding.left + interactionmetrics.width() + rectanglePadding.right;
 
-      sizePaddedFitting.cy = rectanglePadding.top + sizeFitting.cy + rectanglePadding.bottom;
+      sizePaddedFitting.cy = rectanglePadding.top + interactionmetrics.height() + rectanglePadding.bottom;
 
       return sizePaddedFitting;
 
    }
 
 
-   ::double_size interaction::get_preferred_size(::draw2d::graphics_pointer & pgraphics)
+   ::f64_size interaction::get_preferred_size(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       return const_layout().sketch().size();
@@ -15291,10 +15806,10 @@ if(get_parent())
    }
 
 
-   void interaction::resize_to_fit(::draw2d::graphics_pointer & pgraphics)
+   void interaction::resize_to_fit(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      auto size = get_preferred_size(pgraphics);
+      auto size = get_preferred_size(pdraw2dgraphics);
 
       set_size(size);
 
@@ -15352,7 +15867,9 @@ if(get_parent())
    pointer_array<::acme::user::interaction> * interaction::children()
    {
 
-      _synchronous_lock synchronouslock(window()->m_pparticleChildrenSynchronization, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      auto pwindow = window();
+
+      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pparticleChildrenSynchronization : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       if (::is_null(m_pacmeuserinteractionaChildren))
       {
@@ -15366,7 +15883,25 @@ if(get_parent())
    }
 
 
-   void interaction::_extend_on_parent(::draw2d::graphics_pointer & pgraphics)
+   bool interaction::should_extend_on_parent() const
+   {
+      return m_bExtendOnParent;
+   }
+
+
+   bool interaction::should_extend_on_parent_if_only_client() const
+   {
+      return m_bExtendOnParentIfOnlyClient;
+   }
+
+
+   bool interaction::should_extend_on_parent_hosting_area() const
+   {
+      return m_bExtendOnParentHostingArea;
+   }
+
+
+   void interaction::_extend_on_parent(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       //if (::string(typeid(*this).name()).contains("impact"))
@@ -15385,7 +15920,7 @@ if(get_parent())
       if (sizeThis != sizeParent)
       {
 
-         set_size(sizeParent, ::user::e_layout_layout, pgraphics);
+         set_size(sizeParent, ::user::e_layout_layout, pdraw2dgraphics);
 
       }
 
@@ -15394,14 +15929,14 @@ if(get_parent())
       if (positionThis.is_set())
       {
 
-         set_position({}, ::user::e_layout_layout, pgraphics);
+         set_position({}, ::user::e_layout_layout, pdraw2dgraphics);
 
       }
 
    }
 
 
-   void interaction::_extend_on_parent_hosting_area(::draw2d::graphics_pointer & pgraphics)
+   void interaction::_extend_on_parent_hosting_area(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       auto pparent = get_parent();
@@ -15415,7 +15950,7 @@ if(get_parent())
       if (sizeThis != sizeParentClientArea)
       {
 
-         set_size(sizeParentClientArea, ::user::e_layout_layout, pgraphics);
+         set_size(sizeParentClientArea, ::user::e_layout_layout, pdraw2dgraphics);
 
       }
 
@@ -15426,11 +15961,35 @@ if(get_parent())
       if (positionThis != positionParentClientArea)
       {
 
-         set_position(positionParentClientArea, ::user::e_layout_layout, pgraphics);
+         set_position(positionParentClientArea, ::user::e_layout_layout, pdraw2dgraphics);
 
       }
 
    }
+
+
+   //void interaction::top_sketch_to_lading()
+   //{
+
+   //   sketch_to_lading();
+
+   //   for_user_interaction_children(puserinteraction, this)
+   //   {
+
+   //      try
+   //      {
+
+   //         puserinteraction->top_sketch_to_lading();
+
+   //      }
+   //      catch (...)
+   //      {
+
+   //      }
+
+   //   }
+
+   //}
 
 
    void interaction::top_down_prefix()
@@ -15439,6 +15998,32 @@ if(get_parent())
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       ::string strType = ::platform::type(this).name();
+
+      auto pszType = strType.c_str();
+
+      if (!is_host())
+      {
+
+         sketch_to_lading();
+		//~ if (strType.contains("main_window"))
+		//~ {
+  
+		   //~ information() << "main_window top_down_prefix sketch_to_lading !is_host ";
+  
+		//~ }
+
+      }
+		else
+		{
+					//~ if (strType.contains("main_window"))
+		//~ {
+  
+		   //~ information() << "main_window top_down_prefix sketch_to_lading is_host ";
+  
+		//~ }
+
+			
+		}
 
       //      if (strType == "user::still")
       //      {
@@ -15451,8 +16036,6 @@ if(get_parent())
       //
       //      }
 
-      sketch_to_lading();
-
       m_bUpdateBuffer = false;
 
       m_bUpdateWindow = false;
@@ -15462,20 +16045,20 @@ if(get_parent())
    }
 
 
-   bool interaction::should_perform_layout(::draw2d::graphics_pointer & pgraphics)
+   bool interaction::should_perform_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      __UNREFERENCED_PARAMETER(pgraphics);
+      __UNREFERENCED_PARAMETER(pdraw2dgraphics);
 
       return m_bNeedPerformLayout;
 
    }
 
 
-   bool interaction::need_on_perform_layout(::draw2d::graphics_pointer & pgraphics)
+   bool interaction::need_on_perform_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      __UNREFERENCED_PARAMETER(pgraphics);
+      __UNREFERENCED_PARAMETER(pdraw2dgraphics);
 
       bool bNeedOnPerformLayout = false;
 
@@ -15491,7 +16074,7 @@ if(get_parent())
    }
 
 
-   bool interaction::perform_layout(::draw2d::graphics_pointer & pgraphics)
+   bool interaction::perform_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       if (m_bLockGraphicalUpdate)
@@ -15522,6 +16105,30 @@ if(get_parent())
 
       }
 
+      //~ if(!get_parent() && (!m_pacmeuserinteractionaChildren
+      //~ || m_pacmeuserinteractionaChildren->is_empty()))
+      //~ {
+
+         //~ return false;
+
+      //~ }
+
+//      for_user_interaction_children(puserinteraction, this)
+//      {
+//
+//         if (!(puserinteraction->m_ewindowflag & ::e_window_flag_window_created))
+//         {
+//
+//            return false;
+//
+//         }
+//
+//      }
+
+      ::string strType(::type(*this).raw_name());
+
+      auto pszType = strType.c_str();
+
       top_down_prefix();
 
       bool bNeedPerformLayoutHere = false;
@@ -15534,7 +16141,7 @@ if(get_parent())
          try
          {
 
-            on_perform_top_down_layout(pgraphics);
+            on_perform_top_down_layout(pdraw2dgraphics);
 
          }
          catch (...)
@@ -15546,45 +16153,64 @@ if(get_parent())
 
       }
 
-      bNeedPerformLayoutHere |= need_on_perform_layout(pgraphics);
+      bNeedPerformLayoutHere |= need_on_perform_layout(pdraw2dgraphics);
 
       //_synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       //auto children = synchronized_get_children();
 
-      for_user_interaction_children(puserinteraction, this)
-         //if (m_puserinteractionpointeraChild)
+      ::pointer_array<::user::interaction> userinteractionaChild;
+
       {
 
-         ///for (auto & puserinteraction : children)
+         auto pwindow = window();
+
+         _synchronous_lock synchronouslock(pwindow ? pwindow->m_pparticleChildrenSynchronization : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+         if (m_pacmeuserinteractionaChildren)
          {
 
-            //synchronouslock.unlock();
-
-            try
+            for (auto & pchild : *m_pacmeuserinteractionaChildren)
             {
 
-               if (!puserinteraction)
+               ::cast < ::user::interaction > puserinteractionChild = pchild;
+
+               if (puserinteractionChild)
                {
 
-                  continue;
-
-               }
-
-               if (puserinteraction->perform_layout(pgraphics))
-               {
-
-                  bNeedPerformLayoutHere = true;
+                  userinteractionaChild.add(puserinteractionChild);
 
                }
 
             }
-            catch (...)
+
+         }
+
+      }
+
+      for (auto & puserinteraction : userinteractionaChild)
+      {
+
+         try
+         {
+
+            if (!puserinteraction || puserinteraction->has_flag(e_flag_destroying) || puserinteraction->has_flag(e_flag_destroyed))
             {
+
+               continue;
 
             }
 
-            //synchronouslock.lock();
+            if (puserinteraction->perform_layout(pdraw2dgraphics))
+            {
+
+               bNeedPerformLayoutHere = true;
+
+            }
+
+         }
+         catch (...)
+         {
 
          }
 
@@ -15598,7 +16224,7 @@ if(get_parent())
          try
          {
 
-            bParentMayNeedToPerformLayout = on_perform_layout(pgraphics);
+            bParentMayNeedToPerformLayout = on_perform_layout(pdraw2dgraphics);
 
          }
          catch (...)
@@ -15615,7 +16241,7 @@ if(get_parent())
    }
 
 
-   void interaction::on_perform_top_down_layout(::draw2d::graphics_pointer & pgraphics)
+   void interaction::on_perform_top_down_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       ::string strType = ::platform::type(this).name();
@@ -15633,17 +16259,17 @@ if(get_parent())
 
       }
 
-      if (m_bExtendOnParent)
+      if (should_extend_on_parent())
       {
 
-         _extend_on_parent(pgraphics);
+         _extend_on_parent(pdraw2dgraphics);
 
       }
 
-      if (m_bExtendOnParentHostingArea)
+      if (should_extend_on_parent_hosting_area())
       {
 
-         _extend_on_parent_hosting_area(pgraphics);
+         _extend_on_parent_hosting_area(pdraw2dgraphics);
 
       }
 
@@ -15652,14 +16278,14 @@ if(get_parent())
 
          auto rectangle = this->rectangle(e_layout_lading);
 
-         set_need_redraw({ rectangle }, pgraphics);
+         set_need_redraw({ rectangle }, pdraw2dgraphics);
 
       }
 
    }
 
 
-   bool interaction::on_perform_layout(::draw2d::graphics_pointer & pgraphics)
+   bool interaction::on_perform_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       return false;
@@ -15667,7 +16293,7 @@ if(get_parent())
    }
 
    void
-      interaction::on_items_layout(::draw2d::graphics_pointer & pgraphics, ::collection::index iIdContainer, ::item_array * pitema)
+      interaction::on_items_layout(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iIdContainer, ::item_array * pitema)
    {
 
       if (::is_null(pitema))
@@ -15693,7 +16319,7 @@ if(get_parent())
          if (pitem && pitem->m_item.m_eelement != ::e_element_item)
          {
 
-            puseritem->m_ppath.release();
+            puseritem->m_pdraw2dpath.release();
 
             if (pitem->m_item.m_eelement != e_element_item)
             {
@@ -15711,7 +16337,7 @@ if(get_parent())
    }
 
 
-   void interaction::on_layout(::draw2d::graphics_pointer & pgraphics)
+   void interaction::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       auto rectangleX = this->rectangle();
@@ -15746,7 +16372,7 @@ if(get_parent())
       for (auto [iIndex, pitemcontainer] : m_itemcontainermap)
       {
 
-         on_items_layout(pgraphics, iIndex, pitemcontainer->m_pitema);
+         on_items_layout(pdraw2dgraphics, iIndex, pitemcontainer->m_pitema);
 
       }
 
@@ -15845,7 +16471,7 @@ if(get_parent())
    //   }
 
 
-   void interaction::_on_configure_notify_unlocked(const ::int_rectangle & rectangle)
+   void interaction::_on_configure_notify_unlocked(const ::i32_rectangle & rectangle)
    {
 
       //      if (m_bVisualChanged)
@@ -15864,8 +16490,8 @@ if(get_parent())
 
       //auto pointLparam = lparam_as_point(lparam);
 
-      //auto xPos = (int)(short)LOWORD(lparam);   // horizontal position
-      //auto yPos = (int)(short)HIWORD(lparam);   // vertical position
+      //auto xPos = (::i32)(::i16)LOWORD(lparam);   // horizontal position
+      //auto yPos = (::i32)(::i16)HIWORD(lparam);   // vertical position
       auto xPos = rectangle.left;
       auto yPos = rectangle.top;
       auto w = rectangle.width();
@@ -15878,11 +16504,11 @@ if(get_parent())
 
       }
 
-      //::int_point p(r.left, r.top);
+      //::i32_point p(r.left, r.top);
 
-      ::int_point p(xPos, yPos);
+      ::i32_point p(xPos, yPos);
 
-      ::int_size s(w, h);
+      ::i32_size s(w, h);
 
       debug() << "user::interaction::_on_configure_notify_unlocked rectangle = " << rectangle;
 
@@ -15908,7 +16534,7 @@ if(get_parent())
       //
       // //}
       //
-      // //::int_point p(x, y);
+      // //::i32_point p(x, y);
       // //
       // // if(m_pointWindow != p)
       // // {
@@ -15930,51 +16556,61 @@ if(get_parent())
 
       //auto pwindow = window();
 
-      if (layout().m_statea[::user::e_layout_sketch].m_point2 == layout().m_statea[::user::e_layout_design].m_point2)
+      if (p != layout().m_statea[::user::e_layout_sketch].m_point2)
       {
 
-         if (!is_past_reposition_request(p))
+         if (layout().m_statea[::user::e_layout_sketch].m_point2 == layout().m_statea[::user::e_layout_design].m_point2)
          {
 
-            layout().m_statea[::user::e_layout_sketch].m_point2 = p;
-            layout().m_statea[::user::e_layout_lading].m_point2 = p;
-            layout().m_statea[::user::e_layout_layout].m_point2 = p;
-            layout().m_statea[::user::e_layout_design].m_point2 = p;
-            layout().m_statea[::user::e_layout_output].m_point2 = p;
-            layout().m_statea[::user::e_layout_normal].m_point2 = p;
+            if (!is_past_reposition_request(p))
+            {
 
-            //pwindow->m_pointDesignRequest.x = INT_MIN;
-            //pwindow->m_pointDesignRequest.y = INT_MIN;
+               layout().m_statea[::user::e_layout_sketch].m_point2 = p;
+               layout().m_statea[::user::e_layout_lading].m_point2 = p;
+               layout().m_statea[::user::e_layout_layout].m_point2 = p;
+               layout().m_statea[::user::e_layout_design].m_point2 = p;
+               layout().m_statea[::user::e_layout_output].m_point2 = p;
+               layout().m_statea[::user::e_layout_normal].m_point2 = p;
 
-            on_reposition();
+               // pwindow->m_pointDesignRequest.x = INT_MIN;
+               // pwindow->m_pointDesignRequest.y = INT_MIN;
+
+               on_reposition();
+
+            }
 
          }
 
       }
 
-      if (layout().m_statea[::user::e_layout_sketch].m_size == layout().m_statea[::user::e_layout_design].m_size)
+      if (s != layout().m_statea[::user::e_layout_sketch].m_size)
       {
 
-         if (!is_past_resizing_request(s))
+         if (layout().m_statea[::user::e_layout_sketch].m_size == layout().m_statea[::user::e_layout_design].m_size)
          {
 
-            // layout().m_statea[::user::e_layout_sketch].m_size = s;
-            // layout().m_statea[::user::e_layout_lading].m_size = s;
-            // layout().m_statea[::user::e_layout_layout].m_size = s;
-            // layout().m_statea[::user::e_layout_design].m_size = s;
-            // layout().m_statea[::user::e_layout_output].m_size = s;
-            // layout().m_statea[::user::e_layout_normal].m_size = s;
-            //
-            // pwindow->m_sizeDesignRequest.cx = INT_MIN;
-            // pwindow->m_sizeDesignRequest.cy = INT_MIN;
+            if (!is_past_resizing_request(s))
+            {
 
-            set_size(s);
+               // layout().m_statea[::user::e_layout_sketch].m_size = s;
+               // layout().m_statea[::user::e_layout_lading].m_size = s;
+               // layout().m_statea[::user::e_layout_layout].m_size = s;
+               // layout().m_statea[::user::e_layout_design].m_size = s;
+               // layout().m_statea[::user::e_layout_output].m_size = s;
+               // layout().m_statea[::user::e_layout_normal].m_size = s;
+               //
+               // pwindow->m_sizeDesignRequest.cx = INT_MIN;
+               // pwindow->m_sizeDesignRequest.cy = INT_MIN;
 
-            set_need_layout();
+               set_size(s);
 
-            set_need_redraw();
+               set_need_layout();
 
-            post_redraw();
+               set_need_redraw();
+
+               post_redraw();
+
+            }
 
          }
 
@@ -15983,7 +16619,7 @@ if(get_parent())
    }
 
 
-   void interaction::_on_reposition_notify_unlocked(const ::int_point & point)
+   void interaction::_on_reposition_notify_unlocked(const ::i32_point & point)
    {
 
       //      if (m_bVisualChanged)
@@ -16177,7 +16813,7 @@ if(get_parent())
    }
 
 
-   void interaction::on_drag_scroll_layout(::draw2d::graphics_pointer & pgraphics)
+   void interaction::on_drag_scroll_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       //if(m_bVerticalDragScroll)
@@ -16207,10 +16843,10 @@ if(get_parent())
    //   void interaction::_window_show_change_visibility_unlocked()
    //   {
    //
-   //      //::enum_display edisplayOutput = layout().output().display();
-   //      ::enum_display edisplayOutput = layout().layout().display();
+   //      //::const  ::e_display & edisplayOutput = layout().output().display();
+   //      ::const  ::e_display & edisplayOutput = layout().layout().display();
    //
-   //      ::enum_display edisplayWindow = layout().window().display();
+   //      ::const  ::e_display & edisplayWindow = layout().window().display();
    //
    //      if (equivalence_sink(edisplayOutput) == e_display_normal)
    //      {
@@ -16226,9 +16862,9 @@ if(get_parent())
    //
    //      }
    //
-   //      ::enum_display edisplayOutputForOsShowWindow = edisplayOutput;
+   //      ::const  ::e_display & edisplayOutputForOsShowWindow = edisplayOutput;
    //
-   //      ::enum_display edisplayWindowForOsShowWindow = edisplayWindow;
+   //      ::const  ::e_display & edisplayWindowForOsShowWindow = edisplayWindow;
    //
    //      if (::is_docking_appearance(edisplayOutputForOsShowWindow))
    //      {
@@ -16426,10 +17062,10 @@ if(get_parent())
    }
 
 
-   void interaction::_001Emphasize(int cx, int cy)
+   void interaction::_001Emphasize(::i32 cx, ::i32 cy)
    {
 
-      ::int_rectangle rectangleMainMonitor;
+      ::i32_rectangle rectangleMainMonitor;
 
       auto pwindowing = windowing();
 
@@ -16437,9 +17073,9 @@ if(get_parent())
 
       pdisplay->get_main_monitor(rectangleMainMonitor);
 
-      int x = (rectangleMainMonitor.width() - cx) / 2;
+      ::i32 x = (rectangleMainMonitor.width() - cx) / 2;
 
-      int y = (rectangleMainMonitor.height() - cy) / 3;
+      ::i32 y = (rectangleMainMonitor.height() - cy) / 3;
 
       order(e_zorder_top);
 
@@ -16451,7 +17087,7 @@ if(get_parent())
    }
 
 
-   //atom interaction::run_modal_loop(::user::interaction * pinteraction, unsigned int dwFlags)
+   //atom interaction::run_modal_loop(::user::interaction * pinteraction, ::u32 dwFlags)
    //{
 
    //   return pinteraction->_001RunModalLoop(dwFlags);
@@ -16459,7 +17095,7 @@ if(get_parent())
    //}
 
 
-   //atom interaction::RunModalLoop(unsigned int dwFlags)
+   //atom interaction::RunModalLoop(::u32 dwFlags)
    //{
 
    //   set_need_redraw();
@@ -16471,7 +17107,7 @@ if(get_parent())
    //}
 
 
-   //atom interaction::_001RunModalLoop(unsigned int dwFlags)
+   //atom interaction::_001RunModalLoop(::u32 dwFlags)
    //{
 
    //   ASSERT(!m_bModal);
@@ -16646,6 +17282,13 @@ if(get_parent())
 
       }
 
+      if (eusermessage == ::user::e_message_close)
+      {
+
+         information("user::e_message_close");
+
+      }
+
       post([this, eusermessage, wparam, lparam]()
       {
 
@@ -16714,19 +17357,19 @@ if(get_parent())
    //}
 
 
-   void interaction::set_timer(uptr uEvent, const class time & timeElapse, const ::procedure & procedure, bool bPeriodic)
-   {
-
-      if (has_destroying_flag())
-      {
-
-         return;
-
-      }
-
-      ::acme::user::interaction::set_timer(uEvent, timeElapse, procedure, bPeriodic);
-
-   }
+   // void interaction::set_timer(uptr uEvent, const class time & timeElapse, const ::procedure & procedure, bool bPeriodic)
+   // {
+   //
+   //    if (has_destroying_flag())
+   //    {
+   //
+   //       return;
+   //
+   //    }
+   //
+   //    ::acme::user::interaction::set_timer(uEvent, timeElapse, procedure, bPeriodic);
+   //
+   // }
 
 
    //void interaction::set_timer(uptr uEvent, const class time & timeElapse, PFN_TIMER pfnTimer, bool bPeriodic,
@@ -17104,20 +17747,9 @@ if(get_parent())
    void interaction::set_foreground_window(::user::activation_token * puseractivationtoken)
    {
 
-      auto phost = get_host_user_interaction();
+      auto pwindowHost = host_window();
 
-      if (!phost)
-      {
-
-         //return error_failed;
-
-         return;
-
-      }
-
-      auto pwindow = phost->windowing_window();
-
-      if (!pwindow)
+      if (::is_null(pwindowHost))
       {
 
          //return error_failed;
@@ -17137,7 +17769,7 @@ if(get_parent())
 
       //}
 
-      return pwindow->set_foreground_window(puseractivationtoken);
+      return pwindowHost->set_foreground_window(puseractivationtoken);
 
    }
 
@@ -17145,26 +17777,14 @@ if(get_parent())
    void interaction::set_active_window()
    {
 
-      auto phost = get_host_user_interaction();
+     auto pwindowHost = host_window();
 
-      if (!phost)
+      if (::is_null(pwindowHost))
       {
 
-         //return error_failed;
+         // return error_failed;
 
          return;
-
-      }
-
-      auto pwindow = phost->windowing_window();
-
-      if (!pwindow)
-      {
-
-         //return error_failed;
-
-         return;
-
       }
 
       //auto pwindow = pwindow->m_pwindow;
@@ -17178,7 +17798,7 @@ if(get_parent())
 
       //}
 
-      return pwindow->set_active_window();
+      return pwindowHost->set_active_window();
 
    }
 
@@ -17310,7 +17930,7 @@ if(get_parent())
    void interaction::track_mouse_hover()
    {
 
-#ifdef MORE_LOG
+#if MORE_LOG
 
       information() << "interaction::track_mouse_hover";
 
@@ -17341,10 +17961,10 @@ if(get_parent())
    }
 
 
-   //void interaction::defer_restore(const ::int_rectangle& rectangleRequest)
+   //void interaction::defer_restore(const ::i32_rectangle& rectangleRequest)
    //{
 
-   //   ::int_rectangle rectangleWorkspace;
+   //   ::i32_rectangle rectangleWorkspace;
 
    //   auto pwindowing = windowing();
 
@@ -17366,9 +17986,9 @@ if(get_parent())
    //   else
    //   {
 
-   //      //place(int_rectangle_dimension(10, 10, 800, 300));
+   //      //place(i32_rectangle_dimension(10, 10, 800, 300));
 
-   //      ::int_rectangle rectanglePlace(rectangleRequest);
+   //      ::i32_rectangle rectanglePlace(rectangleRequest);
 
    //      if (rectanglePlace.size().any_lt(get_window_minimum_size()))
    //      {
@@ -17386,7 +18006,7 @@ if(get_parent())
    //}
 
 
-   int interaction::get_derived_height(int iWidth)
+   ::i32 interaction::get_derived_height(::i32 iWidth)
    {
 
       return -1;
@@ -17394,7 +18014,7 @@ if(get_parent())
    }
 
 
-   int interaction::get_derived_width(int iHeight)
+   ::i32 interaction::get_derived_width(::i32 iHeight)
    {
 
       return -1;
@@ -17410,13 +18030,19 @@ if(get_parent())
       if (strType == "user::list_box")
       {
 
-         information() << "interaction sketch_to_lading user::list_box";
+         //information() << "interaction sketch_to_lading user::list_box";
 
       }
       else if (strType == "app_core_desk::list_impact")
       {
 
-         information() << "interaction sketch_to_lading app_core_desk::list_impact";
+         //information() << "interaction sketch_to_lading app_core_desk::list_impact";
+
+      }
+      else if (strType == "app_core_hello_multiverse::main_impact")
+      {
+
+         //information() << "interaction sketch_to_lading app_core_hello_multiverse::main_impact";
 
       }
       // else if(strType.contains("main_frame"))
@@ -17594,7 +18220,7 @@ if(get_parent())
    }
 
 
-   //static long long g_i_graphics_thread_update_visual = 0;
+   //static ::i64 g_i_graphics_thread_update_visual = 0;
 
    //void interaction::scroll_x_sketch_to_lading()
    //{
@@ -17687,26 +18313,26 @@ if(get_parent())
 
       bool bAppearance = layout().lading().appearance() != layout().layout().appearance();
 
-      ::int_point pointLading = layout().lading().origin();
+      ::i32_point pointLading = layout().lading().origin();
 
-      ::int_point pointLayout = layout().layout().origin();
+      ::i32_point pointLayout = layout().layout().origin();
 
       bool bPosition = pointLading != pointLayout || m_bReposition;
 
       m_bReposition = false;
 
-      ::int_size & sizeLading = layout().lading().size();
+      ::i32_size & sizeLading = layout().lading().size();
 
-      ::int_size & sizeLayout = layout().layout().size();
+      ::i32_size & sizeLayout = layout().layout().size();
 
       if (m_bDerivedHeight)
       {
 
-         int iDerivedWidth = sizeLading.cx;
+         ::i32 iDerivedWidth = sizeLading.cx;
 
-         int iDerivedHeight = get_derived_height(iDerivedWidth);
+         ::i32 iDerivedHeight = get_derived_height(iDerivedWidth);
 
-         ::int_size sizeMinimum = get_window_minimum_size();
+         ::i32_size sizeMinimum = get_window_minimum_size();
 
          if (iDerivedHeight > 0)
          {
@@ -17806,7 +18432,7 @@ if(get_parent())
 
       }
 
-      bool bActivation = layout().lading().m_activation.is_change_request();
+      bool bActivation = layout().lading().m_activation.is_activation_request();
 
       layout().layout() = layout().lading().appearance();
 
@@ -17850,7 +18476,7 @@ if(get_parent())
             {
 
                informationf(
-                       "window visual changed: not setting pending save int_rectangle cause loading window int_rectangle");
+                       "window visual changed: not setting pending save i32_rectangle cause loading window i32_rectangle");
 
             }
             else
@@ -17866,7 +18492,7 @@ if(get_parent())
 
       bool bChildrenZorder = check_children_zorder();
 
-      auto bUpdateVisual = bDisplay || bZorder || bChildrenZorder || bSize || bActivation || m_bNeedLayout;
+      auto bUpdateVisual = bDisplay || bZorder || bChildrenZorder || bSize || bActivation || m_bNeedLayout || m_bVisibilityChange;
 
       if (!bUpdateBuffer && ::is_set(get_parent()))
       {
@@ -17916,7 +18542,7 @@ if(get_parent())
          //
          //         }
          //
-         if (bSize || m_bNeedLayout)
+         if (bSize || m_bNeedLayout || m_bVisibilityChange)
          {
 
             //::pointer<::windowing::window>pwindow = window();
@@ -17930,7 +18556,7 @@ if(get_parent())
 
             m_bLadingToLayout = true;
 
-            //design_layout(pgraphics);
+            //design_layout(pdraw2dgraphics);
 
          }
 
@@ -18105,6 +18731,8 @@ if(get_parent())
 
       m_bNeedLayout = false;
 
+      m_bVisibilityChange = false;
+
       //scroll_x_lading_to_layout();
 
       //scroll_y_lading_to_layout();
@@ -18116,6 +18744,8 @@ if(get_parent())
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+      bool bRecalculateClipRectangle = false;
 
 
             ::string strType = ::platform::type(this).name();
@@ -18140,6 +18770,8 @@ if(get_parent())
 
          m_bClipRectangle = false;
 
+         bRecalculateClipRectangle = true;
+
       }
 
       auto &edisplayNew = layout().design().m_edisplay;
@@ -18151,7 +18783,7 @@ if(get_parent())
 
       }
 
-      if (!layout().design().activation().is_change_request() || layout().layout().activation().is_change_request())
+      if (!layout().design().activation().is_activation_request() || layout().layout().activation().is_activation_request())
       {
 
          layout().design().m_activation = layout().layout().m_activation;
@@ -18186,6 +18818,17 @@ if(get_parent())
       }
 
       //information() << "layout().design().m_edisplay : " << layout().design().m_edisplay;
+
+      synchronouslock.unlock();
+
+      if (bRecalculateClipRectangle)
+      {
+
+         // A descendant's local rectangle may remain unchanged while an ancestor
+         // moves or resizes. Its cached host-space clip is nevertheless stale.
+         set_recalculate_clip_rectangle();
+
+      }
 
    }
 
@@ -18268,23 +18911,23 @@ if(get_parent())
    //}
 
 
-   void interaction::_001DeferPaintLayeredWindowBackground(::draw2d::graphics_pointer & pgraphics)
+   void interaction::_001DeferPaintLayeredWindowBackground(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       //if (window() != nullptr)
       //{
 
-      //   //         window()->_001DeferPaintLayeredWindowBackground(pgraphics);
+      //   //         window()->_001DeferPaintLayeredWindowBackground(pdraw2dgraphics);
 
       //}
 
    }
 
 
-   void interaction::_001OnDeferPaintLayeredWindowBackground(::draw2d::graphics_pointer & pgraphics)
+   void interaction::_001OnDeferPaintLayeredWindowBackground(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      _001DeferPaintLayeredWindowBackground(pgraphics);
+      _001DeferPaintLayeredWindowBackground(pdraw2dgraphics);
 
    }
 
@@ -18373,7 +19016,7 @@ if(get_parent())
 
       ::pointer<::user::interaction> puiThis = this;
 
-      //_synchronous_lock slChildren(::user::pointer < ::mutex >_children());
+      //_synchronous_lock slChildren(::user::pointer < ::parallelization::mutex >_children());
 
       try
       {
@@ -18462,7 +19105,9 @@ if(get_parent())
    {
 
       //information() << "interaction::on_add_child start\n";
-      _synchronous_lock synchronouslock(window()->m_pparticleChildrenSynchronization, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      auto pwindow = window();
+
+      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pparticleChildrenSynchronization : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
       
 
 
@@ -18541,6 +19186,23 @@ if(get_parent())
    }
 
 
+   ::f64 interaction::get_full_hd_factor()
+   {
+
+      ::cast < ::windowing::window > pwindow = acme_windowing_window();
+
+      if(::is_null(pwindow))
+      {
+
+        return 1.0;
+
+      }
+
+      return pwindow->get_full_hd_factor();
+
+   }
+
+
    bool interaction::on_set_owner(::user::interaction_base * pprimitive)
    {
 
@@ -18605,8 +19267,46 @@ if(get_parent())
          informationf("on_mouse_message ::user::e_message_left_button_down");
 
       }
+      else if (pmouse->m_eusermessage == ::user::e_message_mouse_move)
+      {
+
+         //informationf("on_mouse_message ::user::e_message_mouse_move");
+      }
 
       user_mouse_initialize_cursor(pmouse, m_pcursorDefault);
+
+      if (::is_set(m_pacmewindowingwindow))
+      {
+
+         ::cast<::user::interaction> puserinteractionCapture =
+            m_pacmewindowingwindow->m_pacmeuserinteractionMouseCapture;
+
+         if (::is_set(puserinteractionCapture))
+         {
+
+            puserinteractionCapture->route_as_parent_mouse_message(pmouse);
+
+            if (pmouse->m_bRet)
+            {
+
+               return true;
+            }
+
+
+            puserinteractionCapture->route_message(pmouse);
+
+            //         interactionaHandled.add_interaction(puserinteraction);
+
+            if (pmouse->m_bRet)
+            {
+
+               return true;
+
+            }
+
+         }
+
+      }
 
       ::user::interaction * pchild = this;
 
@@ -18735,7 +19435,7 @@ if(get_parent())
 
 
 
-   void interaction::_raw_client_to_screen(::int_point & point)
+   void interaction::_raw_client_to_screen(::i32_point & point)
    {
 
       client_to_screen(::user::e_layout_design)(point);
@@ -18743,7 +19443,7 @@ if(get_parent())
    }
 
 
-   void interaction::_raw_screen_to_client(::int_point & point)
+   void interaction::_raw_screen_to_client(::i32_point & point)
    {
 
       screen_to_client(::user::e_layout_design)(point);
@@ -18830,13 +19530,13 @@ if(get_parent())
 
             // ::user::message::set(oswindow, pwindow, eusermessage, wparam, lparam);
 
-            pmessage->m_nChar = static_cast<unsigned int>(wparam);
+            pmessage->m_nChar = static_cast<::u32>(wparam);
 
             pmessage->m_nRepCnt = lower_unsigned_short(lparam);
 
             pmessage->m_nFlags = upper_unsigned_short(lparam);
 
-            pmessage->m_iVirtualKey = (int)wparam;
+            pmessage->m_iVirtualKey = (::i32)wparam;
 
             pmessage->m_nScanCode = ((lparam >> 16) & 0xff);
 
@@ -18853,7 +19553,7 @@ if(get_parent())
 
          _NEW_MESSAGE(::message::timer);
 
-         pmessage->m_uTimer = static_cast<unsigned int>(wparam);
+         pmessage->m_uTimer = static_cast<::u32>(wparam);
 
       }
       break;
@@ -18862,7 +19562,7 @@ if(get_parent())
          _NEW_MESSAGE(::message::show_window);
          pmessage->m_bShow = wparam != false;
 
-         pmessage->m_nStatus = static_cast<unsigned int>(lparam);
+         pmessage->m_nStatus = static_cast<::u32>(lparam);
 
       }
       break;
@@ -18874,9 +19574,7 @@ if(get_parent())
       case ::user::e_message_prototype_non_client_hit_test:
       {
          _NEW_MESSAGE(::message::nc_hit_test);
-         pmessage->m_point.x = lparam_int_x(lparam);
-
-         pmessage->m_point.y = lparam_int_y(lparam);
+         pmessage->m_point = lparam.point();
       }
       break;
       case ::user::e_message_prototype_move:
@@ -18903,9 +19601,9 @@ if(get_parent())
 
          //::user::message::set(oswindow, pwindow, eusermessage, wparam, lparam);
 
-         pmessage->m_ecommand = (enum_scroll_command)(short)lower_unsigned_short(wparam);
+         pmessage->m_ecommand = (enum_scroll_command)(::i16)lower_unsigned_short(wparam);
 
-         pmessage->m_dPosition = (double)(short)upper_unsigned_short(wparam);
+         pmessage->m_dPosition = (::f64)(::i16)upper_unsigned_short(wparam);
 
       }
       break;
@@ -18920,7 +19618,7 @@ if(get_parent())
          pmessage->m_operatingsystemwindow = system()->windowing()->operating_system_window(wparam);
       }
       break;
-#if !defined(UNIVERSAL_WINDOWS) && !defined(LINUX) && !defined(__APPLE__) && !defined(__ANDROID__) && !defined(__BSD__)
+#if defined(WINDOWS_DESKTOP)
       case ::user::e_message_prototype_window_pos:
 
       {
@@ -18938,12 +19636,13 @@ if(get_parent())
       case ::user::e_message_prototype_mouse:
       {
          _NEW_MESSAGE(::message::mouse);
-         pmessage->m_ebuttonstate = (::user::enum_button_state)wparam.m_number;
+         pmessage->m_keystate = session()->key_state();
+         ///pmessage->m_keystate = session()->key_state_with_wm_mouse_wparam(wparam);
 
-         //         if ((pmessage->m_ebuttonstate & I32_MINIMUM) == (I32_MINIMUM))
+         //         if ((pmessage->m_ekeystate & I32_MINIMUM   ) == (I32_MINIMUM))
          //         {
          //
-         //            informationf("(m_ebuttonstate & I32_MINIMUM) == (I32_MINIMUM)");
+         //            informationf("(m_ekeystate & I32_MINIMUM) == (I32_MINIMUM)");
          //
          //         }
 
@@ -18976,7 +19675,9 @@ if(get_parent())
       {
          _NEW_MESSAGE(::message::mouse_wheel);
 
-         pmessage->m_ebuttonstate = (::user::enum_button_state)lower_unsigned_short(wparam);
+         //pmessage->m_keystate = session()->key_state_with_wm_mouse_wparam(wparam);
+
+         pmessage->m_keystate = session()->key_state();
 
          pmessage->m_pointAbsolute = lparam.point();
 
@@ -18992,9 +19693,9 @@ if(get_parent())
       {
          _NEW_MESSAGE(::message::size);
 
-         pmessage->m_nType = static_cast <unsigned int> (wparam);
+         pmessage->m_nType = static_cast <::u32> (wparam);
 
-         pmessage->m_size = ::int_size(lparam_int_x(lparam), lparam_int_y(lparam));
+         pmessage->m_size = ::i32_size(iptr_int_x(lparam), iptr_int_y(lparam));
       }
       break;
       case ::user::e_message_prototype_activate:
@@ -19159,7 +19860,9 @@ if(get_parent())
 
       }
 
-      _synchronous_lock synchronouslock(window()->m_pparticleChildrenSynchronization, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      auto pwindow = window();
+
+      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pparticleChildrenSynchronization : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       auto pacmeuserinteractionaChildren = m_pacmeuserinteractionaChildren;
 
@@ -19220,25 +19923,16 @@ if(get_parent())
    ::frequency interaction::get_output_per_second()
    {
 
-      auto pinteraction = get_host_user_interaction();
+      auto pwindowHost = host_window();
 
-      if (::is_null(pinteraction))
+      if (::is_null(pwindowHost))
       {
 
-         return 0.0;
+         return {};
 
       }
 
-      auto pwindow = pinteraction->windowing_window();
-
-      if (!pwindow)
-      {
-
-         return 0.0;
-
-      }
-
-      return pwindow->get_output_per_second();
+      return pwindowHost->get_output_per_second();
 
    }
 
@@ -19277,7 +19971,7 @@ if(get_parent())
    }
 
 
-   ::int_point interaction::host_mouse_cursor_position()
+   ::i32_point interaction::host_mouse_cursor_position()
    {
 
       auto pwindowThis = window();
@@ -19296,7 +19990,7 @@ if(get_parent())
    }
 
 
-   ::int_point interaction::mouse_cursor_position()
+   ::i32_point interaction::mouse_cursor_position()
    {
 
       auto pwindowThis = window();
@@ -19317,7 +20011,7 @@ if(get_parent())
    }
 
 
-   ::int_point interaction::absolute_mouse_cursor_position()
+   ::i32_point interaction::absolute_mouse_cursor_position()
    {
 
       auto pwindowThis = window();
@@ -19345,7 +20039,7 @@ if(get_parent())
    }
 
 
-   //   void interaction::set_cursor_position(const ::int_point & pointCursor)
+   //   void interaction::set_cursor_position(const ::i32_point & pointCursor)
    //   {
    //
    //      auto pwindowThis = window();
@@ -19422,6 +20116,43 @@ if(get_parent())
    }
 
 
+   ::draw2d::domain * interaction::draw2d_domain()
+   {
+      auto pwindowThis = window();
+      if (::is_null(pwindowThis))
+      {
+         return nullptr;
+      }
+
+      auto pdraw2ddomain = pwindowThis->draw2d_domain();
+
+      if (pdraw2ddomain)
+      {
+
+         pdraw2ddomain->initialize_density(
+            get_density_dpi_for_window(),
+            get_density_base_dpi_for_window());
+
+      }
+
+      return pdraw2ddomain;
+      
+   }
+
+
+   void interaction::defer_graphics(::draw2d::graphics_pointer &pdraw2dgraphics)
+   {
+
+      if (!pdraw2dgraphics)
+      {
+       
+         pdraw2dgraphics = create_memory_graphics();
+
+      }
+
+   }
+
+
    ::draw2d::graphics_pointer interaction::create_memory_graphics()
    {
 
@@ -19429,23 +20160,23 @@ if(get_parent())
 
       auto pdraw2d = psystem->draw2d();
 
-      auto pgraphics = pdraw2d->create_memory_graphics(this);
+      auto pdraw2dgraphics = pdraw2d->create_memory_graphics({}, draw2d_domain());
 
-      return pgraphics;
+      return pdraw2dgraphics;
 
    }
 
 
-   double interaction::_001GetDefaultFontHeight(::draw2d::graphics_pointer & pgraphics)
+   ::f64 interaction::_001GetDefaultFontHeight(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      defer_graphics(pgraphics);
+      defer_graphics(pdraw2dgraphics);
 
-      pgraphics->set_font(this, ::e_element_none);
+      pdraw2dgraphics->set_font(this, ::e_element_none);
 
-      ::double_size size;
+      ::f64_size size;
 
-      size = pgraphics->get_text_extent(unitext("Ap"));
+      size = pdraw2dgraphics->get_text_extent(unitext("Ap"));
 
       return size.cy;
 
@@ -19498,7 +20229,7 @@ if(get_parent())
    //}
 
 
-   //::int_point interaction::get_cursor_position() const
+   //::i32_point interaction::get_cursor_position() const
    //{
 
    //   auto puserinteraction = get_host_user_interaction();
@@ -19513,7 +20244,7 @@ if(get_parent())
    //   if (!puserinteraction)
    //   {
 
-   //      return ::int_point();
+   //      return ::i32_point();
 
    //   }
 
@@ -19694,7 +20425,9 @@ if(get_parent())
    ::user::interaction * interaction::last_child()
    {
 
-      _synchronous_lock synchronouslock(window()->m_pparticleChildrenSynchronization, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      auto pwindow = window();
+
+      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pparticleChildrenSynchronization : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       try
       {
@@ -19839,7 +20572,9 @@ if(get_parent())
    ::user::interaction * interaction::previous_sibling(::user::interaction * pinteraction)
    {
 
-      _synchronous_lock synchronouslock(window()->m_pparticleChildrenSynchronization, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      auto pwindow = window();
+
+      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pparticleChildrenSynchronization : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       auto pacmeuserinteractionaChildren = m_pacmeuserinteractionaChildren;
 
@@ -19963,7 +20698,7 @@ if(get_parent())
    }
 
 
-   int interaction::get_wheel_scroll_delta()
+   ::i32 interaction::get_wheel_scroll_delta()
    {
 
       return 0;
@@ -19974,7 +20709,7 @@ if(get_parent())
 
 
 
-   void interaction::get_child_rect(::int_rectangle & rectangle)
+   void interaction::get_child_rect(::i32_rectangle & rectangle)
    {
 
       rectangle = this->rectangle();
@@ -20135,10 +20870,10 @@ if(get_parent())
 
 
    // returns -1 if not descendant
-   int interaction::get_descendant_level(::user::element * pinteraction)
+   ::i32 interaction::get_descendant_level(::user::element * pinteraction)
    {
 
-      int iLevel = 0;
+      ::i32 iLevel = 0;
 
       while (pinteraction != nullptr)
       {
@@ -20301,7 +21036,7 @@ if(get_parent())
    }
 
 
-   unsigned int interaction::get_window_default_style()
+   ::u32 interaction::get_window_default_style()
    {
 
       return 0;
@@ -21036,7 +21771,7 @@ if(get_parent())
    }
 
 
-   //   void interaction::move_to(const ::int_point & point)
+   //   void interaction::move_to(const ::i32_point & point)
    //   {
    //
    //      layout().lading().origin() = point;
@@ -21044,7 +21779,7 @@ if(get_parent())
    //   }
 
 
-   //   void interaction::set_size(const ::int_size & size)
+   //   void interaction::set_size(const ::i32_size & size)
    //   {
    //
    //      layout().lading().size() = size;
@@ -21052,7 +21787,7 @@ if(get_parent())
    //   }
 
 
-   //   void interaction::move_to(int x, int y)
+   //   void interaction::move_to(::i32 x, ::i32 y)
    //   {
    //
    //      move_to({ x, y });
@@ -21060,7 +21795,7 @@ if(get_parent())
    //   }
 
 
-   //   void interaction::set_size(int cx, int cy)
+   //   void interaction::set_size(::i32 cx, ::i32 cy)
    //   {
    //
    //      set_size({ cx, cy });
@@ -21068,64 +21803,72 @@ if(get_parent())
    //   }
 
 
-   //   void interaction::set_dim(const ::int_point & point, const ::int_size & size)
+   //   void interaction::set_dim(const ::i32_point & point, const ::i32_size & size)
    //   {
    //
-   //      place(::int_rectangle(point, size));
+   //      place(::i32_rectangle(point, size));
    //
    //   }
 
 
-   void interaction::place(const ::int_rectangle & rectangle, enum_layout elayout, ::draw2d::graphics * pgraphics)
+   void interaction::place(const ::i32_rectangle & rectangle, enum_layout elayout, ::draw2d::graphics * pdraw2dgraphics)
    {
+
+      synchronous_lock synchronouslockGeometry(
+         elayout == ::user::e_layout_sketch
+         && acme_windowing_window() ?
+         (::particle *) acme_windowing_window()->m_pmutexBufferSizeAndPosition :
+         this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+      ::string strType(::type(*this).name());
+
+      if (strType == "app_veriwell_waven::pane_impact")
+      {
+
+         information("::user::interaction::place {}", strType);
+
+      }
 
       auto sizeNew = rectangle.size();
 
       bool bOnSetSize = on_set_size(sizeNew, elayout);
 
-      if (!bOnSetSize)
-      {
-
-         //information() << "interaction::place !bOnSetSize";
-
-         set_position(rectangle.origin(), elayout, pgraphics);
-
-         return;
-
-      }
-
       auto pointNew = rectangle.origin();
 
       bool bOnSetPosition = on_set_position(pointNew, elayout);
 
-      if (!bOnSetPosition)
+      if (!bOnSetSize && !bOnSetPosition)
       {
-
-         //information() << "interaction::place !bOnSetSize";
-
-         set_size(rectangle.size(), elayout, pgraphics);
 
          return;
 
       }
 
-      ::int_rectangle_array_base rectangleaCertainlyDamaged;
+      ::i32_rectangle_array_base rectangleaCertainlyDamaged;
 
-      ::int_rectangle rectangleBefore;
+      ::i32_rectangle rectangleBefore;
 
-      ::int_rectangle rectangleAfter;
+      ::i32_rectangle rectangleAfter;
 
       {
-
-         synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
          auto & layoutstate = layout().m_statea[elayout];
 
          rectangleBefore = layoutstate.raw_rectangle();
 
-         layoutstate.set_visual_state_origin(pointNew);
+         if (bOnSetPosition)
+         {
 
-         layoutstate.m_size = sizeNew;
+            layoutstate.set_visual_state_origin(pointNew);
+
+         }
+
+         if (bOnSetSize)
+         {
+
+            layoutstate.m_size = sizeNew;
+
+         }
 
          auto r = layout().m_statea[elayout].parent_raw_rectangle();
 
@@ -21152,20 +21895,47 @@ if(get_parent())
 
          }
 
+         auto iLayout = (::i32)elayout;
+
+         //int iLayoutBottom = get_parent() == nullptr ? 1 : 0;
+
+         int iLayoutBottom = 0;
+
+         while (iLayout >= iLayoutBottom)
+         {
+
+            if (bOnSetSize)
+            {
+
+               layout().m_statea[iLayout].m_size = sizeNew;
+
+            }
+
+            if (bOnSetPosition)
+            {
+
+               layout().m_statea[iLayout].m_point2 = pointNew;
+
+            }
+
+            iLayout--;
+
+         }
+
       }
 
-      auto iLayout = (int)elayout;
+      synchronouslockGeometry.unlock();
 
-      while (iLayout >= 0)
-      {
-
-         layout().m_statea[iLayout].m_size = sizeNew;
-
-         layout().m_statea[iLayout].m_point2 = pointNew;
-
-         iLayout--;
-
-      }
+//            ::string strType(::type(*this).name());
+//
+//            if (strType == "app_veriwell_waven::pane_impact")
+//            {
+//
+//               information("::user::interaction::place {}", strType);
+//
+//            }
+//
+//            auto pszType = strType.c_str();
 
       if (is_top_level() && windowing_window() && elayout == e_layout_sketch)
       {
@@ -21181,17 +21951,17 @@ if(get_parent())
       if (get_parent() != nullptr)
       {
 
-         set_need_redraw({}, pgraphics);
+         set_need_redraw({}, pdraw2dgraphics);
 
       }
       else
       {
 
-         place_set_need_redraw(rectangleAfter, rectangleBefore, pgraphics);
+         place_set_need_redraw(rectangleAfter, rectangleBefore, pdraw2dgraphics);
 
       }
 
-      if (::is_null(pgraphics))
+      if (::is_null(pdraw2dgraphics))
       {
 
          post_redraw();
@@ -21201,43 +21971,88 @@ if(get_parent())
    }
 
 
-   void interaction::place_set_need_redraw(const ::int_rectangle & rectangleAfter, const ::int_rectangle & rectangleBefore, ::draw2d::graphics * pgraphics)
+   void interaction::post_if_not_created(const ::procedure & procedure)
+   {
+
+      if (this->m_ewindowflag & ::e_window_flag_window_created)
+      {
+
+         procedure();
+
+      }
+      else
+      {
+
+         post([procedure]()
+              {
+
+                  procedure();
+
+              });
+
+      }
+
+   }
+
+
+   void interaction::post_if_not_created_with_optional_graphics(::draw2d::graphics * pdraw2graphics, const ::function < void(::draw2d::graphics *) > & callback)
+   {
+
+      if (this->m_ewindowflag & ::e_window_flag_window_created)
+      {
+
+         callback(pdraw2graphics);
+
+      }
+      else
+      {
+
+         post([callback]()
+              {
+
+                 callback(nullptr);
+
+              });
+
+      }
+
+   }
+
+
+
+void interaction::place_set_need_redraw(const ::i32_rectangle & rectangleAfter, const ::i32_rectangle & rectangleBefore, ::draw2d::graphics * pdraw2dgraphics)
    {
       //  if (get_parent() == nullptr)
         //{
 
-      auto rectangleaCertainlyDamaged = get_top_left_oriented_damaged_areas_by_resizing(rectangleAfter,
-                                                                                         rectangleBefore);
+      // A placement change can reflow descendants across the client area.
+      // Strip-only resize damage is therefore insufficient for a layout frame.
+      auto sizeRedraw = rectangleAfter.size().maximum(rectangleBefore.size());
 
-      //}
-
-
-   //auto rectangleaCertainlyDamaged = get_top_left_oriented_damaged_areas_by_resizing(rectangleAfter, rectangleBefore);
-
-      set_need_redraw(rectangleaCertainlyDamaged, pgraphics);
+      set_need_redraw({ { 0, 0, sizeRedraw.cx, sizeRedraw.cy } }, pdraw2dgraphics);
 
    }
 
 
-   void interaction::place(int x, int y, int w, int h, enum_layout elayout, ::draw2d::graphics * pgraphics)
+   void interaction::place(::i32 x, ::i32 y, ::i32 w, ::i32 h, enum_layout elayout, ::draw2d::graphics * pdraw2dgraphics)
    {
 
-      auto rectangle = ::float_rectangle_dimension(x, y, w, h);
+      auto rectangle = ::f32_rectangle_dimension(x, y, w, h);
 
-      place(rectangle, elayout, pgraphics);
+      place(rectangle, elayout, pdraw2dgraphics);
 
    }
 
 
-   //   void interaction::set_dim(int x, int y, int cx, int cy)
+   //   void interaction::set_dim(::i32 x, ::i32 y, ::i32 cx, ::i32 cy)
    //   {
    //
-   //      place(int_rectangle_dimension(x, y, cx, cy));
+   //      place(i32_rectangle_dimension(x, y, cx, cy));
    //
    //   }
 
 
-   interaction & interaction::operator=(const ::int_rectangle & rectangle)
+   interaction & interaction::operator=(const ::i32_rectangle & rectangle)
    {
 
       place(rectangle);
@@ -21247,10 +22062,10 @@ if(get_parent())
    }
 
 
-   void interaction::place_rate_or_size(const ::double_rectangle & rectangleRateOrSize)
+   void interaction::place_rate_or_size(const ::f64_rectangle & rectangleRateOrSize)
    {
 
-      ::int_rectangle rectangle;
+      ::i32_rectangle rectangle;
 
       calculate_window_rectangle_in_main_monitor(rectangle, rectangleRateOrSize);
 
@@ -21267,17 +22082,17 @@ if(get_parent())
    }
 
 
-   void interaction::display_child(const ::int_rectangle & rectangle, enum_layout elayout, ::draw2d::graphics * pgraphics)
+   void interaction::display_child(const ::i32_rectangle & rectangle, enum_layout elayout, ::draw2d::graphics * pdraw2dgraphics)
    {
 
-      place(rectangle, elayout, pgraphics);
+      place(rectangle, elayout, pdraw2dgraphics);
 
       display(e_display_normal);
 
    }
 
 
-   ::user::interaction * interaction::best_top_level_parent(::int_rectangle & rectangle)
+   ::user::interaction * interaction::best_top_level_parent(::i32_rectangle & rectangle)
    {
 
       auto ptoplevel = top_level();
@@ -21300,7 +22115,7 @@ if(get_parent())
    }
 
 
-   ::int_rectangle interaction::parent_client_rectangle(enum_layout elayout)
+   ::i32_rectangle interaction::parent_client_rectangle(enum_layout elayout)
    {
 
       auto rectangle = this->rectangle(elayout);
@@ -21312,38 +22127,38 @@ if(get_parent())
    }
 
 
-   ::int_point interaction::position(enum_layout elayout)
+   ::i32_point interaction::position(enum_layout elayout)
    {
       return parent_client_rectangle(elayout).top_left();
    }
 
-   ::int_size interaction::size(enum_layout elayout)
+   ::i32_size interaction::size(enum_layout elayout)
    {
       return parent_client_rectangle(elayout).size();
    }
 
-   int interaction::top(enum_layout elayout)
+   ::i32 interaction::top(enum_layout elayout)
    {
       return parent_client_rectangle(elayout).top;
    }
 
-   int interaction::left(enum_layout elayout)
+   ::i32 interaction::left(enum_layout elayout)
    {
       return parent_client_rectangle(elayout).left;
    }
 
-   int interaction::right(enum_layout elayout)
+   ::i32 interaction::right(enum_layout elayout)
    {
       return parent_client_rectangle(elayout).right;
    }
 
-   int interaction::bottom(enum_layout elayout)
+   ::i32 interaction::bottom(enum_layout elayout)
    {
       return parent_client_rectangle(elayout).bottom;
    }
 
 
-   void interaction::window_rectangle(::int_rectangle & rect, enum_layout elayout)
+   void interaction::window_rectangle(::i32_rectangle & rect, enum_layout elayout)
    {
 
       rect = this->window_rectangle(elayout);
@@ -21351,7 +22166,7 @@ if(get_parent())
    }
 
 
-   ::int_rectangle interaction::window_rectangle(enum_layout elayout)
+   ::i32_rectangle interaction::window_rectangle(enum_layout elayout)
    {
 
       auto rectangle = this->raw_rectangle(elayout);
@@ -21376,17 +22191,17 @@ if(get_parent())
    void interaction::design_window_maximize()
    {
 
-      //::int_rectangle rectangleRequest = this->screen_rectangle(e_layout_lading);
+      //::i32_rectangle rectangleRequest = this->screen_rectangle(e_layout_lading);
 
       //best_workspace(nullptr, rectangleRequest, true, layout().lading().activation(), layout().lading().zorder());
 
    }
 
 
-   void interaction::design_window_full_screen(const ::int_rectangle & rectangleHint)
+   void interaction::design_window_full_screen(const ::i32_rectangle & rectangleHint)
    {
 
-      ::int_rectangle rectangleRequest;
+      ::i32_rectangle rectangleRequest;
 
       if (!rectangleHint.is_empty())
       {
@@ -21488,7 +22303,7 @@ if(get_parent())
 
 //      bool bWindowVisible = is_window_visible();
 //
-//      double dOccludedOpaqueRate = _001GetTopLeftWeightedOccludedOpaqueRate();
+//      ::f64 dOccludedOpaqueRate = _001GetTopLeftWeightedOccludedOpaqueRate();
 //
 //      bool bIconic = layout().is_iconic();
 //
@@ -21536,7 +22351,7 @@ if(get_parent())
 
          display(e_display_normal,
             { ::user::e_activation_set_foreground
-            | ::user::e_activation_set_active,
+            | ::user::e_activation_default,
             puseractivationtoken });
 
       }
@@ -21552,7 +22367,7 @@ if(get_parent())
 
          //set_tool_window();
 
-         hide();
+         display(e_display_hide);
 
       }
       else
@@ -21570,7 +22385,7 @@ if(get_parent())
 
       bool bWindowVisible = is_window_visible() && has_graphical_output_purpose();
 
-      double dOccludedOpaqueRate = _001GetTopLeftWeightedOccludedOpaqueRate();
+      ::f64 dOccludedOpaqueRate = _001GetTopLeftWeightedOccludedOpaqueRate();
 
       bool bIconic = layout().is_iconic();
 
@@ -21587,7 +22402,7 @@ if(get_parent())
          if (bDisplayPreviousOnRestore)
          {
 
-            display_visible_trying_to_restore_last_visible({::user::e_activation_set_active, puseractivationtoken});
+            display_visible_trying_to_restore_last_visible({::user::e_activation_default, puseractivationtoken});
 
          }
          else
@@ -21622,7 +22437,7 @@ if(get_parent())
    }
 
 
-   void interaction::input_client_rectangle(::int_rectangle & rectangle, enum_layout elayout)
+   void interaction::input_client_rectangle(::i32_rectangle & rectangle, enum_layout elayout)
    {
 
       rectangle = this->rectangle(elayout);
@@ -21630,7 +22445,7 @@ if(get_parent())
    }
 
 
-   //   void interaction::raw_rectangle(::int_rectangle & rectangle, enum_layout elayout)
+   //   void interaction::raw_rectangle(::i32_rectangle & rectangle, enum_layout elayout)
    //   {
    //
    //      const_layout().state(elayout).raw_rectangle(rectangle);
@@ -21638,7 +22453,7 @@ if(get_parent())
    //   }
 
 
-   ::int_rectangle interaction::raw_rectangle(enum_layout elayout)
+   ::i32_rectangle interaction::raw_rectangle(enum_layout elayout)
    {
 
       auto r = const_layout().state(elayout).raw_rectangle();
@@ -21648,7 +22463,7 @@ if(get_parent())
    }
 
 
-   //   void interaction::this->rectangle(::int_rectangle & rectangle, enum_layout elayout)
+   //   void interaction::this->rectangle(::i32_rectangle & rectangle, enum_layout elayout)
    //   {
    //
    //      raw_rectangle(rectangle);
@@ -21658,7 +22473,7 @@ if(get_parent())
    //   }
 
 
-   ::int_rectangle interaction::rectangle(enum_layout elayout)
+   ::i32_rectangle interaction::rectangle(enum_layout elayout)
    {
 
       auto r = raw_rectangle(elayout);
@@ -21670,11 +22485,11 @@ if(get_parent())
    }
 
 
-   ::collection::index interaction::best_monitor(::int_rectangle * prectangle, const ::int_rectangle & rectangle, bool bSet,
+   ::collection::index interaction::best_monitor(::i32_rectangle * prectangle, const ::i32_rectangle & rectangle, bool bSet,
                                    const ::user::activation & useractivation, ::zorder zorderParam)
    {
 
-      ::int_rectangle rectangleSample;
+      ::i32_rectangle rectangleSample;
 
       //auto pwindowing = windowing();
 
@@ -21686,9 +22501,9 @@ if(get_parent())
          if (windowing()->display()->has_readily_gettable_absolute_pointer_position())
          {
 
-            ::int_point pointCursor = windowing()->display()->get_mouse_cursor_position();
+            ::i32_point pointCursor = windowing()->display()->get_mouse_cursor_position();
 
-            rectangleSample.set(pointCursor - ::int_size(5, 5), ::int_size(10, 10));
+            rectangleSample.set(pointCursor - ::i32_size(5, 5), ::i32_size(10, 10));
 
          }
          else
@@ -21718,7 +22533,7 @@ if(get_parent())
 
       }
 
-      ::int_rectangle rectangleNew;
+      ::i32_rectangle rectangleNew;
 
       ::collection::index iMatchingMonitor = -1;
 
@@ -21756,7 +22571,7 @@ if(get_parent())
       {
 
          information() << "interaction::bestmonitor (" << rectangleNew.left << ", " << rectangleNew.top << ", "
-            << rectangleNew.right << ", " << rectangleNew.bottom << ") activation " << (int)useractivation.m_eactivation;
+            << rectangleNew.right << ", " << rectangleNew.bottom << ") activation " << (::i32)useractivation.m_eactivation;
 
          order(zorderParam);
 
@@ -21780,7 +22595,7 @@ if(get_parent())
    }
 
 
-   ::int_rectangle interaction::outer_frame()
+   ::i32_rectangle interaction::outer_frame()
    {
 
       return this->raw_rectangle();
@@ -21788,11 +22603,11 @@ if(get_parent())
    }
 
 
-   ::collection::index interaction::best_workspace(::int_rectangle * prectangle, const ::int_rectangle & rectangle, bool bSet,
+   ::collection::index interaction::best_workspace(::i32_rectangle * prectangle, const ::i32_rectangle & rectangle, bool bSet,
                                      const ::user::activation & useractivation, ::zorder zorderParam)
    {
 
-      ::int_rectangle rectangleWindow;
+      ::i32_rectangle rectangleWindow;
 
       if (!::is_empty(rectangle))
       {
@@ -21807,7 +22622,7 @@ if(get_parent())
 
       }
 
-      ::int_rectangle rectangleZoomedWindowSite{};
+      ::i32_rectangle rectangleZoomedWindowSite{};
 
       ::collection::index iMatchingMonitor = -1;
 
@@ -21820,7 +22635,7 @@ if(get_parent())
       else
       {
 
-         ::int_rectangle rectangleMonitor;
+         ::i32_rectangle rectangleMonitor;
 
          auto psession = session();
 
@@ -21890,7 +22705,7 @@ if(get_parent())
 
 
    ::collection::index
-      interaction::get_zoneing(::int_rectangle * prectangle, const ::int_rectangle & rectangleParam, ::e_display edisplay)
+      interaction::get_zoneing(::i32_rectangle * prectangle, const ::i32_rectangle & rectangleParam, ::e_display edisplay)
    {
 
       if (!is_docking_appearance(edisplay))
@@ -21900,7 +22715,7 @@ if(get_parent())
 
       }
 
-      ::int_rectangle rectangleWorkspace;
+      ::i32_rectangle rectangleWorkspace;
 
       ::collection::index iWorkspace = get_best_workspace(&rectangleWorkspace, rectangleParam);
 
@@ -22024,7 +22839,7 @@ if(get_parent())
    }
 
 
-   ::collection::index interaction::get_preferred_restore(::int_rectangle & rectWorkspace)
+   ::collection::index interaction::get_preferred_restore(::i32_rectangle & rectWorkspace)
    {
 
       return -1;
@@ -22032,13 +22847,13 @@ if(get_parent())
    }
 
 
-   bool interaction::calculate_window_rectangle_in_main_monitor(::int_rectangle & rectangle,
-                                                               const ::double_rectangle & rectangleOptionalRateOrSize)
+   bool interaction::calculate_window_rectangle_in_main_monitor(::i32_rectangle & rectangle,
+                                                               const ::f64_rectangle & rectangleOptionalRateOrSize)
    {
 
-      ::double_rectangle rectangleRate(rectangleOptionalRateOrSize);
+      ::f64_rectangle rectangleRate(rectangleOptionalRateOrSize);
 
-      ::int_rectangle rectangleMainMonitor;
+      ::i32_rectangle rectangleMainMonitor;
 
 
 
@@ -22057,7 +22872,7 @@ if(get_parent())
 
       }
 
-      ::int_rectangle rectangleWindow;
+      ::i32_rectangle rectangleWindow;
 
 #if MOBILE_PLATFORM
 
@@ -22077,7 +22892,7 @@ if(get_parent())
                && fabs(rectangleRate.top) < 10.0)
       {
 
-         rectangleRate *= double_rectangle(rectangleMainMonitor.width(), rectangleMainMonitor.height(),
+         rectangleRate *= ::f64_rectangle(rectangleMainMonitor.width(), rectangleMainMonitor.height(),
                                         rectangleMainMonitor.width(), rectangleMainMonitor.height());
 
       }
@@ -22096,11 +22911,11 @@ if(get_parent())
 
 
    ::collection::index
-      interaction::calculate_broad_and_compact_restore(::int_rectangle * prectWorkspace, const ::int_size & sizeMinParam,
-                                                       const ::int_rectangle & rectangleHintParam)
+      interaction::calculate_broad_and_compact_restore(::i32_rectangle * prectangleWorkspace, const ::i32_size & sizeMinParam,
+                                                       const ::i32_rectangle & rectangleHintParam)
    {
 
-      ::int_rectangle rectangleHint(rectangleHintParam);
+      ::i32_rectangle rectangleHint(rectangleHintParam);
 
       if (rectangleHint.is_empty())
       {
@@ -22113,7 +22928,7 @@ if(get_parent())
 
       debug() << "calculate_broad_and_compact_restore rHint : " << rectangleHint;
 
-      ::int_size sizeMin(sizeMinParam);
+      ::i32_size sizeMin(sizeMinParam);
 
       if (sizeMin.is_empty())
       {
@@ -22126,7 +22941,7 @@ if(get_parent())
 
       debug() << "calculate_broad_and_compact_restore sizeMin : " << sizeMin;
 
-      ::int_rectangle rectangleWorkspace;
+      ::i32_rectangle rectangleWorkspace;
 
       auto pwindowing = system()->windowing();
 
@@ -22139,14 +22954,17 @@ if(get_parent())
 
          debug() << "calculate_broad_and_compact_restore found best workspace : " << iMatchingWorkspace;
 
-         ::int_size sizeNormal = sizeMin.maximum(rectangleWorkspace.size() * 3 / 5);
+         ::i32_size sizeNormal = sizeMin.maximum(rectangleWorkspace.size() * 3 / 5);
 
-         ::int_size sizeMinimumBroad = sizeMin.maximum(rectangleWorkspace.size() * 7 / 10);
+         ::i32_size sizeMinimumBroad = sizeMin.maximum(rectangleWorkspace.size() * 7 / 10);
+
+         // Restored windows must leave a visible margin around the workspace.
+         ::i32_size sizeMaximumBroad = sizeMin.maximum(rectangleWorkspace.size() * 9 / 10);
 
          auto rectangleStoredBroad = get_window_broad_stored_rectangle();
 
          if (rectangleStoredBroad.size() >= sizeMinimumBroad
-             && rectangleStoredBroad.size() <= rectangleWorkspace.size())
+             && rectangleStoredBroad.size() <= sizeMaximumBroad)
          {
 
             m_rectangleRestoreBroad = rectangleStoredBroad;
@@ -22157,13 +22975,13 @@ if(get_parent())
 
             m_rectangleRestoreBroad.set_size(sizeMin.maximum(rectangleWorkspace.size() * 4 / 5));
 
-            m_rectangleRestoreBroad.move_to(rectangleWorkspace.size() / 10);
+            m_rectangleRestoreBroad.move_to(rectangleWorkspace.top_left() + rectangleWorkspace.size() / 10);
 
          }
 
          debug() << "calculate_broad_and_compact_restore restore broad : " << m_rectangleRestoreBroad;
 
-         ::int_size sizeMaximumCompact = sizeMin.maximum(rectangleWorkspace.size() * 5 / 10);
+         ::i32_size sizeMaximumCompact = sizeMin.maximum(rectangleWorkspace.size() * 5 / 10);
 
          auto rectangleStoreCompact = get_window_compact_stored_rectangle();
 
@@ -22179,18 +22997,18 @@ if(get_parent())
 
             m_rectangleRestoreCompact.set_size(sizeMin.maximum(rectangleWorkspace.size() * 2 / 5));
 
-            m_rectangleRestoreCompact.move_to(rectangleWorkspace.size() / 10);
+            m_rectangleRestoreCompact.move_to(rectangleWorkspace.top_left() + rectangleWorkspace.size() / 10);
 
          }
 
          debug() << "calculate_broad_and_compact_restore restore compact : " << m_rectangleRestoreCompact;
 
-         if (::is_set(prectWorkspace))
+         if (::is_set(prectangleWorkspace))
          {
 
-            *prectWorkspace = rectangleWorkspace;
+            *prectangleWorkspace = rectangleWorkspace;
 
-            debug() << "calculate_broad_and_compact_restore worspace : " << rectangleWorkspace;
+            debug() << "calculate_broad_and_compact_restore worspace : " << *prectangleWorkspace;
 
          }
 
@@ -22221,7 +23039,7 @@ if(get_parent())
    //}
 
 
-   ::collection::index interaction::make_zoneing(::int_rectangle * prectangle, const ::int_rectangle & rectangle, bool bSet,
+   ::collection::index interaction::make_zoneing(::i32_rectangle * prectangle, const ::i32_rectangle & rectangle, bool bSet,
                                    ::e_display * pedisplay, const ::user::activation & useractivation, ::zorder zorderParam)
    {
 
@@ -22233,7 +23051,7 @@ if(get_parent())
 
       }
 
-      ::int_rectangle rectangleWindow;
+      ::i32_rectangle rectangleWindow;
 
       if (is_empty(rectangle))
       {
@@ -22248,7 +23066,7 @@ if(get_parent())
 
       }
 
-      ::int_rectangle rectangleNew;
+      ::i32_rectangle rectangleNew;
 
       ::collection::index iMatchingMonitor = get_zoneing(&rectangleNew, rectangleWindow, *pedisplay);
 
@@ -22277,8 +23095,8 @@ if(get_parent())
    }
 
 
-   ::collection::index interaction::get_best_zoneing(::e_display & edisplay, ::int_rectangle * prectangle,
-                                       const ::int_rectangle & rectangleRequest, bool bPreserveSize)
+   ::collection::index interaction::get_best_zoneing(::e_display & edisplay, ::i32_rectangle * prectangle,
+                                       const ::i32_rectangle & rectangleRequest, bool bPreserveSize)
    {
 
       edisplay = layout().layout().display();
@@ -22303,7 +23121,7 @@ if(get_parent())
    }
 
 
-   ::collection::index interaction::get_best_workspace(::int_rectangle * prectangle, const ::int_rectangle & rectangle,
+   ::collection::index interaction::get_best_workspace(::i32_rectangle * prectangle, const ::i32_rectangle & rectangle,
                                          const ::user::activation & useractivation)
    {
 
@@ -22317,7 +23135,7 @@ if(get_parent())
 
 
    ::collection::index
-      interaction::get_best_monitor(::int_rectangle * prectangle, const ::int_rectangle & rectangle,
+      interaction::get_best_monitor(::i32_rectangle * prectangle, const ::i32_rectangle & rectangle,
                                     const ::user::activation & useractivation)
    {
 
@@ -22330,7 +23148,7 @@ if(get_parent())
    }
 
 
-   ::collection::index interaction::best_zoneing(::int_rectangle * prectangle, const ::int_rectangle & rectangle, bool bSet,
+   ::collection::index interaction::best_zoneing(::i32_rectangle * prectangle, const ::i32_rectangle & rectangle, bool bSet,
                                    ::e_display * pedisplay, const ::user::activation & useractivation, ::zorder zorderParam)
    {
 
@@ -22345,7 +23163,7 @@ if(get_parent())
 
       *pedisplay = layout().layout().display();
 
-      ::int_rectangle rectangleNew;
+      ::i32_rectangle rectangleNew;
 
       ::collection::index iMatchingMonitor;
 
@@ -22395,11 +23213,11 @@ if(get_parent())
    /// the rectangle parameter indicates to the function
    /// which monitor or monitors the window restore should
    /// be positioned at.
-   ::collection::index interaction::good_restore(::int_rectangle * prectangle, const ::int_rectangle & rectangle, bool bSet,
+   ::collection::index interaction::good_restore(::i32_rectangle * prectangle, const ::i32_rectangle & rectangle, bool bSet,
                                    const ::user::activation & useractivation, ::zorder zorderParam, ::e_display edisplay)
    {
 
-      ::int_rectangle rectangleWindow;
+      ::i32_rectangle rectangleWindow;
 
       if (!::is_empty(rectangle))
       {
@@ -22418,7 +23236,7 @@ if(get_parent())
 
       }
 
-      ::int_rectangle rectangleNew;
+      ::i32_rectangle rectangleNew;
 
       auto pwindowing = system()->windowing();
 
@@ -22492,7 +23310,7 @@ if(get_parent())
    }
 
 
-   void interaction::create_window()
+   void interaction::create_window(enum_parallelization eparallelization)
    {
 
       ::pointer < ::user::thread > puserthread;
@@ -22531,9 +23349,15 @@ if(get_parent())
 
       pwindow->set_user_thread(puserthread);
 
+      ::string strTaskName = puserthread->task_get_name();
+
+      auto pszTaskName = strTaskName.c_str();
+
+      auto iId = puserthread->m_itask.m_i;
+
       ::pointer<::user::graphics_thread> pusergraphicsthread;
 
-      if (is_graphical())
+      if (is_graphical() && pwindow->m_bUsesGraphicsThread)
       {
 
          pusergraphicsthread = create_user_graphics_thread();
@@ -22572,7 +23396,7 @@ if(get_parent())
 
       ::pointer< ::exception > pexception;
 
-      main_send([this, &pexception]()
+      user_send([this, &pexception]()
          {
 
             try
@@ -22621,7 +23445,7 @@ if(get_parent())
       else
       {
 
-         pwindow->create_window();
+         pwindow->create_window(::e_parallelization_synchronous);
 
       }
 
@@ -22721,13 +23545,13 @@ if(get_parent())
 
       m_strName = scopedstrName;
 
-      create_window();
+      create_window(::e_parallelization_asynchronous);
 
       //window()->m_puserinteraction = this;
 
       //m_pdescriptor.defer_create(this);
 
-      //window()->create_message_queue(this, lpszName);
+      //window()->create_message_queue(this, pszName);
 
       //window()->create_message_queue(this, strName);
       //{
@@ -22760,11 +23584,11 @@ if(get_parent())
 
 
 
-   ::collection::index interaction::good_iconify(::int_rectangle * prectangle, const ::int_rectangle & rectangle, bool bSet,
+   ::collection::index interaction::good_iconify(::i32_rectangle * prectangle, const ::i32_rectangle & rectangle, bool bSet,
                                    const ::user::activation & useractivation, ::zorder zorderParam)
    {
 
-      ::int_rectangle rectangleWindow;
+      ::i32_rectangle rectangleWindow;
 
       if (!is_empty(rectangle))
       {
@@ -22779,7 +23603,7 @@ if(get_parent())
 
       }
 
-      ::int_rectangle rectangleNew;
+      ::i32_rectangle rectangleNew;
 
       auto pwindowing = windowing();
 
@@ -22818,11 +23642,11 @@ if(get_parent())
 
 
    ::collection::index
-      interaction::good_move(::int_rectangle * prectangle, const ::int_rectangle & rectangle, const ::user::activation & useractivation,
+      interaction::good_move(::i32_rectangle * prectangle, const ::i32_rectangle & rectangle, const ::user::activation & useractivation,
                              ::zorder zorderParam)
    {
 
-      ::int_rectangle rectangleWindow;
+      ::i32_rectangle rectangleWindow;
 
       if (!::is_empty(rectangle))
       {
@@ -22837,7 +23661,7 @@ if(get_parent())
 
       }
 
-      ::int_rectangle rectangleNew;
+      ::i32_rectangle rectangleNew;
 
       auto pwindowing = windowing();
 
@@ -22928,7 +23752,7 @@ if(get_parent())
    //#endif
 
 
-   void interaction::get_rect_normal(::int_rectangle * prectangle)
+   void interaction::get_rect_normal(::i32_rectangle * prectangle)
    {
 
       //return
@@ -22982,14 +23806,14 @@ if(get_parent())
    }
 
 
-   void interaction::set_scroll_dimension(const ::int_size & size, ::user::enum_layout elayout)
+   void interaction::set_scroll_dimension(const ::i32_size & size, ::user::enum_layout elayout)
    {
 
    }
 
 
-   //void interaction::offset_context_offset(::draw2d::graphics_pointer & pgraphics, int x, int y)
-   void interaction::offset_context_offset(const ::double_size & size, ::user::enum_layout elayout)
+   //void interaction::offset_context_offset(::draw2d::graphics_pointer & pdraw2dgraphics, ::i32 x, ::i32 y)
+   void interaction::offset_context_offset(const ::f64_size & size, ::user::enum_layout elayout)
    {
 
       auto pointOffset = get_context_offset(elayout);
@@ -23001,8 +23825,8 @@ if(get_parent())
    }
 
 
-   //void interaction::offset_context_offset_x(::draw2d::graphics_pointer & pgraphics, double cx)
-   void interaction::offset_context_offset_x(double cx, ::user::enum_layout elayout)
+   //void interaction::offset_context_offset_x(::draw2d::graphics_pointer & pdraw2dgraphics, ::f64 cx)
+   void interaction::offset_context_offset_x(::f64 cx, ::user::enum_layout elayout)
    {
 
       auto x = get_context_offset_x(elayout);
@@ -23014,8 +23838,8 @@ if(get_parent())
    }
 
 
-   //   void interaction::offset_context_offset_y(::draw2d::graphics_pointer & pgraphics, int y)
-   void interaction::offset_context_offset_y(double cy, ::user::enum_layout elayout)
+   //   void interaction::offset_context_offset_y(::draw2d::graphics_pointer & pdraw2dgraphics, ::i32 y)
+   void interaction::offset_context_offset_y(::f64 cy, ::user::enum_layout elayout)
    {
 
       auto y = get_context_offset_y(elayout);
@@ -23028,8 +23852,8 @@ if(get_parent())
 
 
 
-   //void interaction::set_context_offset(::draw2d::graphics_pointer & pgraphics, int x, int y)
-   void interaction::set_context_offset(const ::double_point & pointOffset, ::user::enum_layout elayout)
+   //void interaction::set_context_offset(::draw2d::graphics_pointer & pdraw2dgraphics, ::i32 x, ::i32 y)
+   void interaction::set_context_offset(const ::f64_point & pointOffset, ::user::enum_layout elayout)
    {
 
       //auto point = pointOffset;
@@ -23070,7 +23894,7 @@ if(get_parent())
    }
 
 
-   void interaction::constrain_context_offset(double_point & point, ::user::enum_layout elayout)
+   void interaction::constrain_context_offset(::f64_point & point, ::user::enum_layout elayout)
    {
 
       //if (point == m_pointScroll)
@@ -23085,23 +23909,23 @@ if(get_parent())
    }
 
 
-   //void interaction::set_context_offset_x(::draw2d::graphics_pointer & pgraphics, int x)
+   //void interaction::set_context_offset_x(::draw2d::graphics_pointer & pdraw2dgraphics, ::i32 x)
    //{
 
-   //   set_context_offset(pgraphics, x, (int)get_context_offset().y);
+   //   set_context_offset(pdraw2dgraphics, x, (::i32)get_context_offset().y);
 
    //}
 
 
-   //void interaction::set_context_offset_y(::draw2d::graphics_pointer & pgraphics, int y)
+   //void interaction::set_context_offset_y(::draw2d::graphics_pointer & pdraw2dgraphics, ::i32 y)
    //{
 
-   //   set_context_offset(pgraphics, (int)get_context_offset().x, y);
+   //   set_context_offset(pdraw2dgraphics, (::i32)get_context_offset().x, y);
 
    //}
 
 
-   //void interaction::on_context_offset_layout(::draw2d::graphics_pointer & pgraphics)
+   //void interaction::on_context_offset_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    //{
 
    //   ////set_need_redraw();
@@ -23111,11 +23935,11 @@ if(get_parent())
    //}
 
 
-   double_point interaction::get_context_offset(::user::enum_layout elayout)
+   ::f64_point interaction::get_context_offset(::user::enum_layout elayout)
    {
 
-      //::int_point point = m_pointScroll + m_pointDragScroll;
-      //::int_point point = m_pointScroll;
+      //::i32_point point = m_pointScroll + m_pointDragScroll;
+      //::i32_point point = m_pointScroll;
 
       //return point;
 
@@ -23124,11 +23948,11 @@ if(get_parent())
    }
 
 
-   double interaction::get_context_offset_x(::user::enum_layout elayout)
+   ::f64 interaction::get_context_offset_x(::user::enum_layout elayout)
    {
 
-      //::int_point point = m_pointScroll + m_pointDragScroll;
-      //::int_point point = m_pointScroll;
+      //::i32_point point = m_pointScroll + m_pointDragScroll;
+      //::i32_point point = m_pointScroll;
 
       //return point;
 
@@ -23137,11 +23961,11 @@ if(get_parent())
    }
 
 
-   double interaction::get_context_offset_y(::user::enum_layout elayout)
+   ::f64 interaction::get_context_offset_y(::user::enum_layout elayout)
    {
 
-      //::int_point point = m_pointScroll + m_pointDragScroll;
-      //::int_point point = m_pointScroll;
+      //::i32_point point = m_pointScroll + m_pointDragScroll;
+      //::i32_point point = m_pointScroll;
 
       //return point;
 
@@ -23150,7 +23974,7 @@ if(get_parent())
    }
 
 
-   double_size interaction::get_total_size(::user::enum_layout elayout)
+   ::f64_size interaction::get_total_size(::user::enum_layout elayout)
    {
 
       auto rectangleX = this->rectangle();
@@ -23160,7 +23984,7 @@ if(get_parent())
    }
 
 
-   void interaction::set_total_size(const ::double_size & size, ::user::enum_layout elayout)
+   void interaction::set_total_size(const ::f64_size & size, ::user::enum_layout elayout)
    {
 
       throw ::interface_only();
@@ -23168,7 +23992,7 @@ if(get_parent())
    }
 
 
-   void interaction::set_page_size(const ::double_size & size, ::user::enum_layout elayout)
+   void interaction::set_page_size(const ::f64_size & size, ::user::enum_layout elayout)
    {
 
       throw ::interface_only();
@@ -23176,7 +24000,7 @@ if(get_parent())
    }
 
 
-   //void interaction::set_context_offset(const ::double_point & point, ::user::enum_layout elayout)
+   //void interaction::set_context_offset(const ::f64_point & point, ::user::enum_layout elayout)
    //{
 
    //   throw ::interface_only();
@@ -23184,7 +24008,7 @@ if(get_parent())
    //}
 
 
-   void interaction::set_scroll_tracking_x(double x, ::user::enum_layout elayout)
+   void interaction::set_scroll_tracking_x(::f64 x, ::user::enum_layout elayout)
    {
 
       throw ::interface_only();
@@ -23192,7 +24016,7 @@ if(get_parent())
    }
 
 
-   void interaction::set_scroll_tracking_y(double x, ::user::enum_layout elayout)
+   void interaction::set_scroll_tracking_y(::f64 x, ::user::enum_layout elayout)
    {
 
       throw ::interface_only();
@@ -23201,7 +24025,7 @@ if(get_parent())
 
 
 
-   void interaction::set_context_offset_x(double x, ::user::enum_layout elayout)
+   void interaction::set_context_offset_x(::f64 x, ::user::enum_layout elayout)
    {
 
       throw ::interface_only();
@@ -23209,7 +24033,7 @@ if(get_parent())
    }
 
 
-   void interaction::set_context_offset_y(double x, ::user::enum_layout elayout)
+   void interaction::set_context_offset_y(::f64 x, ::user::enum_layout elayout)
    {
 
       throw ::interface_only();
@@ -23230,13 +24054,13 @@ if(get_parent())
    }
 
 
-   //void interaction::on_context_offset_layout(::draw2d::graphics_pointer & pgraphics)
+   //void interaction::on_context_offset_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    //{
 
    //}
 
 
-   double_size interaction::get_page_size(::user::enum_layout elayout)
+   ::f64_size interaction::get_page_size(::user::enum_layout elayout)
    {
 
       auto rectangleX = this->rectangle(elayout);
@@ -23246,12 +24070,12 @@ if(get_parent())
    }
 
 
-   double_point interaction::get_ascendant_context_offset()
+   ::f64_point interaction::get_ascendant_context_offset()
    {
 
       ::pointer<::user::interaction> puser = get_parent();
 
-      double_point point;
+      ::f64_point point;
 
       while (puser.is_set())
       {
@@ -23267,7 +24091,7 @@ if(get_parent())
    }
 
 
-   void interaction::get_margin_rect(::int_rectangle * prectMargin)
+   void interaction::get_margin_rect(::i32_rectangle * prectMargin)
    {
 
       prectMargin->left = 0;
@@ -23282,7 +24106,7 @@ if(get_parent())
    }
 
 
-   int interaction::get_final_scroll_bar_x_thickness(::user::enum_layout elayout)
+   ::i32 interaction::get_final_scroll_bar_x_thickness(::user::enum_layout elayout)
    {
 
       return 0;
@@ -23290,7 +24114,7 @@ if(get_parent())
    }
 
 
-   int interaction::get_final_scroll_bar_y_thickness(::user::enum_layout elayout)
+   ::i32 interaction::get_final_scroll_bar_y_thickness(::user::enum_layout elayout)
    {
 
       return 0;
@@ -23306,7 +24130,7 @@ if(get_parent())
    }
 
 
-   double_point interaction::get_parent_context_offset()
+   ::f64_point interaction::get_parent_context_offset()
    {
 
       ::user::interaction * puser = get_parent();
@@ -23318,7 +24142,7 @@ if(get_parent())
 
       }
 
-      ::double_point pointParentAccumulated;
+      ::f64_point pointParentAccumulated;
 
       if (puser != NULL)
       {
@@ -23334,10 +24158,10 @@ if(get_parent())
    }
 
 
-   //   bool interaction::set(::draw2d::graphics_pointer & pgraphics, e_font efont)
+   //   bool interaction::set(::draw2d::graphics_pointer & pdraw2dgraphics, e_font efont)
    //   {
    //
-   //      return ::user::style::set(pgraphics, efont, this);
+   //      return ::user::style::set(pdraw2dgraphics, efont, this);
    //
    //   }
 
@@ -23383,7 +24207,7 @@ if(get_parent())
             if (!pmenu->payload("dont_hide_on_owner_hiding").as_bool())
             {
 
-               pmenu->hide();
+               pmenu->display(e_display_hide);
 
                pmenu->set_need_redraw();
 
@@ -23405,7 +24229,7 @@ if(get_parent())
 
                puserinteractionOwned->m_edisplayOwnedBeforeHidden = edisplayOwnedBeforeHidden;
 
-               puserinteractionOwned->hide();
+               puserinteractionOwned->display(e_display_hide, {});
 
                puserinteractionOwned->set_need_redraw();
 
@@ -23594,45 +24418,45 @@ if(get_parent())
    }
 
 
-   ::draw2d::graphics_pointer interaction::get_internal_draw2d_graphics()
-   {
+   //::draw2d::graphics_pointer interaction::get_internal_draw2d_graphics()
+   //{
 
-      if (m_pgraphicsInternalPriority)
-      {
+   //   if (m_pgraphicsInternalPriority)
+   //   {
 
-         return m_pgraphicsInternalPriority;
+   //      return m_pgraphicsInternalPriority;
 
-      }
+   //   }
 
-      auto pinteractionHost = get_wnd();
+   //   auto pinteractionHost = get_wnd();
 
-      if (::is_null(pinteractionHost))
-      {
+   //   if (::is_null(pinteractionHost))
+   //   {
 
-         informationf("interaction::get_internal_draw2d_graphics ::is_null(pinteractionHost)");
+   //      informationf("interaction::get_internal_draw2d_graphics ::is_null(pinteractionHost)");
 
-         return nullptr;
+   //      return nullptr;
 
-      }
+   //   }
 
-      auto pwindow = pinteractionHost->windowing_window();
+   //   auto pwindow = pinteractionHost->windowing_window();
 
-      if (::is_null(pwindow))
-      {
+   //   if (::is_null(pwindow))
+   //   {
 
-         informationf("interaction::get_internal_draw2d_graphics ::is_null(pwindow)");
+   //      informationf("interaction::get_internal_draw2d_graphics ::is_null(pwindow)");
 
-         return nullptr;
+   //      return nullptr;
 
-      }
+   //   }
 
-      auto & pdraw2dgraphics = pwindow->m_pdraw2dgraphics;
+   //   auto & pdraw2dgraphics = pwindow->m_pdraw2dgraphics;
 
-      defer_graphics(pdraw2dgraphics);
+   //   defer_graphics(pdraw2dgraphics);
 
-      return pdraw2dgraphics;
+   //   return pdraw2dgraphics;
 
-   }
+   //}
 
 
    bool interaction::is_composite()
@@ -23650,7 +24474,7 @@ if(get_parent())
    }
 
 
-   int_size interaction::get_window_minimum_size()
+   i32_size interaction::get_window_minimum_size()
    {
 
       return {};
@@ -23658,7 +24482,7 @@ if(get_parent())
    }
 
 
-   ::int_rectangle interaction::get_window_normal_stored_rectangle()
+   ::i32_rectangle interaction::get_window_normal_stored_rectangle()
    {
 
       return this->raw_rectangle();
@@ -23666,7 +24490,7 @@ if(get_parent())
    }
 
 
-   ::int_rectangle interaction::get_window_broad_stored_rectangle()
+   ::i32_rectangle interaction::get_window_broad_stored_rectangle()
    {
 
       return m_rectangleRestoreBroad;
@@ -23674,7 +24498,7 @@ if(get_parent())
    }
 
 
-   ::int_rectangle interaction::get_window_compact_stored_rectangle()
+   ::i32_rectangle interaction::get_window_compact_stored_rectangle()
    {
 
       return m_rectangleRestoreCompact;
@@ -23682,7 +24506,7 @@ if(get_parent())
    }
 
 
-   void interaction::set_window_normal_stored_rectangle(const ::int_rectangle & rectangle)
+   void interaction::set_window_normal_stored_rectangle(const ::i32_rectangle & rectangle)
    {
 
 
@@ -24139,7 +24963,7 @@ if(get_parent())
    }
 
 
-   //::item_pointer interaction::stock_item(enum_element eelement)
+   //::item_pointer interaction::stock_item(const ::e_element & eelement)
    //{
 
    //   return ::user::interaction_base::stock_item(eelement);
@@ -24278,15 +25102,15 @@ if(get_parent())
 
       }
 
-      //::int_size sizeTooltip = get_tooltip()->m_size;
+      //::i32_size sizeTooltip = get_tooltip()->m_size;
 
-      //::int_rectangle rectangleThisWindow;
+      //::i32_rectangle rectangleThisWindow;
 
       //window_rectangle(rectangleThisWindow);
 
-      //::int_rectangle rectangleWindow;
+      //::i32_rectangle rectangleWindow;
 
-      //::int_rectangle rectangleMonitor;
+      //::i32_rectangle rectangleMonitor;
 
       //psession->get_best_monitor(rectangleMonitor, rectangleThisWindow);
 
@@ -24354,7 +25178,7 @@ if(get_parent())
    }
 
 
-   double interaction::get_alpha()
+   ::f64 interaction::get_alpha()
    {
 
       if (m_palphasource == nullptr)
@@ -24545,7 +25369,7 @@ if(get_parent())
    }
 
 
-   //void interaction::defer_notify_mouse_move(bool & bPointInside, int_point & pointLast)
+   //void interaction::defer_notify_mouse_move(bool & bPointInside, i32_point & pointLast)
    //{
 
    //
@@ -24557,7 +25381,7 @@ if(get_parent())
 
    //   }
 
-   //   ::int_point pointCurrent;
+   //   ::i32_point pointCurrent;
 
    //   psession->get_cursor_position(pointCurrent);
 
@@ -24673,7 +25497,7 @@ if(get_parent())
    //
    //      }
    //
-   //      ::int_point pointCurrent;
+   //      ::i32_point pointCurrent;
    //
    //      psession->get_cursor_position(pointCurrent);
    //
@@ -24742,6 +25566,13 @@ if(get_parent())
    }
 
 
+   bool interaction::on_action(::item * pitem, ::user::activation_token * puseractivationtoken)
+   {
+      if (!is_window_enabled()) return false;
+      return m_callbackOnAction && m_callbackOnAction(this, pitem, puseractivationtoken);
+   }
+
+
    bool interaction::on_click_generation(::item * pitem, ::user::mouse * pmouse)
    {
 
@@ -24796,7 +25627,8 @@ if(get_parent())
 
       information() << "interaction::on_click_generation going to call on_click";
 
-      return on_click(pitem, pmouse);
+      if (on_click(pitem, pmouse)) return true;
+      return on_action(pitem, pmouse ? pmouse->user_activation_token() : nullptr);
 
    }
 
@@ -24920,10 +25752,10 @@ void interaction::on_control_box_zoom(){
    }
 
 
-   ::double_size interaction::get_size(enum_layout elayout)
+   ::f64_size interaction::get_size(enum_layout elayout)
    {
 
-      ::int_rectangle rectangleWindow;
+      ::i32_rectangle rectangleWindow;
 
       window_rectangle(rectangleWindow, elayout);
 
@@ -24932,7 +25764,7 @@ void interaction::on_control_box_zoom(){
    }
 
 
-   ::double_size interaction::get_client_size(enum_layout elayout)
+   ::f64_size interaction::get_client_size(enum_layout elayout)
    {
 
       auto rectangleX = this->rectangle(elayout);
@@ -24942,10 +25774,10 @@ void interaction::on_control_box_zoom(){
    }
 
 
-   int interaction::width(enum_layout elayout)
+   ::i32 interaction::width(enum_layout elayout)
    {
 
-      ::int_rectangle rectangleWindow;
+      ::i32_rectangle rectangleWindow;
 
       window_rectangle(rectangleWindow, elayout);
 
@@ -24954,10 +25786,10 @@ void interaction::on_control_box_zoom(){
    }
 
 
-   int interaction::height(enum_layout elayout)
+   ::i32 interaction::height(enum_layout elayout)
    {
 
-      ::int_rectangle rectangleWindow;
+      ::i32_rectangle rectangleWindow;
 
       window_rectangle(rectangleWindow, elayout);
 
@@ -24966,7 +25798,7 @@ void interaction::on_control_box_zoom(){
    }
 
 
-   int interaction::client_width(enum_layout elayout)
+   ::i32 interaction::client_width(enum_layout elayout)
    {
 
       auto rectangleX = this->rectangle(elayout);
@@ -24976,7 +25808,7 @@ void interaction::on_control_box_zoom(){
    }
 
 
-   int interaction::client_height(enum_layout elayout)
+   ::i32 interaction::client_height(enum_layout elayout)
    {
 
       auto rectangleX = this->rectangle(elayout);
@@ -24986,7 +25818,7 @@ void interaction::on_control_box_zoom(){
    }
 
 
-   //   void interaction::resize_to_fit(::draw2d::graphics_pointer & pgraphics)
+   //   void interaction::resize_to_fit(::draw2d::graphics_pointer & pdraw2dgraphics)
    //   {
    //
    //      // this default implementation doesn't need to be called by derived
@@ -25109,6 +25941,22 @@ void interaction::on_control_box_zoom(){
    }
 
 
+   void interaction::set_bitmap_source(const ::scoped_string & scopedstrAppId,
+      const ::scoped_string & scopedstrBitmapSource, bool bCreate)
+   {
+
+      if (!window())
+      {
+
+         throw ::exception(error_null_pointer);
+
+      }
+
+      window()->set_bitmap_source(scopedstrAppId, scopedstrBitmapSource, bCreate);
+
+   }
+
+
    void interaction::clear_bitmap_source()
    {
 
@@ -25148,7 +25996,7 @@ void interaction::on_control_box_zoom(){
 
    //}
 
-   //::item interaction::on_hit_test(const ::int_point & point, ::user::e_zorder ezorder)
+   //::item interaction::on_hit_test(const ::i32_point & point, ::user::e_zorder ezorder)
    //{
 
    //   auto rectangle = this->rectangle(::e_element_client);
@@ -25165,7 +26013,7 @@ void interaction::on_control_box_zoom(){
    //}
 
 
-   bool interaction::scroll_bar_get_client_rect(::int_rectangle & rectangle)
+   bool interaction::scroll_bar_get_client_rect(::i32_rectangle & rectangle)
    {
 
       rectangle = this->rectangle();
@@ -25182,7 +26030,7 @@ void interaction::on_control_box_zoom(){
    //   void interaction::on_calc_size(calc_size * psize)
    //   {
    //
-   //      ::int_rectangle rectangleWindow;
+   //      ::i32_rectangle rectangleWindow;
    //
    //      window_rectangle(rectangleWindow);
    //
@@ -25202,7 +26050,7 @@ void interaction::on_control_box_zoom(){
    void interaction::show_software_keyboard(::user::element * pelement)
    {
 
-      if (get_host_user_interaction() == this)
+      if (host_interaction() == this)
       {
 
          if (::is_null(window()))
@@ -25218,16 +26066,16 @@ void interaction::on_control_box_zoom(){
       else
       {
 
-         auto pwindow = get_host_user_interaction();
+         auto puserinteractionHost = host_interaction();
 
-         if (::is_null(pwindow))
+         if (::is_null(puserinteractionHost))
          {
 
             throw ::exception(error_null_pointer);
 
          }
 
-         return pwindow->show_software_keyboard(pelement);
+         return puserinteractionHost->show_software_keyboard(pelement);
 
       }
 
@@ -25237,7 +26085,7 @@ void interaction::on_control_box_zoom(){
    void interaction::hide_software_keyboard(::user::element * pelement)
    {
 
-      if (get_host_user_interaction() == this)
+      if (host_interaction() == this)
       {
 
          if (::is_null(window()))
@@ -25253,16 +26101,16 @@ void interaction::on_control_box_zoom(){
       else
       {
 
-         auto pwindow = get_host_user_interaction();
+         auto puserinteractionHost = host_interaction();
 
-         if (::is_null(pwindow))
+         if (::is_null(puserinteractionHost))
          {
 
             throw ::exception(error_null_pointer);
 
          }
 
-         return pwindow->hide_software_keyboard(pelement);
+         return puserinteractionHost->hide_software_keyboard(pelement);
 
       }
 
@@ -25290,12 +26138,12 @@ void interaction::on_control_box_zoom(){
    //#ifdef WINDOWS
    //
    //
-   //   character_count interaction::_009GetWindowText(wchar_t * pwsz, int n)
+   //   character_count interaction::_009GetWindowText(wchar_t * pwsz, ::i32 n)
    //   {
    //
    //      wstring wstr(m_strWindowText);
    //
-   //      n = (int)minimum(wstr.length() + 1, n);
+   //      n = (::i32)minimum(wstr.length() + 1, n);
    //
    //      wcsncpy(pwsz, wstr.c_str(), n);
    //
@@ -25318,7 +26166,7 @@ void interaction::on_control_box_zoom(){
    //#else
    //
    //
-   //   character_count interaction::_009GetWindowText(char * psz, int n)
+   //   character_count interaction::_009GetWindowText(char_pointer psz, ::i32 n)
    //   {
    //
    //      auto strWindowText = _get_window_text();
@@ -25362,10 +26210,10 @@ void interaction::on_control_box_zoom(){
    //   }
 
 
-   //   ::pointer< ::mutex > g_pmutexChildren;
+   //   ::pointer< ::parallelization::mutex > g_pmutexChildren;
    //
    //
-   //   CLASS_DECL_AURA::pointer< ::mutex > mutex_children()
+   //   CLASS_DECL_AURA::pointer< ::parallelization::mutex > mutex_children()
    //   {
    //
    //      return g_pmutexChildren;
@@ -25394,7 +26242,7 @@ void interaction::on_control_box_zoom(){
    //   }
 
 
-   //void interaction::get_layout_rect(::int_rectangle * prectangle)
+   //void interaction::get_layout_rect(::i32_rectangle * prectangle)
 
    //{
 
@@ -25404,11 +26252,11 @@ void interaction::on_control_box_zoom(){
    //}
 
 
-   /*void interaction::set_placement(const ::int_rectangle & rectangle)
+   /*void interaction::set_placement(const ::i32_rectangle & rectangle)
 
          {
 
-            ::int_rectangle rectangleFinal(rectangle);
+            ::i32_rectangle rectangleFinal(rectangle);
 
 
             rectangleFinal.deflate(m_rectanglePadding);
@@ -25827,17 +26675,17 @@ void interaction::on_control_box_zoom(){
       //
       //            pappearance->m_pointLastCursor = pmouse->m_point;
       //
-      //            ::int_point pointClient;
+      //            ::i32_point pointClient;
       //
       //            pointClient = pmouse->m_point;
       //
       //            screen_to_client()(pointClient);
       //
-      //            auto ekeyModifiers = psession->key_modifiers();
+      //            auto & keyboardstate = psession->keyboard_state();
       //
       //            bool bDoubleClick = false;
       //
-      //            if (pappearance->on_button_down(e_key_left_button, pointClient, ekeyModifiers, bDoubleClick))
+      //            if (pappearance->on_button_down(e_key_left_button, pointClient, keyboardstate, bDoubleClick))
       //            {
       //
       //               pmouse->m_bRet = true;
@@ -26037,7 +26885,7 @@ void interaction::on_control_box_zoom(){
 
       //      bool bSameItemAsMouseDown = ::is_same_item(pwindowimpl->m_pitemLButtonDown, puseritemLeftButtonUp);
 
-      //      //informationf("interaction::on_message_left_button_up item=" << (int)pitemLeftButtonUp->m_item.m_iItem<<", SameUserInteractionAsMsDwn="<< (int) bSameUserInteractionAsMouseDown<<", SameItemAsMsDwn=" << (int) bSameItemAsMouseDown);
+      //      //informationf("interaction::on_message_left_button_up item=" << (::i32)pitemLeftButtonUp->m_item.m_iItem<<", SameUserInteractionAsMsDwn="<< (::i32) bSameUserInteractionAsMouseDown<<", SameItemAsMsDwn=" << (::i32) bSameItemAsMouseDown);
 
       //      if (bSameUserInteractionAsMouseDown && bSameItemAsMouseDown)
       //      {
@@ -26045,7 +26893,7 @@ void interaction::on_control_box_zoom(){
       //         pmessage->m_bRet = on_click_generation(pwindowimpl->m_pitemLButtonDown);
 
       //         information() << "interaction::on_message_left_button_up on_click_generation ret="
-      //            << (int)pmessage->m_bRet;
+      //            << (::i32)pmessage->m_bRet;
 
       //         if (pmessage->m_bRet)
       //         {
@@ -26086,7 +26934,7 @@ void interaction::on_control_box_zoom(){
 
       //               route(ptopic);
 
-      //               information() << "interaction::on_message_left_button_up route_btn_clked=" << (int)ptopic->m_bRet;
+      //               information() << "interaction::on_message_left_button_up route_btn_clked=" << (::i32)ptopic->m_bRet;
 
       //               pmessage->m_bRet = ptopic->m_bRet;
 
@@ -26112,7 +26960,7 @@ void interaction::on_control_box_zoom(){
 
       //               route_command(&command);
 
-      //               information() << "interaction::on_message_left_button_up route_cmd_msg=" << (int)command.m_bRet;
+      //               information() << "interaction::on_message_left_button_up route_cmd_msg=" << (::i32)command.m_bRet;
 
       //               pmessage->m_bRet = command.m_bRet;
 
@@ -26172,7 +27020,7 @@ void interaction::on_control_box_zoom(){
 
       //   pappearance->m_pointLastCursor = pmouse->m_point;
 
-      //   ::int_point pointClient;
+      //   ::i32_point pointClient;
 
       //   pointClient = pmouse->m_point;
 
@@ -26180,9 +27028,9 @@ void interaction::on_control_box_zoom(){
 
       //   auto psession = session();
 
-      //   auto ekeyModifiers = psession->key_modifiers();
+      //   auto & keyboardstate = psession->keyboard_state();
 
-      //   if (pappearance->on_button_up(e_key_left_button, pointClient, ekeyModifiers))
+      //   if (pappearance->on_button_up(e_key_left_button, pointClient, keyboardstate))
       //   {
 
       //      pmessage->m_bRet = true;
@@ -26198,6 +27046,28 @@ void interaction::on_control_box_zoom(){
 
    void interaction::on_message_parent_mouse_move(::message::message * pmessage)
    {
+      ::string strType;
+
+      strType = type(*this).name();
+
+
+
+      if (strType.contains("font_list"))
+      {
+
+         information() << "interaction::on_message_parent_mouse_move font_list (1)";
+      }
+      else if (strType.contains("simple_scroll_bar"))
+      {
+
+         information() << "interaction::on_message_parent_mouse_move simple_scroll_bar (1)";
+      }
+      else if (strType.contains("simple_application::main_frame"))
+      {
+
+         information() << "simple_application::main_frame on_message_parent_mouse_move (1)";
+      }
+
 
       if (!is_window_enabled())
       {
@@ -26217,10 +27087,6 @@ void interaction::on_control_box_zoom(){
 
       }
 
-      ::string strType;
-
-      strType = type(this).name();
-
       if (strType.contains("font_list"))
       {
 
@@ -26230,7 +27096,7 @@ void interaction::on_control_box_zoom(){
       else if (strType.contains("simple_scroll_bar"))
       {
 
-         //information() << "interaction::on_message_parent_mouse_move simple_scroll_bar";
+         information() << "interaction::on_message_parent_mouse_move simple_scroll_bar";
 
       }
       else if (strType.contains("simple_application::main_frame"))
@@ -26248,7 +27114,7 @@ void interaction::on_control_box_zoom(){
 
       //      m_bHorizontalBarDragScrollingActive = true;
 
-      //      int iOffset = m_pointBarDragScrollLeftButtonDown.x - pmouse->m_point.x;
+      //      ::i32 iOffset = m_pointBarDragScrollLeftButtonDown.x - pmouse->m_point.x;
 
       //      auto iHorizontalBarDragScroll = minimum_maximum(m_pointBarDragScrollStart.x + iOffset, 0,
       //                                                      m_pointBarDragScrollMax.x);
@@ -26275,7 +27141,7 @@ void interaction::on_control_box_zoom(){
 
       //      m_bVerticalBarDragScrollingActive = true;
 
-      //      int iOffset = m_pointBarDragScrollLeftButtonDown.y - pmouse->m_point.y;
+      //      ::i32 iOffset = m_pointBarDragScrollLeftButtonDown.y - pmouse->m_point.y;
 
       //      auto iVerticalBarDragScroll = minimum_maximum(m_pointBarDragScrollStart.y + iOffset, 0,
       //                                                    m_pointBarDragScrollMax.y);
@@ -26450,15 +27316,15 @@ void interaction::on_control_box_zoom(){
 //               //if (::is_set(pappearance))
 //               //{
 //
-//               //   ::int_point pointClient;
+//               //   ::i32_point pointClient;
 //
 //               //   _screen_to_client(pointClient, pmouse->m_point);
 //
 //               //   auto psession = session();
 //
-//               //   auto ekeyModifiers = psession->key_modifiers();
+//               //   auto & keyboardstate = psession->keyboard_state();
 //
-//               //   pappearance->on_mouse_enter(pointClient, ekeyModifiers);
+//               //   pappearance->on_mouse_enter(pointClient, keyboardstate);
 //
 //               //}
 //
@@ -26477,7 +27343,7 @@ void interaction::on_control_box_zoom(){
 
       //      pappearance->m_pointLastCursor = pmouse->m_point;
 
-      //      ::int_point pointClient;
+      //      ::i32_point pointClient;
 
       //      pointClient = pmouse->m_point;
 
@@ -26487,18 +27353,18 @@ void interaction::on_control_box_zoom(){
 
       //      auto psession = session();
 
-      //      auto ekeyModifiers = psession->key_modifiers();
+      //      auto & keyboardstate = psession->keyboard_state();
 
-      //      bool bDown = pmouse->m_ebuttonstate & e_button_state_left;
+      //      bool bDown = pmouse->m_ekeystate & e_key_state_left_button;
       //      /*{
 
-      //         bRet = pappearance->on_mouse_drag(pointClient, ekeyModifiers);
+      //         bRet = pappearance->on_mouse_drag(pointClient, keyboardstate);
 
       //      }
       //      else
       //      {*/
 
-      //      bRet = pappearance->on_mouse_move(pointClient, bDown, ekeyModifiers);
+      //      bRet = pappearance->on_mouse_move(pointClient, bDown, keyboardstate);
 
       //      if (get_wnd()->windowing_window())
       //      {
@@ -26726,19 +27592,15 @@ void interaction::on_control_box_zoom(){
 
             pappearance->m_pointLastCursor = pmouse->m_pointHost;
 
-            ::int_point pointClient;
+            ::i32_point pointClient;
 
             pointClient = pmouse->m_pointHost;
 
             host_to_client()(pointClient);
 
-            auto psession = session();
-
-            auto ekeyModifiers = psession->key_modifiers();
-
             bool bDoubleClick = false;
 
-            if (pappearance->on_button_down(e_key_left_button, pointClient, ekeyModifiers, bDoubleClick))
+            if (pappearance->on_button_down(::user::e_key_left_button, pointClient, bDoubleClick))
             {
 
                pmouse->m_bRet = true;
@@ -26780,7 +27642,38 @@ void interaction::on_control_box_zoom(){
       //
       //      }
 
-      auto pitemLButtonDown = update_hover(pmouse, e_zorder_back);
+      enum_zorder ezorderLeftButtonDown = e_zorder_none;
+
+      if (m_bDefaultParentMouseMessageHandling)
+      {
+
+         ezorderLeftButtonDown = e_zorder_back;
+
+      }
+      else
+      {
+
+         ezorderLeftButtonDown = e_zorder_any;
+
+      }
+
+      auto pitemLButtonDown = update_hover(pmouse, ezorderLeftButtonDown);
+
+      if (::is_set(pitemLButtonDown))
+      {
+
+         if (strType == "app_core_chronometer::impact")
+         {
+
+            information("app_core_chronometer::impact going to to repeat update hover for debugging purpose");
+
+            auto pitemLButtonDown2 = update_hover(pmouse, ezorderLeftButtonDown);
+
+            information("app_core_chronometer::impact on_message_left_button_down");
+
+         }
+
+      }
 
       if (drag_on_button_down(pitemLButtonDown))
       {
@@ -27026,7 +27919,7 @@ void interaction::on_control_box_zoom(){
 
             bool bSameItemAsMouseDown = ::is_same_item(pwindowimpl->m_pitemLButtonDown, puseritemLeftButtonUp);
 
-            //informationf("interaction::on_message_left_button_up item=" << (int)pitemLeftButtonUp->m_item.m_iItem<<", SameUserInteractionAsMsDwn="<< (int) bSameUserInteractionAsMouseDown<<", SameItemAsMsDwn=" << (int) bSameItemAsMouseDown);
+            //informationf("interaction::on_message_left_button_up item=" << (::i32)pitemLeftButtonUp->m_item.m_iItem<<", SameUserInteractionAsMsDwn="<< (::i32) bSameUserInteractionAsMouseDown<<", SameItemAsMsDwn=" << (::i32) bSameItemAsMouseDown);
 
             if (bSameUserInteractionAsMouseDown && bSameItemAsMouseDown)
             {
@@ -27034,7 +27927,7 @@ void interaction::on_control_box_zoom(){
                pmessage->m_bRet = on_click_generation(pwindowimpl->m_pitemLButtonDown, pmouse);
 
                information() << "interaction::on_message_left_button_up on_click_generation ret="
-                  << (int)pmessage->m_bRet;
+                  << (::i32)pmessage->m_bRet;
 
                if (pmessage->m_bRet)
                {
@@ -27077,7 +27970,7 @@ void interaction::on_control_box_zoom(){
 
                      route(ptopic);
 
-                     // information() << "interaction::on_message_left_button_up (1) route_btn_clked=" << (int)ptopic->m_bRet;
+                     // information() << "interaction::on_message_left_button_up (1) route_btn_clked=" << (::i32)ptopic->m_bRet;
 
                      pmessage->m_bRet = ptopic->m_bRet;
 
@@ -27103,7 +27996,7 @@ void interaction::on_control_box_zoom(){
 
                      route_command(pcommand);
 
-                     information() << "interaction::on_message_left_button_up route_cmd_msg=" << (int)pcommand->m_bRet;
+                     information() << "interaction::on_message_left_button_up route_cmd_msg=" << (::i32)pcommand->m_bRet;
 
                      pmessage->m_bRet = pcommand->m_bRet;
 
@@ -27166,17 +28059,13 @@ void interaction::on_control_box_zoom(){
 
          pappearance->m_pointLastCursor = pmouse->m_pointHost;
 
-         ::int_point pointClient;
+         ::i32_point pointClient;
 
          pointClient = pmouse->m_pointHost;
 
          host_to_client()(pointClient);
 
-         auto psession = session();
-
-         auto ekeyModifiers = psession->key_modifiers();
-
-         if (pappearance->on_button_up(e_key_left_button, pointClient, ekeyModifiers))
+         if (pappearance->on_button_up(::user::e_key_left_button, pointClient))
          {
 
             pmessage->m_bRet = true;
@@ -27233,12 +28122,18 @@ void interaction::on_control_box_zoom(){
 
       ::string strType;
 
-      strType = type(this).name();
+      strType = ::platform::type(this).name();
 
       if (strType.contains("font_list"))
       {
 
          //information() << "interaction::on_message_mouse_move font_list";
+
+      }
+      else if (strType.contains("app_core_chronometer::impact"))
+      {
+
+         information() << "app_core_chronometer::impact on_message_mouse_move";
 
       }
       else if (strType.contains("main_window"))
@@ -27295,7 +28190,7 @@ __check_refdbg;
 
             m_bHorizontalBarDragScrollingActive = true;
 
-            int iOffset = m_pointBarDragScrollLeftButtonDown.x - pmouse->m_pointHost.x;
+            ::i32 iOffset = m_pointBarDragScrollLeftButtonDown.x - pmouse->m_pointHost.x;
 
             auto iHorizontalBarDragScroll = minimum_maximum(m_pointBarDragScrollStart.x + iOffset, 0,
                                                             m_pointBarDragScrollMax.x);
@@ -27324,7 +28219,7 @@ __check_refdbg;
 
             m_bVerticalBarDragScrollingActive = true;
 
-            int iOffset = m_pointBarDragScrollLeftButtonDown.y - pmouse->m_pointHost.y;
+            ::i32 iOffset = m_pointBarDragScrollLeftButtonDown.y - pmouse->m_pointHost.y;
 
             auto iVerticalBarDragScroll = minimum_maximum(m_pointBarDragScrollStart.y + iOffset, 0,
                                                           m_pointBarDragScrollMax.y);
@@ -27467,76 +28362,79 @@ __check_refdbg;
          if (bUpdateHover)
          {
 
-            m_pmousePendingBackUpdateHover = pmouse;
+            //m_pmousePendingBackUpdateHover = pmouse;
 
-            // ::item_pointer pitemFront;
-            //
-            // ::item_pointer pitemBack;
-            //
-            // //bool bAvoidRedraw = !m_bDefaultMouseHoverHandling;
-            //
-            // if (!m_bDefaultParentMouseMessageHandling)
-            // {
-            //
-            //    //informationf("on_message_mouse_move %d,%d", pmouse->m_pointAbsolute.x, pmouse->m_pointAbsolute.y);
-            //
-            //    pitemFront = update_hover(pmouse, e_zorder_front);
-            //
-            // }
-            //
-            // if (!::is_item_set(pitemFront))
-            // {
-            //
-            //    __check_refdbg;
-            //
-            //    if (type.name().contains("experience") && type.name().contains("button"))
-            //    {
-            //
-            //       informationf("experience, button going to update_hover with e_zorder_back");
-            //
-            //    }
-            //
-            //    //information() << "update_hover pmouse e_zorder_back";
-            //
-            //    pitemBack = update_hover(pmouse, e_zorder_back);
-            //
-            //    __check_refdbg;
-            //
-            // }
+             ::item_pointer pitemFront;
+            
+             ::item_pointer pitemBack;
+            
+             //bool bAvoidRedraw = !m_bDefaultMouseHoverHandling;
+            
+             if (!m_bDefaultParentMouseMessageHandling)
+             {
+            
+                //informationf("on_message_mouse_move %d,%d", pmouse->m_pointAbsolute.x, pmouse->m_pointAbsolute.y);
+            
+                pitemFront = update_hover(pmouse, e_zorder_front);
+            
+             }
+            
+             if (!::is_item_set(pitemFront))
+             {
+            
+                __check_refdbg;
 
-            //update_hover(pointCursorClient, false);
-
-            //if (::is_item_set(pitemBack))
-            //{
-
-            //   if (!::is_item_set(m_pitemHover))
-            //   {
+                auto type = ::platform::type(this);
+            
+                if (type.name().contains("experience") && type.name().contains("button"))
+                {
+            
+                   informationf("experience, button going to update_hover with e_zorder_back");
+            
+                }
+            
+                //information() << "update_hover pmouse e_zorder_back";
+            
+                pitemBack = update_hover(pmouse, e_zorder_back);
+            
+                __check_refdbg;
+            
+             }
 
 
-            //      track_mouse_leave();
+            //update_hover(pmouse, false);
 
-            //      //auto pappearance = get_appearance();
+            if (::is_item_set(pitemBack))
+            {
 
-            //      //if (::is_set(pappearance))
-            //      //{
+               if (!::is_item_set(m_pitemHover))
+               {
 
-            //      //   ::int_point pointClient;
 
-            //      //   _screen_to_client(pointClient, pmouse->m_point);
+                  track_mouse_leave();
 
-            //      //   auto psession = session();
+                  //auto pappearance = get_appearance();
 
-            //      //   auto ekeyModifiers = psession->key_modifiers();
+                  //if (::is_set(pappearance))
+                  //{
 
-            //      //   pappearance->on_mouse_enter(pointClient, ekeyModifiers);
+                  //   ::i32_point pointClient;
 
-            //      //}
+                  //   _screen_to_client(pointClient, pmouse->m_point);
 
-            //   }
+                  //   auto psession = session();
+
+                  //   auto & keyboardstate = psession->keyboard_state();
+
+                  //   pappearance->on_mouse_enter(pointClient, keyboardstate);
+
+                  //}
+
+               }
 
             //}
 
-            //}
+            }
 
          }
 
@@ -27551,7 +28449,7 @@ __check_refdbg;
 
             pappearance->m_pointLastCursor = pmouse->m_pointHost;
 
-            ::int_point pointClient;
+            ::i32_point pointClient;
 
             pointClient = pmouse->m_pointHost;
 
@@ -27561,12 +28459,12 @@ __check_refdbg;
 
             auto psession = session();
 
-            auto ekeyModifiers = psession->key_modifiers();
+            //auto & keyboardstate = *psession;
 
-            bool bDown = pmouse->m_ebuttonstate & e_button_state_left;
+            bool bDown = pmouse->m_keystate.is_left_button_pressed();
             /*{
 
-               bRet = pappearance->on_mouse_drag(pointClient, ekeyModifiers);
+               bRet = pappearance->on_mouse_drag(pointClient, keyboardstate);
 
             }
             else
@@ -27574,7 +28472,7 @@ __check_refdbg;
 
             pappearance->m_pmessage = pmessage;
 
-            bRet = pappearance->on_mouse_move(pointClient, bDown, ekeyModifiers);
+            bRet = pappearance->on_mouse_move(pointClient);
 
             if (get_wnd()->windowing_window())
             {
@@ -27700,7 +28598,7 @@ __check_refdbg;
 
          pmessage->m_bRet = on_click_generation(pwindowimpl->m_pitemLButtonDown, pmouse);
 
-         information() << "interaction::on_message_left_button_up on_click_generation ret=" << (int)pmessage->m_bRet;
+         information() << "interaction::on_message_left_button_up on_click_generation ret=" << (::i32)pmessage->m_bRet;
 
          if (pmessage->m_bRet)
          {
@@ -27744,7 +28642,7 @@ __check_refdbg;
 
                route(ptopic);
 
-               // information() << "interaction::on_message_left_button_up (2) route_btn_clked=" << (int)ptopic->m_bRet;
+               // information() << "interaction::on_message_left_button_up (2) route_btn_clked=" << (::i32)ptopic->m_bRet;
 
                pmessage->m_bRet = ptopic->m_bRet;
 
@@ -27770,7 +28668,7 @@ __check_refdbg;
 
                route_command(pcommand);
 
-               information() << "interaction::on_message_left_button_up route_cmd_msg=" << (int)pcommand->m_bRet;
+               information() << "interaction::on_message_left_button_up route_cmd_msg=" << (::i32)pcommand->m_bRet;
 
                pmessage->m_bRet = pcommand->m_bRet;
 
@@ -27826,19 +28724,15 @@ __check_refdbg;
 
          pappearance->m_pointLastCursor = pmouse->m_pointHost;
 
-         ::int_point pointClient;
+         ::i32_point pointClient;
 
          pointClient = pmouse->m_pointHost;
 
          host_to_client()(pointClient);
 
-         auto psession = session();
-
-         auto ekeyModifiers = psession->key_modifiers();
-
          bool bDoubleClick = true;
 
-         if (pappearance->on_button_down(e_key_left_button, pointClient, ekeyModifiers, bDoubleClick))
+         if (pappearance->on_button_down(::user::e_key_left_button, pointClient, bDoubleClick))
          {
 
             pmessage->m_bRet = true;
@@ -27880,19 +28774,15 @@ __check_refdbg;
 
             pappearance->m_pointLastCursor = pmouse->m_pointHost;
 
-            ::int_point pointClient;
+            ::i32_point pointClient;
 
             pointClient = pmouse->m_pointHost;
 
             host_to_client()(pointClient);
 
-            auto psession = session();
-
-            auto ekeyModifiers = psession->key_modifiers();
-
             bool bDoubleClick = false;
 
-            if (pappearance->on_button_down(e_key_right_button, pointClient, ekeyModifiers, true))
+            if (pappearance->on_button_down(::user::e_key_right_button, pointClient, bDoubleClick))
             {
 
                pmouse->m_bRet = true;
@@ -27939,17 +28829,13 @@ __check_refdbg;
 
          pappearance->m_pointLastCursor = pmouse->m_pointHost;
 
-         ::int_point pointClient;
+         ::i32_point pointClient;
 
          pointClient = pmouse->m_pointHost;
 
          host_to_client()(pointClient);
 
-         auto psession = session();
-
-         auto ekeyModifiers = psession->key_modifiers();
-
-         if (pappearance->on_button_up(e_key_right_button, pointClient, ekeyModifiers))
+         if (pappearance->on_button_up(::user::e_key_right_button, pointClient))
          {
 
             pmessage->m_bRet = true;
@@ -27965,6 +28851,8 @@ __check_refdbg;
 
          if (pmouse->m_pointHost.y <= 48)
          {
+
+            information("on_message_right_button_up defer_show_system_menu");
 
             window()->defer_show_system_menu(pmouse);
 
@@ -28041,7 +28929,7 @@ __check_refdbg;
 
       ::pointer<::message::mouse_wheel> pwheel = pmessage;
 
-      double y = pwheel->m_Δ / 120.0;
+      ::f64 y = pwheel->m_Δ / 120.0;
 
       auto pappearance = get_appearance();
 
@@ -28050,7 +28938,7 @@ __check_refdbg;
 
          pappearance->m_pointLastCursor = pwheel->m_pointHost;
 
-         ::int_point pointClient;
+         ::i32_point pointClient;
 
          pointClient = pwheel->m_pointHost;
 
@@ -28060,7 +28948,7 @@ __check_refdbg;
 
          auto psession = session();
 
-         auto ekeyModifiers = psession->key_modifiers();
+         //auto & keyboardstate = psession->keyboard_state();
 
          bRet = pappearance->on_scroll_event(pointClient, 0., y);
 
@@ -28082,6 +28970,27 @@ __check_refdbg;
 
    ::item_pointer interaction::update_hover(::message::mouse * pmouse, e_zorder ezorder)
    {
+
+      if (::platform::type(this).name() == "app_core_chronometer::impact")
+      {
+
+         //information("app_core_chronometer::impact update_hover");
+
+      }
+      else if (::platform::type(this).name() == "app_core_chronometer::pane_impact")
+      {
+
+         //information("app_core_chronometer::pane_impact update_hover");
+
+      }
+      else
+      {
+
+         auto strName = ::platform::type(this).name();
+
+         //information("update_hover at: {}", strName);
+
+      }
 
       if (ezorder == e_zorder_any)
       {
@@ -28108,7 +29017,9 @@ __check_refdbg;
       if (::is_item_set(pitemHitTest))
       {
 
-         //information() << "::is_item_set(pitemHitTest)";
+#if defined(USER_INTERACTION_HOVER_LOG)
+         information() << "::is_item_set(pitemHitTest)";
+#endif
 
          bRet = drag_on_mouse_hover(pitemHitTest, pmouse);
 
@@ -28132,7 +29043,9 @@ __check_refdbg;
       if (!::is_item_equivalent(pitemHitTest, m_pitemHover))
       {
 
-         //informationf("user::interaction::update_hover !is_item_equivalent(pitemHitTest, m_pitemHover)");
+#if defined(USER_INTERACTION_HOVER_LOG)
+         informationf("user::interaction::update_hover !is_item_equivalent(pitemHitTest, m_pitemHover)");
+#endif
 
          auto pitemOldHover = m_pitemHover;
 
@@ -28140,15 +29053,35 @@ __check_refdbg;
 
          m_pitemHover = pitemHitTest;
 
-         //informationf("----------------------------------------------------");
-         //informationf("-------------------------------------------------------------m_pitemHover->m_item.m_iItem = %lld", m_pitemHover->m_item.m_iItem);
-         //informationf("----------------------------------------------------");
+#if defined(USER_INTERACTION_HOVER_LOG)
+         informationf("----------------------------------------------------");
+         if (m_pitemHover)
+         {
+            informationf(
+               "-------------------------------------------------------------m_pitemHover->m_item.m_iItem = %lld",
+               static_cast<long long>(m_pitemHover->m_item.m_iItem));
+         }
+         else
+         {
+            informationf(
+               "-------------------------------------------------------------m_pitemHover is null");
+         }
+         informationf("----------------------------------------------------");
+#endif
          on_update_hover(m_pitemHover);
 
          //m_pitemHOver->m_bAnyHoverChange = true;
 
          if (::is_item_set(m_pitemHover))
          {
+
+#if defined(USER_INTERACTION_HOVER_LOG)
+            if (m_pitemHover->m_item.m_eelement == e_element_reset)
+            {
+
+               information() << "update_hover e_element_reset";
+
+            }
 
             if (id() == "frame::e_button_transparent_frame")
             {
@@ -28165,6 +29098,7 @@ __check_refdbg;
                information() << "simple_scroll_bar";
 
             }
+#endif
 
             if (!::is_item_set(pitemOldHover))
             {
@@ -28184,17 +29118,21 @@ __check_refdbg;
 
          }
 
-         ::int_rectangle_array_base rectanglea;
+         ::i32_rectangle_array_base rectanglea;
 
          if (::is_item_set(pitemOldHover))
          {
 
-            //informationf("user::interaction::update_hover is_item_set(pitemOldHover)");
+#if defined(USER_INTERACTION_HOVER_LOG)
+            informationf("user::interaction::update_hover is_item_set(pitemOldHover)");
+#endif
 
             if (should_redraw_on_hover(pitemOldHover))
             {
 
-               //informationf("user::interaction::update_hover should_redraw_on_hover(pitemOldHover)");
+#if defined(USER_INTERACTION_HOVER_LOG)
+               informationf("user::interaction::update_hover should_redraw_on_hover(pitemOldHover)");
+#endif
 
                //auto puseritem = user_item(pitemOldHover);
 
@@ -28216,19 +29154,23 @@ __check_refdbg;
          if (::is_item_set(pitemHitTest))
          {
 
-            //informationf("user::interaction::update_hover is_item_set(pitemHitTest)");
+#if defined(USER_INTERACTION_HOVER_LOG)
+            informationf("user::interaction::update_hover is_item_set(pitemHitTest)");
+#endif
 
             if (should_redraw_on_hover(pitemHitTest))
             {
 
-               //informationf("user::interaction::update_hover should_redraw_on_hover(pitemHitTest)");
+#if defined(USER_INTERACTION_HOVER_LOG)
+               informationf("user::interaction::update_hover should_redraw_on_hover(pitemHitTest)");
+#endif
 
                auto rectangleBounding = item_rectangle(pitemHitTest, e_layout_design);
 
                if (rectangleBounding.ok())
                {
 
-                  //::int_rectangle rectangleBounding = ::bounding_box(user_item(pitemHitTest));
+                  //::i32_rectangle rectangleBounding = ::bounding_box(user_item(pitemHitTest));
 
                   rectangleBounding.inflate(1);
 
@@ -28243,14 +29185,16 @@ __check_refdbg;
          if (rectanglea.has_element())
          {
 
-            //informationf("user::interaction::update_hover set_need_redraw (%d rectangle(s))", rectanglea.size());
+#if defined(USER_INTERACTION_HOVER_LOG)
+            informationf("user::interaction::update_hover set_need_redraw (%lld rectangle(s))", static_cast<long long>(rectanglea.size()));
 
-             for (auto & rectangle : rectanglea)
-             {
+            for (auto & rectangle : rectanglea)
+            {
 
-                //information() << "user::interaction::update_hover set_need_redraw" << rectangle;
+               information() << "user::interaction::update_hover set_need_redraw" << rectangle;
 
-             }
+            }
+#endif
 
             set_need_redraw(rectanglea);
 
@@ -28461,7 +29405,7 @@ __check_refdbg;
             post_redraw();
 
          }
-         else if (puseritem->m_ppath.is_set())
+         else if (puseritem->m_pdraw2dpath.is_set())
          {
 
             // information() << "interaction::on_message_mouse_leave set_need_redraw()";
@@ -28480,7 +29424,7 @@ __check_refdbg;
    ::item_pointer interaction::hit_test(::user::mouse * pmouse, e_zorder ezorder)
    {
 
-      ::int_point pointClient;
+      ::i32_point pointClient;
 
       pointClient = pmouse->m_pointHost;
 
@@ -28504,6 +29448,8 @@ __check_refdbg;
       if (!pitem)
       {
 
+         //information() << "hit_test(pointClient, ezorder) !pitem";
+
          return nullptr;
 
       }
@@ -28519,7 +29465,7 @@ __check_refdbg;
       if (puseritem->m_pmouse)
       {
 
-         output_debug_string("user::interaction::hit_test;");
+         information("user::interaction::hit_test;");
 
       }
 
@@ -28532,20 +29478,24 @@ __check_refdbg;
    }
 
 
-   ::item_pointer interaction::hit_test(const ::int_point & pointClient, e_zorder ezorder)
+   ::item_pointer interaction::hit_test(const ::i32_point & pointClient, e_zorder ezorder)
    {
 
-      ::int_rectangle rectangleXHitTest;
+      ::i32_rectangle rectangleXHitTest;
 
       if (get_element_rectangle(rectangleXHitTest, e_element_client_hit_test))
       {
 
-         //information() << "hit_test got_element_rect client_hit_test";
+#ifdef DEEP_DEBUGGING
+         information() << "hit_test got_element_rect client_hit_test";
+#endif
 
          if (!rectangleXHitTest.contains(pointClient))
          {
 
-            //information() << "hit_test got_element_rect !rectangleXHitTest";
+#ifdef DEEP_DEBUGGING
+            information() << "hit_test got_element_rect !rectangleXHitTest";
+#endif
 
             return nullptr;
 
@@ -28564,7 +29514,7 @@ __check_refdbg;
    }
 
 
-   ::item_pointer interaction::parent_client_hit_test(const ::int_point & point, e_zorder ezorder)
+   ::item_pointer interaction::parent_client_hit_test(const ::i32_point & point, e_zorder ezorder)
    {
 
       auto p = point;
@@ -28576,7 +29526,7 @@ __check_refdbg;
    }
 
 
-   ::item_pointer interaction::parent_client_on_hit_test(const ::int_point & point, e_zorder ezorder)
+   ::item_pointer interaction::parent_client_on_hit_test(const ::i32_point & point, e_zorder ezorder)
    {
 
       auto p = point;
@@ -28588,7 +29538,7 @@ __check_refdbg;
    }
 
 
-   ::item_pointer interaction::on_hit_test(const ::int_point & point, e_zorder ezorder)
+   ::item_pointer interaction::on_hit_test(const ::i32_point & point, e_zorder ezorder)
    {
 
       {
@@ -28642,12 +29592,14 @@ __check_refdbg;
 
       auto pitemNone = stock_item(e_element_none);
 
+      //information("on_hit_test pitemNone = stock_item(e_element_none);");
+
       return pitemNone;
 
    }
 
 
-   bool interaction::item_contains(::item * pitem, const ::int_point & point)
+   bool interaction::item_contains(::item * pitem, const ::i32_point & point)
    {
 
       // if(pitem->m_item.m_eelement == e_element_resize)
@@ -28659,10 +29611,10 @@ __check_refdbg;
 
       auto * puseritem = user_item(pitem);
 
-      if (puseritem->m_ppath)
+      if (puseritem->m_pdraw2dpath)
       {
 
-         auto ppath = puseritem->m_ppath;
+         auto pdraw2dpath = puseritem->m_pdraw2dpath;
 
 //         if (1)
 //         {
@@ -28671,9 +29623,10 @@ __check_refdbg;
 //
 //         }
 
-         auto pgraphics = get_internal_draw2d_graphics();
+         //auto pdraw2dgraphics = get_internal_draw2d_graphics();
 
-         if (ppath->contains(pgraphics, point))
+         //if (pdraw2dpath->contains(pdraw2dgraphics, point))
+         if (pdraw2dpath->path_contains_point(point))
          {
 
             return true;
@@ -28715,7 +29668,7 @@ __check_refdbg;
    }
 
 
-   ::item_pointer interaction::on_items_hit_test(const ::int_point & point, e_zorder ezorder)
+   ::item_pointer interaction::on_items_hit_test(const ::i32_point & point, e_zorder ezorder)
    {
 
       for (auto [iIndex, pitemcontainer] : m_itemcontainermap)
@@ -28737,7 +29690,7 @@ __check_refdbg;
    }
 
 
-   ::item_pointer interaction::on_items_hit_test(const ::int_point & point, e_zorder ezorder, ::collection::index iIdContainer, ::item_array * pitema)
+   ::item_pointer interaction::on_items_hit_test(const ::i32_point & point, e_zorder ezorder, ::collection::index iIdContainer, ::item_array * pitema)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -28856,7 +29809,7 @@ __check_refdbg;
    }
 
 
-   //   ::item_pointer interaction::on_client_area_hit_test(const ::int_point &point, e_zorder ezorder)
+   //   ::item_pointer interaction::on_client_area_hit_test(const ::i32_point &point, e_zorder ezorder)
    //   {
    //
    //      if (m_pitemClient)
@@ -28999,13 +29952,13 @@ __check_refdbg;
    }
 
 
-void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
+void interaction::on_keyboard_layout_change(const_char_pointer pszKeyboardLayoutId)
 {
    
    
 }
 
-   void interaction::_001OnNcDraw(::draw2d::graphics_pointer & pgraphics)
+   void interaction::_001OnNcDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       //   auto pparent = get_parent();
@@ -29013,43 +29966,43 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
       //   if (::is_null(pparent))
       //   {
 
-      //      //::int_rectangle rectangleWindow;
+      //      //::i32_rectangle rectangleWindow;
 
       //      //window_rectangle(rectangleWindow, e_layout_design);
 
-      //      //::int_rectangle rectangle(rectangleWindow);
+      //      //::i32_rectangle rectangle(rectangleWindow);
 
       //      auto rectangle = this->rectangle();
 
       //      //rectangle.offset(-rectangle.top_left());
 
-      //      auto pstyle = get_style(pgraphics);
+      //      auto pstyle = get_style(pdraw2dgraphics);
 
-      //      if (pgraphics->m_pimage->is_ok())
+      //      if (pdraw2dgraphics->m_pimage->is_ok())
       //      {
 
-      //         pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_set);
+      //         pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_set);
 
       //         if (windowing_window()->is_composite())
       //         {
 
-      //            auto & iNcDraw0FillCounter = payload("nc_draw_0_fill_counter").int_reference();
+      //            auto & iNcDraw0FillCounter = payload("nc_draw_0_fill_counter").i32_reference();
 
       //            iNcDraw0FillCounter++;
 
       //            //information() << "interaction::_001OnNcDraw set_transparent";
 
-      //            pgraphics->payload("set_transparent") = "set_transparent";
+      //            pdraw2dgraphics->payload("set_transparent") = "set_transparent";
 
       //            auto prectangleitem = create_newø < ::geometry2d::rectangle_item >();
 
-      //            pgraphics->get_clip_box(prectangleitem->m_item);
+      //            pdraw2dgraphics->get_clip_box(prectangleitem->m_item);
 
-      //            pgraphics->payload("set_transparent_clip_box") = "set_transparent";
+      //            pdraw2dgraphics->payload("set_transparent_clip_box") = "set_transparent";
 
-      //            pgraphics->fill_rectangle(rectangle, argb(0, 0, 0, 0));
+      //            pdraw2dgraphics->fill_rectangle(rectangle, argb(0, 0, 0, 0));
 
-      //            // pgraphics->fill_rectangle(rectangle, ::color::white);
+      //            // pdraw2dgraphics->fill_rectangle(rectangle, ::color::white);
 
       //            //information().set_precision(1);
 
@@ -29063,7 +30016,7 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
       //         else
       //         {
 
-      //            pgraphics->fill_rectangle(rectangle, argb(255, 192, 192, 192));
+      //            pdraw2dgraphics->fill_rectangle(rectangle, argb(255, 192, 192, 192));
 
       //         }
 
@@ -29074,7 +30027,7 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
       //         if (windowing_window()->is_composite())
       //         {
 
-      //            pgraphics->fill_rectangle(rectangle, argb(0, 0, 0, 0));
+      //            pdraw2dgraphics->fill_rectangle(rectangle, argb(0, 0, 0, 0));
 
       //         }
       //         else
@@ -29083,13 +30036,13 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
       //            if (pstyle && pstyle->is_dark_mode())
       //            {
 
-      //               pgraphics->fill_rectangle(rectangle, argb(255, 25, 25, 25));
+      //               pdraw2dgraphics->fill_rectangle(rectangle, argb(255, 25, 25, 25));
 
       //            }
       //            else
       //            {
 
-      //               pgraphics->fill_rectangle(rectangle, argb(255, 255, 255, 255));
+      //               pdraw2dgraphics->fill_rectangle(rectangle, argb(255, 255, 255, 255));
 
       //            }
 
@@ -29099,41 +30052,43 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
 
       //   }
 
-      if (m_flagNonClient.has(e_non_client_background) && (!top_level() || !top_level()->frame_is_transparent()))
+      if (m_enonclient.has(::user::e_non_client_background) && (!top_level() || !top_level()->frame_is_transparent()))
       {
 
-         draw_control_background(pgraphics);
+         draw_control_background(pdraw2dgraphics);
 
       }
 
    }
 
 
-   void interaction::_001OnNcPostDraw(::draw2d::graphics_pointer & pgraphics)
+   void interaction::_001OnNcPostDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       //return;
 
-      if (m_flagNonClient.has(e_non_client_focus_rect) && keyboard_focus_is_focusable())
+      if (m_enonclient.has(::user::e_non_client_focus_rect) && keyboard_focus_is_focusable())
       {
 
-         simple_ui_draw_focus_rect(pgraphics);
+         simple_ui_draw_focus_rect(pdraw2dgraphics);
 
       }
       //else
       //{
 
-      //   simple_ui_draw_border(pgraphics);
+      //   simple_ui_draw_border(pdraw2dgraphics);
 
       //}
+
+      _001DrawItems(pdraw2dgraphics, ::user::e_zorder_front);
 
    }
 
 
-   void interaction::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void interaction::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      if (!pgraphics->m_bDraw)
+      if (!pdraw2dgraphics->m_bDraw)
       {
 
          information() << "interaction::_001OnDraw !m_bDraw";
@@ -29147,15 +30102,15 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
       if (::is_set(pappearance))
       {
 
-         pappearance->_001OnDraw(pgraphics);
+         pappearance->_001OnDraw(pdraw2dgraphics);
 
       }
 
-      //::user::interaction::_001OnDraw(pgraphics);
+      //::user::interaction::_001OnDraw(pdraw2dgraphics);
       //if (m_pitema && m_pitema->has_element())
       //{
 
-      _001DrawItems(pgraphics);
+      _001DrawItems(pdraw2dgraphics, ::user::e_zorder_back);
 
       //}
 
@@ -29208,23 +30163,28 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
    //}
 
 
-   void interaction::_001DrawItems(::draw2d::graphics_pointer & pgraphics)
+   void interaction::_001DrawItems(::draw2d::graphics_pointer & pdraw2dgraphics, const ::user::e_zorder & ezorder)
    {
 
-      //return;
+      _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       for (auto & [iIndex, pitemcontainer] : m_itemcontainermap)
       {
 
-         _001DrawItems(pgraphics, iIndex, pitemcontainer->m_pitema);
+         if (pitemcontainer)
+         {
+            _001DrawItems(pdraw2dgraphics, iIndex, pitemcontainer->m_pitema, ezorder);
+         }
 
       }
 
    }
 
 
-   void interaction::_001DrawItems(::draw2d::graphics_pointer & pgraphics, ::collection::index iIdContainer, ::item_array * pitema)
+   void interaction::_001DrawItems(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iIdContainer, ::item_array * pitema, const ::user::e_zorder & ezorder)
    {
+
+      _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       if (::is_null(pitema))
       {
@@ -29233,12 +30193,28 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
 
       }
 
-      int iCount = 0;
+      ::i32 iCount = 0;
 
       for (auto & pitem : *pitema)
       {
 
+         // Indexed item arrays may have empty slots, just as in hit testing.
+         if (!pitem || pitem->is_hidden())
+         {
+            continue;
+         }
+
          auto puseritem = user_item(pitem);
+         if (!puseritem) continue;
+
+         if (!(puseritem->m_ezorder & ezorder) && 
+            !(puseritem->m_ezorder == ::user::e_zorder_none
+               && ezorder == ::user::e_zorder_none))
+         {
+            
+            continue;
+
+         }
 
          ::user::e_state estate = ::user::e_state_none;
 
@@ -29249,7 +30225,7 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
 
          }
 
-         _001DrawItem(pgraphics, *puseritem, estate);
+         _001DrawItem(pdraw2dgraphics, *puseritem, estate);
 
          iCount++;
 
@@ -29265,7 +30241,7 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
    }
 
 
-   void interaction::_001DrawItem(::draw2d::graphics_pointer & pgraphics, ::user::item & useritem, const ::user::e_state & estate)
+   void interaction::_001DrawItem(::draw2d::graphics_pointer & pdraw2dgraphics, ::user::item & useritem, const ::user::e_state & estate)
    {
 
       if (!::is_item_set(&useritem))
@@ -29275,57 +30251,17 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
 
       }
 
-      auto pitem = useritem.m_pitem;
-
-      if (pitem->m_item.m_eelement == ::e_element_close_icon)
+      auto pstyle = get_style(pdraw2dgraphics);
+      
+      if(::is_null(pstyle))
       {
-
-         ::user::draw_close_icon(pgraphics, this, useritem, estate);
-
+         
+         throw ::exception(error_wrong_state);
+         
       }
-      else if (pitem->m_item.m_eelement == ::e_element_switch_icon)
-      {
-
-         ::user::draw_switch_icon(pgraphics, this, useritem, estate);
-
-      }
-      else if (pitem->m_item.m_eelement == ::e_element_maximize_icon)
-      {
-
-         ::user::draw_maximize_icon(pgraphics, this, useritem, estate);
-
-      }
-      else if (pitem->m_item.m_eelement == ::e_element_minimize_icon)
-      {
-
-         ::user::draw_minimize_icon(pgraphics, this, useritem, estate);
-
-      }
-      else if (pitem->m_item.m_eelement == ::e_element_close_button)
-      {
-
-         ::user::draw_close_button(pgraphics, this, useritem, estate);
-
-      }
-      else if (pitem->m_item.m_eelement == ::e_element_maximize_button)
-      {
-
-         ::user::draw_maximize_button(pgraphics, this, useritem, estate);
-
-      }
-      else if (pitem->m_item.m_eelement == ::e_element_minimize_button)
-      {
-
-         ::user::draw_minimize_button(pgraphics, this, useritem, estate);
-
-      }
-      else if (pitem->m_item.m_eelement == ::e_element_switch_button)
-      {
-
-         ::user::draw_switch_button(pgraphics, this, useritem, estate);
-
-      }
-
+    
+      pstyle->draw_item(pdraw2dgraphics, this, useritem, estate);
+      
    }
 
 
@@ -29379,37 +30315,37 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
    }
 
 
-   void interaction::simple_ui_draw_focus_rect(::draw2d::graphics_pointer & pgraphics)
+   void interaction::simple_ui_draw_focus_rect(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      auto pstyle = get_style(pgraphics);
+      auto pstyle = get_style(pdraw2dgraphics);
 
       if (pstyle)
       {
 
-         pstyle->simple_ui_draw_focus_rect(this, pgraphics);
+         pstyle->simple_ui_draw_focus_rect(this, pdraw2dgraphics);
 
       }
 
    }
 
 
-   void interaction::simple_ui_draw_border(::draw2d::graphics_pointer & pgraphics)
+   void interaction::simple_ui_draw_border(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      auto pstyle = get_style(pgraphics);
+      auto pstyle = get_style(pdraw2dgraphics);
 
       if (pstyle)
       {
 
-         pstyle->simple_ui_draw_border(this, pgraphics);
+         pstyle->simple_ui_draw_border(this, pdraw2dgraphics);
 
       }
 
    }
 
 
-   void interaction::get_text_composition_area(::int_rectangle & rectangle)
+   void interaction::get_text_composition_area(::i32_rectangle & rectangle)
    {
 
 
@@ -29447,7 +30383,7 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
 
          string strCharacter = get_utf8_char(psz);
 
-         int iCharacter = unicode_index(strCharacter);
+         ::i32 iCharacter = unicode_index(strCharacter);
 
          if (m_pappearance)
          {
@@ -29509,7 +30445,7 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
    //}
 
 
-   double interaction::_001GetTopLeftWeightedOccludedOpaqueRate()
+   ::f64 interaction::_001GetTopLeftWeightedOccludedOpaqueRate()
    {
 
       if (!window())
@@ -29524,18 +30460,19 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
    }
 
 
-   int_point interaction::screen_origin(enum_layout elayout)
+   i32_point interaction::screen_origin(enum_layout elayout)
    {
 
       auto puserinteraction = this;
 
-      ::int_point point;
+      ::i32_point point;
 
       while (puserinteraction)
       {
 
          if (!::is_null(puserinteraction->get_parent())
-         || (windowing() && windowing()->has_readily_gettable_absolute_coordinates()))
+            || (puserinteraction->m_ewindowflag & e_window_flag_arbitrary_positioning)
+            || (windowing() && windowing()->has_readily_gettable_absolute_coordinates()))
          {
 
             point += puserinteraction->const_layout().origin(elayout);
@@ -29551,12 +30488,12 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
    }
 
 
-   int_point interaction::host_origin(enum_layout elayout)
+   i32_point interaction::host_origin(enum_layout elayout)
    {
 
       auto puserinteraction = this;
 
-      ::int_point point;
+      ::i32_point point;
 
       while (puserinteraction)
       {
@@ -29566,7 +30503,7 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
          if (!pparent)
          {
 
-            pparent = puserinteraction->get_host_user_interaction();
+            pparent = puserinteraction->host_interaction();
 
             if (!pparent || pparent == puserinteraction)
             {
@@ -29635,7 +30572,9 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
    ::user::interaction * interaction::child_at(::collection::index iIndex)
    {
 
-      _synchronous_lock synchronouslock(window()->m_pparticleChildrenSynchronization, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      auto pwindow = window();
+
+      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pparticleChildrenSynchronization : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       if (::is_null(m_pacmeuserinteractionaChildren))
       {
@@ -29752,14 +30691,14 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
 
    //}
 
-   //    ::int_rectangle rectangleWindow;
+   //    ::i32_rectangle rectangleWindow;
 
    //    bool bSet = false;
 
    //    ::pointer<::aura::application>papp = get_app();
 
    //    if (m_bExtendOnParent ||
-   //       (m_bExtendOnParentIfClientOnly && papp->m_bExperienceMainFrame))
+   //       (m_bExtendOnParentIfClientOnly && papp->m_emainuserinterface))
    //    {
 
    //       auto puserinteractionParent = get_parent();
@@ -29802,7 +30741,7 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
    // }
 
 
-   // bool interaction::_001FancyInitialFramePlacement(::int_rectangle * lprect, const double_rectangle & rectangleOptionalRateOrSize)
+   // bool interaction::_001FancyInitialFramePlacement(::i32_rectangle * lprect, const ::f64_rectangle & rectangleOptionalRateOrSize)
    // {
 
    //    return calculate_window_rectangle_in_main_monitor(lprect, rectangleOptionalRateOrSize);
@@ -29911,7 +30850,7 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
    }
 
 
-   bool interaction::wfi_has_up_down()
+   i32_boolean interaction::wfi_has_up_down()
    {
 
       return m_ewindowflag & e_window_flag_updown;
@@ -29919,6 +30858,28 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
    }
    // updown end
 
+
+   bool interaction::wfi_is_up_down_target()
+   {
+
+      return false;
+
+   }
+
+
+   ::user::interaction *interaction::wfi_up_down_target_get_hosting_parent(const ::atom &atomImpactId)
+   {
+
+      if (!get_parent()->wfi_is_up_down_target())
+      {
+
+         throw ::exception(error_wrong_state);
+
+      }
+
+      return this;
+
+   }
 
 
    //index interaction::GetEditItem()
@@ -30016,16 +30977,7 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
    bool interaction::has_function(enum_control_function econtrolfunction)
    {
 
-      //if (m_pdescriptor.is_null())
-      //{
-
-      //   return false;
-
-      //}
-
-      //return ::user::interaction_base::has_function(econtrolfunction);
-
-      return false;
+      return m_flagsfunction.has(econtrolfunction);
 
    }
 
@@ -30060,7 +31012,7 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
    //}
 
 
-   ::user::enum_state interaction::get_state()
+   ::user::e_state interaction::get_state()
    {
 
       auto psession = session();
@@ -30270,7 +31222,7 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
    }
 
 
-   void control_cmd_ui::SetCheck(int nCheck)
+   void control_cmd_ui::SetCheck(::i32 nCheck)
    {
       ASSERT(nCheck >= 0 && nCheck <= 2); // 0=>off, 1=>on, 2=>indeterminate
       /*::pointer<::user::interaction>puserinteraction = (::pointer<::user::interaction>_pOther;
@@ -30278,7 +31230,7 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
       ASSERT_KINDOF(simple_toolbar, pToolBar);
       ASSERT(m_nIndex < m_nIndexMax);
 
-      unsigned int nNewStyle = pToolBar->GetButtonStyle(m_nIndex) &
+      ::u32 nNewStyle = pToolBar->GetButtonStyle(m_nIndex) &
                   ~(TBBS_CHECKED | TBBS_INDETERMINATE);
       if (nCheck == 1)
           nNewStyle |= TBBS_CHECKED;
@@ -30582,7 +31534,7 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
    }
 
 
-   bool interaction::get_element_rectangle(::int_rectangle & rectangle, enum_element eelement)
+   bool interaction::get_element_rectangle(::i32_rectangle & rectangle, const ::e_element & eelement)
    {
 
       if (eelement == e_element_client)
@@ -30634,14 +31586,14 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
 
          auto rectangleX = this->rectangle();
 
-         //int iMargin = rectangleX.height() / 8;
-         int iMargin = 0;
+         //::i32 iMargin = rectangleX.height() / 8;
+         ::i32 iMargin = 0;
 
-         ::int_rectangle rectangleDropDown;
+         ::i32_rectangle rectangleDropDown;
 
          rectangleDropDown = rectangleX;
 
-         int iW = rectangleX.height() * 5 / 8;
+         ::i32 iW = rectangleX.height() * 5 / 8;
 
          rectangleDropDown.right -= iMargin;
          rectangleDropDown.bottom -= iMargin;
@@ -30658,15 +31610,15 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
 
          auto rectangleX = this->rectangle();
 
-         ::int_rectangle rectangleDropDown;
+         ::i32_rectangle rectangleDropDown;
 
          get_element_rectangle(rectangleDropDown, e_element_drop_down);
 
-         ::int_rectangle rectangleEdit = rectangleX;
+         ::i32_rectangle rectangleEdit = rectangleX;
 
          rectangleEdit.right = rectangleDropDown.left;
 
-         //::int_rectangle rectanglePadding = _001GetRect(::user::rect_edit_padding);
+         //::i32_rectangle rectanglePadding = _001GetRect(::user::rect_edit_padding);
 
          //rectangleEdit.deflate(rectanglePadding);
 
@@ -30775,7 +31727,7 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
    }
 
 
-   ::double_rectangle interaction::user_item_rectangle(::user::item * puseritem, ::user::enum_layout elayout)
+   ::f64_rectangle interaction::user_item_rectangle(::user::item * puseritem, ::user::enum_layout elayout)
    {
 
       if (puseritem->m_pitem->m_item.m_eelement == e_element_client)
@@ -30796,7 +31748,7 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
    }
 
 
-   ::double_rectangle interaction::_user_item_rectangle(::user::item * puseritem, ::user::enum_layout elayout)
+   ::f64_rectangle interaction::_user_item_rectangle(::user::item * puseritem, ::user::enum_layout elayout)
    {
 
       return puseritem->m_rectangle2;
@@ -30804,7 +31756,7 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
    }
 
 
-   status < int_rectangle > interaction::item_rectangle(::item * pitem, ::user::enum_layout elayout)
+   status < i32_rectangle > interaction::item_rectangle(::item * pitem, ::user::enum_layout elayout)
    {
 
       if (!::is_item_set(pitem))
@@ -30818,7 +31770,7 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
 
       auto rectangle = user_item_rectangle(puseritem, elayout);
 
-      return ::int_rectangle(rectangle);
+      return ::i32_rectangle(rectangle);
 
    }
 
@@ -30835,23 +31787,23 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
 
       auto puseritem = user_item(pitem);
 
-      return puseritem->m_ppath;
+      return puseritem->m_pdraw2dpath;
 
    }
 
 
-   void interaction::get_simple_drop_down_open_arrow_polygon(double_point_array & pointa)
+   void interaction::get_simple_drop_down_open_arrow_polygon(f64_point_array & pointa)
    {
 
-      ::int_rectangle rectangleDropDown;
+      ::i32_rectangle rectangleDropDown;
 
       get_element_rectangle(rectangleDropDown, e_element_drop_down);
 
-      int cx = rectangleDropDown.width() / 3;
+      ::i32 cx = rectangleDropDown.width() / 3;
 
-      int cy = cx * 2 / 3;
+      ::i32 cy = cx * 2 / 3;
 
-      ::int_point pointCenter = rectangleDropDown.center();
+      ::i32_point pointCenter = rectangleDropDown.center();
 
       pointa.add(pointCenter.x - cx / 2, pointCenter.y - cy / 2);
 
@@ -30918,8 +31870,8 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
    //         break;
    //      };
    //      case e_type_id:
-   //      case e_type_long_long:
-   //      case e_type_int:
+   //      case e_type_i64:
+   //      case e_type_i32:
    //      {
 
    //         id() = argument.get_id();
@@ -31179,7 +32131,7 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
 
       //m_strDataKey = datakey;
 
-      m_iDataValue = (int)value;
+      m_iDataValue = (::i32)value;
 
    }
 
@@ -31315,7 +32267,7 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
    // }
 
 
-   bool interaction::is_past_reposition_request(const ::int_point & point)
+   bool interaction::is_past_reposition_request(const ::i32_point & point)
    {
 
       auto pwindow = window();
@@ -31352,7 +32304,7 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
    }
 
 
-   bool interaction::is_past_resizing_request(const ::int_size & size)
+   bool interaction::is_past_resizing_request(const ::i32_size & size)
    {
 
       auto pwindow = window();
@@ -31389,20 +32341,24 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
    }
 
 
-   double interaction::screen_scaler()
-   {
-
-      return m_pinteractionScaler->screen_scaler();
-
-   }
-
-
-   double interaction::font_scaler()
-   {
-
-      return m_pinteractionScaler->font_scaler();
-
-   }
+//   ::f64 interaction::screen_scaler()
+//   {
+//
+//      //return m_pinteractionScaler->screen_scaler();
+//
+//      return ::acme::user::interaction::screen_scaler();
+//
+//
+//
+//   }
+//
+//
+//   ::f64 interaction::font_scaler()
+//   {
+//
+//      return ::acme::user::interaction::font_scaler();
+//
+//   }
 
 
    //   bool interaction::is_this_visible(enum_layout elayout)
@@ -31513,7 +32469,7 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
    }
 
 
-   void interaction::set_opacity(double dOpacity)
+   void interaction::set_opacity(::f64 dOpacity)
    {
 
       //if (::is_null(window()))
@@ -31619,10 +32575,10 @@ void interaction::on_keyboard_layout_change(const char *pszKeyboardLayoutId)
 } // namespace user
 
 
-::int_point g_pointAuraTopRight;
+::i32_point g_pointAuraTopRight;
 
 
-CLASS_DECL_AURA::int_point __get_top_right()
+CLASS_DECL_AURA::i32_point __get_top_right()
 {
 
    return g_pointAuraTopRight;
@@ -31630,7 +32586,7 @@ CLASS_DECL_AURA::int_point __get_top_right()
 }
 
 
-CLASS_DECL_AURA void __set_top_right(const ::int_point & pointTopRight)
+CLASS_DECL_AURA void __set_top_right(const ::i32_point & pointTopRight)
 {
 
    g_pointAuraTopRight = pointTopRight;
@@ -31638,10 +32594,10 @@ CLASS_DECL_AURA void __set_top_right(const ::int_point & pointTopRight)
 }
 
 
-::int_point g_pointAuraBottomRight;
+::i32_point g_pointAuraBottomRight;
 
 
-CLASS_DECL_AURA::int_point __get_bottom_right()
+CLASS_DECL_AURA::i32_point __get_bottom_right()
 {
 
    return g_pointAuraBottomRight;
@@ -31649,7 +32605,7 @@ CLASS_DECL_AURA::int_point __get_bottom_right()
 }
 
 
-CLASS_DECL_AURA void __set_bottom_right(const ::int_point & pointBottomRight)
+CLASS_DECL_AURA void __set_bottom_right(const ::i32_point & pointBottomRight)
 {
 
    g_pointAuraBottomRight = pointBottomRight;

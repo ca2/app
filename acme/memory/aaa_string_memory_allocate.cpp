@@ -1,5 +1,5 @@
 // Created by camilo on 2021-07-23 21:53 BRT <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 
 
 #define HEAP_NAMESPACE_PREFIX string
@@ -62,7 +62,7 @@ namespace HEAP_NAMESPACE
 
    }
 
-   void on_plex_new_block(unsigned int nAllocSize)
+   void on_plex_new_block(::u32 nAllocSize)
    {
 
 

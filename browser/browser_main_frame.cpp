@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 
 
 namespace browser
@@ -17,7 +17,7 @@ namespace browser
 
       window_enable_full_screen();
 
-      m_bWindowFrame = !papp->m_bExperienceMainFrame;
+      //m_bWindowFrame = !papp->m_emainuserinterface;
 
       set_translucent();
 
@@ -83,7 +83,7 @@ namespace browser
    }
 
 
-   bool main_frame::get_translucency(::user::enum_translucency & etranslucency, ::enum_element eelement, ::user::style_context * pcontext)
+   bool main_frame::get_translucency(::user::enum_translucency & etranslucency, const ::e_element & eelement, ::user::style_context * pcontext)
    {
 
       if (m_bExplicitTranslucency)

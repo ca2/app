@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "font_list.h"
 #include "font_combo_box.h"
 #include "acme/constant/id.h"
@@ -60,7 +60,7 @@ namespace user
 
       //throw ::exception(todo("style"));
 
-      //::double_rectangle r(2, 2, 2, 2);
+      //::f64_rectangle r(2, 2, 2, 2);
 
       //create_rect(::user::rect_edit_padding, r, ::draw2d::e_unit_pixel);
 
@@ -77,7 +77,7 @@ namespace user
    }
 
 
-   void font_combo_box::on_layout(::draw2d::graphics_pointer & pgraphics)
+   void font_combo_box::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
    }

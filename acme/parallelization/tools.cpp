@@ -1,6 +1,6 @@
-#include "framework.h"
+#include "platform.h"
 #include "tools.h"
-#include "acme/operating_system/process.h"
+#include "acme/operating_system/process_process.h"
 #include "acme/parallelization/manual_reset_happening.h"
 #include "acme/platform/node.h"
 
@@ -38,7 +38,7 @@ task_group::task_group(::matter * pmatter, ::enum_priority epriority)
    m_cIteration                     = 0;
    m_cSpan                          = 0;
 
-   int cOrder = node()->get_current_process_affinity_order();
+   ::i32 cOrder = node()->get_current_process_affinity_order();
 
    auto iPreviousSize = m_taska.get_size();
 
@@ -57,18 +57,18 @@ task_group::task_group(::matter * pmatter, ::enum_priority epriority)
 
       ptooltask->m_iThread = iThread;
 
-      ptooltask->m_uThreadAffinityMask = node()->translate_processor_affinity((int) (ptooltask->m_iThread));
+      ptooltask->m_uThreadAffinityMask = node()->translate_processor_affinity((::i32) (ptooltask->m_iThread));
 
       if (epriority == ::e_priority_none)
       {
 
-         ptooltask->branch(e_parallelization_asynchronous, { .m_epriority = ::e_priority_highest });
+         ptooltask->branch_asynchronously({ .m_epriority = ::e_priority_highest });
 
       }
       else
       {
 
-         ptooltask->branch(e_parallelization_asynchronous, { .m_epriority = epriority });
+         ptooltask->branch_asynchronously({ .m_epriority = epriority });
 
       }
 
@@ -207,7 +207,7 @@ void task_group::set_ready_to_start()
 }
 
 
-::e_status task_group::wait(const continue_predicate_t &predicate)
+::e_status task_group::wait(const ::function < bool() > & functionShouldContinue)
 {
 
    //synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);

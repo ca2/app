@@ -18,10 +18,10 @@ namespace user
 
       bool                             m_bLabel;
 
-      int                              m_i;
-      int                              m_iMin;
-      int                              m_iMax;
-      int                              m_iStep;
+      ::i32                              m_i32;
+      ::i32                              m_iMin;
+      ::i32                              m_iMax;
+      ::i32                              m_iStep;
       ::pointer<::user::still>      m_pstill;
       ::pointer<::user::button>     m_pbuttonMinus;
       ::pointer<::user::button>     m_pbuttonPlus;
@@ -46,17 +46,17 @@ namespace user
       //DECLARE_MESSAGE_HANDLER(on_message_mouse_leave);
 
 
-      void on_layout(::draw2d::graphics_pointer & pgraphics) override;
+      void on_layout(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
 
-      //virtual void _001OnDraw(::draw2d::graphics_pointer & pgraphics) override;
+      //virtual void _001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
       void handle(::topic * ptopic, ::handler_context * phandlercontext) override;
 
 
       virtual string calc_still_label();
 
-      virtual void set_value(int iValue, const ::action_context & action_context);
+      virtual void set_value(::i32 iValue, const ::action_context & action_context);
 
       virtual void on_update();
 

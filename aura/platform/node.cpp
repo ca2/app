@@ -1,7 +1,7 @@
 //
 // Created by camilo on 19/01/2021. --<33ThomasBS!!
 //
-#include "framework.h"
+#include "platform.h"
 #include "node.h"
 #include "acme/exception/interface_only.h"
 #include "acme/platform/system.h"
@@ -91,7 +91,7 @@ namespace aura
    }
 
 
-   ::image::image_pointer node::get_file_image_by_type_identifier(int iSize, const ::scoped_string & scopedstrTypeIdentifier)
+   ::image::image_pointer node::get_file_image_by_type_identifier(::i32 iSize, const ::scoped_string & scopedstrTypeIdentifier, ::draw2d::domain * pdraw2ddomain)
    {
       
       throw ::interface_only();
@@ -101,7 +101,7 @@ namespace aura
    }
 
 
-   ::image::image_pointer node::get_file_image(int iSize, const ::file::path & path)
+   ::image::image_pointer node::get_file_image(::i32 iSize, const ::file::path & path, ::draw2d::domain * pdraw2ddomain)
    {
       
       throw ::interface_only();
@@ -138,7 +138,7 @@ namespace aura
    //}
 
 
-//   void * node::node_wrap_window(void * pdisplay, long long window)
+//   void * node::node_wrap_window(void * pdisplay, ::i64 window)
 //   {
 //
 //      return nullptr;

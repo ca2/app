@@ -5,7 +5,7 @@
 //  Created by Camilo Sasuke Thomas Borregaard Soerensen on 28/02/20.
 //  Refactoring 2023-11-23 05:59 <3ThomasBorregaardSoerensen!!
 //
-#include "framework.h"
+#include "platform.h"
 #include "allocator.h"
 #include "acme/exception/interface_only.h"
 
@@ -43,7 +43,7 @@ namespace heap
 
    //}
 
-   //void * allocator::allocate(memsize iSize, const_char_pointer pszFile, int iLine)
+   //void * allocator::allocate(memsize iSize, const_char_pointer pszFile, ::i32 iLine)
    //{
 
    //   throw ::interface_only();

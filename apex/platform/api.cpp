@@ -1,5 +1,5 @@
 // Created by camilo on 2021-11-05 16:12 PM <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "api.h"
 #include "acme/exception/interface_only.h"
 #include "acme/prototype/string/base64.h"
@@ -15,6 +15,7 @@
 api::api()
 {
 
+   m_bAuthenticating = false;
    m_bAuthenticated = false;
    m_bWaitingResponseFromUser = false;
    //m_bCheckingAuthenticated = false;
@@ -74,6 +75,15 @@ void api::load_configuration()
    {
 
       strPrefix = "uwp/";
+
+   }
+
+#elif defined(__ANDROID__)
+
+   if (m_strImplementation.case_insensitive_equals("google"))
+   {
+
+      strPrefix = "android/";
 
    }
 
@@ -140,10 +150,12 @@ void api::on_login_response()
 
    m_bWaitingResponseFromUser = false;
 
-   fork([this]()
+   ::pointer<::api> papi(this);
+
+   fork([papi]()
       {
 
-         save_profile();
+         papi->save_profile();
 
       });
 
@@ -152,22 +164,9 @@ void api::on_login_response()
 
       m_strToken.empty();
 
-      if (m_papiclient->m_papi == this)
-      {
-
-         m_papiclient->m_papi.release();
-
-         m_papiclient.release();
-
-      }
-
    }
-   else
-   {
 
-      m_bAuthenticating = false;
-
-   }
+   m_bAuthenticating = false;
 
    m_happeningResponse.set_happening();
 
@@ -201,7 +200,7 @@ void api::clear_profile()
 void api::ensure_authenticated()
 {
 
-   for(int iTry = 0; iTry < 3; iTry++)
+   for(::i32 iTry = 0; iTry < 3; iTry++)
    {
 
       if (m_bAuthenticated)
@@ -310,7 +309,7 @@ void api::_api_get(::string & strNetworkPayload, const ::scoped_string & scopeds
 ::payload api::api_get(const ::scoped_string & scopedstrUrl, ::property_set & set)
 {
 
-   int iTry = 0;
+   ::i32 iTry = 0;
 
    while (true)
    {
@@ -351,14 +350,28 @@ void api::_api_get(::string & strNetworkPayload, const ::scoped_string & scopeds
 
       }
 
-      clear_profile();
+      auto iHttpStatusCode = set["http_status_code"].as_i32();
+
+      bool bAuthError = iHttpStatusCode >= 400 && iHttpStatusCode <= 499;
+
+      if (bAuthError)
+      {
+
+         clear_profile();
+
+      }
 
       if (iTry >= 3)
       {
 
-         m_bAuthenticated = false;
+         if (bAuthError)
+         {
 
-         m_bAuthenticating = false;
+            m_bAuthenticated = false;
+
+            m_bAuthenticating = false;
+
+         }
 
          throw exception(error_failed);
 
@@ -408,7 +421,7 @@ void api::_api_get(::string & strNetworkPayload, const ::scoped_string & scopeds
 
       //}
 
-      auto iHttpStatusCode = set["http_status_code"].as_int();
+      auto iHttpStatusCode = set["http_status_code"].as_i32();
 
       if (!is_http_status_ok(scopedstrUrl, scopedstr, payload, set, iHttpStatusCode))
       {
@@ -422,7 +435,7 @@ void api::_api_get(::string & strNetworkPayload, const ::scoped_string & scopeds
    }
 
 
-   bool api::is_http_status_ok(const ::scoped_string& scopedstrUrl, const ::scoped_string& scopedstr, const ::payload& payload, ::property_set & set, int iHttpStatusCode)
+   bool api::is_http_status_ok(const ::scoped_string& scopedstrUrl, const ::scoped_string& scopedstr, const ::payload& payload, ::property_set & set, ::i32 iHttpStatusCode)
    {
 
       if (iHttpStatusCode != 200)
@@ -451,7 +464,7 @@ void api::_api_get(::string & strNetworkPayload, const ::scoped_string & scopeds
    }
 
 
-   string api::randomDataBase64url(unsigned int length)
+   string api::randomDataBase64url(::u32 length)
    {
 
       memory m;

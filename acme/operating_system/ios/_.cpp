@@ -5,7 +5,7 @@
 //  Created by Camilo Sasuke Thomas Borregaard Soerensen on 11/05/22.
 //  Copyright (c) 2022 Camilo Sasuke Thomas Borregaard Soerensen. All rights reserved.
 //
-#include "framework.h"
+#include "platform.h"
 #include <locale.h>
 
 
@@ -84,12 +84,12 @@ CLASS_DECL_ACME void __node_acme_pos_term()
 
 
 
-//char * mm_ca2_command_line();
+//char_pointer mm_ca2_command_line();
 //
 //string ca2_command_line()
 //{
 //
-//   char * psz = mm_ca2_command_line();
+//   char_pointer psz = mm_ca2_command_line();
 //
 //   string str(scopedstr);
 //

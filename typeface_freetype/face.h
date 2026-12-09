@@ -21,7 +21,7 @@ namespace typeface_freetype
 
       bool m_bFace;
       FT_Face m_face;
-      int m_iCapHeight = -1;
+      ::i32 m_iCapHeight = -1;
       ::memory m_memoryFace;
 
 
@@ -31,6 +31,8 @@ namespace typeface_freetype
 
       void initialize(::particle * pparticle) override;
 
+
+      void defer_create_face();
 
       void create_character(::typeface::character& ch, const ::scoped_string& scopedstr) override;
 

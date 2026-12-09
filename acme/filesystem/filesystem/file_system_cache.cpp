@@ -1,6 +1,6 @@
 // Created by camilo on 2025-10-19 16:54 <3ThomasBorregaardSørensen!!
 // From programming by camilo on 2025-10-19 17:27 <3ThomasBorregaardSørensen!! ThomasKanGodLideTalFem.
-#include "framework.h"
+#include "platform.h"
 #include "file_system_cache.h"
 #include "file_system_cache_item.h"
 #include "acme/platform/node.h"
@@ -77,6 +77,8 @@ void file_system_cache::clear_file_system_cache_item(const ::scoped_string & sco
 void file_system_cache::clear_file_system_cache()
 {
 
+   critical_section_lock criticalsectionlock(&m_criticalsectionFileSystemCacheItem);
+
    try
    {
 
@@ -86,6 +88,7 @@ void file_system_cache::clear_file_system_cache()
       {
 
          m_mapFileSystemItem.erase_all();
+         m_mapFileSystemCacheItem.erase_all();
 
       }
       catch (...)

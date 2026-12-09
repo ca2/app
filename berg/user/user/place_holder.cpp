@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "place_holder.h"
 #include "acme/constant/user_message.h"
 #include "acme/parallelization/synchronous_lock.h"
@@ -13,8 +13,8 @@ namespace user
    place_holder::place_holder()
    {
 
-      m_flagNonClient.erase(e_non_client_background);
-      m_flagNonClient.erase(e_non_client_focus_rect);
+      m_enonclient.erase(::user::e_non_client_background);
+      m_enonclient.erase(::user::e_non_client_focus_rect);
       m_bDefaultClickHandling = false;
       m_bLockGraphicalUpdate = true;
 
@@ -343,8 +343,57 @@ namespace user
    }
 
 
-   void place_holder::on_perform_top_down_layout(::draw2d::graphics_pointer & pgraphics)
+   void place_holder::set_borrow_child_layout_properties(bool bBorrow)
    {
+      payload("borrow_child_layout_properties") = bBorrow;
+      set_need_perform_layout();
+      set_need_layout();
+      set_need_redraw();
+      post_redraw();
+   }
+
+
+   ::pointer<::user::interaction> place_holder::borrowed_layout_child() const
+   {
+      _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      if (!payload("borrow_child_layout_properties").as_bool()
+         || !m_pacmeuserinteractionaChildren || m_pacmeuserinteractionaChildren->count() != 1)
+         return nullptr;
+      ::cast<::user::interaction> pchild = m_pacmeuserinteractionaChildren->first();
+      return pchild;
+   }
+
+
+   bool place_holder::should_extend_on_parent() const
+   {
+      auto pchild = borrowed_layout_child();
+      return pchild ? pchild->should_extend_on_parent() : ::user::interaction::should_extend_on_parent();
+   }
+
+
+   bool place_holder::should_extend_on_parent_if_only_client() const
+   {
+      auto pchild = borrowed_layout_child();
+      return pchild ? pchild->should_extend_on_parent_if_only_client()
+         : ::user::interaction::should_extend_on_parent_if_only_client();
+   }
+
+
+   bool place_holder::should_extend_on_parent_hosting_area() const
+   {
+      auto pchild = borrowed_layout_child();
+      return pchild ? pchild->should_extend_on_parent_hosting_area()
+         : ::user::interaction::should_extend_on_parent_hosting_area();
+   }
+
+
+   void place_holder::on_perform_top_down_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
+   {
+
+      // The generic layout path queries the virtual policy. It does not need
+      // to know whether this interaction borrows from a contained child.
+      if (payload("borrow_child_layout_properties").as_bool())
+         ::user::interaction::on_perform_top_down_layout(pdraw2dgraphics);
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
@@ -403,7 +452,7 @@ namespace user
 
                //puiChild->set_need_layout();
 
-               //puiChild->set_need_redraw({rectangle}, pgraphics);
+               //puiChild->set_need_redraw({rectangle}, pdraw2dgraphics);
 
             }
 
@@ -485,17 +534,17 @@ namespace user
    }
 
 
-   void place_holder::_001DrawThis(::draw2d::graphics_pointer & pgraphics)
+   void place_holder::_001DrawThis(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
    }
 
 
-   void place_holder::_001DrawChildren(::draw2d::graphics_pointer & pgraphics)
+   void place_holder::_001DrawChildren(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
 
-      ::user::interaction::_001DrawChildren(pgraphics);
+      ::user::interaction::_001DrawChildren(pdraw2dgraphics);
       //auto puserinteractionpointeraChild = m_puserinteractionpointeraChild;
 
       ////if(puserinteractionpointeraChild->interaction_count() >= 2)
@@ -508,35 +557,35 @@ namespace user
       //if(puserinteractionpointeraChild->has_interaction())
       //{
 
-      //   puserinteractionpointeraChild->first_interaction()->_000CallOnDraw(pgraphics);
+      //   puserinteractionpointeraChild->first_interaction()->_000CallOnDraw(pdraw2dgraphics);
 
       //}
 
    }
 
 
-   void place_holder::_001OnNcDraw(::draw2d::graphics_pointer & pgraphics)
+   void place_holder::_001OnNcDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      __UNREFERENCED_PARAMETER(pgraphics);
+      __UNREFERENCED_PARAMETER(pdraw2dgraphics);
 
    }
 
 
-   void place_holder::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void place_holder::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      __UNREFERENCED_PARAMETER(pgraphics);
+      __UNREFERENCED_PARAMETER(pdraw2dgraphics);
 
    }
 
 
-   int place_holder_ptra::place_hold(::user::interaction * pinteraction)
+   ::i32 place_holder_ptra::place_hold(::user::interaction * pinteraction)
    {
 
-      int count = 0;
+      ::i32 count = 0;
 
-      for(int i = 0; i < this->get_count(); i++)
+      for(::i32 i = 0; i < this->get_count(); i++)
       {
 
          try
@@ -562,12 +611,12 @@ namespace user
    }
 
 
-   int place_holder_ptra::unplace(::user::interaction * pinteraction)
+   ::i32 place_holder_ptra::unplace(::user::interaction * pinteraction)
    {
 
-      int count = 0;
+      ::i32 count = 0;
 
-      for(int i = 0; i < this->get_count(); i++)
+      for(::i32 i = 0; i < this->get_count(); i++)
       {
          
          try
@@ -638,7 +687,7 @@ namespace user
    }
 
 
-   void place_holder::get_child_rect(::int_rectangle & rectangle)
+   void place_holder::get_child_rect(::i32_rectangle & rectangle)
    {
 
       get_parent()->get_child_rect(rectangle);

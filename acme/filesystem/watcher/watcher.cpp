@@ -16,7 +16,7 @@
 //	   furnished to do so, topic to the following conditions:
 //
 //
-#include "framework.h"
+#include "platform.h"
 #include "listener.h"
 #include "watcher.h"
 #include "watch.h"
@@ -85,14 +85,7 @@ namespace file
    void watcher::destroy()
    {
 
-      for (auto& item : m_watchset)
-      {
-
-         item.element().defer_destroy();
-
-      }
-
-      m_watchset.clear();
+      m_watchset.defer_destroy_and_release();
 
       ::task::destroy();
 
@@ -161,7 +154,7 @@ namespace file
                      try
                      {
 
-                        branch();
+                        branch_asynchronously();
 
                      }
                      catch (...)
@@ -210,9 +203,8 @@ namespace file
 
       }
 
-      manual_reset_happening happening;
-
       pwatch->m_functionDestroy = functionErased;
+      m_watchset.erase(pwatch);
 
    }
 

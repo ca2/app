@@ -14,12 +14,10 @@
 #pragma once
 
 
-#include "acme/platform/department.h"
-#include "acme/platform/message_box.h"
-#include "acme/prototype/collection/comparable_list.h"
+#include "../interface/message_box.h"
 #include "_.h"
-
-
+#include "acme/platform/department.h"
+#include "acme/prototype/collection/comparable_list.h"
 
 
 namespace micro
@@ -27,8 +25,7 @@ namespace micro
 
 
    class CLASS_DECL_ACME user :
-      virtual public ::platform::department,
-      virtual public ::dialog
+      virtual public ::platform::department
       //virtual public ::reificator < ::message_box >
    {
    public:
@@ -105,9 +102,9 @@ namespace micro
       //void _main_send(::subparticle * p) override;
       //void _main_post(::subparticle * p) override;
 
-      virtual void display_error_trap_push(int i);
+      virtual void display_error_trap_push(::i32 i);
 
-      virtual void display_error_trap_pop_ignored(int i);
+      virtual void display_error_trap_pop_ignored(::i32 i);
 
       virtual void * fetch_windowing_system_display();
 
@@ -118,8 +115,8 @@ namespace micro
       virtual void windowing_system_post_quit();
 
 
-      void display(::message_box_payload * pmessageboxpayload);
-      void display_exception(const ::exception & exception, ::message_box_payload * pmessageboxpayload);
+      //::pointer < ::dialog_reifier > create_message_box_dialog_reifier(::message_box_payload * pmessageboxpayload);
+//      void display_exception(const ::exception & exception, ::message_box_payload * pmessageboxpayload);
 
 
       //::pointer < ::message_box_payload > message_box(const ::scoped_string & scopedstrMessage, const ::scoped_string & scopedstrTitle = nullptr, const ::user::e_message_box & emessagebox = ::user::e_message_box_ok, const ::scoped_string & scopedstrDetails = nullptr, ::nano::graphics::icon * picon = nullptr) override;
@@ -150,6 +147,8 @@ namespace micro
       //::pointer < ::reified < ::message_box > > realize(::realizable < ::message_box > * p) override;
 
       ///virtual void display(::message_box_payload * pmessageboxpayload);
+
+      //void post_message_box_payload(::message_box_payload * pmessageboxpayload) override;
 
 
    };

@@ -19,7 +19,7 @@ namespace console
 
       character_count              m_iCursor;
 
-      ::int_size               m_sizeChar;
+      ::i32_size               m_sizeChar;
 
       string               m_strCommand;
 
@@ -39,11 +39,11 @@ namespace console
       void install_message_routing(::channel * pchannel) override;
 
 
-      virtual int getch();
-      virtual int ungetch(int c);
+      virtual ::i32 getch();
+      virtual ::i32 ungetch(::i32 c);
       virtual void clear();
 
-      void simple_ui_draw_focus_rect(::draw2d::graphics_pointer & pgraphics);
+      void simple_ui_draw_focus_rect(::draw2d::graphics_pointer & pdraw2dgraphics);
       virtual bool keyboard_focus_is_focusable();
 
       DECLARE_MESSAGE_HANDLER(on_message_create);
@@ -51,7 +51,7 @@ namespace console
       DECLARE_MESSAGE_HANDLER(on_message_key_up);
       DECLARE_MESSAGE_HANDLER(on_message_show_window);
 
-      virtual void _001OnDraw(::draw2d::graphics_pointer & pgraphics);
+      virtual void _001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics);
 
 
       virtual void interpret_command();

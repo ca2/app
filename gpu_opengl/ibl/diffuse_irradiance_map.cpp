@@ -1,13 +1,13 @@
 // From github:/tristancalderbank/OpenGL-PBR-Renderer/diffuse_irradiance_map.cpp by
 // camilo on 2025-09-26 19:53 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "diffuse_irradiance_map.h"
 #include "bred/gpu/command_buffer.h"
 #include "bred/gpu/context.h"
 #include "bred/gpu/context_lock.h"
 #include "bred/gpu/device.h"
 #include "bred/graphics3d/_functions.h"
-#include "bred/graphics3d/engine.h"
+#include "bred/graphics3d/engine_instance.h"
 #include "bred/graphics3d/renderable.h"
 #include "bred/graphics3d/scene_base.h"
 #include "bred/graphics3d/scene_renderable.h"
@@ -67,7 +67,7 @@ namespace gpu_opengl
       }
 
 
-      // diffuse_irradiance_map::on_diffuse_irradiance_map(const ::string &engineRoot, const unsigned int environmentCubemapId) :
+      // diffuse_irradiance_map::on_diffuse_irradiance_map(const ::string &engineRoot, const ::u32 environmentCubemapId) :
       //    environmentCubemapId(environmentCubemapId)
       // {
       //
@@ -82,10 +82,10 @@ namespace gpu_opengl
 
 
 
-      void diffuse_irradiance_map::computeIrradianceMap(::gpu::command_buffer *pgpucommandbuffer)
+      void diffuse_irradiance_map::computeIrradianceMap(::gpu::command_buffer *pgpucommandbuffer, ::graphics3d::scene_base * pscenebase)
       {
 
-         ::gpu::ibl::diffuse_irradiance_map::computeIrradianceMap(pgpucommandbuffer);
+         ::gpu::ibl::diffuse_irradiance_map::computeIrradianceMap(pgpucommandbuffer, pscenebase);
 
          //::gpu::context_lock contextlock(m_pgpucontext);
 
@@ -107,7 +107,7 @@ namespace gpu_opengl
          //   lookAt(origin, -unitZ, -unitY)
          //};
 
-         //auto projection = m_pgpucontext->m_pengine->perspective(
+         //auto projection = m_pgpucontext->m_pgraphics3dengineinstance->perspective(
          //   90_degrees, // 90 degrees to cover one face
          //   1.0f, // its a square
          //   0.1f,
@@ -116,7 +116,7 @@ namespace gpu_opengl
          ////auto pcube = createø<::gpu::cube>();
          //////::cast < ::gpu_gpu::context > pcontext = m_pgpucontext;
          ////auto pcube = createø<::gpu::cube>();
-         //auto prenderableCube = m_pgpucontext->m_pengine->shape_factory()->create_cube_001(m_pgpucontext, 2.f);
+         //auto prenderableCube = m_pgpucontext->m_pgraphics3dengineinstance->shape_factory()->create_cube_001(m_pgpucontext, 2.f);
          ////pcube->initialize_gpu_cube(m_pgpucontext);
 
          //glViewport(0, 0, m_udiffuse_irradiance_mapWidth, m_udiffuse_irradiance_mapHeight);
@@ -176,12 +176,12 @@ namespace gpu_opengl
       }
 
 
-      // unsigned int diffuse_irradiance_map::getCubemapId()
+      // ::u32 diffuse_irradiance_map::getCubemapId()
       // {
       //
       //    ::cast <cubemap_framebuffer > pframebuffer = m_pframebufferDiffuseIrradiance;
       //
-      //    return pframebuffer->getCubemapTextureId();
+      //    return pframebuffer.getCubemapTextureId();
       //
       // }
 

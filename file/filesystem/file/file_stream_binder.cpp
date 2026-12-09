@@ -1,6 +1,6 @@
 // StreamBinder.cpp
 // from 7-zip on dawn of 13/01/2001 - Thursday
-#include "framework.h"
+#include "platform.h"
 
 
 namespace file
@@ -132,7 +132,7 @@ namespace file
    {
       if (size > 0)
       {
-         _data = (unsigned char *) data;
+         _data = (::u8 *) data;
          _size = size;
          _allBytesAreWritenEvent.reset_happening();
          _thereAreBytesToReadEvent.set_happening();

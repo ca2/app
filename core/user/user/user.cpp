@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "font_list.h"
 #include "tree.h"
 #include "user.h"
@@ -23,17 +23,23 @@
 #include "axis/html/html/html.h"
 #include "axis/user/user/line_layout.h"
 #include "berg/user/user/picture.h"
-#include "berg/user/user/multiple_document_template.h"
 #include "berg/user/user/document_manager.h"
 #include "berg/user/form/document.h"
 #include "berg/user/form/impact.h"
+#include "berg/user/user/multiple_document_template.h"
+#include "berg/user/user/single_document_template.h"
 #include "berg/user/experience/orto_button.h"
 #include "berg/user/simple/child_frame.h"
 #include "berg/user/simple/toolbar.h"
+#include "core/filesystem/filemanager/child_frame.h"
 #include "core/filesystem/filemanager/data.h"
 #include "core/filesystem/filemanager/document.h"
+#include "core/filesystem/filemanager/form.h"
 #include "core/filesystem/filemanager/frame.h"
 #include "core/filesystem/filemanager/impact.h"
+#include "core/filesystem/filemanager/operation/child_frame.h"
+#include "core/filesystem/filemanager/operation/document.h"
+#include "core/filesystem/filemanager/operation/impact.h"
 #include "core/platform/application.h"
 #include "core/platform/session.h"
 #include "core/user/account/impact.h"
@@ -67,6 +73,7 @@
 //#include <Commdlg.h>
 //#endif
 
+CLASS_DECL_BERG ::platform::type __form_document_type();
 
 //#if defined(FREEBSD) || defined(OPENBSD) || defined(__APPLE__)
 //#include <stdio.h>
@@ -79,16 +86,16 @@
 
 //#ifdef MACOS
 //
-//bool macos_set_user_wallpaper(int iScreen, const ::scoped_string & scopedstr);
+//bool macos_set_user_wallpaper(::i32 iScreen, const ::scoped_string & scopedstr);
 //
-////long long mm_get_user_wallpaper(long long llScreen, char ** ppp);
+////::i64 mm_get_user_wallpaper(::i64 llScreen, char_pointer * ppp);
 ////
-////CLASS_DECL_CORE string macos_get_user_wallpaper(int iScreen)
+////CLASS_DECL_CORE string macos_get_user_wallpaper(::i32 iScreen)
 ////{
 ////
 ////   string str;
 ////
-////   char * psz = nullptr;
+////   char_pointer psz = nullptr;
 ////
 ////   mm_get_user_wallpaper(iScreen, &psz);
 ////
@@ -107,7 +114,7 @@
 ////
 //#endif
 
-CLASS_DECL_CORE::pointer< ::mutex > get_cred_mutex();
+CLASS_DECL_CORE::pointer< ::parallelization::mutex > get_cred_mutex();
 
 
 namespace core
@@ -272,7 +279,7 @@ namespace core
 
 
       factory()->add_factory_item < ::html::html >();
-      factory()->add_factory_item < int_biunique  >();
+      factory()->add_factory_item < i32_biunique  >();
       factory()->add_factory_item <::user::plain_edit >();
       factory()->add_factory_item <::user::place_holder >();
       factory()->add_factory_item <::user::combo_box >();
@@ -304,16 +311,6 @@ namespace core
       factory()->add_factory_item <menu_frame >();
       //factory()->add_factory_item <menu_impact >();
 
-      auto psystem = system();
-
-      auto typeinfo = psystem->get_simple_frame_window_type_info();
-
-      add_impact_system(
-         "system/form", __initialize_new ::user::multiple_document_template(
-         "system/form",
-         ::type<form_document>(),
-         psystem->get_simple_frame_window_type_info(),
-         ::type<::user::form_impact>()));
 
       //ptemplate->initialize(this);
 
@@ -334,26 +331,6 @@ namespace core
      // m_ptemplateChildForm = ptemplate;
 
       //add_document_template(m_ptemplateChildForm);
-      add_impact_system(
-         "system/form_placeholder", __initialize_new ::user::multiple_document_template(
-         "system/form",
-         ::type<::user::document>(),
-         psystem->get_simple_frame_window_type_info(),
-         ::type<::user::place_holder>()));
-
-      //ptemplate->initialize(this);
-
-      //m_ptemplatePlaceHolder = ptemplate;
-
-      //add_document_template(ptemplate);
-
-      add_impact_system(
-         "progress_impact", __initialize_new ::user::multiple_document_template(
-         "main",
-         ::type<::user::document>(),
-         ::type<::userex::dialog_frame>(),
-         ::type<::userex::progress_impact>()));
-
       //m_ptemplateProgress2 = pmultitemplate;
 
       //add_document_template(pmultitemplate);
@@ -453,7 +430,7 @@ namespace core
       //         // current application startup won't be
       //         // exited by timeout.
       //
-      //         int iRetry = 1;
+      //         ::i32 iRetry = 1;
       //
       //retry_license:
       //
@@ -498,6 +475,199 @@ namespace core
       //}
 
       //return ::success;
+
+   }
+
+
+   ::pointer<::user::impact_system> user::create_impact_system(const ::atom & atomImpactId)
+   {
+
+      if (atomImpactId == "tab")
+      {
+
+//         bCreateTab = true;
+
+         auto pimpactsystem= __initialize_new ::user::single_document_template(
+                                                "main", typeid(::user::document), typeid(simple_frame_window),
+                                                typeid(::userex::pane_tab_impact));
+
+                                                return pimpactsystem;
+         // m_ptemplateTab->initialize(this);
+      }
+      else  if (atomImpactId == "filemanager_filemanager")
+      {
+
+          //if (::is_null(user()->impact_system("filemanager_filemanager")))
+         //{
+
+            // m_pimpactsystemFileManager =
+           // user()->add_impact_system("filemanager_filemanager",
+                                      auto pimpactsystem = __initialize_new ::user::multiple_document_template(
+                                         "filemanager", ::type<::filemanager::document>(),
+                                         ::type<::filemanager::frame>(), 
+                                         ::type<::filemanager::impact>());
+            //::type<main_impact>()));
+
+            //
+
+            // psession->add_document_template(m_pimpactsystemFileManager);
+         //}
+
+                                      return pimpactsystem;
+
+      }
+
+      else if (atomImpactId == "filemanager")
+      {
+
+                 //}
+         ::cast<::core::application> pcoreapplication = m_papplication;
+
+                  auto pimpactsystem = 
+               //"filemanager", 
+               // __initialize_new ::user::multiple_document_template(
+                  
+                     __initialize_new ::user::multiple_document_template(
+                     "filemanager", 
+                     __form_document_type(),
+                     ::type<form_child_frame>(),
+                     ::type<::filemanager::form>());
+
+
+                  return pimpactsystem;
+      }
+      else if (::is_file_manager(atomImpactId))
+      {
+
+
+         will_use_impact_hint(atomImpactId);
+
+                  // if (::is_null(user()->impact_system("filemanager_filemanager")))
+         //{
+
+            // m_pimpactsystemFileManager =
+            auto pimpactsystem=
+                              __initialize_new ::user::multiple_document_template(
+                                 "filemanager", ::type<::filemanager::document>(), ::type<::filemanager::frame>(),
+                                 ::type<::filemanager::impact>());
+            //::type<main_impact>()));
+
+            //
+
+            // psession->add_document_template(m_pimpactsystemFileManager);
+         ////}
+         //   ::cast<::core::application> pcoreapplication = m_papplication;
+
+         //         auto pimpactsystem = 
+         //      "filemanager", __initialize_new ::user::multiple_document_template(
+         //                        "filemanager", pcoreapplication->filemanager()->__form_document_type(), ::type<form_child_frame>(), ::type<form>()));
+
+
+         return pimpactsystem;
+
+
+      }
+      else if (atomImpactId == "filemanger_operation")
+      {
+
+         // user()->add_impact_system("filemanager_operation",
+         auto pimpactsystem = __initialize_new ::user::multiple_document_template(
+            "filemanager", ::type<::filemanager::operation_document>(), 
+            ::type<::filemanager::operation_child_frame>(), 
+            ::type<::filemanager::operation_impact>());
+
+
+         return pimpactsystem;
+
+      }
+      else if (is_color_selection(atomImpactId))
+      {
+
+         will_use_impact_hint(atomImpactId);
+
+               auto pimpactsystem =  __initialize_new ::user::multiple_document_template(
+                                               "main", ::type<::user::document>(), ::type<::simple_frame_window>(),
+                                               ::type<::user::color_selector_impact>());
+
+                                               return pimpactsystem;
+      }
+      else if (is_font_selection(atomImpactId))
+      {
+
+auto pimpactsystem= __initialize_new ::user::multiple_document_template(
+            "main",
+            ::type<::user::document>(),
+            ::type<::simple_frame_window>(),
+            ::type<::userex::font_impact>());
+
+
+return pimpactsystem;
+
+
+      }
+      else if (atomImpactId == "system/auth")
+      {
+
+
+               auto pimpactsystem=
+             __initialize_new ::user::single_document_template("system/auth", ::type<::user::document>(),
+                                                                             ::type<simple_frame_window>(),
+                                                                             ::type<::userex::pane_tab_impact>());
+
+                                                                             return pimpactsystem;
+      }
+      else if (atomImpactId == "system/form")
+      {
+
+         auto psystem = system();
+
+         auto typeinfo = psystem->get_simple_frame_window_type_info();
+
+         auto pimpactsystem =                            __initialize_new ::user::multiple_document_template(
+                              "system/form", ::type<form_document>(), psystem->get_simple_frame_window_type_info(),
+                              ::type<::user::form_impact>());
+
+         return pimpactsystem;
+
+      }
+      else if (atomImpactId == "system/form_placeholder")
+      {
+
+         auto psystem = system();
+
+         auto typeinfo = psystem->get_simple_frame_window_type_info();
+
+
+         auto pimpactsystem = __initialize_new ::user::multiple_document_template(
+            "system/form", ::type<::user::document>(), psystem->get_simple_frame_window_type_info(),
+            ::type<::user::place_holder>());
+
+         // ptemplate->initialize(this);
+
+         // m_ptemplatePlaceHolder = ptemplate;
+
+         // add_document_template(ptemplate);
+
+         return pimpactsystem;
+      }
+      else if (atomImpactId == "progress_impact")
+      {
+
+
+      auto pimpactsystem= __initialize_new ::user::multiple_document_template(
+                                              "main", ::type<::user::document>(), ::type<::userex::dialog_frame>(),
+                                              ::type<::userex::progress_impact>());
+
+                                              return pimpactsystem;
+      }
+
+
+
+
+
+
+      return ::bred::user::create_impact_system(atomImpactId);
+
 
    }
 
@@ -785,7 +955,7 @@ namespace core
    //}
 
 //
-//   int user::track_popup_menu(const ::scoped_string & scopedstrMatter, const ::int_point & point, ::pointer<::user::interaction>puie)
+//   ::i32 user::track_popup_menu(const ::scoped_string & scopedstrMatter, const ::i32_point & point, ::pointer<::user::interaction>puie)
 //   {
 //
 //      //__UNREFERENCED_PARAMETER(scopedstrMatter);
@@ -800,7 +970,7 @@ namespace core
    bool user::get_fs_size(string & strSize, const ::scoped_string & scopedstrPath, bool & bPending)
    {
 
-      long long i64Size;
+      ::i64 i64Size;
 
       if (!get_fs_size(i64Size, scopedstrPath, bPending))
       {
@@ -814,7 +984,7 @@ namespace core
       if (i64Size > 1024 * 1024 * 1024)
       {
 
-         double d = (double)i64Size / (1024.0 * 1024.0 * 1024.0);
+         ::f64 d = (::f64)i64Size / (1024.0 * 1024.0 * 1024.0);
 
          strSize.formatf("%0.2f GB", d);
 
@@ -822,7 +992,7 @@ namespace core
       else if (i64Size > 1024 * 1024)
       {
 
-         double d = (double)i64Size / (1024.0 * 1024.0);
+         ::f64 d = (::f64)i64Size / (1024.0 * 1024.0);
 
          strSize.formatf("%0.1f MB", d);
 
@@ -830,7 +1000,7 @@ namespace core
       else if (i64Size > 1024)
       {
 
-         double d = (double)i64Size / (1024.0);
+         ::f64 d = (::f64)i64Size / (1024.0);
 
          strSize.formatf("%0.0f KB", d);
 
@@ -860,7 +1030,7 @@ namespace core
    }
 
 
-   bool user::get_fs_size(long long & i64Size, const ::scoped_string & scopedstrPath, bool & bPending)
+   bool user::get_fs_size(::i64 & i64Size, const ::scoped_string & scopedstrPath, bool & bPending)
    {
 
       //db_server * pcentral = dynamic_cast <db_server *> (psystem->m_psimpledb->db());
@@ -889,7 +1059,7 @@ namespace core
 
          
 
-         CHANGE_EVENT_DATA_GET(pchange, (int &)session()->savings()->m_eresourceflagsShouldSave.m_eenum);
+         CHANGE_EVENT_DATA_GET(pchange, (::i32 &)session()->savings()->m_eresourceflagsShouldSave.m_cflag);
 
       }
 
@@ -904,8 +1074,8 @@ namespace core
       //CHOOSECOLOR cc;
       //::color::color crCustColors[16];
 
-      //// init-int this array did not affect the mouse problem
-      //// unsigned int idx ;
+      //// init-::i32 this array did not affect the mouse problem
+      //// ::u32 idx ;
       //// for (idx=0; idx<16; idx++) {
       //// crCustColors[idx] = rgb(idx, idx, idx) ;
       //// }
@@ -935,9 +1105,11 @@ namespace core
 
 #else
 
-      will_use_impact_hint(COLORSEL_IMPACT);
+      will_use_impact_hint("color_selection_impact");
 
-      auto pdocument = impact_system(COLORSEL_IMPACT)->open_document_file(puiOwner->get_app(), ::e_type_null, true);
+      ::cast < ::core::application > pcoreapplication = m_papplication;
+
+      auto pdocument = pcoreapplication->impact_system("color_selection_impact")->open_document_file(puiOwner->get_app(), ::e_type_null, true);
 
       ::pointer<::user::color_selector_impact>pimpact = pdocument->get_typed_impact < ::user::color_selector_impact >();
 
@@ -945,7 +1117,7 @@ namespace core
 
       pframe->set_owner(puiOwner);
 
-      pframe->wait_for_dialog_result();
+      pframe->wait_for_dialog_response();
 
       hls = pimpact->m_hls;
 
@@ -1164,7 +1336,9 @@ namespace core
 
       prequest->m_bHold = false;
 
-      impact_system("place_holder")->request(prequest);
+      ::cast<::berg::application> pbergapplication = m_papplication;
+
+      pbergapplication->impact_system("place_holder")->request(prequest);
 
       ::pointer<::form_document>pformdocument = ::user::__document(prequest);
 
@@ -1293,9 +1467,9 @@ namespace core
    //   wstring  wstr;
 
    //   wstr.get_buffer(MAX_PATH * 8);
-   //   //unsigned int uLen = pwsz.memsize();
+   //   //::u32 uLen = pwsz.memsize();
 
-   //   if (!SystemParametersInfoW(SPI_GETDESKWALLPAPER, (unsigned int)wstr.get_storage_length(), wstr.m_pdata, 0))
+   //   if (!SystemParametersInfoW(SPI_GETDESKWALLPAPER, (::u32)wstr.get_storage_length(), wstr.m_pdata, 0))
    //   {
    //      return "";
 
@@ -1524,14 +1698,14 @@ namespace core
 //   bool user::impl_set_wallpaper(::collection::index iScreen, const ::scoped_string & scopedstrLocalImagePath)
 //   {
 //
-//      return macos_set_user_wallpaper((int)iScreen, strLocalImagePath);
+//      return macos_set_user_wallpaper((::i32)iScreen, strLocalImagePath);
 //
 //   }
 //
 //   string user::impl_get_wallpaper(::collection::index iScreen)
 //   {
 //
-//      return macos_get_user_wallpaper((int)iScreen);
+//      return macos_get_user_wallpaper((::i32)iScreen);
 //
 //   }
 //
@@ -1580,7 +1754,7 @@ namespace core
    //}
 
 
-   //int application::sync_message_box(::user::interaction_base * puiOwner, const ::scoped_string & scopedstrMessage, unsigned int fuStyle)
+   //::i32 application::sync_message_box(::user::interaction_base * puiOwner, const ::scoped_string & scopedstrMessage, ::u32 fuStyle)
    //{
 
    //   informationf("---->  app_message_box: " + string(scopedstrMessage) + "\n\n");
@@ -1593,7 +1767,7 @@ namespace core
    //}
 
 
-   //int application::sync_message_box_timeout(::user::interaction_base * puserinteractionOwner, ::payload payload, ::time timeTimeOut, unsigned int fuStyle)
+   //::i32 application::sync_message_box_timeout(::user::interaction_base * puserinteractionOwner, ::payload payload, ::time timeTimeOut, ::u32 fuStyle)
    //{
 
    //   if (user() == nullptr)
@@ -1678,7 +1852,7 @@ namespace core
    //void user::initialize_bergedge_application_interface()
    //{
 
-   //   //      int iCount = 32; // todo: get from bergedge profile
+   //   //      ::i32 iCount = 32; // todo: get from bergedge profile
 
    //   //m_pdocs->m_pnaturedocument = nullptr;
 
@@ -1715,137 +1889,198 @@ namespace core
    void user::will_use_impact_hint(::atom idImpact)
    {
 
-      if (idImpact == FILEMANAGER_IMPACT)
-      {
+      _synchronous_lock synchronouslock(this->synchronization());
 
-         if (impact_system(FILEMANAGER_IMPACT) != nullptr)
-         {
-
-            return;
-
-         }
-
-
-         application()->filemanager();
-
-         //if (::is_null(user()->impact_system("filemanager_filemanager")))
-         {
-
-            //m_pimpactsystemFileManager = 
-            add_impact_system(
-               FILEMANAGER_IMPACT, __initialize_new ::user::multiple_document_template(
-                  "filemanager",
-                  ::type<::filemanager::document>(),
-                  ::type<::filemanager::frame>(),
-                  ::type<::filemanager::impact>()));
-            //::type<main_impact>()));
-
-         //
-
-         //psession->add_document_template(m_pimpactsystemFileManager);
-
-         }
-
-
-
-         //m_mapimpactsystem[FILEMANAGER_IMPACT] = filemanager(idImpact)->m_pimpactsystem;
-
-         //add_factory_item <::user::color_impact >();
-
-   //      add_impact_system(
-   //COLORSEL_IMPACT, __initialize_new ::user::multiple_document_template(
-   //   "main",
-   //   ::type<::user::document>(),
-   //   ::type<::simple_frame_window>(),
-   //   ::type<::user::color_selector_impact>()));
-
-
-         //user()->m_mapimpactsystem[COLORSEL_IMPACT] = __initialize_new ::user::multiple_document_template(
-         //   get_app(),
-         //   "main",
-         //   ::type<::user::document>(),
-         //   ::type<::prodevian_translucent_simple_frame_window>(),
-         //   ::type<::user::color_impact>()));
-
-         //add_document_template(user()->m_mapimpactsystem[COLORSEL_IMPACT]);
-
-      }
-      else if (idImpact == COLORSEL_IMPACT)
-      {
-
-         if (impact_system(COLORSEL_IMPACT) != nullptr)
-         {
-
-            return;
-
-         }
-
-         factory()->add_factory_item <::user::color_selector_impact >();
-
-         add_impact_system(
-            COLORSEL_IMPACT, __initialize_new ::user::multiple_document_template(
-            "main",
-            ::type<::user::document>(),
-            ::type<::simple_frame_window>(),
-            ::type<::user::color_selector_impact>()));
-
-         //
-
-         //psession->add_document_template(ptemplate);
-
-         //m_mapimpactsystem[COLORSEL_IMPACT] = ptemplate;
-
-      }
-      else if (idImpact == FONTSEL_IMPACT)
-      {
-
-         if (m_bFontSelInitialized)
-         {
-
-            return;
-
-         }
-
-         m_bFontSelInitialized = true;
-
-         factory()->add_factory_item <::user::font_list >();
-         factory()->add_factory_item <::user::font_list_impact >();
-         factory()->add_factory_item <::userex::font_impact >();
-
-         add_impact_system(
-            FONTSEL_IMPACT, __initialize_new ::user::multiple_document_template(
-            "main",
-            ::type<::user::document>(),
-            ::type<::simple_frame_window>(),
-            ::type<::userex::font_impact>()));
-
-         //
-
-         //psession->add_document_template(ptemplate);
-
-         //m_mapimpactsystem[FONTSEL_IMPACT] = ptemplate;
-
-         fork([this]()
-         {
-
-            auto psystem = system();
-
-            auto pdraw2d = psystem->draw2d();
-
-            auto pwritetext = pdraw2d->write_text();
-
-            auto pfonts = ::as_pointer(pwritetext->fonts());
-
-            pfonts->enumerate_fonts(false,"system");
-
-         });
-
-      }
+      m_atomaWillUseImpact.add(idImpact);
 
    }
 
 
-   //void application::message_box(::user::interaction_base* puiOwner, const ::scoped_string & scopedstrMessage, const ::scoped_string & scopedstrTitle, unsigned int uFlags, ::function_arg function)
+
+   void user::process_will_use_impact_hint()
+   {
+
+      session()->post([this]()
+         {
+
+            for (auto& atom : m_atomaWillUseImpact)
+            {
+
+
+               session()->post([this, atom]()
+                  {
+
+                     try
+                     {
+
+                        on_will_use_impact_hint(atom);
+
+
+                     }
+                     catch (...)
+                     {
+
+
+                     }
+
+                  });
+
+            }
+
+         });
+
+   }
+   
+   void user::on_will_use_impact_hint(::atom idImpact)
+   {
+
+
+         if (::is_file_manager(idImpact))
+         {
+
+            if (m_atomaWillUseImpact.contains("file_manager_impact"))
+            {
+
+               return;
+
+            }
+
+            m_atomaWillUseImpact.add("file_manager_impact");
+
+            /*::cast<::berg::application> pbergapplication = m_papplication;
+
+            if (pbergapplication->impact_system("file_manager_impact") != nullptr)
+            {
+
+               return;
+
+            }
+   */
+
+            application()->filemanager();
+
+
+            //m_mapimpactsystem["file_manager_impact"] = filemanager(idImpact)->m_pimpactsystem;
+
+            //add_factory_item <::user::color_impact >();
+
+      //      add_impact_system(
+      //"color_selection_impact", __initialize_new ::user::multiple_document_template(
+      //   "main",
+      //   ::type<::user::document>(),
+      //   ::type<::simple_frame_window>(),
+      //   ::type<::user::color_selector_impact>()));
+
+
+            //user()->m_mapimpactsystem["color_selection_impact"] = __initialize_new ::user::multiple_document_template(
+            //   get_app(),
+            //   "main",
+            //   ::type<::user::document>(),
+            //   ::type<::prodevian_translucent_simple_frame_window>(),
+            //   ::type<::user::color_impact>()));
+
+            //add_document_template(user()->m_mapimpactsystem["color_selection_impact"]);
+
+         }
+         else if (idImpact == "color_selection_impact")
+         {
+
+            //if (impact_system("color_selection_impact") != nullptr)
+            //{
+
+            //   return;
+
+            //}
+
+
+            if (m_atomaWillUseImpact.contains("color_sel_impact"))
+            {
+
+               return;
+            }
+
+            m_atomaWillUseImpact.add("color_sel_impact");
+
+
+            factory()->add_factory_item <::user::color_selector_impact >();
+
+            /*      add_impact_system(
+                     "color_selection_impact", __initialize_new ::user::multiple_document_template(
+                     "main",
+                     ::type<::user::document>(),
+                     ::type<::simple_frame_window>(),
+                     ::type<::user::color_selector_impact>()));*/
+
+                     //
+
+                     //psession->add_document_template(ptemplate);
+
+                     //m_mapimpactsystem["color_selection_impact"] = ptemplate;
+
+         }
+         else if (idImpact == "font_selection_impact")
+         {
+
+
+
+
+            if (m_atomaWillUseImpact.contains("font_sel_impact"))
+            {
+
+               return;
+            }
+
+            m_atomaWillUseImpact.add("font_sel_impact");
+
+            //if (m_bFontSelInitialized)
+            //{
+
+            //   return;
+
+            //}
+
+            //m_bFontSelInitialized = true;
+
+            factory()->add_factory_item <::user::font_list >();
+            factory()->add_factory_item <::user::font_list_impact >();
+            factory()->add_factory_item <::userex::font_impact >();
+
+            //add_impact_system(
+            //   "font_selection_impact", __initialize_new ::user::multiple_document_template(
+            //   "main",
+            //   ::type<::user::document>(),
+            //   ::type<::simple_frame_window>(),
+            //   ::type<::userex::font_impact>()));
+
+            //
+
+            //psession->add_document_template(ptemplate);
+
+            //m_mapimpactsystem["font_selection_impact"] = ptemplate;
+
+            fork([this]()
+               {
+
+                  auto psystem = system();
+
+                  auto pdraw2d = psystem->draw2d();
+
+                  auto pwritetext = pdraw2d->write_text();
+
+                  auto pfonts = ::as_pointer(pwritetext->fonts());
+
+                  pfonts->enumerate_fonts(false, "system");
+
+               });
+
+         }
+
+      
+
+   }
+
+
+   //void application::message_box(::user::interaction_base* puiOwner, const ::scoped_string & scopedstrMessage, const ::scoped_string & scopedstrTitle, ::u32 uFlags, ::function_arg function)
    //{
 
    //   auto estatus = ui_message_box(puiOwner->get_safe_handle(), pszMessage, pszTitle, fuStyle, functionarg);
@@ -1863,10 +2098,26 @@ namespace core
 
    //}
 
+   void user::on_set_application_main_acme_user_interaction(::platform::application* papplication, ::acme::user::interaction* pacmeuserinteractionMain)
+   {
+
+      ::user::user::on_set_application_main_acme_user_interaction(papplication, pacmeuserinteractionMain);
+
+   }
+
+
+
+   void user::on_set_application_active_acme_user_interaction(::platform::application* papplication, ::acme::user::interaction* pacmeuserinteractionActive)
+   {
+
+      ::user::user::on_set_application_active_acme_user_interaction(papplication, pacmeuserinteractionActive);
+
+   }
+
    __namespace_object_factory(user, ::system_setup::flag_object_user);
 
 
-} // namespace userex
+} // namespace core
 
 
 namespace user

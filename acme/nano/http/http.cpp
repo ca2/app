@@ -5,10 +5,13 @@
 //  Created by Camilo Sasuke Thomas Borregaard Sørensen on 26/07/2023 22:01
 //  Copyright © 2023 Camilo Sasuke Tsumanuma. All rights reserved.
 //
-#include "framework.h"
+#include "platform.h"
 #include "http.h"
+#include <exception>
+#include <memory>
+#include <mutex>
 
-#include <prototype/datetime/datetime.h>
+#include "acme/prototype/datetime/datetime.h"
 
 #include "acme/exception/interface_only.h"
 #include "acme/filesystem/filesystem/directory_context.h"
@@ -25,6 +28,42 @@ namespace nano
    namespace http
    {
 
+      // Keep the request and its failure state alive across task dispatch. Capture
+      // failures inside the procedure and rethrow on the waiting caller's stack.
+      static void send_http_request(http *owner, const ::pointer<get>& request)
+      {
+         struct result_state
+         {
+            std::mutex mutex;
+            std::exception_ptr failure;
+            bool complete = false;
+         };
+         auto result = std::make_shared<result_state>();
+         owner->send(::procedure([request, result]()
+         {
+            std::exception_ptr failure;
+            try
+            {
+               request->run();
+            }
+            catch (...)
+            {
+               failure = std::current_exception();
+            }
+            std::lock_guard<std::mutex> lock(result->mutex);
+            result->failure = failure;
+            result->complete = true;
+         }, request->m_timeSyncTimeout));
+         std::exception_ptr failure;
+         {
+            std::lock_guard<std::mutex> lock(result->mutex);
+            if (!result->complete)
+               throw ::exception(error_timeout, "HTTP request timed out before receiving a response.");
+            failure = result->failure;
+         }
+         if (failure)
+            std::rethrow_exception(failure);
+      }
       http::http()
       {
 
@@ -107,9 +146,9 @@ namespace nano
 
          ::string strUrl(url.as_string());
 
-         int iRedirectLimit = 30;
+         ::i32 iRedirectLimit = 30;
 
-         for(int iRedirect = 0; iRedirect < iRedirectLimit; iRedirect++)
+         for(::i32 iRedirect = 0; iRedirect < iRedirectLimit; iRedirect++)
          {
 
             auto pnanohttpget = create_newø < ::nano::http::get>();
@@ -122,7 +161,7 @@ namespace nano
             
             pnanohttpget->m_timeSyncTimeout = 5_min;
 
-            send(pnanohttpget);
+            send_http_request(this, pnanohttpget);
 
             auto strLocation = pnanohttpget->payload("out_headers")["location"].as_string();
 
@@ -165,10 +204,13 @@ namespace nano
 
          pnanohttpget->m_timeSyncTimeout = 5_min;
 
-         send(pnanohttpget);
+         send_http_request(this, pnanohttpget);
 
-         auto iHttpStatusCode = pnanohttpget->payload("out_attributes")["http_status_code"].as_int();
+         auto iHttpStatusCode = pnanohttpget->payload("out_attributes")["http_status_code"].as_i32();
 
+         set["http_status_code"] = iHttpStatusCode;
+         if (iHttpStatusCode == 0)
+            throw ::exception(error_failed, "HTTP request completed without a response status: " + urlEffective.as_string());
          return iHttpStatusCode == 200;
 
       }
@@ -201,9 +243,9 @@ namespace nano
 
          pnanohttpget->want_memory_response();
 
-         send(pnanohttpget);
+         send_http_request(this, pnanohttpget);
 
-         auto iHttpStatusCode = pnanohttpget->payload("out_attributes")["http_status_code"].as_int();
+         auto iHttpStatusCode = pnanohttpget->payload("out_attributes")["http_status_code"].as_i32();
 
          return *pnanohttpget->get_memory_response();
 
@@ -236,9 +278,11 @@ namespace nano
       void http::download(const ::file::path & path, const ::url::url & url, ::property_set & set)
       {
 
-         auto urlEffective = get_effective_url(url, set);
+         ::property_set setEffectiveUrl(set);
 
-         auto pnanohttpget = create_newø < ::nano::http::get>();
+         auto urlEffective = get_effective_url(url, setEffectiveUrl);
+
+         auto pnanohttpget = createø < ::nano::http::get>();
 
          pnanohttpget->m_url = urlEffective;
 
@@ -246,9 +290,11 @@ namespace nano
 
          pnanohttpget->m_timeSyncTimeout = 2_hour;
 
-         send(pnanohttpget);
+         pnanohttpget->want_memory_response();
 
-         auto iHttpStatusCode = pnanohttpget->payload("out_attributes")["http_status_code"].as_int();
+         send_http_request(this, pnanohttpget);
+
+         auto iHttpStatusCode = pnanohttpget->payload("out_attributes")["http_status_code"].as_i32();
 
          file_system()->put_block(path, *pnanohttpget->get_memory_response());
 

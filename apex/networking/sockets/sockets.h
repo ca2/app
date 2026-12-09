@@ -19,7 +19,7 @@ namespace sockets
    public:
 
 
-      int                                          m_iErrorCode;
+      ::i32                                          m_iErrorCode;
 
       sockets();
       ~sockets() override;
@@ -32,24 +32,24 @@ namespace sockets
 //
 //      ::pointer<SSLInitializer>       m_psslinit;
 //
-//      //unsigned char                             m_baTicketKey[SSL_SESSION_TICKET_KEY_SIZE];
+//      //::u8                             m_baTicketKey[SSL_SESSION_TICKET_KEY_SIZE];
 //
 ////#if defined(BSD_STYLE_SOCKETS)
 ////      ::pointer<ssl_client_context_map>          m_pclientcontextmap;
 ////#endif
 //
 //      ::collection::count                          m_countHttpPostBoundary;
-//      ::pointer < ::mutex >                          m_pmutexHttpPostBoundary;
+//      ::pointer < ::parallelization::mutex >                          m_pmutexHttpPostBoundary;
 //
 //      //resolv_cache_t                   m_resolvcache;
 //      //resolv_timeout_t                 m_resolvtimeout;
-//      ::pointer < ::mutex >                          m_pmutexResolvCache;
+//      ::pointer < ::parallelization::mutex >                          m_pmutexResolvCache;
         ::pointer<::networking::networking>       m_pnetworking;
 //#ifdef WINDOWS
 //      ::net::port_forward_pointer      m_pportforward;
 //#endif
 //
-//      ::pointer < ::mutex >                          m_pmutexPool;
+//      ::pointer < ::parallelization::mutex >                          m_pmutexPool;
 //      socket_map                       m_pool; ///< Active sockets map
 //
 

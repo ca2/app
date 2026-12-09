@@ -1,13 +1,14 @@
 // Created by camilo on 2025-06-11 00:50 <3ThomasBorregaardSørensen!!
-#include "framework.h"
+#include "platform.h"
 #include "_gpu_opengl.h"
 #include "context.h"
 #include "device.h"
 #include "memory_buffer.h"
 #include "model_buffer.h"
+#include "context_handle.h"
 #include "renderer.h"
 #include "bred/gpu/context_lock.h"
-#include "bred/gpu/frame.h"
+#include "bred/gpu/layer.h"
 
 
 namespace gpu_opengl
@@ -25,7 +26,8 @@ namespace gpu_opengl
    memory_buffer::~memory_buffer()
    {
 
-      glDeleteBuffers(1, &m_gluVbo);
+      defer_delete_context_handle(m_pNativeAllocationContext, e_handle_vertex_buffer, m_gluVbo);
+      m_gluVbo = 0;
 
    }
 
@@ -73,7 +75,12 @@ namespace gpu_opengl
 
       }
       
-      glGenBuffers(1, &m_gluVbo);                            // Create a buffer ID
+      if (!m_gluVbo)
+      {
+         m_pNativeAllocationContext = m_pcontext->m_pgpudevice->current_operating_system_gpu_context();
+         glGenBuffers(1, &m_gluVbo);
+         trace_opengl_resource_created(e_handle_vertex_buffer);
+      }
       
       ::opengl::check_error("");
 
@@ -108,7 +115,7 @@ namespace gpu_opengl
 
       }
 
-//      m_pmodelbuffer->bind2(m_pcontext->m_pgpurenderer->getCurrentCommandBuffer2(::gpu::current_frame()));
+//      m_pmodelbuffer->bind2(m_pcontext->m_pgpurenderer->getCurrentCommandBuffer2(::gpu::current_layer()));
 
       _on_set_memory_buffer(block);
 

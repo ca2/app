@@ -1,5 +1,5 @@
 // Created by camilo on 2022-01-21 05:10 PM <3ThomasBorregaardSorensen
-#include "framework.h"
+#include "platform.h"
 #include "child.h"
 #include "interchange.h"
 #include "device.h"
@@ -81,7 +81,7 @@ void child::release_capture()
 void child::resize_to_fit()
 {
 
-   auto pdevice = createø < ::nano::graphics::device >();
+   auto pdevice = createø < ::nano::graphics::context >();
 
    auto size = pdevice->get_text_extents(m_strText, m_pinterchange->m_pfont);
 

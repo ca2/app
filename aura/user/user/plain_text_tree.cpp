@@ -4,7 +4,7 @@
 //
 //  From plain_text_data.cpp by Camilo Sasuke Thomas Borregaard Soerensen on 30/09/22 14:28.
 //
-#include "framework.h"
+#include "platform.h"
 #include "plain_text_tree.h"
 #include "acme/prototype/data/listener.h"
 #include "apex/filesystem/file/edit_file.h"
@@ -37,9 +37,9 @@ namespace user
    void plain_text_tree::destroy()
    {
 
-      m_pgroupcommand.defer_destroy();
+      m_pgroupcommand.defer_destroy_and_release();
       m_pfile.release();
-      m_peditfile.defer_destroy();
+      m_peditfile.defer_destroy_and_release();
 
       ::data::tree<plain_text_command>::destroy();
 

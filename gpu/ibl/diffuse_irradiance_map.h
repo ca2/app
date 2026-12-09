@@ -36,20 +36,20 @@ namespace gpu
 
             ::floating_matrix4 mvp;
 
-            float deltaPhi;
-            float deltaTheta;
+            ::f32 deltaPhi;
+            ::f32 deltaTheta;
          };
 
-         const unsigned int m_udiffuse_irradiance_mapWidth = 32;
-         const unsigned int m_udiffuse_irradiance_mapHeight = 32;
+         const ::u32 m_udiffuse_irradiance_mapWidth = 32;
+         const ::u32 m_udiffuse_irradiance_mapHeight = 32;
 
-         //unsigned int m_uEnvironmentCubemapId;
+         //::u32 m_uEnvironmentCubemapId;
 
          //::graphics3d::renderable * m_prenderableSkybox = nullptr;
 
          ::pointer<::gpu::shader> m_pshaderDiffuseIrradiance;
          //::pointer<::gpu::ibl::cubemap_framebuffer> m_pframebufferDiffuseIrradiance;
-         ::pointer < ::gpu::texture > m_ptextureDiffuseIrradianceCubemap;
+         ::pointer < ::gpu::texture_site > m_ptexturesiteDiffuseIrradianceCubemap;
          //::pointer<::gpu::cube> m_pgpucube;
          ::pointer<::graphics3d::renderable> m_prenderableCube;
 
@@ -64,27 +64,27 @@ namespace gpu
 
          // virtual void initialize_diffuse_irradiance_map(
          //    ::gpu::renderer * pgpurenderer,
-         //    unsigned int uEnvironmentCubemapId);
+         //    ::u32 uEnvironmentCubemapId);
 
          //virtual void initialize_diffuse_irradiance_map(
          //   ::graphics3d::scene_base * pscenebase,
          //   ::graphics3d::renderable * prenderableSkybox);
          /// it uses current skybox renderable in pscenebase
-         virtual void initialize_diffuse_irradiance_map(::graphics3d::scene_base *pscenebase);
+         virtual void initialize_diffuse_irradiance_map(::graphics3d::scene_base *pscenebase, ::gpu::context * pgpucontext);
          
 
          //    ::graphics3d::renderable * prenderableSkybox);
          /**
           * Render the diffuse irradiance map.
           */
-         virtual void computeIrradianceMap(::gpu::command_buffer * pgpucommandbuffer);
+         virtual void computeIrradianceMap(::gpu::command_buffer * pgpucommandbuffer, ::graphics3d::scene_base * pscenebase);
 
 
          /**
           * Get the GL texture ID of the computed cubemap.
           * @return
           */
-         //unsigned int getCubemapId();
+         //::u32 getCubemapId();
 
       };
 

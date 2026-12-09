@@ -15,9 +15,9 @@ namespace draw2d_cairo
    public:
 
 
-      cairo_surface_t *       m_psurface;
-      memory                  m_mem;
-      ::int_size              m_size;
+      cairo_surface_t *       m_pcairosurface;
+      //memory                  m_mem;
+      //::i32_size              m_size;
 
 
       bitmap();
@@ -25,28 +25,31 @@ namespace draw2d_cairo
 
 
       bool LoadBitmap(const ::scoped_string & scopedstrResourceName);
-      bool LoadBitmap(unsigned int nIDResource);
-      bool LoadOEMBitmap(unsigned int nIDBitmap); // for OBM_/OCR_/OIC_
+      bool LoadBitmap(::u32 nIDResource);
+      bool LoadOEMBitmap(::u32 nIDBitmap); // for OBM_/OCR_/OIC_
    
-      bool CreateBitmap(::draw2d::graphics * pgraphics, int nWidth, int nHeight, unsigned int nPlanes, unsigned int nBitcount, const void * lpBits, int iStride);
-//      bool CreateBitmapIndirect(::draw2d::graphics * pgraphics, LPBITMAP lpBitmap);
-      void CreateCompatibleBitmap(::draw2d::graphics * pgraphics, int nWidth, int nHeight) override;
-      void CreateDiscardableBitmap(::draw2d::graphics * pgraphics, int nWidth, int nHeight) override;
-      void create_bitmap(::draw2d::graphics * pgraphics, const ::int_size & size, void **ppvBits, int * stride) override;
-      void CreateDIBitmap(::draw2d::graphics * pgraphics, int cx, int cy, unsigned int flInit, const void *pjBits, unsigned int iUsage) override;
+      bool CreateBitmap(::draw2d::graphics * pdraw2dgraphics, ::i32 nWidth, ::i32 nHeight, ::u32 nPlanes, ::u32 nBitcount, const void * lpBits, ::i32 iStride);
+//      bool CreateBitmapIndirect(::draw2d::graphics * pdraw2dgraphics, LPBITMAP lpBitmap);
+      void create_bitmap(::draw2d::graphics * pdraw2dgraphics, const ::i32_size & size) override;
+      void preserve_image(const ::i32_size & size, ::image::image * pimage) override;
+      void write_pixels(const ::i32_size & size, const ::i32_point & point,
+         const ::image32_t * pimage32, ::i32 iScan, bool bTopDown) override;
+      //void CreateDiscardableBitmap(::draw2d::graphics * pdraw2dgraphics, ::i32 nWidth, ::i32 nHeight) override;
+      void create_bitmap(::draw2d::graphics * pdraw2dgraphics, const ::i32_size & size, ::pixmap * ppixmap) override;
+      void CreateDIBitmap(::draw2d::graphics * pdraw2dgraphics, ::i32 cx, ::i32 cy, ::u32 flInit, const void *pjBits, ::u32 iUsage) override;
 
-      bool host_bitmap(::draw2d::graphics * pgraphics, ::pixmap * ppixmap) override;
-
-
-      int stride_for_width(int iWidth) override;
-
-      //int GetBitmap(BITMAP* pBitMap);
+      bool host_bitmap(::draw2d::graphics * pdraw2dgraphics, ::pixmap_t * ppixmap) override;
 
 
-      unsigned int SetBitmapBits(unsigned int dwCount, const void * lpBits) override;
-      unsigned int GetBitmapBits(unsigned int dwCount, void * lpBits) const override;
-      ::int_size SetBitmapDimension(int nWidth, int nHeight);
-      ::int_size GetBitmapDimension() const override;
+      ::i32 stride_for_width(::i32 iWidth) override;
+
+      //::i32 GetBitmap(BITMAP* pBitMap);
+
+
+      ::u32 SetBitmapBits(::u32 dwCount, const void * lpBits) override;
+      ::u32 GetBitmapBits(::u32 dwCount, void * lpBits) const override;
+      ::i32_size SetBitmapDimension(::i32 nWidth, ::i32 nHeight);
+      ::i32_size size() const override;
 
       // void dump(dump_context & dumpcontext) const override;
 
@@ -55,7 +58,7 @@ namespace draw2d_cairo
 
 
       void destroy() override;
-      void destroy_os_data() override;
+      // void destroy_os_data() override;
 
 
 
@@ -63,6 +66,4 @@ namespace draw2d_cairo
 
 
 } // namespace draw2d_cairo
-
-
 

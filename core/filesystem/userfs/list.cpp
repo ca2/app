@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "data.h"
 #include "list.h"
 #include "document.h"
@@ -41,7 +41,7 @@ namespace userfs
 
       //m_pfsdata = nullptr;
 
-      //create_int(::user::int_list_item_draw_text_flags, e_align_left_center | DT_SINGLELINE | DT_PATH_ELLIPSIS);
+      //create_int(::user::i32_list_item_draw_text_flags, e_align_left_center | DT_SINGLELINE | DT_PATH_ELLIPSIS);
 
    }
 
@@ -106,11 +106,11 @@ namespace userfs
    }
 
 
-   void list::on_timer(::timer * ptimer)
+   void list::operator()(::timer * ptimer)
    {
       //      __UNREFERENCED_PARAMETER(pmessage);
 
-      ::user::form_list_impact::on_timer(ptimer);
+      ::user::form_list_impact::operator()(ptimer);
 
    }
 
@@ -413,10 +413,10 @@ namespace userfs
    }
 
 
-   void list::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void list::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::user::form_list_impact::_001OnDraw(pgraphics);
+      ::user::form_list_impact::_001OnDraw(pdraw2dgraphics);
 
    }
 
@@ -610,7 +610,7 @@ namespace userfs
       ::pointer<::user::button>pbutton =  (pinteraction);
       if(pcallback != nullptr && pbutton != nullptr)
       {
-      pcallback->InitializeActionButton(((int) pinteraction->id()) - 1000, pbutton);
+      pcallback->InitializeActionButton(((::i32) pinteraction->id()) - 1000, pbutton);
       } */
    }
 
@@ -624,8 +624,8 @@ namespace userfs
       if(pcallback != nullptr)
       {
       ::file::item item;
-      int iItem = pinteraction->GetEditItem();
-      int iStrict;
+      ::i32 iItem = pinteraction->GetEditItem();
+      ::i32 iStrict;
       if(m_eview == impact_icon)
       {
       iStrict = m_iconlayout.m_iaDisplayToStrict.get_b(iItem);
@@ -636,7 +636,7 @@ namespace userfs
       }
       item.m_strPath         = pdata->item(iStrict).m_strPath;
       item.m_strExtra        = pdata->item(iStrict).m_strExtra;
-      pcallback->OnButtonAction((int) pinteraction->id() - 1000, item);
+      pcallback->OnButtonAction((::i32) pinteraction->id() - 1000, item);
       } */
    }
 
@@ -784,14 +784,14 @@ namespace userfs
       //DBFileSystemSizeSet * pset = pcentral->m_pfilesystemsizeset;
       /*if(pshow->m_bShow)
       {
-      for(int i = 0; i < m_pitema->get_item_count(); i++)
+      for(::i32 i = 0; i < m_pitema->get_item_count(); i++)
       {
       pset->m_table.add_request(item(i).m_strPath);
       }
       }
       else
       {
-      for(int i = 0; i < m_pitema->get_item_count(); i++)
+      for(::i32 i = 0; i < m_pitema->get_item_count(); i++)
       {
       pset->m_table.erase_request(item(i).m_strPath);
       }
@@ -957,6 +957,8 @@ namespace userfs
          {
 
             list_data * pdata = fs_list();
+            if (!pdata) return;
+            synchronous_lock lock(pdata->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
             //if (::is_null(pdata))
             //{
@@ -1011,45 +1013,13 @@ namespace userfs
 
             ::file::path pathProcessed = pfsitem->final_path();
 
-            if (!pathProcessed.flags().has(::file::e_flag_final_path))
-            {
-
-               pfsitem->set_final_path(pathProcessed = pcontext->defer_process_path(pathUser));
-
-            }
-
-            auto pset =m_pdocument->filemanager_data()->fs_data();
-
-            if (::is_null(pset))
-            {
-
-               return;
-
-            }
-
-            auto iImage = puser->shell()->get_file_image(
-               pathProcessed,
-               pset->is_dir(pfsitem->final_path()) ? ::user::shell::e_file_attribute_directory : ::user::shell::e_file_attribute_normal,
-               ::user::shell::e_icon_normal);
-
-            if (iImage < 0)
-            {
-
-               puser->shell()->warn_when_ok(pathProcessed, { this });
-
-               iImage = puser->shell()->get_file_image(
-                  pfsitem->final_path(),
-                  pset->is_dir(pfsitem->final_path()) ? ::user::shell::e_file_attribute_directory : ::user::shell::e_file_attribute_normal,
-                  ::user::shell::e_icon_normal);
-
-               if (iImage < 0)
-               {
-
-                  puser->shell()->warn_when_ok(pfsitem->final_path(), { this });
-
-               }
-
-            }
+            auto pset = m_pdocument->filemanager_data()->fs_data();
+            if (!pset) return;
+            auto eattribute = pfsitem->is_folder() ? ::user::shell::e_file_attribute_directory
+               : ::user::shell::e_file_attribute_normal;
+            auto iImage = puser->shell()->get_file_image(pathProcessed, eattribute,
+               ::user::shell::e_icon_normal, pset, {this});
+            if (iImage < 0) puser->shell()->warn_when_ok(pathProcessed, { this });
 
             pfsitem->m_iImage = iImage;
 

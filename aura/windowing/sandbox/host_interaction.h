@@ -31,17 +31,18 @@ namespace sandbox_windowing
 
       ::sandbox_windowing::windowing* windowing();
 
-      void create_window() override;
+      void create_window(::enum_parallelization eparallelization) override;
+      void on_create_window_object() override;
 
       void install_message_routing(::channel* pchannel) override;
 
-      void show() override;
+      //void show() override;
       
-      void _001DrawThis(::draw2d::graphics_pointer & pgraphics) override;
-      void _001DrawChildren(::draw2d::graphics_pointer & pgraphics) override;
-      void _000OnDraw(::draw2d::graphics_pointer & pgraphics) override;
-      void _001OnNcDraw(::draw2d::graphics_pointer & pgraphics) override;
-      void _001OnDraw(::draw2d::graphics_pointer & pgraphics) override;
+      void _001DrawThis(::draw2d::graphics_pointer & pdraw2dgraphics) override;
+      void _001DrawChildren(::draw2d::graphics_pointer & pdraw2dgraphics) override;
+      void _000OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics) override;
+      void _001OnNcDraw(::draw2d::graphics_pointer & pdraw2dgraphics) override;
+      void _001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
       
       DECLARE_MESSAGE_HANDLER(on_message_create);
@@ -50,10 +51,10 @@ namespace sandbox_windowing
       void post_redraw(bool bAscendants = true) override;
 
       
-      //void this->rectangle(::int_rectangle* lprect) override;
+      //void this->rectangle(::i32_rectangle* lprect) override;
 
 
-      void on_layout(::draw2d::graphics_pointer& pgraphics) override;
+      void on_layout(::draw2d::graphics_pointer& pdraw2dgraphics) override;
       
       void set_mouse_capture() override;
       bool has_mouse_capture() override;
@@ -62,11 +63,11 @@ namespace sandbox_windowing
       void set_keyboard_focus() override;
       
       
-      void hide() override;
+      //void hide() override;
       
       
       ::string get_title() override;
-      ::int_rectangle get_rectangle() override;
+      ::i32_rectangle get_rectangle() override;
       
 
       void handle(::topic * ptopic, ::handler_context * phandlercontext) override;

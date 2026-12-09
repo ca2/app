@@ -1,7 +1,7 @@
 #pragma once
 
 
-#include "acme/graphics/image/image32.h"
+#include "acme/graphics/image/image32_t.h"
 
 
 namespace gpu
@@ -42,22 +42,25 @@ namespace gpu
 //      //HGLRC                         m_hrc;
 //      //HDC                           m_hdc;
 //      //HWND                          m_hwnd;
-//      //::int_size                        m_sizeNew;
-//      //::int_size                        m_size;
+//      //::i32_size                        m_sizeNew;
+//      //::i32_size                        m_size;
 //      //HDC                           m_hdcGraphics;
-//      //float                         m_z;
-//      //int_point                         m_pointTranslate;
+//      //::f32                         m_z;
+//      //i32_point                         m_pointTranslate;
 //      //::pointer<::opengl::buffer>  m_pbuffer;
 //      //::pointer<::opengl::program> m_pprogram;
-//      //unsigned int                  VAO;
-//      //unsigned int                  VBO;
+//      //::u32                  VAO;
+//      //::u32                  VBO;
 
-      enum_mode                              m_emode;
+      enum_mode                  m_emode;
 
 
       //::pointer < device >       m_pgpudevice;
 
-      ::int_rectangle            m_rectangleOffscreen;
+      ::i32_rectangle            m_rectangleOffscreen;
+      int                        m_iGraphicsModeStep = -1;
+      int                        m_iGraphicsModeStepCount = -1;
+      ::particle_pointer         m_pparticle_001OnFrameSynchronization;
 
 
       approach();
@@ -69,15 +72,20 @@ namespace gpu
 
       virtual void initialize_gpu_approach();
 
+      virtual ::pointer < ::apex::gpu::window_attachment > allocate_gpu_window_attachment(::acme::windowing::window * pacmewindowingwindow);
 
-      virtual ::gpu::device* get_gpu_device(::acme::windowing::window * pacmewindowingwindow);
+      virtual ::gpu::device* get_gpu_device(::draw2d::domain * pdraw2domain);
 
 
       virtual void engine_on_frame_context_initialization(::gpu::context* pgpucontext);
 
-
+      virtual ::particle_pointer _allocate_draw2d_window_attachment_for_gpu(::acme::windowing::window * pacmewindowingwindow);
 
       virtual void defer_init_gpu_library();
+
+
+      virtual int graphics3d_modes_step();
+      virtual int graphics3d_modes_step_count();
 
    
 

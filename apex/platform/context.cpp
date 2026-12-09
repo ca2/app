@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "context.h"
 #include "application.h"
 #include "system.h"
@@ -100,7 +100,7 @@ namespace apex
 
       }
 
-      int iRetry = 0;
+      ::i32 iRetry = 0;
 
    RetryBuildNumber:
 
@@ -366,6 +366,8 @@ namespace apex
 
    ::file::path context::defer_process_path(::file::path path)
    {
+
+      path.flags() += ::file::e_flag_no_exception;
 
       return ::platform::context::defer_process_path(path);
    //
@@ -687,9 +689,25 @@ namespace apex
       }
       else if (_001IsProtocol(path, "appconfig:/"))
       {
-
-         path = get_app()->appconfig_folder() / path;
-
+         auto applicationPath = directory()->appconfig() / path;
+         auto legacyApplicationPath = get_app()->appconfig_folder() / path;
+         auto rootPath = directory()->rootconfig() / path;
+         auto sharedPath = directory()->sharedconfig() / path;
+         if (file_system()->exists(applicationPath)) path = applicationPath;
+         // Existing application-name folders remain application-specific
+         // overrides while applications adopt the ID-based directory helper.
+         else if (legacyApplicationPath != applicationPath && file_system()->exists(legacyApplicationPath)) path = legacyApplicationPath;
+         else if (file_system()->exists(rootPath)) path = rootPath;
+         else if (file_system()->exists(sharedPath)) path = sharedPath;
+         else path = applicationPath;
+      }
+      else if (_001IsProtocol(path, "rootconfig:/"))
+      {
+         path = directory()->rootconfig() / path;
+      }
+      else if (_001IsProtocol(path, "sharedconfig:/"))
+      {
+         path = directory()->sharedconfig() / path;
       }
       else if (_001IsProtocol(path, "download:/"))
       {
@@ -732,6 +750,14 @@ namespace apex
       
       return path_system()->defer_process_protocol_path(path);
       
+   }
+
+
+   bool context::defer_process_picker_protocol_path(::file::path & path)
+   {
+
+      return path_system()->defer_process_picker_protocol_path(path);
+
    }
 
 
@@ -1207,11 +1233,10 @@ namespace apex
    //}
 
 
-   void context::post_request(::request * prequest)
+   void context::_post_request(::request * prequest)
    {
 
-      ::handler::handler::post_request(prequest);
-
+      ::handler::handler::_post_request(prequest);
 
    }
 

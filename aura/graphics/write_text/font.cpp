@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "font.h"
 #include "fonts.h"
 #include "internal_font.h"
@@ -7,6 +7,7 @@
 #include "acme/platform/application.h"
 #include "acme/platform/node.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/graphics/draw2d/draw2d.h"
 
 
@@ -14,14 +15,14 @@ namespace write_text
 {
 
 
-   ::mutex *font::s_pmutexFontTextMap = nullptr;
+   ::parallelization::mutex *font::s_pmutexFontTextMap = nullptr;
 
 
             font::text::text()
             {
             }
 
-   void font::text::item::set_size(const ::double_size &size)
+   void font::text::item::set_size(const ::f64_size &size)
    {
 
       m_size = size;
@@ -46,7 +47,7 @@ namespace write_text
 
    bool font::text::item::has_size() const { return m_bHasSize; }
 
-   ::double_size font::text::item::get_size() const { return m_size; }
+   ::f64_size font::text::item::get_size() const { return m_size; }
 
    ::write_text::font::text::item * font::text::get_item(enum_size esize)
    {
@@ -59,6 +60,8 @@ namespace write_text
       m_fontsize(12_pt)
    {
 
+      m_bUpdated = false;
+      // m_bTextMetricCalculated = false;
       m_bCacheLayout = true;
       m_dFontWidth = 1.0;
       m_fontweight = e_font_weight_normal;
@@ -95,11 +98,14 @@ namespace write_text
 //   }
 
 
-   void font::create_text_metrics(::draw2d::graphics * pgraphics)
+   void font::create_text_metrics(::draw2d::graphics * pdraw2dgraphics)
    {
 
 
    }
+
+
+   
 
 
    bool font::create_font(
@@ -109,7 +115,7 @@ namespace write_text
       bool bItalic, 
       bool bUnderline, 
       bool bStrikeOut, 
-      double dWidth)
+      ::f64 dWidth)
    {
 
       m_pfontfamily = pfontfamily;
@@ -127,7 +133,7 @@ namespace write_text
    }
 
 
-//   bool font::create_point_font(const ::scoped_string & scopedstrFacename, double dSize, int iWeight, bool bItalic, bool bUnderline, bool bStrikeOut, double dWidth)
+//   bool font::create_point_font(const ::scoped_string & scopedstrFacename, ::f64 dSize, ::i32 iWeight, bool bItalic, bool bUnderline, bool bStrikeOut, ::f64 dWidth)
 //   {
 //
 //      m_strFontFamilyName = pszFacename;
@@ -169,7 +175,7 @@ namespace write_text
       {
 
          m_pfontfamily = font.m_pfontfamily->clone();
-         m_path = font.m_path;
+         m_pathFontFile = font.m_pathFontFile;
          m_fontsize = font.m_fontsize;
          m_dFontWidth = font.m_dFontWidth;
          //m_eunitFontSize = font.m_eunitFontSize;
@@ -187,6 +193,39 @@ namespace write_text
       return *this;
 
    }
+   
+
+   bool font::operator==(const font &font) const
+   {
+
+      if (::is_null(&font))
+      {
+
+         return false;
+
+      }
+
+      if (this == &font)
+      {
+
+         return true;
+
+      }
+
+      return *m_pfontfamily == *font.m_pfontfamily
+         && m_pathFontFile == font.m_pathFontFile
+         && m_fontsize == font.m_fontsize
+         && m_dFontWidth ==  font.m_dFontWidth
+         // m_eunitFontSize = font.m_eunitFontSize;
+         && m_fontweight == font.m_fontweight
+         && m_bItalic == font.m_bItalic
+         && m_bUnderline == font.m_bUnderline
+         && m_bStrikeout == font.m_bStrikeout
+         && m_echaracterseta == font.m_echaracterseta
+         && m_echaracterset == font.m_echaracterset;
+
+   }
+
 
 
    void font::set_family_name(const ::scoped_string & scopedstrFamilyName)
@@ -257,13 +296,13 @@ namespace write_text
    }
 
 
-   ::enum_character_set font::get_character_set(::draw2d::graphics * pgraphics)
+   ::enum_character_set font::get_character_set(::draw2d::graphics * pdraw2dgraphics)
    {
 
       if (m_echaracterset == e_character_set_none)
       {
 
-         m_echaracterset = calculate_character_set(pgraphics);
+         m_echaracterset = calculate_character_set(pdraw2dgraphics);
 
       }
 
@@ -272,7 +311,7 @@ namespace write_text
    }
 
 
-   ::enum_character_set font::calculate_character_set(::draw2d::graphics * pgraphics)
+   ::enum_character_set font::calculate_character_set(::draw2d::graphics * pdraw2dgraphics)
    {
 
       if (m_echaracterseta.get_count() == 1)
@@ -287,10 +326,10 @@ namespace write_text
    }
 
 
-   string font::get_sample_text(::draw2d::graphics * pgraphics)
+   string font::get_sample_text(::draw2d::graphics * pdraw2dgraphics)
    {
 
-      auto echaracterset = get_character_set(pgraphics);
+      auto echaracterset = get_character_set(pdraw2dgraphics);
 
       string strSampleText = node()->get_character_set_default_sample_text(echaracterset);
 
@@ -301,7 +340,7 @@ namespace write_text
 
       }
 
-      return m_pfontfamily->family_name(pgraphics);
+      return m_pfontfamily->family_name(pdraw2dgraphics);
 
    }
 
@@ -329,19 +368,21 @@ namespace write_text
 
 
 
-   double font::get_pixel_font_height(::draw2d::graphics * pgraphics)
+   ::f64 font::get_pixel_font_height(::draw2d::graphics * pdraw2dgraphics)
    {
+
+      ::f64 fFontSize = 0.0;
 
       if (m_fontsize.eunit() == ::e_unit_point)
       {
 
-         return m_fontsize.as_double() * pgraphics->get_dpiy() / 72.0;
+         fFontSize = (::f32)pdraw2dgraphics->point_pixel((::f32) m_fontsize.as_f64());
 
       }
       else if (m_fontsize.eunit() == ::e_unit_pixel)
       {
 
-         return m_fontsize.as_double();
+         fFontSize = m_fontsize.as_f64();
 
       }
       else
@@ -350,6 +391,8 @@ namespace write_text
          throw ::bad_unit_exception< enum_unit >(m_fontsize.eunit());
 
       }
+
+      return fFontSize;
 
    }
 
@@ -365,43 +408,43 @@ namespace write_text
 //   ::draw2d::font * font::GetFont()
 //   {
 //
-//      return m_pfont;
+//      return m_pwritetextfont;
 //
 //   }
 //
 //
-//   void font::embossed_text_out(::draw2d::graphics * pgraphics, const ::double_rectangle & rectangle, double dRateX, double dHeight, string & str)
+//   void font::embossed_text_out(::draw2d::graphics * pdraw2dgraphics, const ::f64_rectangle & rectangle, ::f64 dRateX, ::f64 dHeight, string & str)
 //   {
 //
 //
-//      psystem->draw2d().api().embossed_text_out(pgraphics, rectangle, dRateX, dHeight, str);
+//      psystem->draw2d().api().embossed_text_out(pdraw2dgraphics, rectangle, dRateX, dHeight, str);
 //
 //      return;
 //
 //
 //
-//      //      SetDC(pgraphics);
+//      //      SetDC(pdraw2dgraphics);
 //      //      SelectFont();
 //      //
-//      //      ::double_rectangle rectangleOffset(rectangle);
-//      //      const ::int_point & pointOffset(rectangleOffset.top_left());
+//      //      ::f64_rectangle rectangleOffset(rectangle);
+//      //      const ::i32_point & pointOffset(rectangleOffset.top_left());
 //      //
 //      //      glyph * pglyph;
 
 //      //      character_count iSize = str.length();
-//      //      for(int i = 0; i < iSize; i++)
+//      //      for(::i32 i = 0; i < iSize; i++)
 //      //      {
 //      //         pglyph = GetGlyph(str[i]);
 
 //      //         if(pglyph != nullptr)
 
 //      //         {
-//      //            pointOffset.x = int(pgraphics->get_text_extent(str.left(i)).cx);
+//      //            pointOffset.x = ::i32(pdraw2dgraphics->get_text_extent(str.left(i)).cx);
 //      //            pglyph->DrawGlyph(
 
-//      //               pgraphics,
+//      //               pdraw2dgraphics,
 //      //               true,
-//      //               (float) dRateX,
+//      //               (::f32) dRateX,
 //      //               &pointOffset);
 //      //         }
 //      //      }
@@ -411,36 +454,36 @@ namespace write_text
 //      //      UnselectFont();
 //      //      ClearDC();
 //
-//      /*   SetDC(pgraphics);
+//      /*   SetDC(pdraw2dgraphics);
 //         SelectFont();
 //
-//         pgraphics->text_out(x, y, str);
-//         pgraphics->BeginPath();
-//         pgraphics->text_out(x, y, str);
-//         pgraphics->EndPath();
-//         pgraphics->StrokePath();
+//         pdraw2dgraphics->text_out(x, y, str);
+//         pdraw2dgraphics->BeginPath();
+//         pdraw2dgraphics->text_out(x, y, str);
+//         pdraw2dgraphics->EndPath();
+//         pdraw2dgraphics->StrokePath();
 //
 //         UnselectFont();
 //         ClearDC();*/
 //
 //   }
 //
-//   void font::embossed_text_out(::draw2d::graphics * pgraphics, const ::double_rectangle & rectangle, double dRateX, double dHeight, string & str, LPINT piCharsPositions, int iCharsPositions, int iOffset)
+//   void font::embossed_text_out(::draw2d::graphics * pdraw2dgraphics, const ::f64_rectangle & rectangle, ::f64 dRateX, ::f64 dHeight, string & str, LPINT piCharsPositions, ::i32 iCharsPositions, ::i32 iOffset)
 
 //   {
 //
-//      psystem->draw2d().api().embossed_text_out(pgraphics, rectangle, dRateX, dHeight, str, piCharsPositions, iCharsPositions, iOffset);
+//      psystem->draw2d().api().embossed_text_out(pdraw2dgraphics, rectangle, dRateX, dHeight, str, piCharsPositions, iCharsPositions, iOffset);
 
 //
 //      return;
 //
 //
 //
-//      //      SetDC(pgraphics);
+//      //      SetDC(pdraw2dgraphics);
 //      //      SelectFont();
 //      //
-//      //      const ::double_rectangle rectangleOffset(rectangle);
-//      //      ::int_point pointOffset;
+//      //      const ::f64_rectangle rectangleOffset(rectangle);
+//      //      ::i32_point pointOffset;
 //      //
 //      //
 //      //      glyph * pglyph;
@@ -458,20 +501,20 @@ namespace write_text
 
 //      //            pglyph->DrawGlyph(
 
-//      //               pgraphics,
+//      //               pdraw2dgraphics,
 //      //               true,
-//      //               (float) dRateX,
+//      //               (::f32) dRateX,
 //      //               &pointOffset);
 //      //         }
 //      //      }
 //
 //
 //      /*   draw2d::api::embossed_text_out(
-//            pgraphics,
+//            pdraw2dgraphics,
 //            pcrect,
 
-//            floatRateX,
-//            floatHeight,
+//            f32RateX,
+//            f32Height,
 //            str,
 //            piCharsPositions,
 
@@ -480,25 +523,25 @@ namespace write_text
 //
 //      //      UnselectFont();
 //      //      ClearDC();
-//      /*   SetDC(pgraphics);
+//      /*   SetDC(pdraw2dgraphics);
 //         SelectFont();
 //
 //         rectangle clipRect;
 //
-//         int iOldMapMode = pgraphics->GetMapMode();
-//         pgraphics->SetMapMode(MM_TEXT);
-//         pgraphics->text_out(x, y, str);
-//         pgraphics->BeginPath();
-//         pgraphics->text_out(x, y, str);
-//         pgraphics->EndPath();
-//         pgraphics->StrokePath();
+//         ::i32 iOldMapMode = pdraw2dgraphics->GetMapMode();
+//         pdraw2dgraphics->SetMapMode(MM_TEXT);
+//         pdraw2dgraphics->text_out(x, y, str);
+//         pdraw2dgraphics->BeginPath();
+//         pdraw2dgraphics->text_out(x, y, str);
+//         pdraw2dgraphics->EndPath();
+//         pdraw2dgraphics->StrokePath();
 //
-//         pgraphics->SetMapMode(iOldMapMode);
+//         pdraw2dgraphics->SetMapMode(iOldMapMode);
 //         UnselectFont();
 //         ClearDC();*/
 //   }
 //
-//   void font::simple_text_out(::draw2d::graphics * pgraphics, int x, int y, string & str, LPINT piCharsPositions, int iCharsPositions)
+//   void font::simple_text_out(::draw2d::graphics * pdraw2dgraphics, ::i32 x, ::i32 y, string & str, LPINT piCharsPositions, ::i32 iCharsPositions)
 
 //
 //   {
@@ -507,12 +550,12 @@ namespace write_text
 //      __UNREFERENCED_PARAMETER(piCharsPositions);
 
 //      __UNREFERENCED_PARAMETER(iCharsPositions);
-//      SetDC(pgraphics);
+//      SetDC(pdraw2dgraphics);
 //      SelectFont();
 //
 //      rectangle clipRect;
 //
-//      pgraphics->text_out(x, y, str);
+//      pdraw2dgraphics->text_out(x, y, str);
 //
 //      UnselectFont();
 //
@@ -524,20 +567,20 @@ namespace write_text
 //   bool font::AddGlyph(WCHAR wchar)
 //   {
 //
-//      return AddGlyph((unsigned int)wchar);
+//      return AddGlyph((::u32)wchar);
 //
 //   }
 //
 //
-//   bool font::AddGlyph(char tch)
+//   bool font::AddGlyph(::i8 tch)
 //   {
 //
-//      return AddGlyph((unsigned int)tch);
+//      return AddGlyph((::u32)tch);
 //
 //   }
 //
 //
-//   bool font::AddGlyph(unsigned int user)
+//   bool font::AddGlyph(::u32 user)
 //   {
 //
 //      //   single_lock synchronouslock(m_pmutex);
@@ -551,7 +594,7 @@ namespace write_text
 //         return TRUE;
 //
 //      glyph glyph;
-//      glyph.m_ui = user;
+//      glyph.m_u32 = user;
 //      //m_glyphArray.add(pGlyph);
 //      MAT2 mat2;
 //      mat2.eM11.value = 1;
@@ -564,7 +607,7 @@ namespace write_text
 //      mat2.eM22.fract = 0;
 //      GLYPHMETRICS gm;
 //
-//      unsigned int cbBuffer = m_pDC->GetGlyphOutline(user, GGO_NATIVE, &glyph.m_gm, 0, nullptr, &mat2);
+//      ::u32 cbBuffer = m_pDC->GetGlyphOutline(user, GGO_NATIVE, &glyph.m_gm, 0, nullptr, &mat2);
 //
 //      if (cbBuffer == GDI_ERROR)
 //         return FALSE;
@@ -602,16 +645,16 @@ namespace write_text
 //
 //   }
 //
-//   void font::SetDC(::draw2d::graphics * pgraphics)
+//   void font::SetDC(::draw2d::graphics * pdraw2dgraphics)
 //   {
 //      ASSERT(m_pDC == nullptr);
-//      ASSERT(pgraphics != nullptr);
-//      m_pDC = pgraphics;
+//      ASSERT(pdraw2dgraphics != nullptr);
+//      m_pDC = pdraw2dgraphics;
 //   }
 //
 //   void font::SelectFont()
 //   {
-//      m_pfontOld = m_pDC->set(m_pfont);
+//      m_pfontOld = m_pDC->set(m_pwritetextfont);
 //   }
 //
 //   void font::ClearDC()
@@ -628,17 +671,17 @@ namespace write_text
 //
 //
 //
-//   glyph * font::GetGlyph(char ch)
+//   glyph * font::GetGlyph(::i8 ch)
 //   {
-//      return GetGlyph((unsigned int)ch);
+//      return GetGlyph((::u32)ch);
 //   }
 //
 //   glyph * font::GetGlyph(WCHAR wch)
 //   {
-//      return GetGlyph((unsigned int)wch);
+//      return GetGlyph((::u32)wch);
 //   }
 //
-//   glyph * font::GetGlyph(unsigned int user)
+//   glyph * font::GetGlyph(::u32 user)
 //   {
 //      return m_glyphset.GetGlyph(user);
 //   }
@@ -646,9 +689,9 @@ namespace write_text
 //
 //   void font::AddXFGlyphs(string_array_array_base  & straaTokens)
 //   {
-//      char           ch;
+//      ::i8           ch;
 //      string         str;
-//      int        i, j, k;
+//      ::i32        i, j, k;
 //      bool           forceInsertion = FALSE;
 //
 //      SelectFont();
@@ -702,7 +745,7 @@ namespace write_text
 //      string str(pStr);
 
 //      SelectFont();
-//      for (int i = 0; i < str.length(); i++)
+//      for (::i32 i = 0; i < str.length(); i++)
 //      {
 //         AddGlyph(str[i]);
 //      }
@@ -710,27 +753,27 @@ namespace write_text
 //   }
 //
 //   void font::TextOutEx(
-//   ::draw2d::graphics * pgraphics,
+//   ::draw2d::graphics * pdraw2dgraphics,
 //   const rectangle &               rectangle,
-//   double               dRateX,
-//   double               dHeight,
+//   ::f64               dRateX,
+//   ::f64               dHeight,
 //   string                 &str,
 //   LPINT                piCharsPositions,
 
-//   int                     iCharsPositions,
-//   int                  iOffset,
-//   int                     iEffect)
+//   ::i32                     iCharsPositions,
+//   ::i32                  iOffset,
+//   ::i32                     iEffect)
 //   {
 //
 //      switch (iEffect)
 //      {
 //      case EffectSimple:
-//         simple_text_out(pgraphics, rectangle.left, rectangle.top, str, piCharsPositions, iCharsPositions);
+//         simple_text_out(pdraw2dgraphics, rectangle.left, rectangle.top, str, piCharsPositions, iCharsPositions);
 
 //         break;
 //      case EffectEmbossed:
 //         embossed_text_out(
-//         pgraphics,
+//         pdraw2dgraphics,
 //         rectangle,
 //         dRateX,
 //         dHeight,
@@ -748,7 +791,7 @@ namespace write_text
 //   }
 //
 //
-//   int font::GetMegaHeight()
+//   ::i32 font::GetMegaHeight()
 //   {
 //
 //      return m_tm.tmHeight +
@@ -769,9 +812,9 @@ namespace write_text
 //
 //      ::draw2d::graphics_pointer spgraphics(e_create);
 //
-//      spgraphics->create_compatible_graphics(nullptr);
+//      spgraphics->create_memory_graphics({}, nullptr); // create_compatible_graphics(nullptr);
 //
-//      ::draw2d::font * pFontOld = spgraphics->set(m_pfont);
+//      ::draw2d::font * pFontOld = spgraphics->set(m_pwritetextfont);
 //
 //      spgraphics->get_text_metrics(&m_tm);
 //
@@ -798,25 +841,59 @@ namespace write_text
    }
 
 
-   bool font::defer_load_internal_font(::draw2d::graphics * pgraphics)
+   void font::set_modified()
    {
 
-      if (m_path.has_character())
+      m_bUpdated = false;
+
+      //m_bTextMetricCalculated = false;
+
+      ::draw2d::object::set_modified();
+
+      on_changed();
+
+   }
+
+
+   void font::on_changed()
+   {
+
+      _synchronous_lock synchronouslock(s_pmutexFontTextMap);
+
+      m_mapFontText.clear();
+
+   }
+
+
+   bool font::is_updated() const
+   {
+
+      // The native OS-data pointer used to provide this state implicitly.
+      // draw2d::object now owns the authoritative realization state.
+      return is_up_to_date();
+
+   }
+
+
+   bool font::defer_load_internal_font(::draw2d::graphics * pdraw2dgraphics)
+   {
+
+      if (m_pathFontFile.has_character())
       {
 
          if (m_pfontfamily && m_pfontfamily->m_strBranch.has_character())
          {
 
-            write_text()->fonts()->enumeration(m_pfontfamily->m_strBranch)->defer_download_font(m_path);
+            write_text()->fonts()->enumeration(m_pfontfamily->m_strBranch)->defer_download_font(m_pathFontFile);
 
          }
 
-         auto pinternalfont = write_text()->internal_font_from_file(pgraphics->m_papplication, m_path);
+         auto pinternalfont = write_text()->internal_font_from_file(pdraw2dgraphics->m_papplication, m_pathFontFile);
 
          if (pinternalfont)
          {
 
-            on_create_internal_font(pgraphics, pinternalfont);
+            on_create_internal_font(pdraw2dgraphics, pinternalfont);
 
          }
 
@@ -829,10 +906,10 @@ namespace write_text
    }
 
 
-   void font::on_create_internal_font(::draw2d::graphics * pgraphics, ::write_text::internal_font * pinternalfont)
+   void font::on_create_internal_font(::draw2d::graphics * pdraw2dgraphics, ::write_text::internal_font * pinternalfont)
    {
 
-      pinternalfont->on_create_font(pgraphics, this);
+      pinternalfont->on_create_font(pdraw2dgraphics, this);
 
    }
 
@@ -843,92 +920,121 @@ namespace write_text
    }
 
 
-   void font::get_text_metric(::draw2d::graphics * pgraphics, text_metric & tm)
+   //void font::get_text_metric(::draw2d::graphics * pdraw2dgraphics, text_metric & tm)
+   //{
+
+   //   if (!has_text_metric())
+   //   {
+
+   //      _get_text_metric(pdraw2dgraphics, m_textmetric2);
+
+   //      set_has_text_metric();
+
+   //   }
+
+   //   tm = *get_text_metric_struct();
+
+   //}
+
+
+//   ::f64 font::get_ascent(::draw2d::graphics * pdraw2dgraphics)
+//   {
+//
+//      defer_update(pdraw2dgraphics);
+//
+//      return m_textmetric2.m_dAscent;
+//
+//   }
+//
+//
+//   ::f64 font::get_height(::draw2d::graphics * pdraw2dgraphics)
+//   {
+//
+//      defer_update(pdraw2dgraphics);
+//
+//      return m_textmetric2.m_dHeight;
+//
+//   }
+//
+//
+//   ::f64 font::get_leading(::draw2d::graphics * pdraw2dgraphics)
+//   {
+//
+//      defer_update(pdraw2dgraphics);
+//
+//      return m_textmetric2.m_dInternalLeading + m_textmetric2.m_dExternalLeading;
+//
+//   }
+//
+//
+//   ::f64 font::get_descent(::draw2d::graphics * pdraw2dgraphics)
+//   {
+//
+//      defer_update(pdraw2dgraphics);
+//
+//      return m_textmetric2.m_dDescent;
+//
+//   }
+
+
+   ::write_text::text_metric & font::text_metric(::draw2d::graphics * pdraw2dgraphics)
    {
-
-      if (!has_text_metric())
-      {
-
-         _get_text_metric(pgraphics, m_textmetric2);
-
-         set_has_text_metric();
-
-      }
-
-      tm = *get_text_metric_struct();
-
+      
+      defer_update(pdraw2dgraphics);
+      
+      return m_textmetric4;
+      
    }
 
+   //void font::_get_text_metric(::draw2d::graphics * pdraw2dgraphics, text_metric & tm)
+   //{
 
-   double font::get_ascent(::draw2d::graphics * pgraphics)
-   {
+   //   if (::is_null(pdraw2dgraphics))
+   //   {
 
-      text_metric tm;
+   //      throw ::exception(error_null_pointer);
 
-      get_text_metric(pgraphics, tm);
+   //   }
 
-      return tm.m_dAscent;
+   //   defer_update(pdraw2dgraphics);
 
-   }
+   //   tm = m_textmetric2;
 
+   //   //pdraw2dgraphics->set(this);
 
-   double font::get_height(::draw2d::graphics * pgraphics)
-   {
+   //   //pdraw2dgraphics->get_text_metrics(&tm);
 
-      text_metric tm;
-
-      get_text_metric(pgraphics, tm);
-
-      return tm.m_dHeight;
-
-   }
+   //}
 
 
-   double font::get_leading(::draw2d::graphics * pgraphics)
-   {
+   //text_metric * font::get_text_metric_struct()
+   //{
 
-      text_metric tm;
+   //   return &m_textmetric2;
 
-      get_text_metric(pgraphics, tm);
+   //}
+   //const text_metric * font::get_text_metric_struct() const
+   //{
+   //   return &m_textmetric2;
 
-      return tm.m_dInternalLeading + tm.m_dExternalLeading;
+   //}
+   //bool font::has_text_metric() const
+   //{
+   //   return m_bTextMetricCalculated;
 
-   }
+   //}
+   //void font::set_has_text_metric()
+   //{
 
+   //   m_bTextMetricCalculated = true;
 
-   double font::get_descent(::draw2d::graphics * pgraphics)
-   {
-
-      text_metric tm;
-
-      get_text_metric(pgraphics, tm);
-
-      return tm.m_dDescent;
-
-   }
-
-
-   void font::_get_text_metric(::draw2d::graphics * pgraphics, text_metric & tm)
-   {
-
-      if (::is_null(pgraphics))
-      {
-
-         throw ::exception(error_null_pointer);
-
-      }
-
-      pgraphics->set(this);
-
-      pgraphics->get_text_metrics(&tm);
-
-   }
+   //}
 
 
 } // namespace write_text
 
 
-//bool CLASS_DECL_AURA TextOutU(HDC hdc, int x, int y, const ::scoped_string & scopedstrString, int ca)
+//bool CLASS_DECL_AURA TextOutU(HDC hdc, ::i32 x, ::i32 y, const ::scoped_string & scopedstrString, ::i32 ca)
 //
 //{
 //
@@ -944,7 +1050,7 @@ namespace write_text
 //   wstring wstr = utf8_to_unicode(pString, ca);
 //
 //
-//   bool bRet = ::TextOutW(hdc, x, y, wstr, (int)wstr.get_length()) != FALSE;
+//   bool bRet = ::TextOutW(hdc, x, y, wstr, (::i32)wstr.get_length()) != FALSE;
 //
 //   return bRet;
 //
@@ -960,7 +1066,7 @@ namespace write_text
 //         return ::text_out(hdc, x, y, nullptr, 0) != FALSE;
 //      }
 //
-//      return ::text_out(hdc, x, y, wstr, (int) wstr.get_length()) != FALSE;
+//      return ::text_out(hdc, x, y, wstr, (::i32) wstr.get_length()) != FALSE;
 //   */
 //
 //#endif
@@ -968,7 +1074,7 @@ namespace write_text
 //}
 //
 //
-//CLASS_DECL_AURA bool GetTextExtentPoint32U(HDC hdc, const ::scoped_string & scopedstrString, int ca, LPSIZE32 psizl)
+//CLASS_DECL_AURA bool GetTextExtentPoint32U(HDC hdc, const ::scoped_string & scopedstrString, ::i32 ca, LPSIZE32 psizl)
 //
 //{
 //
@@ -985,7 +1091,7 @@ namespace write_text
 //   wstring wstr = utf8_to_unicode(pString, ca);
 //
 //
-//   bool bRet = ::GetTextExtentPoint32W(hdc, wstr, (int)wstr.get_length(), psizl) != FALSE;
+//   bool bRet = ::GetTextExtentPoint32W(hdc, wstr, (::i32)wstr.get_length(), psizl) != FALSE;
 //
 //   return bRet;
 //
@@ -998,7 +1104,7 @@ namespace write_text
 //}
 //
 //
-//CLASS_DECL_AURA int  DrawTextU(HDC hdc, const ::scoped_string & scopedstrchText, int cchText, RECT32 * prect, unsigned int format)
+//CLASS_DECL_AURA ::i32  DrawTextU(HDC hdc, const ::scoped_string & scopedstrchText, ::i32 cchText, RECT32 * prect, ::u32 format)
 //
 //{
 //
@@ -1016,7 +1122,7 @@ namespace write_text
 //   wstring wstr = utf8_to_unicode(pchText, cchText);
 //
 //
-//   bool bRet = ::DrawTextW(hdc, wstr, (int)wcslen(wstr), prect, format) != FALSE;
+//   bool bRet = ::DrawTextW(hdc, wstr, (::i32)wcslen(wstr), prect, format) != FALSE;
 //
 //
 //   return bRet;

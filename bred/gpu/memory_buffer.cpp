@@ -1,6 +1,6 @@
 // From gpu_vulkan/memory_buffer.cpp by
 // camilo on 2025-07-01 12:38 <3ThomasBorregaardSørensen!!
-#include "framework.h"
+#include "platform.h"
 #include "context.h"
 #include "device.h"
 #include "frame_storage.h"
@@ -392,7 +392,7 @@ namespace gpu
    }
 
 
-   void memory_buffer::_complete_map_allocate(::gpu::memory_buffer* pmemorybufferSource, ::gpu::frame_storage* pgpuframestorage, int size)
+   void memory_buffer::_complete_map_allocate(::gpu::memory_buffer* pmemorybufferSource, ::gpu::frame_storage* pgpuframestorage, ::i32 size)
    {
 
       m_pframestorage = pgpuframestorage;

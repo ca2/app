@@ -7,7 +7,7 @@
 // Created by camilo on 2024-05-12 02:15 <3ThomasBorregaardSorensen!!
 
 //
-#include "framework.h"
+#include "platform.h"
 #include "speech.h"
 
 
@@ -28,18 +28,18 @@ namespace nano
 #ifdef _DEBUG
 
 
-        long long speech::increment_reference_count()
+        ::i64 speech::increment_reference_count()
         {
             return ::platform::department::increment_reference_count();
         }
 
 
-        long long speech::decrement_reference_count()
+        ::i64 speech::decrement_reference_count()
         {
             return ::platform::department::decrement_reference_count();
         }
 
-        long long speech::release()
+        ::i64 speech::release()
         {
             return ::platform::department::release();
         }

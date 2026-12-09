@@ -1,6 +1,6 @@
 // From github:/tristancalderbank/OpenGL-PBR-Renderer/brdf_convolution_framebuffer.cpp by
 // camilo on 2025-09-26 19:50 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "brdf_convolution_framebuffer.h"
 #include "bred/gpu/context_lock.h"
 #include <glad/glad.h>
@@ -38,7 +38,7 @@ namespace gpu_opengl
       //    ::cast < gpu_opengl::texture>ptexture = m_ptexture;
       //
       //
-      //    // framebuffer
+      //    // pframebuffer
       //    glGenFramebuffers(1, &ptexture->m_gluFbo);
       //    ::opengl::check_error("");
       //    glBindFramebuffer(GL_FRAMEBUFFER, ptexture->m_gluFbo);
@@ -104,7 +104,7 @@ namespace gpu_opengl
       }
 
 
-      unsigned int brdf_convolution_framebuffer::getColorTextureId()
+      ::u32 brdf_convolution_framebuffer::getColorTextureId()
       {::cast < gpu_opengl::texture>ptexture = m_ptexture;
          return ptexture->m_gluTextureID;
       }

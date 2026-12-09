@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "form.h"
 #include "acme/constant/id.h"
 #include "acme/constant/user_message.h"
@@ -7,6 +7,7 @@
 #include "acme/parallelization/synchronous_lock.h"
 #include "acme/prototype/data/listener.h"
 #include "acme/prototype/datetime/datetime.h"
+#include "aura/graphics/draw2d/graphics_lease.h"
 #include "aura/graphics/image/context.h"
 #include "axis/platform/system.h"
 #include "axis/html/element/element.h"
@@ -25,8 +26,8 @@ html_form::html_form()
    m_pelementLButtonDown = nullptr;
    m_pelementHover = nullptr;
 
-   //m_flagNonClient.erase(e_non_client_background);
-   m_flagNonClient.erase(e_non_client_focus_rect);
+   //m_enonclient.erase(::user::e_non_client_background);
+   m_enonclient.erase(::user::e_non_client_focus_rect);
 
    //m_phtmlform = ___new html::form ();
 
@@ -99,10 +100,10 @@ bool html_form::browse(const ::scoped_string & scopedstrUrl)
 
 
 
-void html_form::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+void html_form::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
 {
 
-   //pgraphics->fill_solid_rect_dim(5, 5, 100, 100, argb(255, 255, 255, 0));
+   //pdraw2dgraphics->fill_solid_rect_dim(5, 5, 100, 100, argb(255, 255, 255, 0));
 
    ::html_data * phtmldata = nullptr;
 
@@ -120,14 +121,14 @@ void html_form::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
    if(phtmldata != nullptr)
    {
 
-      phtmldata->_001OnDraw(pgraphics);
+      phtmldata->_001OnDraw(pdraw2dgraphics);
 
    }
 
 }
 
 
-void html_form::_001DrawChildren(::draw2d::graphics_pointer & pgraphics)
+void html_form::_001DrawChildren(::draw2d::graphics_pointer & pdraw2dgraphics)
 {
 
    ::pointer<::user::interaction>pinteraction = first_child();
@@ -141,7 +142,7 @@ void html_form::_001DrawChildren(::draw2d::graphics_pointer & pgraphics)
          if(pinteraction->is_this_visible() && (get_html_data() == nullptr || !get_html_data()->contains(pinteraction)))
          {
 
-            pinteraction->_000CallOnDraw(pgraphics);
+            pinteraction->_000CallOnDraw(pdraw2dgraphics);
 
          }
 
@@ -175,13 +176,13 @@ void html_form::_001OnImageLoaded(::message::message * pmessage)
 
          synchronous_lock lock(get_html_data()->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-         auto pimage = image()->create_image({ 50,  50 });
+         auto pimage = image()->create_image({ 50,  50 }, draw2d_domain());
 
          get_html_data()->delete_implementation();
 
-         ::draw2d::graphics_pointer pgraphics = pimage->g();
+         auto pdraw2dgraphicsImage = pimage->acquire_graphics();
 
-         get_html_data()->on_layout(pgraphics);
+         get_html_data()->on_layout(pdraw2dgraphicsImage);
 
          set_need_redraw();
 
@@ -216,10 +217,10 @@ void html_form::install_message_routing(::channel * pchannel)
 }
 
 
-void html_form::GetClientBox(::float_rectangle & box)
+void html_form::GetClientBox(::f32_rectangle & box)
 {
 
-   ::int_rectangle rectangleX;
+   ::i32_rectangle rectangleX;
 
    rectangleX = this->rectangle();
 
@@ -228,7 +229,7 @@ void html_form::GetClientBox(::float_rectangle & box)
 }
 
 
-void html_form::on_layout(::draw2d::graphics_pointer & pgraphics)
+void html_form::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
 {
 
    auto rectangleX = this->rectangle();
@@ -297,7 +298,7 @@ void html_form::on_message_left_button_down(::message::message * pmessage)
 
    auto pmouse = pmessage->m_union.m_pmouse;
 
-   ::int_point point;
+   ::i32_point point;
 
    point = pmouse->m_pointHost;
 
@@ -345,7 +346,7 @@ void html_form::on_message_mouse_move(::message::message * pmessage)
 
    track_mouse_hover();
 
-   ::int_point point(pmouse->m_pointHost);
+   ::i32_point point(pmouse->m_pointHost);
 
    host_to_client()(point);
 
@@ -426,7 +427,7 @@ void html_form::on_message_left_button_up(::message::message * pmessage)
 
    auto pmouse = pmessage->m_union.m_pmouse;
 
-   ::int_point point(pmouse->m_pointHost);
+   ::i32_point point(pmouse->m_pointHost);
 
    host_to_client()(point);
 
@@ -784,15 +785,15 @@ void html_form::defer_implement()
       
    }
 
-   auto pimage = image()->create_image({ 50,  50 });
+   auto pimage = image()->create_image({ 50,  50 }, draw2d_domain());
 
    get_html_data()->m_pcoredata->m_puserinteraction = this;
 
    get_html_data()->m_pcoredata->m_pform = this;
 
-   ::draw2d::graphics_pointer pgraphics = pimage->g();
+   auto pdraw2dgraphicsImage = pimage->acquire_graphics();
 
-   get_html_data()->implement(pgraphics);
+   get_html_data()->implement(pdraw2dgraphicsImage);
 
 }
 
@@ -808,15 +809,15 @@ void html_form::defer_html_layout()
    if(get_html_data()->m_pcoredata->m_box.area() <= 0.f)
       return;
 
-   auto pimage = image()->create_image({ 50,  50 });
+   auto pimage = image()->create_image({ 50,  50 }, draw2d_domain());
 
    get_html_data()->m_pcoredata->m_puserinteraction = this;
 
    get_html_data()->m_pcoredata->m_pform = this;
 
-   ::draw2d::graphics_pointer pgraphics = pimage->g();
+   auto pdraw2dgraphicsImage = pimage->acquire_graphics();
 
-   get_html_data()->on_layout(pgraphics);
+   get_html_data()->on_layout(pdraw2dgraphicsImage);
 
    set_need_redraw();
 

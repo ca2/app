@@ -4,6 +4,7 @@
 
 //#include "acme/prototype/geometry2d/_geometry2d.h"
 #include "acme/prototype/geometry2d/rectangle.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 
 
 namespace draw2d
@@ -15,14 +16,14 @@ namespace draw2d
    public:
  
 
-      unsigned int                         CtlType;
-      unsigned int                         CtlID;
-      unsigned int                         itemID;
-      unsigned int                         itemAction;
-      int                           itemState;
+      ::u32                         CtlType;
+      ::u32                         CtlID;
+      ::u32                         itemID;
+      ::u32                         itemAction;
+      ::i32                           itemState;
       ::acme::windowing::window * m_pacmewindowingwindowItem;
       ::draw2d::graphics_pointer    m_pgraphics;
-      ::int_rectangle               rcItem;
+      ::i32_rectangle               rcItem;
       uptr                          itemData;
       
 

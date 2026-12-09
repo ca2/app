@@ -1,11 +1,11 @@
-#include "framework.h"
+#include "platform.h"
 #include "draw2d.h"
 #include "acme/exception/resource.h"
 #include "acme/platform/application.h"
 #include "acme/prototype/prototype/memory.h"
 
-//int g_iDpiY = -1;
-//int get_y_dpi()
+//::i32 g_iDpiY = -1;
+//::i32 get_y_dpi()
 //{
 //   if (g_iDpiY < 0)
 //   {
@@ -67,21 +67,21 @@ namespace draw2d_gpu
 
    }
 
-   //::draw2d_gpu::face* draw2d::get_face(::write_text::font * pfont)
+   //::draw2d_gpu::face* draw2d::get_face(::write_text::font * pwritetextfont)
    //{
 
-   //   int iPixelSize = 0;
+   //   ::i32 iPixelSize = 0;
 
-   //   if (pfont->m_fontsize.eunit() == e_unit_point)
+   //   if (pwritetextfont->m_fontsize.eunit() == e_unit_point)
    //   {
-   //      iPixelSize = points_to_pixels(pfont->m_fontsize.as_int());
+   //      iPixelSize = points_to_pixels(pwritetextfont->m_fontsize.as_i32());
    //   }
    //   else
    //   {
-   //      iPixelSize = pfont->m_fontsize.as_int();
+   //      iPixelSize = pwritetextfont->m_fontsize.as_i32();
    //   }
 
-   //   ::string strFontFamilyName = pfont->m_pfontfamily->family_name(this);
+   //   ::string strFontFamilyName = pwritetextfont->m_pfontfamily->family_name(this);
 
    //   auto& pface = m_mapFaceSize[strFontFamilyName][iPixelSize];
 
@@ -137,12 +137,12 @@ namespace draw2d_gpu
    }
 
 
-   bool draw2d::graphics_context_supports_single_buffer_mode()
-   {
+   //bool draw2d::graphics_context_supports_single_buffer_mode()
+   //{
 
-      return true;
+   //   return true;
 
-   }
+   //}
 
 
 
@@ -209,40 +209,40 @@ namespace draw2d_gpu
    //draw2d::private_font * draw2d::get_file_private_font(::platform::context * pcontext, const ::file::path & path)
    //{
 
-   //   auto & pfont = m_mapPrivateFont[path];
+   //   auto & pwritetextfont = m_mapPrivateFont[path];
 
-   //   if (::is_set(pfont))
+   //   if (::is_set(pwritetextfont))
    //   {
 
-   //      return pfont;
+   //      return pwritetextfont;
 
    //   }
 
-   //   construct_newø(pfont);
+   //   construct_newø(pwritetextfont);
 
-   //   pfont->m_pcollection = ___new Gdiplus::PrivateFontCollection();
+   //   pwritetextfont->m_pcollection = ___new Gdiplus::PrivateFontCollection();
 
    //   auto pmemory = system()->draw2d()->write_text()->get_file_memory(pcontext, path);
 
    //   if (pmemory->has_data())
    //   {
 
-   //      pfont->m_pcollection->AddMemoryFont(pmemory->data(), (INT)pmemory->size());
+   //      pwritetextfont->m_pcollection->AddMemoryFont(pmemory->data(), (INT)pmemory->size());
 
-   //      auto & fontCollection = *pfont->m_pcollection;
+   //      auto & fontCollection = *pwritetextfont->m_pcollection;
 
    //      auto iFamilyCount = fontCollection.GetFamilyCount();
 
-   //      pfont->m_familya.set_size(iFamilyCount);
+   //      pwritetextfont->m_familya.set_size(iFamilyCount);
 
-   //      fontCollection.GetFamilies(iFamilyCount, pfont->m_familya.data(), &pfont->m_iFamilyCount);
+   //      fontCollection.GetFamilies(iFamilyCount, pwritetextfont->m_familya.data(), &pwritetextfont->m_iFamilyCount);
 
-   //      pfont->m_familya.set_size(iFamilyCount);
+   //      pwritetextfont->m_familya.set_size(iFamilyCount);
 
-   //      for (int iFamily = 0; iFamily < iFamilyCount; iFamily++)
+   //      for (::i32 iFamily = 0; iFamily < iFamilyCount; iFamily++)
    //      {
 
-   //         if (pfont->m_familya[iFamily].GetLastStatus() != Gdiplus::Ok)
+   //         if (pwritetextfont->m_familya[iFamily].GetLastStatus() != Gdiplus::Ok)
    //         {
 
    //            warningf("font family nok");
@@ -253,7 +253,7 @@ namespace draw2d_gpu
 
    //   }
 
-   //   return pfont;
+   //   return pwritetextfont;
 
    //}
 
@@ -264,7 +264,7 @@ namespace draw2d_gpu
    //}
 
 
-   //int  draw2d::opengl_init()
+   //::i32  draw2d::opengl_init()
    //{
 
    //   //constructø(m_popenglcontext);
@@ -298,7 +298,7 @@ namespace draw2d_gpu
    //}
 
 
-   //void draw2d::adjust_composited_window_styles(unsigned int& nExStyle, unsigned int& nStyle)
+   //void draw2d::adjust_composited_window_styles(::u32& nExStyle, ::u32& nStyle)
    //{
 
    //   nExStyle &= ~WS_EX_LAYERED;

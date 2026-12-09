@@ -1,9 +1,14 @@
 // created by Camilo <3CamiloSasukeThomasBorregaardSoerensen
 // recreated by Camilo 2021-01-28 22:20
-#include "framework.h"
+#include "platform.h"
+#include "aura/graphics/graphics/frame_trace.h"
+#include <cstdlib>
+#include "acme/parallelization/mutex.h"
+#include "fps_debug.h"
 #include "cursor.h"
 #include "display.h"
 #include "apex/gpu/approach.h"
+#include "apex/gpu/window_attachment.h"
 #include "aura/user/user/frame_interaction.h"
 #include "placement_log.h"
 #include "acme/constant/user_message.h"
@@ -22,11 +27,16 @@
 //#include "acme/handler/sequence.h"
 #include "acme/constant/timer.h"
 #include "acme/platform/system.h"
-#include "acme/platform/timer_array.h"
+//#include "acme/platform/timer_array.h"
 #include "acme/prototype/geometry2d/_text_stream.h"
 #include "acme/prototype/prototype/sequence_continuation.h"
 #include "acme/user/user/_text_stream.h"
+#include "aura/graphics/draw2d/domain.h"
+#include "aura/graphics/draw2d/graphics_context.h"
+#include "aura/graphics/draw2d/graphics_layer_scope.h"
 #include "aura/graphics/draw2d/lock.h"
+#include "aura/graphics/graphics/buffer_item.h"
+#include "aura/graphics/graphics/context.h"
 #include "aura/graphics/graphics/graphics.h"
 #include "aura/graphics/image/image.h"
 #include "aura/user/user/interaction_scaler.h"
@@ -56,11 +66,19 @@ namespace windowing
    window::window()
    {
 
+      //#ifdef APPLE_IOS
+      //      m_bUsesGraphicsThread = false;
+      //#else
+      m_bUsesGraphicsThread = true;
+      //#endif
+
       m_psandboxwindowingwindow = nullptr;
 
       //m_pWindow4 = nullptr;
 
       //set_oswindow(nullptr);
+
+      m_bWindowDrawingFrame = false;
 
       m_bMessageOnlyWindow = false;
 
@@ -70,7 +88,7 @@ namespace windowing
 
       m_bKeyboardFocus = false;
 
-
+      m_bOnRender = false;
 
       user_common_construct();
 
@@ -143,6 +161,8 @@ namespace windowing
 
       set_per_second(60.0);
 
+      //set_per_second(0.2);
+
 #endif
 
       m_bUpdateBufferPending = false;
@@ -157,11 +177,13 @@ namespace windowing
       ::channel::on_initialize_particle();
 
       m_pmutexRedrawItem = node()->create_mutex();
+      
+      m_pacmedraw2ddomain = draw2d()->main_draw2d_domain();
 
    }
 
 
-   void window::initialize_window(::acme::user::interaction* pacmeuserinteraction)
+   void window::initialize_window(::acme::user::interaction * pacmeuserinteraction)
    {
 
       ::acme::windowing::window::initialize_window(pacmeuserinteraction);
@@ -192,6 +214,9 @@ namespace windowing
 
    void window::destroy()
    {
+      // Release graphics before the native surface owner goes away.
+      m_papexgpuwindowattachment.defer_destroy_and_release();
+
 
       if (::is_set(m_puserthread))
       {
@@ -241,8 +266,9 @@ namespace windowing
          _synchronous_lock synchronouslockRedrawItem(m_pmutexRedrawItem);
 
          m_redrawitema.destroy();
-         m_pmutexRedrawItem.release();
       }
+
+      m_pmutexRedrawItem.release();
 
       //::channel::destroy();
 
@@ -268,7 +294,10 @@ namespace windowing
 
       //this->windowing().release();
 
-      m_graphicaloutputpurposea.clear();
+      {
+         _synchronous_lock lock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+         m_graphicaloutputpurposea.clear();
+      }
 
       if (m_pthreadMouseLeave)
       {
@@ -361,7 +390,7 @@ namespace windowing
       //}
 
 
-   void window::message_handler(::message::message* pmessage)
+   void window::message_handler(::message::message * pmessage)
    {
 
       if (pmessage->m_eusermessage == ::user::e_message_post_user)
@@ -424,7 +453,7 @@ namespace windowing
 
       bool bKeyMessage = false;
 
-      ::message::key* pkey = nullptr;
+      ::message::key * pkey = nullptr;
 
       if (::is_null(user_interaction()))
       {
@@ -666,7 +695,7 @@ namespace windowing
          if (user_interaction() != nullptr)
          {
 
-            user_interaction()->handle((::topic*)pmessage->m_lparam.m_lparam, nullptr);
+            user_interaction()->handle((::topic *)pmessage->m_lparam.m_lparam, nullptr);
 
          }
          //         else
@@ -703,7 +732,7 @@ namespace windowing
       if (pmessage->m_eusermessage == ::user::e_message_create)
       {
 
-         //if (user_interaction()->m_procedureOnAfterCreate)
+         //if (user_interaction()->m_procedureaOnAfterCreate.has_element())
          //{
 
          //   user_interaction()->post_message(::user::e_message_after_create);
@@ -735,29 +764,29 @@ namespace windowing
    }
 
 
-//
-//   void * window::__x11_Display()
-//   {
-//
-//      throw ::interface_only();
-//
-//      return nullptr;
-//
-//   }
-//
-//
-//   long window::__x11_Window()
-//   {
-//
-//      throw ::interface_only();
-//
-//      return 0;
-//
-//   }
-//
-//
+   //
+   //   void * window::__x11_Display()
+   //   {
+   //
+   //      throw ::interface_only();
+   //
+   //      return nullptr;
+   //
+   //   }
+   //
+   //
+   //   long window::__x11_Window()
+   //   {
+   //
+   //      throw ::interface_only();
+   //
+   //      return 0;
+   //
+   //   }
+   //
+   //
 
-   void window::create_window()
+   void window::create_window(::enum_parallelization eparallelization)
    {
 
       //      if(!user_interaction())
@@ -776,7 +805,7 @@ namespace windowing
 
             //      ASSERT(lpszClassName == nullptr || __is_valid_string(lpszClassName) ||
             //       __is_valid_atom(lpszClassName));
-            //      ENSURE_ARG(pusersystem->m_createstruct.lpszName == nullptr || __is_valid_string(pusersystem->m_createstruct.lpszName));
+            //      ENSURE_ARG(pusersystem->m_createstruct.pszName == nullptr || __is_valid_string(pusersystem->m_createstruct.pszName));
 
             // allow modification of several common create parameters
             //::user::system createstruct;
@@ -793,9 +822,9 @@ namespace windowing
 
       //hook_window_create(puserinteraction);
 
-      //CGRect int_rectangle;
+      //CGRect i32_rectangle;
 
-      //      int_rectangle rectParam;
+      //      i32_rectangle rectParam;
 
       //      rectParam.left = m_pusersystem->m_createstruct.x;
       //      rectParam.top = pusersystem->m_createstruct.y;
@@ -813,7 +842,7 @@ namespace windowing
       //      else
       //      {
 
-      unsigned uStyle = 0;
+      ::u32 uStyle = 0;
 
       //      if(puserinteraction->m_ewindowflag & ::e_window_flag_miniaturizable)
       //      {
@@ -845,39 +874,41 @@ namespace windowing
       //user_interaction()->m_pwindow = this;
 
       //pwindow->m_pwindow = this;
-      
-      int x = 0;
-      int y = 0;
-      int w = 0;
-      int h = 0;
+
+      ::i32 x = 0;
+      ::i32 y = 0;
+      ::i32 w = 0;
+      ::i32 h = 0;
 
       auto puserinteraction = user_interaction();
 
-      if(puserinteraction)
+      if (puserinteraction)
       {
-         
+
          x = puserinteraction->const_layout().sketch().origin().x;
-         
+
          y = puserinteraction->const_layout().sketch().origin().y;
-         
+
          w = puserinteraction->const_layout().sketch().width();
-         
+
          h = puserinteraction->const_layout().sketch().height();
-         
+
       }
       else
       {
-       
-         x = m_pacmeuserinteraction->get_rectangle().left;
-         
-         y = m_pacmeuserinteraction->get_rectangle().top;
-         
-         w = m_pacmeuserinteraction->get_rectangle().width();
-         
-         h = m_pacmeuserinteraction->get_rectangle().height();
-         
+
+         auto r = m_pacmeuserinteraction->initial_frame_rectangle();
+
+         x = r.left;
+
+         y = r.top;
+
+         w = r.width();
+
+         h = r.height();
+
       }
-         
+
       m_pointWindow.x = x;
 
       m_pointWindow.y = y;
@@ -885,15 +916,15 @@ namespace windowing
       m_sizeWindow.cx = w;
 
       m_sizeWindow.cy = h;
-      
-      if(user_interaction())
+
+      if (user_interaction())
       {
-         
+
          install_message_routing(user_interaction());
-         
+
       }
 
-      auto pwindowing = (::windowing::windowing*)system()->windowing();
+      auto pwindowing = (::windowing::windowing *)system()->windowing();
       //      
       //      m_pmacoswindowing = dynamic_cast < class windowing * >(pwindowing);
 
@@ -905,16 +936,16 @@ namespace windowing
       main_send([this]()
          {
 
-         //if (!::system()->m_papplicationMain->m_pacmeuserinteractionMain)
-         //{
+            //if (!::system()->m_papplicationMain->m_pacmeuserinteractionMain)
+            //{
 
-         //   ::system()->m_papplicationMain->m_pacmeuserinteractionMain = m_pacmeuserinteraction;
+            //   ::system()->m_papplicationMain->m_pacmeuserinteractionMain = m_pacmeuserinteraction;
 
-         //}
+            //}
 
             _create_window();
 
-            on_create_window();
+            //on_create_window();
 
          });
 
@@ -931,25 +962,25 @@ namespace windowing
       //   pexception = allocateø::exception(error_catch_all_exception);
 
       //}
-      
-      if(puserinteraction)
+
+      if (puserinteraction)
       {
-         
+
          puserinteraction->m_ewindowflag |= e_window_flag_window_created;
-         
+
       }
 
       m_bUserImplCreated = true;
-      
-      if(puserinteraction)
+
+      if (puserinteraction)
       {
-         
+
          puserinteraction->set_flag(e_flag_task_started);
-         
+
       }
 
       on_finished_window_creation();
-      
+
       set_ok_flag();
 
    }
@@ -960,6 +991,16 @@ namespace windowing
 
       create_graphics_thread();
 
+   }
+
+
+   ::draw2d::domain * window::draw2d_domain()
+   {
+      
+      ::cast < ::draw2d::domain > pdraw2ddomain = acme_draw2d_domain();
+   
+      return pdraw2ddomain;
+      
    }
 
 
@@ -988,48 +1029,58 @@ namespace windowing
    {
 
       auto puserinteraction = user_interaction();
-      
-      if(puserinteraction)
+
+      // Graphics initialization belongs to the common lifecycle, not native backends.
+      // Existing toolkit backends may already have attached graphics during creation.
+      if (puserinteraction && puserinteraction->is_graphical() && m_papplication->is_using_gpu()
+         && !m_papexgpuwindowattachment)
       {
-         
-         puserinteraction->send_message(::user::e_message_after_create, 0, 0);
-         
+         m_papplication->get_gpu_approach()->gpu_on_create_window(this);
+      }
+
+
+      if (puserinteraction)
+      {
+
+         //puserinteraction->send_message(::user::e_message_after_create, 0, 0);
+         puserinteraction->post_message(::user::e_message_after_create, 0, 0);
+
       }
 
    }
 
 
-void window::add_user_notification_listener(::user::notification_listener * pusernotificationlistener)
-{
-   
-   m_notificationlistenera.add(pusernotificationlistener);
-   
-}
-
-
-void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
-{
-   
-   for(auto plistener: m_notificationlistenera)
+   void window::add_user_notification_listener(::user::notification_listener * pusernotificationlistener)
    {
-      
-      if(::is_set(plistener))
+
+      m_notificationlistenera.add(pusernotificationlistener);
+
+   }
+
+
+   void window::on_keyboard_layout_change(const_char_pointer pszKeyboardLayoutId)
+   {
+
+      for (auto plistener : m_notificationlistenera)
       {
-         
-         if(plistener->m_enotificationa.contains(::user::e_notification_keyboard_layout_change))
+
+         if (::is_set(plistener))
          {
-            
-            plistener->on_keyboard_layout_change(pszKeyboardLayoutId);
-            
-         }
-         
-      }
-      
-   }
-   
-}
 
-   void window::set_context_org(draw2d::graphics_pointer& pgraphics)
+            if (plistener->m_enotificationa.contains(::user::e_notification_keyboard_layout_change))
+            {
+
+               plistener->on_keyboard_layout_change(pszKeyboardLayoutId);
+
+            }
+
+         }
+
+      }
+
+   }
+
+   void window::set_context_org(draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
 
@@ -1037,7 +1088,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
 
 
-   //   void window::set_cursor_position(const ::int_point & pointCursor)
+   //   void window::set_cursor_position(const ::i32_point & pointCursor)
    //   {
    //
    //      m_pointCursor = pointCursor;
@@ -1045,7 +1096,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //   }
    //
    //
-   //   void window::get_cursor_position(::int_point * ppointCursor)
+   //   void window::get_cursor_position(::i32_point * ppointCursor)
    //   {
    //
    //      *ppointCursor = m_pointCursor;
@@ -1061,22 +1112,26 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
       //}
 
 
-   class placement_log* window::placement_log()
+   class placement_log * window::placement_log()
    {
-      
-      if(!m_pplacementlog)
+
+      if (!m_pplacementlog)
       {
-         
+
          construct_newø(m_pplacementlog);
-         
+
       }
+
+      auto timeRecent = maximum(3_s, 5.0 * 1.0/m_frequencyProdevianFramesPerSecond);
+
+      m_pplacementlog->m_timeRecent = timeRecent;
 
       return m_pplacementlog;
 
    }
 
 
-   double window::get_top_margin()
+   ::f64 window::get_top_margin()
    {
 
       return 0.;
@@ -1100,7 +1155,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   //::color::color window::screen_pixel(int x, int y)
+   //::color::color window::screen_pixel(::i32 x, ::i32 y)
    //{
 
    //   return screen_pixel(x, y);
@@ -1116,10 +1171,10 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   ::windowing::display* window::display()
+   ::windowing::display * window::display()
    {
 
-      if(!m_pacmewindowingdisplayWindow)
+      if (!m_pacmewindowingdisplayWindow)
       {
 
          auto psystem = ::system();
@@ -1130,12 +1185,12 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
       }
 
-      return m_pacmewindowingdisplayWindow.raw_cast < ::windowing::display>();
+      return m_pacmewindowingdisplayWindow.raw_cast <::windowing::display>();
 
    }
 
 
-   ::user::copydesk* window::copydesk()
+   ::user::copydesk * window::copydesk()
    {
 
       if (!m_pcopydesk)
@@ -1282,7 +1337,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    void window::destroy_window()
    {
 
-      auto strType = ::platform::type(user_interaction()).name();
+      auto strType = ::platform::type(m_pacmeuserinteraction).name();
 
       if (strType.contains("main_frame"))
       {
@@ -1291,13 +1346,13 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
       }
 
-      if (user_interaction())
+      if (m_pacmeuserinteraction)
       {
 
-         if (!user_interaction()->has_destroying_flag())
+         if (!m_pacmeuserinteraction->has_destroying_flag())
          {
 
-            user_interaction()->set_flag(e_flag_destroying);
+            m_pacmeuserinteraction->set_flag(e_flag_destroying);
 
          }
 
@@ -1394,7 +1449,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 //      
 //   }
 
-   void window::on_a_system_menu_item(::operating_system::a_system_menu_item* psystemmenuitem, ::user::activation_token* puseractivationtoken)
+   void window::on_a_system_menu_item(::operating_system::a_system_menu_item * psystemmenuitem, ::user::activation_token * puseractivationtoken)
    {
 
       ::string strActionName(psystemmenuitem->m_strAtom);
@@ -1477,53 +1532,60 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    void window::on_window_configuration_change()
    {
 
-      auto r = ::int_rectangle(m_pointWindow, m_sizeWindow);
+      auto r = ::i32_rectangle(m_pointWindow, m_sizeWindow);
 
-      user_interaction()->_on_configure_notify_unlocked(r);
+      auto puserinteraction = user_interaction();
+
+      if (puserinteraction)
+      {
+
+         puserinteraction->_on_configure_notify_unlocked(r);
+
+      }
 
    }
 
 
-   void window::_on_configure_notify_unlocked(const ::int_rectangle& rectangle)
+   void window::_on_configure_notify_unlocked(const ::i32_rectangle & rectangle)
    {
 
       m_pointWindow = rectangle.top_left();
 
       m_sizeWindow = rectangle.size();
-      
+
       auto puserinteraction = user_interaction();
-      
-      if(puserinteraction)
+
+      if (puserinteraction)
       {
-         
+
          puserinteraction->_on_configure_notify_unlocked(rectangle);
-         
+
       }
 
    }
 
 
-   void window::_on_reposition_notify_unlocked(const ::int_point& point)
+   void window::_on_reposition_notify_unlocked(const ::i32_point & point)
    {
 
       m_pointWindow = point;
-      
+
       auto puserinteraction = user_interaction();
-      
-      if(puserinteraction)
+
+      if (puserinteraction)
       {
-         
+
          puserinteraction->_on_reposition_notify_unlocked(point);
-         
+
       }
 
    }
 
 
-   void window::_on_reposition(int x, int y)
+   void window::_on_reposition(::i32 x, ::i32 y)
    {
 
-      //::int_point p(x, y);
+      //::i32_point p(x, y);
 
       //if (m_pointWindow != p)
       //{
@@ -1550,7 +1612,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
                // {
                //
-               //    auto r = ::int_rectangle(m_pointWindow, m_sizeWindow);
+               //    auto r = ::i32_rectangle(m_pointWindow, m_sizeWindow);
                //
                //    _on_configure_notify_unlocked(r);
                //
@@ -1580,7 +1642,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   void window::_on_size(int cx, int cy)
+   void window::_on_size(::i32 cx, ::i32 cy)
    {
 
       auto psize = create_newø<::message::size>();
@@ -1597,7 +1659,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
       message_handler(psize);
 
-      // ::int_size s(cx, cy);
+      // ::i32_size s(cx, cy);
       //
       // informationf("::windowing_q6::window::_on_size(%d, %d)", cx, cy);
       // informationf("::windowing_q6::window::_on_size this->m_sizeWindow (%d, %d)", m_sizeWindow.cx, m_sizeWindow.cy);
@@ -1616,7 +1678,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
       //    //
       //    // // {
       //    // //
-      //    // //    auto r = ::int_rectangle(m_pointWindow, m_sizeWindow);
+      //    // //    auto r = ::i32_rectangle(m_pointWindow, m_sizeWindow);
       //    // //
       //    // //    _on_configure_notify_unlocked(r);
       //    // //
@@ -1667,7 +1729,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //}
 
 
-   void window::set_window_text(const ::scoped_string& scopedstr)
+   void window::set_window_text(const ::scoped_string & scopedstr)
    {
 
       throw ::interface_only();
@@ -1683,7 +1745,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //   }
 
 
-   //   character_count window::get_window_text(char * pszStringBuf, character_count nMaxCount)
+   //   character_count window::get_window_text(char_pointer pszStringBuf, character_count nMaxCount)
    //   {
    //
    //      throw ::interface_only();
@@ -1711,7 +1773,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //   }
 
 
-   void window::on_layout(::draw2d::graphics_pointer& pgraphics)
+   void window::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       throw ::interface_only();
@@ -1729,7 +1791,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   unsigned int window::ArrangeIconicWindows()
+   ::u32 window::ArrangeIconicWindows()
    {
 
       throw ::interface_only();
@@ -1746,7 +1808,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   bool window::window_rect_from_os(::int_rectangle* prectangle)
+   bool window::window_rect_from_os(::i32_rectangle * prectangle)
    {
 
       return false;
@@ -1754,7 +1816,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   bool window::client_rect_from_os(::int_rectangle* prectangle)
+   bool window::client_rect_from_os(::i32_rectangle * prectangle)
    {
 
       return false;
@@ -1762,7 +1824,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   void window::route_command(::message::command* pcommand, bool bRouteToKeyDescendant)
+   void window::route_command(::message::command * pcommand, bool bRouteToKeyDescendant)
    {
 
       throw ::interface_only();
@@ -1796,7 +1858,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    // }
    //
    //
-   // void window::set_oswindow(::::acme::windowing::window * acmewindowingwindow)
+   // void window::set_oswindow(::acme::windowing::window * acmewindowingwindow)
    // {
    //
    //    _set_oswindow(oswindow);
@@ -1820,7 +1882,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    // }
    //
    //
-   // void window::_set_oswindow(::::acme::windowing::window * acmewindowingwindow)
+   // void window::_set_oswindow(::acme::windowing::window * acmewindowingwindow)
    // {
    //
    //    throw interface_only();
@@ -1842,7 +1904,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   bool window::GetUpdateRect(::int_rectangle* prectangle, bool bErase)
+   bool window::GetUpdateRect(::i32_rectangle * prectangle, bool bErase)
    {
 
       throw ::interface_only();
@@ -1852,7 +1914,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   int window::GetUpdateRgn(::draw2d::region* pRgn, bool bErase)
+   ::i32 window::GetUpdateRgn(::draw2d::region * pRgn, bool bErase)
    {
 
       return 0;
@@ -1867,28 +1929,28 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   void window::InvalidateRect(const ::int_rectangle* rectangle, bool bErase)
+   void window::InvalidateRect(const ::i32_rectangle * rectangle, bool bErase)
    {
 
 
    }
 
 
-   void window::InvalidateRgn(::draw2d::region* pRgn, bool bErase)
+   void window::InvalidateRgn(::draw2d::region * pRgn, bool bErase)
    {
 
 
    }
 
 
-   void window::ValidateRect(const ::int_rectangle* prectangle)
+   void window::ValidateRect(const ::i32_rectangle * prectangle)
    {
 
 
    }
 
 
-   void window::ValidateRgn(::draw2d::region* pRgn)
+   void window::ValidateRgn(::draw2d::region * pRgn)
    {
 
 
@@ -1918,7 +1980,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   //bool window::RedrawWindow(const ::int_rectangle & rectangleUpdate, ::draw2d::region * prgnUpdate, unsigned int flags)
+   //bool window::RedrawWindow(const ::i32_rectangle & rectangleUpdate, ::draw2d::region * prgnUpdate, ::u32 flags)
    //{
 
    //   throw ::interface_only();
@@ -1949,7 +2011,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
 
    // the active interaction_impl applies only to top-level (frame windows)
-   ::user::interaction* window::get_active_window()
+   ::user::interaction * window::get_active_window()
    {
 
       throw ::interface_only();
@@ -1980,7 +2042,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
 
    // the foreground interaction_impl applies only to top-level windows (frame windows)
-   void window::set_foreground_window(::user::activation_token* puseractivationtoken)
+   void window::set_foreground_window(::user::activation_token * puseractivationtoken)
    {
 
       throw ::interface_only();
@@ -1988,7 +2050,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   void window::_set_foreground_window_unlocked(::user::activation_token* puseractivationtoken)
+   void window::_set_foreground_window_unlocked(::user::activation_token * puseractivationtoken)
    {
 
       throw ::interface_only();
@@ -1996,7 +2058,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   ::user::interaction* window::get_foreground_window()
+   ::user::interaction * window::get_foreground_window()
    {
 
       throw ::interface_only();
@@ -2023,7 +2085,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   ::user::interaction* window::get_desktop_window()
+   ::user::interaction * window::get_desktop_window()
    {
 
       throw ::interface_only();
@@ -2033,7 +2095,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   ::windowing::window* window::get_next_window(unsigned int nFlag)
+   ::windowing::window * window::get_next_window(::u32 nFlag)
    {
 
       throw ::interface_only();
@@ -2043,7 +2105,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   ::windowing::window* window::get_top_window()
+   ::windowing::window * window::get_top_window()
    {
 
       throw ::interface_only();
@@ -2053,7 +2115,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   ::windowing::window* window::get_window(unsigned int nCmd)
+   ::windowing::window * window::get_window(::u32 nCmd)
    {
 
       throw ::interface_only();
@@ -2063,7 +2125,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   ::windowing::window* window::get_last_active_popup()
+   ::windowing::window * window::get_last_active_popup()
    {
 
       throw ::interface_only();
@@ -2093,7 +2155,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //}
 
 
-   void window::set_parent(::windowing::window* pwindowNewParent)
+   void window::set_parent(::windowing::window * pwindowNewParent)
    {
 
       throw ::interface_only();
@@ -2101,7 +2163,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   ::windowing::window* window::window_get_owner()
+   ::windowing::window * window::window_get_owner()
    {
 
       throw ::interface_only();
@@ -2113,15 +2175,15 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
    ::operating_system::window window::get_owner_operating_system_window()
    {
-   
-       throw ::interface_only();
-   
-       return {};
-   
+
+      throw ::interface_only();
+
+      return {};
+
    }
 
 
-   void window::set_owner(::windowing::window* pwindowNewOwner)
+   void window::set_owner(::windowing::window * pwindowNewOwner)
    {
 
       throw ::interface_only();
@@ -2129,7 +2191,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   int_point window::GetCaretPos()
+   i32_point window::GetCaretPos()
    {
 
       throw ::interface_only();
@@ -2139,7 +2201,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   void window::SetCaretPos(const ::int_point& point)
+   void window::SetCaretPos(const ::i32_point & point)
    {
 
       throw ::interface_only();
@@ -2171,7 +2233,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   ::pointer<::windowing::icon> window::load_icon(const ::payload& payloadFile)
+   ::pointer<::windowing::icon> window::load_icon(const ::payload & payloadFile)
    {
 
       auto picon = createø<icon>();
@@ -2183,14 +2245,14 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
       }
 
-      picon->load_file(payloadFile);
+      picon->set_file(payloadFile);
 
       return picon;
 
    }
 
 
-   void window::set_icon(::windowing::icon* picon)
+   void window::set_icon(::windowing::icon * picon)
    {
 
       m_picon = picon;
@@ -2214,7 +2276,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //}
 
 
-   ::windowing::cursor* window::get_mouse_cursor()
+   ::windowing::cursor * window::get_mouse_cursor()
    {
 
       return m_pcursor;
@@ -2222,18 +2284,18 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   //   ::int_point window::get_mouse_cursor_host_position()
+   //   ::i32_point window::get_mouse_cursor_host_position()
    //   {
    //
-   //      return ::int_point(0, 0);
+   //      return ::i32_point(0, 0);
    //
    //   }
    //
    //
-   //   ::int_point window::get_mouse_cursor_absolute_position()
+   //   ::i32_point window::get_mouse_cursor_absolute_position()
    //   {
    //
-   //      return ::int_point(0, 0);
+   //      return ::i32_point(0, 0);
    //
    //   }
 
@@ -2246,7 +2308,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   void window::on_set_parent(::user::interaction* pinteraction)
+   void window::on_set_parent(::user::interaction * pinteraction)
    {
 
       throw ::interface_only();
@@ -2254,7 +2316,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   bool window::get_rect_normal(::int_rectangle* prectangle)
+   bool window::get_rect_normal(::i32_rectangle * prectangle)
    {
 
       throw ::interface_only();
@@ -2280,7 +2342,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   void window::_window_show_change_visibility(::e_display edisplay, const ::user::activation& useractivation)
+   void window::_window_show_change_visibility(::e_display edisplay, const ::user::activation & useractivation)
    {
 
       throw ::interface_only();
@@ -2288,7 +2350,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   //void window::non_top_most_upper_window_rects(::int_rectangle_array_base & recta)
+   //void window::non_top_most_upper_window_rects(::i32_rectangle_array_base & recta)
    //{
 
    //   throw ::interface_only();
@@ -2333,79 +2395,103 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //}
 
 
-   float window::get_dpi_for_window()
-   {
+//   ::f32 window::get_dpi_for_window()
+//   {
+//
+//      return 96.0f;
+//
+//   }
+//
+//
+//   ::f32 window::get_density_for_window()
+//   {
+//
+//      return 1.0f;
+//
+//   }
+//
+//
+//   ::f32 window::get_font_scale_for_window()
+//   {
+//
+//      return 96.0f;
+//
+//   }
+//
+//
+//   ::f32 window::get_text_scale_for_window()
+//   {
+//
+//      return get_density_for_window() * get_font_scale_for_window();
+//
+//   }
+//
+//
+//   ::f32 window::scaler()
+//   {
+//
+//      return get_text_scale_for_window();
+//
+//   }
+//
+//
+//   ::f32 window::dpiy(::f32 y)
+//   {
+//
+//      ::f32 fDpi = get_dpi_for_window();
+//
+//      return y * fDpi / 96.f;
+//
+//   }
+//
+//
+//   ::f32 window::dpix(::f32 x)
+//   {
+//
+//      ::f32 fDpi = get_dpi_for_window();
+//
+//      return x * fDpi / 96.f;
+//
+//   }
+//
+//
+//   ::f32 window::point_dpi(::f32 points)
+//   {
+//
+//      ::f32 fDpi = get_dpi_for_window();
+//
+//      return points * fDpi / 72.f;
+//
+//   }
+//
+//
+//   ::f32 window::y_dpi(::f32 y)
+//   {
+//
+//      ::f32 fDpi = get_dpi_for_window();
+//
+//      return y / fDpi;
+//
+//   }
+//
+//
+//   ::f32 window::x_dpi(::f32 x)
+//   {
+//
+//      ::f32 fDpi = get_dpi_for_window();
+//
+//      return x / fDpi;
+//
+//   }
 
-      return 96.0f;
+
+   void window::on_redraw_window(::u32 flags)
+   {
 
    }
 
 
-   float window::get_density_for_window()
-   {
-
-      return 1.0f;
-
-   }
-
-
-   float window::dpiy(float y)
-   {
-
-      float fDpi = get_dpi_for_window();
-
-      return y * fDpi / 96.f;
-
-   }
-
-
-   float window::dpix(float x)
-   {
-
-      float fDpi = get_dpi_for_window();
-
-      return x * fDpi / 96.f;
-
-   }
-
-
-   float window::point_dpi(float points)
-   {
-
-      float fDpi = get_dpi_for_window();
-
-      return points * fDpi / 72.f;
-
-   }
-
-
-   float window::y_dpi(float y)
-   {
-
-      float fDpi = get_dpi_for_window();
-
-      return y / fDpi;
-
-   }
-
-
-   float window::x_dpi(float x)
-   {
-
-      float fDpi = get_dpi_for_window();
-
-      return x / fDpi;
-
-   }
-
-
-   void window::on_redraw_window(unsigned int flags)
-   {
-
-   }
-
-
-   bool window::is_child_of(const ::windowing::window* pwindowAscendantCandidate) const
+   bool window::is_child_of(const ::windowing::window * pwindowAscendantCandidate) const
    {
 
       return false;
@@ -2429,13 +2515,13 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //   }
 
 
-   void window::full_screen(const ::int_rectangle& rectangle)
+   void window::full_screen(const ::i32_rectangle & rectangle)
    {
 
    }
 
 
-   ::windowing::windowing* window::windowing()
+   ::windowing::windowing * window::windowing()
    {
 
       return system()->windowing();
@@ -2515,7 +2601,34 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   bool window::client_to_screen(::int_point* ppoint)
+   ::f64 window::get_full_hd_factor()
+   {
+
+      auto rScreen = get_screen_rectangle();
+
+      auto wScreenNormal = (::f64)rScreen.size().maximum();
+      auto hScreenNormal = (::f64)rScreen.size().minimum();
+
+      auto fX = wScreenNormal / 1920.0;
+      auto fY = hScreenNormal / 1080.0;
+
+      auto f = minimum(fX, fY);
+
+      return f;
+
+
+   }
+
+
+   ::i32_rectangle window::get_screen_rectangle()
+   {
+
+      return { 0., 0., 1920., 1080.0 };
+
+   }
+
+
+   bool window::client_to_screen(::i32_point * ppoint)
    {
 
       return true;
@@ -2523,7 +2636,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   bool window::screen_to_client(::int_point* ppoint)
+   bool window::screen_to_client(::i32_point * ppoint)
    {
 
       return true;
@@ -2541,7 +2654,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
    bool window::is_window()
    {
-      
+
       throw ::interface_only();
 
       return false;
@@ -2610,8 +2723,8 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   bool window::on_set_window_position(const class ::zorder& zorder, int x, int y, int cx, int cy,
-      const ::user::activation& useractivation, bool bNoZorder, bool bNoMove, bool bNoSize,
+   bool window::on_set_window_position(const class ::zorder & zorder, ::i32 x, ::i32 y, ::i32 cx, ::i32 cy,
+      const ::user::activation & useractivation, bool bNoZorder, bool bNoMove, bool bNoSize,
       ::e_display edisplay)
    {
 
@@ -2620,8 +2733,8 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   bool window::set_window_position(const class ::zorder& zorder, int x, int y, int cx, int cy,
-      const ::user::activation& useractivation, bool bNoZorder, bool bNoMove, bool bNoSize,
+   bool window::set_window_position(const class ::zorder & zorder, ::i32 x, ::i32 y, ::i32 cx, ::i32 cy,
+      const ::user::activation & useractivation, bool bNoZorder, bool bNoMove, bool bNoSize,
       ::e_display edisplay)
    {
 
@@ -2632,9 +2745,9 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   bool window::_set_window_position(const class ::zorder& zorder, int x, int y, int cx, int cy,
-      const ::user::activation& useractivation, bool bNoZorder, bool bNoMove, bool bNoSize,
-      ::e_display edisplay, unsigned int nOverrideFlags)
+   bool window::_set_window_position(const class ::zorder & zorder, ::i32 x, ::i32 y, ::i32 cx, ::i32 cy,
+      const ::user::activation & useractivation, bool bNoZorder, bool bNoMove, bool bNoSize,
+      ::e_display edisplay, ::u32 nOverrideFlags)
    {
 
       return true;
@@ -2646,10 +2759,10 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    {
 
       // Request / Incoming changes / Prepare Internal Buffer
-      auto& stateOutput = user_interaction()->layout().m_statea[::user::e_layout_design];
+      auto & stateOutput = user_interaction()->layout().m_statea[::user::e_layout_design];
 
       // Current/Previous Window State
-      auto& stateWindow = user_interaction()->layout().m_statea[::user::e_layout_window];
+      auto & stateWindow = user_interaction()->layout().m_statea[::user::e_layout_window];
 
       //bool bSetWindowPosition = true;
 
@@ -2676,13 +2789,13 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
       bool bZ = zOutput.is_change_request();
 
-      if (bVisibilityChange || bZ || activationOutput.is_change_request())
+      if (bVisibilityChange || bZ || activationOutput.is_activation_request())
       {
 
          informationf("::windowing::window::configure_window_unlocked bVisibilityChange(%d) bZ(%d) bActivation(%d)",
-            (int)bVisibilityChange,
-            (int)bZ,
-            (int)(activationOutput.is_change_request()));
+            (::i32)bVisibilityChange,
+            (::i32)bZ,
+            (::i32)(activationOutput.is_activation_request()));
 
          information() << "::windowing::window::configure_window_unlocked displayRequest : " << edisplayOutput;
 
@@ -2708,7 +2821,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   bool window::strict_set_window_position_unlocked(bool& bChangedPosition, bool& bChangedSize)
+   bool window::strict_set_window_position_unlocked(bool & bChangedPosition, bool & bChangedSize)
    {
 
       if (!user_interaction())
@@ -2725,7 +2838,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   bool window::strict_set_window_position_unlocked(bool& bChangedPosition, bool& bChangedSize, const ::int_rectangle& rectangle)
+   bool window::strict_set_window_position_unlocked(bool & bChangedPosition, bool & bChangedSize, const ::i32_rectangle & rectangle)
    {
 
       auto pointOutput = rectangle.origin();
@@ -2757,12 +2870,12 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
       if (bChangedPosition || bChangedSize)
       {
 
-         ::int_rectangle rectangleOutput(pointOutput, sizeOutput);
+         ::i32_rectangle rectangleOutput(pointOutput, sizeOutput);
 
          //information() << "::windowing::window::_set_window_position_unlocked l:" << r.left << ", t:" << r.top
          //              << ", r:" << r.right << ", b:" << r.bottom << ", thrd:" << ::current_task_index();
 
-         static ::int_point s_pointInitialTopRight;
+         static ::i32_point s_pointInitialTopRight;
 
          if (s_pointInitialTopRight.is_null())
          {
@@ -2801,9 +2914,9 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    bool window::set_window_position_unlocked()
    {
 
-      auto& stateSketch = user_interaction()->layout().m_statea[::user::e_layout_sketch];
+      auto & stateSketch = user_interaction()->layout().m_statea[::user::e_layout_sketch];
 
-      auto& stateDesign = user_interaction()->layout().m_statea[::user::e_layout_design];
+      auto & stateDesign = user_interaction()->layout().m_statea[::user::e_layout_design];
 
       if (stateSketch.m_size != stateDesign.m_size || stateSketch.origin() != stateDesign.origin())
       {
@@ -2811,6 +2924,9 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
          return false;
 
       }
+
+      bool bArbitraryPositioning = user_interaction()
+         && (user_interaction()->m_ewindowflag & e_window_flag_arbitrary_positioning);
 
       auto pointDesign = stateDesign.origin();
 
@@ -2821,7 +2937,8 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
       if (bMove)
       {
 
-         if (system()->acme_windowing()->get_ewindowing() == ::windowing::e_windowing_wayland)
+         if (!bArbitraryPositioning
+            && system()->acme_windowing()->get_ewindowing() == ::windowing::e_windowing_wayland)
          {
 
             bMove = false;
@@ -2841,7 +2958,8 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
       if (bSize)
       {
 
-         if (system()->acme_windowing()->get_ewindowing() == ::windowing::e_windowing_wayland)
+         if (!bArbitraryPositioning
+            && system()->acme_windowing()->get_ewindowing() == ::windowing::e_windowing_wayland)
          {
 
             bSize = false;
@@ -2854,10 +2972,10 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
       }
 
       // Request / Incoming changes / Prepare Internal Buffer
-      auto& stateOutput = user_interaction()->layout().m_statea[::user::e_layout_design];
+      auto & stateOutput = user_interaction()->layout().m_statea[::user::e_layout_design];
 
       // Current/Previous Window State
-      auto& stateWindow = user_interaction()->layout().m_statea[::user::e_layout_window];
+      auto & stateWindow = user_interaction()->layout().m_statea[::user::e_layout_window];
 
       //bool bSetWindowPosition = true;
 
@@ -2893,7 +3011,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
       }
 
-      bool bActivate = activationOutput.is_change_request();
+      bool bActivate = activationOutput.is_activation_request();
 
       if (bMove || bSize
          || bVisibilityChange || bZ || bActivate)
@@ -2901,7 +3019,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
          debug() << "windowing::window::set_window_position_unlocked";
 
-         ::int_rectangle r(pointDesign, sizeOutput);
+         ::i32_rectangle r(pointDesign, sizeOutput);
 
          debug() << "bMove : " << bMove
             << ", bSize : " << bSize
@@ -2913,7 +3031,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
          //information() << "::windowing::window::_set_window_position_unlocked l:" << r.left << ", t:" << r.top
          //              << ", r:" << r.right << ", b:" << r.bottom << ", thrd:" << ::current_task_index();
 
-         static ::int_point s_pointInitialTopRight;
+         static ::i32_point s_pointInitialTopRight;
 
          if (s_pointInitialTopRight.is_null())
          {
@@ -2974,8 +3092,8 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
 
 
-   bool window::_set_window_position_unlocked(const class ::zorder& zorder, int x, int y, int cx, int cy,
-      const ::user::activation& useractivation, bool bNoZorder, bool bNoMove,
+   bool window::_set_window_position_unlocked(const class ::zorder & zorder, ::i32 x, ::i32 y, ::i32 cx, ::i32 cy,
+      const ::user::activation & useractivation, bool bNoZorder, bool bNoMove,
       bool bNoSize, ::e_display edisplay)
    {
 
@@ -2996,7 +3114,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
 
    bool
-      window::_configure_window_unlocked(const class ::zorder& zorder, const ::user::activation& useractivation, bool bNoZorder,
+      window::_configure_window_unlocked(const class ::zorder & zorder, const ::user::activation & useractivation, bool bNoZorder,
          ::e_display edisplay)
    {
 
@@ -3007,7 +3125,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   bool window::_strict_set_window_position_unlocked(int x, int y, int cx, int cy, bool bNoMove, bool bNoSize)
+   bool window::_strict_set_window_position_unlocked(::i32 x, ::i32 y, ::i32 cx, ::i32 cy, bool bNoMove, bool bNoSize)
    {
 
       if (!is_window_zoomed() && !is_full_screen())
@@ -3022,7 +3140,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
             if (bSize)
             {
 
-               set_rectangle_unlocked(::int_rectangle_dimension(x, y, cx, cy));
+               set_rectangle_unlocked(::i32_rectangle_dimension(x, y, cx, cy));
 
             }
             else
@@ -3099,14 +3217,14 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
       //}
 
 
-   //   void window::_window_request_presentation_set_window_position_unlocked(const class ::zorder& zorder, int x, int y, int cx, int cy, const ::user::e_activation& useractivation, bool bNoZorder, bool bNoMove, bool bNoSize, bool bShow, bool bHide)
+   //   void window::_window_request_presentation_set_window_position_unlocked(const class ::zorder& zorder, ::i32 x, ::i32 y, ::i32 cx, ::i32 cy, const ::user::e_activation& useractivation, bool bNoZorder, bool bNoMove, bool bNoSize, bool bShow, bool bHide)
    //   {
    //
    //
    //   }
 
 
-   void window::frame_toggle_restore(::user::activation_token* puseractivationtoken)
+   void window::frame_toggle_restore(::user::activation_token * puseractivationtoken)
    {
 
       user_interaction()->frame_toggle_restore(puseractivationtoken);
@@ -3253,7 +3371,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   void window::on_touch_down(int xHost, int yHost, int xAbsolute, int yAbsolute)
+   void window::on_touch_down(::i32 xHost, ::i32 yHost, ::i32 xAbsolute, ::i32 yAbsolute)
    {
 
       ::lparam lparam(xHost, yHost);
@@ -3273,7 +3391,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   void window::on_touch_drag(int xHost, int yHost, int xAbsolute, int yAbsolute)
+   void window::on_touch_drag(::i32 xHost, ::i32 yHost, ::i32 xAbsolute, ::i32 yAbsolute)
    {
 
       ::lparam lparam(xHost, yHost);
@@ -3291,7 +3409,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   void window::on_touch_up(int xHost, int yHost, int xAbsolute, int yAbsolute)
+   void window::on_touch_up(::i32 xHost, ::i32 yHost, ::i32 xAbsolute, ::i32 yAbsolute)
    {
 
       ::lparam lparam(xHost, yHost);
@@ -3309,7 +3427,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   void window::on_size(int w, int h)
+   void window::on_size(::i32 w, ::i32 h)
    {
 
       ::lparam lparam(w, h);
@@ -3319,7 +3437,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   void window::on_text(const ::ansi_character* pansisz, character_count length)
+   void window::on_text(const ::ansi_character * pansisz, character_count length)
 
    {
 
@@ -3335,14 +3453,14 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   void window::on_text(const ::wd16_character* pwd16sz, character_count length)
+   void window::on_text(const ::wd16_character * pwd16sz, character_count length)
    {
 
 
    }
 
 
-   void window::on_text(const ::wd32_character* pwd32sz, character_count length)
+   void window::on_text(const ::wd32_character * pwd32sz, character_count length)
    {
 
 
@@ -3412,7 +3530,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
       // }
 
-      if (!this->task_get_run())
+      if (!this->should_run())
       {
 
          //return false;
@@ -3422,9 +3540,9 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
       bool bWindowsApplyVisual = true;
 
-      auto& edisplayOutput = puserinteraction->const_layout().output().m_edisplay;
+      auto & edisplayOutput = puserinteraction->const_layout().output().m_edisplay;
 
-      auto& edisplayDesign = puserinteraction->const_layout().design().m_edisplay;
+      auto & edisplayDesign = puserinteraction->const_layout().design().m_edisplay;
 
       if (edisplayOutput != edisplayDesign)
       {
@@ -3442,7 +3560,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
       timeUpdateScreenPost.Now();
 
-      informationf("timeBetweenUpdateBufferAndUpdateScreen " + as_string(e1.floating_millisecond().m_d) + "ms\n");
+      informationf("timeBetweenUpdateBufferAndUpdateScreen " + as_string(e1.floating_millisecond().m_f64) + "ms\n");
 
 #endif
 
@@ -3464,7 +3582,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
       auto e2 = timeUpdateScreenPost.elapsed();
 
-      informationf("timeUpdateScreenPost " + as_string(e2.floating_millisecond().m_d) + "ms\n");
+      informationf("timeUpdateScreenPost " + as_string(e2.floating_millisecond().m_f64) + "ms\n");
 
 #endif
 
@@ -3496,7 +3614,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   bool window::defer_perform_entire_reposition_process(::user::mouse* pmouse)
+   bool window::defer_perform_entire_reposition_process(::user::mouse * pmouse)
    {
 
       return false;
@@ -3504,7 +3622,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   bool window::defer_perform_entire_resizing_process(::experience::enum_frame eframeSizing, ::user::mouse* pmouse)
+   bool window::defer_perform_entire_resizing_process(const ::experience::e_frame & eframeSizing, ::user::mouse * pmouse)
    {
 
       return false;
@@ -3512,7 +3630,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   void window::final_mouse_message_handling(::message::mouse* pmouse)
+   void window::final_mouse_message_handling(::message::mouse * pmouse)
    {
 
       //information() << "pmouse set";
@@ -3520,7 +3638,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
       try
       {
 
-         ::windowing::cursor* pcursor = nullptr;
+         ::windowing::cursor * pcursor = nullptr;
 
          //if(::is_set(pimpl))
          {
@@ -3609,7 +3727,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   ::user::interaction* window::user_interaction()
+   ::user::interaction * window::user_interaction()
    {
 
       ::cast < ::user::interaction > puserinteraction = m_pacmeuserinteraction;
@@ -3627,15 +3745,15 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
 
 
-   ::user::interaction* window::user_interaction() const
+   ::user::interaction * window::user_interaction() const
    {
 
-      return const_cast <window*>(this)->user_interaction();
+      return const_cast <window *>(this)->user_interaction();
 
    }
 
 
-   ::user::interaction* window::owner_interaction()
+   ::user::interaction * window::owner_interaction()
    {
 
       ::cast < ::user::interaction > pinteraction = user_interaction();
@@ -3659,7 +3777,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   ::trace_statement& window::trace_statement_prefix(::trace_statement& statement) const
+   ::trace_statement & window::trace_statement_prefix(::trace_statement & statement) const
    {
 
       statement << "window  ";
@@ -3689,7 +3807,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   ::int_point window::windowing_popup_origin()
+   ::i32_point window::windowing_popup_origin()
    {
 
       auto p = user_interaction()->const_layout().sketch().origin();
@@ -3711,7 +3829,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   ::int_size window::windowing_popup_size()
+   ::i32_size window::windowing_popup_size()
    {
 
       auto s = user_interaction()->const_layout().sketch().size();
@@ -3729,7 +3847,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   bool window::is_satellite_window()
+   ::i32_boolean window::is_satellite_window()
    {
 
       return user_interaction()->m_ewindowflag & e_window_flag_satellite_window;
@@ -3737,7 +3855,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   ::windowing::window* window::owner_window()
+   ::windowing::window * window::owner_window()
    {
 
       ::cast < ::windowing::window  > pwindowingwindow = user_interaction()->owner_window();
@@ -3762,7 +3880,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   void window::defer_show_system_menu(::user::mouse* pmouse)
+   void window::defer_show_system_menu(::user::mouse * pmouse)
    {
 
    }
@@ -3774,18 +3892,18 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //      return m_pmessagequeue;
    //
    //   }
-   void window::pick_browse(const ::function < void(const ::file::path& path) >& callback)
+   void window::pick_browse(const ::function < void(const ::file::path & path) > & callback)
    {
    }
    void window::pick_media(const_char_pointer pszMediaType)
    {
    }
-   void window::on_prompt_write_file(::user::controller* pusercontroller)
+   void window::on_prompt_write_file(::user::controller * pusercontroller)
    {
 
    }
 
-   void window::set_opacity(double dOpacity)
+   void window::set_opacity(::f64 dOpacity)
    {
 
 
@@ -3854,7 +3972,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //}
 
 
-   ::pointer<::mutex> window::draw_mutex()
+   ::pointer<::parallelization::mutex> window::draw_mutex()
    {
 
       if (m_pmutexDraw == nullptr)
@@ -3866,7 +3984,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
 #endif
 
-         constructø(m_pmutexDraw);
+         m_pmutexDraw = create_newø<::parallelization::mutex>();
 
       }
 
@@ -3982,7 +4100,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   void window::create_message_queue(::user::interaction* pinteraction, const ::scoped_string & scopedstrName)
+   void window::create_message_queue(::user::interaction * pinteraction, const ::scoped_string & scopedstrName)
    {
 
       if (_is_window())
@@ -4009,7 +4127,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
          //create_host(pinteraction, e_parallelization_synchronous);
          //create_host(pinteraction);
-         create_window();
+         create_window(e_parallelization_asynchronous);
 
       }
 
@@ -4037,7 +4155,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 //      return false;
 //   }
 //
-//   void window::GetScrollBarInfo(int idObject,PSCROLLBARINFO psbi) const
+//   void window::GetScrollBarInfo(::i32 idObject,PSCROLLBARINFO psbi) const
 //   {
 //      __UNREFERENCED_PARAMETER(idObject);
 //      __UNREFERENCED_PARAMETER(psbi);
@@ -4057,7 +4175,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 //#if !defined(LINUX) && !defined(__APPLE__) && !defined(__ANDROID__) && !defined(__BSD__)
 //
 //
-//    ::windowing::window * window::GetAncestor(unsigned int gaFlags) const
+//    ::windowing::window * window::GetAncestor(::u32 gaFlags) const
 //    {
 //
 //       __UNREFERENCED_PARAMETER(gaFlags);
@@ -4069,7 +4187,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 //    }
 //
 //
-//    //void window::AnimateWindow(::time ::time,unsigned int dwFlags)
+//    //void window::AnimateWindow(::time ::time,::u32 dwFlags)
 //    //{
 //    //   __UNREFERENCED_PARAMETER(::time);
 //    //   __UNREFERENCED_PARAMETER(dwFlags);
@@ -4077,7 +4195,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 //    //   return false;
 //    //}
 //
-//    //void window::FlashWindowEx(unsigned int dwFlags,unsigned int uCount,::time tickTimeout)
+//    //void window::FlashWindowEx(::u32 dwFlags,::u32 uCount,::time tickTimeout)
 //    //{
 //    //   __UNREFERENCED_PARAMETER(dwFlags);
 //    //   __UNREFERENCED_PARAMETER(uCount);
@@ -4086,7 +4204,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 //    //   return false;
 //    //}
 //
-//    //void window::SetLayeredWindowAttributes(::color::color crKey,unsigned char bAlpha,unsigned int dwFlags)
+//    //void window::SetLayeredWindowAttributes(::color::color crKey,::u8 bAlpha,::u32 dwFlags)
 //    //{
 //    //   __UNREFERENCED_PARAMETER(crKey);
 //    //   __UNREFERENCED_PARAMETER(bAlpha);
@@ -4095,8 +4213,8 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 //    //   return false;
 //    //}
 //
-//    //void window::UpdateLayeredWindow(::draw2d::graphics * pDCDst,::int_point * pptDst,::int_size * psize,
-//    //      ::draw2d::graphics * pDCSrc,::int_point * pptSrc,::color::color crKey,BLENDFUNCTION * pblend,unsigned int dwFlags)
+//    //void window::UpdateLayeredWindow(::draw2d::graphics * pDCDst,::i32_point * pptDst,::i32_size * psize,
+//    //      ::draw2d::graphics * pDCSrc,::i32_point * pptSrc,::color::color crKey,BLENDFUNCTION * pblend,::u32 dwFlags)
 //    //{
 //    //   __UNREFERENCED_PARAMETER(pDCDst);
 //    //   __UNREFERENCED_PARAMETER(pptDst);
@@ -4112,7 +4230,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 //    //}
 //
 //
-//    //void window::GetLayeredWindowAttributes(::color::color * pcrKey,unsigned char * pbAlpha,unsigned int * pdwFlags) const
+//    //void window::GetLayeredWindowAttributes(::color::color * pcrKey,::u8 * pbAlpha,::u32 * pdwFlags) const
 //    //{
 //    //   __UNREFERENCED_PARAMETER(pcrKey);
 //    //   __UNREFERENCED_PARAMETER(pbAlpha);
@@ -4122,9 +4240,9 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 //    //   return false;
 //    //}
 //
-//    //void window::PrintWindow(::draw2d::graphics_pointer & pgraphics,unsigned int nFlags) const
+//    //void window::PrintWindow(::draw2d::graphics_pointer & pdraw2dgraphics,::u32 nFlags) const
 //    //{
-//    //   __UNREFERENCED_PARAMETER(pgraphics);
+//    //   __UNREFERENCED_PARAMETER(pdraw2dgraphics);
 //    //   __UNREFERENCED_PARAMETER(nFlags);
 //    //   throw ::interface_only();
 //
@@ -4150,7 +4268,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   ::windowing::window* window::from_os_data(void* pdata)
+   ::windowing::window * window::from_os_data(void * pdata)
    {
 
       __UNREFERENCED_PARAMETER(pdata);
@@ -4162,7 +4280,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   void* window::get_os_data() const
+   void * window::get_os_data() const
    {
 
       throw ::interface_only();
@@ -4204,7 +4322,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
 
    // for child windows
-   bool window::pre_create_window(::user::system* pusersystem)
+   bool window::pre_create_window(::user::system * pusersystem)
    {
 
       __UNREFERENCED_PARAMETER(pusersystem);
@@ -4286,7 +4404,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
       }
 
-      //      //      ENSURE_ARG(pusersystem->m_createstruct.lpszName == nullptr || is_string_ok(pusersystem->m_createstruct.lpszName));
+      //      //      ENSURE_ARG(pusersystem->m_createstruct.pszName == nullptr || is_string_ok(pusersystem->m_createstruct.pszName));
       //      //
       //      if (!user_interaction()->pre_create_window(pusersystem))
       //      {
@@ -4323,13 +4441,13 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
       auto puserinteraction = user_interaction();
 
-      int x = puserinteraction->const_layout().sketch().origin().x;
+      ::i32 x = puserinteraction->const_layout().sketch().origin().x;
 
-      int y = puserinteraction->const_layout().sketch().origin().y;
+      ::i32 y = puserinteraction->const_layout().sketch().origin().y;
 
-      int cx = puserinteraction->const_layout().sketch().width();
+      ::i32 cx = puserinteraction->const_layout().sketch().width();
 
-      int cy = puserinteraction->const_layout().sketch().height();
+      ::i32 cy = puserinteraction->const_layout().sketch().height();
 
       m_pointWindow.x = x;
 
@@ -4490,7 +4608,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
       }
 
-      //      ENSURE_ARG(pusersystem->m_createstruct.lpszName == nullptr || is_string_ok(pusersystem->m_createstruct.lpszName));
+      //      ENSURE_ARG(pusersystem->m_createstruct.pszName == nullptr || is_string_ok(pusersystem->m_createstruct.pszName));
       //
       if (!user_interaction()->pre_create_window(pusersystem))
       {
@@ -4669,7 +4787,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //
    //       }
    //
-   //       //user_interaction()->place(int_rectangle_dimension(
+   //       //user_interaction()->place(i32_rectangle_dimension(
    //       //                      pusersystem->m_createstruct.x,
    //       //                      pusersystem->m_createstruct.y,
    //       //                      pusersystem->m_createstruct.cx,
@@ -4918,7 +5036,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //    }
 
 
-   ::color::color window::screen_pixel(int x, int y)
+   ::color::color window::screen_pixel(::i32 x, ::i32 y)
    {
 
       if (::is_null(m_pgraphicsgraphics))
@@ -4932,7 +5050,9 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
       //information() << "screen_pixel window().origin() : " << origin;
 
-      return m_pgraphicsgraphics->get_screen_item()->m_pimage2->pixel(x - origin.x, y - origin.y);
+      auto ppixmapBufferItem = m_pgraphicsgraphics->get_screen_item()->m_pimageBufferItem->map();
+
+      return ppixmapBufferItem->pixel(x - origin.x, y - origin.y);
 
    }
 
@@ -4960,12 +5080,12 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 ////      wstring wstrClassName(scopedstrClassName);
 ////      pusersystem->m_createstruct.lpszClass = wstrClassName;
 ////      wstring wstrWindowName(scopedstrWindowName);
-////      pusersystem->m_createstruct.lpszName = wstrWindowName;
+////      pusersystem->m_createstruct.pszName = wstrWindowName;
 ////
 ////#else
 ////
 ////      pusersystem->m_createstruct.lpszClass = pszClassName;
-////      pusersystem->m_createstruct.lpszName = pszWindowName;
+////      pusersystem->m_createstruct.pszName = pszWindowName;
 ////
 ////#endif
 //
@@ -4993,7 +5113,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //}
 
 
-   void window::last_install_message_routing(::channel* pchannel)
+   void window::last_install_message_routing(::channel * pchannel)
    {
 
       ///USER_MESSAGE_LINK(::user::e_message_create, pchannel, this, &window::on_message_create);
@@ -5025,7 +5145,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   void window::_000OnMouseLeave(::message::message* pmessage)
+   void window::_000OnMouseLeave(::message::message * pmessage)
    {
 
       if (m_bDestroyImplOnly)
@@ -5042,7 +5162,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 #endif
       {
 
-         ::int_point pointInvalid; // For long future hope still : Invalid
+         ::i32_point pointInvalid; // For long future hope still : Invalid
 
          minimum(pointInvalid.x);
          minimum(pointInvalid.y);
@@ -5051,7 +5171,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
          //::pointer<::user::interaction>pinteraction;
 
-         //::int_rectangle rectangleUi;
+         //::i32_rectangle rectangleUi;
 
          //auto psession = session();
 
@@ -5265,7 +5385,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //}
 
 
-   void window::add(::graphics::output_purpose* pgraphicaloutputpurpose)
+   void window::add(::graphics::output_purpose * pgraphicaloutputpurpose)
    {
 
       if (::is_null(pgraphicaloutputpurpose))
@@ -5300,7 +5420,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   void window::erase(::graphics::output_purpose* pgraphicaloutputpurpose)
+   void window::erase(::graphics::output_purpose * pgraphicaloutputpurpose)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -5310,8 +5430,8 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   void window::add_graphical_output_purpose(::particle* pparticleGraphicalOutputPurposeOriginator,
-      ::graphics::enum_output_purpose epurpose)
+   void window::add_graphical_output_purpose(::particle * pparticleGraphicalOutputPurposeOriginator,
+      const ::graphics::e_output_purpose & epurpose)
    {
 
       if (::is_null(pparticleGraphicalOutputPurposeOriginator))
@@ -5331,12 +5451,17 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
       auto poutputpurpose = allocateø::graphics::output_purpose(pparticleGraphicalOutputPurposeOriginator, epurpose);
 
       bool bHadGraphicalOutputPurpose = user_interaction()->has_graphical_output_purpose();
+      bool bHadFpsGraphicalOutputPurpose = user_interaction()->has_fps_output_purpose();
+
+      erase_graphical_output_purpose(pparticleGraphicalOutputPurposeOriginator);
 
       this->add(poutputpurpose);
 
       bool bHasGraphicalOutputPurpose = user_interaction()->has_graphical_output_purpose();
+      bool bHasFpsGraphicalOutputPurpose = user_interaction()->has_fps_output_purpose();
 
-      if (bHasGraphicalOutputPurpose && !bHadGraphicalOutputPurpose)
+      if ((bHasGraphicalOutputPurpose && !bHadGraphicalOutputPurpose)
+         || (bHasFpsGraphicalOutputPurpose && !bHadFpsGraphicalOutputPurpose))
       {
 
          user_interaction()->set_need_redraw();
@@ -5348,7 +5473,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   void window::erase_graphical_output_purpose(::particle* pparticleGraphicalOutputPurposeOriginator)
+   void window::erase_graphical_output_purpose(::particle * pparticleGraphicalOutputPurposeOriginator)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -5364,7 +5489,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   bool window::has_particle_fps_purpose(::particle* pparticleGraphicalOutputPurposeOriginator)
+   bool window::has_particle_fps_purpose(::particle * pparticleGraphicalOutputPurposeOriginator)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -5382,7 +5507,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   void window::mouse_hover_add(::user::interaction* pinterface)
+   void window::mouse_hover_add(::user::interaction * pinterface)
    {
 
       if (pinterface == nullptr)
@@ -5430,7 +5555,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   void window::_on_mouse_move_step(const ::int_point& pointCursor, bool bMouseLeave)
+   void window::_on_mouse_move_step(const ::i32_point & pointCursor, bool bMouseLeave)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -5478,7 +5603,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   //   void window::mouse_hover_step(const __status < ::int_point > & statusPointCursor)
+   //   void window::mouse_hover_step(const __status < ::i32_point > & statusPointCursor)
    //   {
    //
    //      decltype(m_uiptraMouseHover) uia;
@@ -5541,7 +5666,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //   }
 
 
-   bool window::mouse_hover_erase(::user::interaction* pinterface)
+   bool window::mouse_hover_erase(::user::interaction * pinterface)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -5551,7 +5676,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   // void window::_on_mouse_move_step(const ::int_point & pointCursor, ::user::enum_layout elayoutChild, bool bMouseLeave)
+   // void window::_on_mouse_move_step(const ::i32_point & pointCursor, ::user::enum_layout elayoutChild, bool bMouseLeave)
    // {
 
 
@@ -5574,7 +5699,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   void window::_001OnCaptureChanged(::message::message* pmessage)
+   void window::_001OnCaptureChanged(::message::message * pmessage)
    {
 
       __UNREFERENCED_PARAMETER(pmessage);
@@ -5585,8 +5710,8 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
 
    bool
-      window::__windows_message_bypass(::windowing::window* pwindow, unsigned int message, wparam wparam, lparam lparam,
-         lresult& lresult)
+      window::__windows_message_bypass(::windowing::window * pwindow, ::u32 message, wparam wparam, lparam lparam,
+         lresult & lresult)
    {
 
       return false;
@@ -5594,7 +5719,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   void window::install_message_routing(::channel* pchannel)
+   void window::install_message_routing(::channel * pchannel)
    {
 
       last_install_message_routing(pchannel);
@@ -5621,7 +5746,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   void window::default_message_handler(::message::message* pmessage)
+   void window::default_message_handler(::message::message * pmessage)
    {
 
       //default_message_handler(pmessage);
@@ -5629,7 +5754,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   void window::on_message_destroy(::message::message* pmessage)
+   void window::on_message_destroy(::message::message * pmessage)
    {
 
       if (user_interaction() && ::platform::type(user_interaction()).name().contains("notify_icon"))
@@ -5639,7 +5764,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
       }
 
-      m_pgraphicsgraphics.defer_destroy();
+      m_pgraphicsgraphics.defer_destroy_and_release();
 
       __UNREFERENCED_PARAMETER(pmessage);
 
@@ -5929,7 +6054,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //}
 
 
-   void window::pre_translate_message(::message::message* pmessage)
+   void window::pre_translate_message(::message::message * pmessage)
    {
 
       __UNREFERENCED_PARAMETER(pmessage);
@@ -5949,7 +6074,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //}
 
 
-   //int window::GetChildByIdText(int nID,string & rectangleString) const
+   //::i32 window::GetChildByIdText(::i32 nID,string & rectangleString) const
    //{
 
    //   __UNREFERENCED_PARAMETER(nID);
@@ -6013,7 +6138,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }*/
 
 
-   void window::_002OnDraw(::message::message* pmessage)
+   void window::_002OnDraw(::message::message * pmessage)
    {
 
       __UNREFERENCED_PARAMETER(pmessage);
@@ -6023,12 +6148,12 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   void window::do_message_handler(::message::message* pmessage)
+   void window::do_message_handler(::message::message * pmessage)
    {
 
       bool bKeyMessage = false;
 
-      ::message::key* pkey = nullptr;
+      ::message::key * pkey = nullptr;
 
       if (::is_null(user_interaction()))
       {
@@ -6272,7 +6397,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
          if (user_interaction() != nullptr)
          {
 
-            user_interaction()->handle((::topic*)pmessage->m_lparam.m_lparam, nullptr);
+            user_interaction()->handle((::topic *)pmessage->m_lparam.m_lparam, nullptr);
 
          }
          //         else
@@ -6309,7 +6434,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
       if (pmessage->m_eusermessage == ::user::e_message_create)
       {
 
-         //if (user_interaction()->m_procedureOnAfterCreate)
+         //if (user_interaction()->m_procedureaOnAfterCreate.has_element())
          //{
 
          //   user_interaction()->post_message(::user::e_message_after_create);
@@ -6339,7 +6464,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   void window::_message_handler(::message::message* pmessage)
+   void window::_message_handler(::message::message * pmessage)
    {
 
       auto puserinteraction = user_interaction();
@@ -6354,13 +6479,13 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   void window::default_window_procedure(::message::message* pmessage)
+   void window::default_window_procedure(::message::message * pmessage)
    {
 
    }
 
 
-   bool window::on_mouse_message(::message::mouse* pmouse)
+   bool window::on_mouse_message(::message::mouse * pmouse)
    {
 
       m_pointCursor2 = pmouse->m_pointHost;
@@ -6426,13 +6551,13 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
       //   if (m_bTranslateMouseMessageCursor && !pmouse->m_bTranslated)
       //   {
       //      pmouse->m_bTranslated = true;
-      //      ::int_rectangle rectWindow;
+      //      ::i32_rectangle rectWindow;
       //      //            if(m_bScreenRelativeMouseMessagePosition)
       //      //            {
       //      //
       //      //               INFO("Screen Relative Mouse Message Position");
       //      //
-      //      //               ::int_rectangle rectWindow32;
+      //      //               ::i32_rectangle rectWindow32;
       //      //
       //      //               ::window_rectangle((oswindow) get_handle(), &rectWindow32);
       //      //
@@ -6451,22 +6576,22 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
       //      //if (pdisplay->get_monitor_count() > 0)
       //      //{
 
-      //      //   ::int_rectangle rcMonitor;
+      //      //   ::i32_rectangle rcMonitor;
 
       //      //   pdisplay->get_monitor_rectangle(0, rcMonitor);
 
       //      //   if (rectWindow.left >= rcMonitor.left)
       //      //   {
 
-      //      //      pmouse->m_point.x += (int)rcMonitor.left;
+      //      //      pmouse->m_point.x += (::i32)rcMonitor.left;
 
       //      //   }
 
       //      //   if (rectWindow.top >= rcMonitor.top)
       //      //   {
 
-      //      //      //pmouse->m_point.y += (int)rectWindow.top;
-      //      //      pmouse->m_point.y += (int)rcMonitor.top;
+      //      //      //pmouse->m_point.y += (::i32)rectWindow.top;
+      //      //      pmouse->m_point.y += (::i32)rcMonitor.top;
 
       //      //   }
 
@@ -6477,14 +6602,14 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
       //         if (rectWindow.left >= 0)
       //         {
 
-      //            pmouse->m_point.x += (int)rectWindow.left;
+      //            pmouse->m_point.x += (::i32)rectWindow.left;
 
       //         }
 
       //         if (rectWindow.top >= 0)
       //         {
 
-      //            pmouse->m_point.y += (int)rectWindow.top;
+      //            pmouse->m_point.y += (::i32)rectWindow.top;
 
       //         }
 
@@ -6521,7 +6646,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
       //_008OnMouse(pmouse);
 
-      ::user::interaction* puserinteractionMouse = nullptr;
+      ::user::interaction * puserinteractionMouse = nullptr;
 
       //if (m_puserinteractionMouseCapture)
       //{
@@ -6643,7 +6768,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
       //         if(pmouse->m_emessage == ::user::e_message_mouse_move)
       //         {
       //
-      //            static int s_iMotionNotify = 0;
+      //            static ::i32 s_iMotionNotify = 0;
       //
       //            s_iMotionNotify++;
       //
@@ -7011,7 +7136,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   //int window::message_box(const ::scoped_string & scopedstrText, const ::scoped_string & scopedstrCaption,unsigned int nType)
+   //::i32 window::message_box(const ::scoped_string & scopedstrText, const ::scoped_string & scopedstrCaption,::u32 nType)
 
    //{
    //   __UNREFERENCED_PARAMETER(scopedstrText);
@@ -7031,12 +7156,12 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    // if the interaction_impl doesn't have a _visible_ windows scrollbar - then
    //   look for a sibling with the appropriate ID
 
-   /*   CScrollBar* window::GetScrollBarCtrl(int) const
+   /*   CScrollBar* window::GetScrollBarCtrl(::i32) const
    {
    throw ::interface_only();
    }*/
 
-   //int window::SetScrollPos(int nBar,int nPos,bool bRedraw)
+   //::i32 window::SetScrollPos(::i32 nBar,::i32 nPos,bool bRedraw)
    //{
    //   __UNREFERENCED_PARAMETER(nBar);
    //   __UNREFERENCED_PARAMETER(nPos);
@@ -7046,7 +7171,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //   return 0;
    //}
 
-   //int window::GetScrollPos(int nBar) const
+   //::i32 window::GetScrollPos(::i32 nBar) const
    //{
    //   __UNREFERENCED_PARAMETER(nBar);
    //   throw ::interface_only();
@@ -7054,7 +7179,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //   return 0;
    //}
 
-   //void window::SetScrollRange(int nBar,int nMinPos,int nMaxPos,bool bRedraw)
+   //void window::SetScrollRange(::i32 nBar,::i32 nMinPos,::i32 nMaxPos,bool bRedraw)
    //{
    //   __UNREFERENCED_PARAMETER(nBar);
    //   __UNREFERENCED_PARAMETER(nMinPos);
@@ -7066,7 +7191,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //}
 
 
-   //void window::GetScrollRange(int nBar,LPINT pMinPos,LPINT pMaxPos) const
+   //void window::GetScrollRange(::i32 nBar,LPINT pMinPos,LPINT pMaxPos) const
 
    //{
 
@@ -7082,7 +7207,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //// Turn on/off non-control scrollbars
    ////   for WS_?SCROLL scrollbars - show/hide them
    ////   for control scrollbar - enable/disable them
-   //void window::EnableScrollBarCtrl(int nBar,bool bEnable)
+   //void window::EnableScrollBarCtrl(::i32 nBar,bool bEnable)
    //{
    //   __UNREFERENCED_PARAMETER(nBar);
    //   __UNREFERENCED_PARAMETER(bEnable);
@@ -7093,7 +7218,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 //#ifdef WINDOWS_DESKTOP
 //
 //
-//   void window::SetScrollInfo(int nBar,LPSCROLLINFO pScrollInfo,bool bRedraw)
+//   void window::SetScrollInfo(::i32 nBar,LPSCROLLINFO pScrollInfo,bool bRedraw)
 //
 //   {
 //
@@ -7108,7 +7233,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 //   }
 //
 //
-//   void window::GetScrollInfo(int nBar,LPSCROLLINFO pScrollInfo,unsigned int nMask)
+//   void window::GetScrollInfo(::i32 nBar,LPSCROLLINFO pScrollInfo,::u32 nMask)
 //
 //   {
 //
@@ -7125,7 +7250,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 //#endif
 
 
-   //int window::GetScrollLimit(int nBar)
+   //::i32 window::GetScrollLimit(::i32 nBar)
    //{
    //   
    //   __UNREFERENCED_PARAMETER(nBar);
@@ -7137,7 +7262,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //}
 
 
-   //void window::ScrollWindow(int xAmount,int yAmount, const ::int_rectangle * pcrect, const ::int_rectangle * pcrectClip)
+   //void window::ScrollWindow(::i32 xAmount,::i32 yAmount, const ::i32_rectangle * pcrect, const ::i32_rectangle * pcrectClip)
    //{
 
    //   __UNREFERENCED_PARAMETER(xAmount);
@@ -7150,7 +7275,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //}
 
 
-   //void window::CalcWindowRect(::int_rectangle * pClientRect,unsigned int nAdjustType)
+   //void window::CalcWindowRect(::i32_rectangle * pClientRect,::u32 nAdjustType)
    //{
 
    //   __UNREFERENCED_PARAMETER(pClientRect);
@@ -7164,7 +7289,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    /////////////////////////////////////////////////////////////////////////////
    // Special keyboard/system command processing
 
-   bool window::HandleFloatingSysCommand(unsigned int nID, lparam lParam)
+   bool window::HandleFloatingSysCommand(::u32 nID, lparam lParam)
    {
 
       __UNREFERENCED_PARAMETER(nID);
@@ -7177,7 +7302,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   bool window::OnChildNotify(::message::message* pmessage)
+   bool window::OnChildNotify(::message::message * pmessage)
    {
 
       __UNREFERENCED_PARAMETER(pmessage);
@@ -7189,7 +7314,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   bool window::ReflectChildNotify(::message::message* pmessage)
+   bool window::ReflectChildNotify(::message::message * pmessage)
    {
 
       __UNREFERENCED_PARAMETER(pmessage);
@@ -7224,7 +7349,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //      throw ::interface_only();
    //   }
    //
-   //   void window::OnSettingChange(unsigned int uFlags, const ::scoped_string & scopedstrSection)
+   //   void window::OnSettingChange(::u32 uFlags, const ::scoped_string & scopedstrSection)
 
    //   {
    //      __UNREFERENCED_PARAMETER(uFlags);
@@ -7234,7 +7359,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //   }
    //
    //#ifdef WINDOWS
-   //   void window::OnDevModeChange(__in char * pDeviceName)
+   //   void window::OnDevModeChange(__in char_pointer pDeviceName)
 
    //   {
    //      __UNREFERENCED_PARAMETER(pDeviceName);
@@ -7264,49 +7389,49 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //      throw ::interface_only();
    //   }
 
-   /*   void window::OnHScroll(unsigned int, unsigned int, CScrollBar* pScrollBar)
+   /*   void window::OnHScroll(::u32, ::u32, CScrollBar* pScrollBar)
    {
    __UNREFERENCED_PARAMETER(pScrollBar);
    throw ::interface_only();
    }
 
-   void window::OnVScroll(unsigned int, unsigned int, CScrollBar* pScrollBar)
+   void window::OnVScroll(::u32, ::u32, CScrollBar* pScrollBar)
    {
    __UNREFERENCED_PARAMETER(pScrollBar);
    throw ::interface_only();
    }
    */
 
-   void window::_001OnDeferPaintLayeredWindowBackground(::image::image* pimage)
+   void window::_001OnDeferPaintLayeredWindowBackground(::image::image * pimage)
    {
       __UNREFERENCED_PARAMETER(pimage);
       throw ::interface_only();
    }
 
-   void window::_001DeferPaintLayeredWindowBackground(::image::image* pimage)
+   void window::_001DeferPaintLayeredWindowBackground(::image::image * pimage)
    {
       __UNREFERENCED_PARAMETER(pimage);
       throw ::interface_only();
    }
 
-   void window::_001OnPaint(::message::message* pmessage)
+   void window::_001OnPaint(::message::message * pmessage)
    {
       __UNREFERENCED_PARAMETER(pmessage);
       throw ::interface_only();
    }
 
-   void window::_001OnPrint(::message::message* pmessage)
+   void window::_001OnPrint(::message::message * pmessage)
    {
       __UNREFERENCED_PARAMETER(pmessage);
       throw ::interface_only();
    }
 
-   //void window::OnEnterIdle(unsigned int /*nWhy*/,::windowing::window * /*pWho*/)
+   //void window::OnEnterIdle(::u32 /*nWhy*/,::windowing::window * /*pWho*/)
    //{
    //   throw ::interface_only();
    //}
 
-   //void * window::OnCtlColor(::draw2d::graphics *,::windowing::window * pwindow,unsigned int)
+   //void * window::OnCtlColor(::draw2d::graphics *,::windowing::window * pwindow,::u32)
    //{
    //   __UNREFERENCED_PARAMETER(pwindow);
    //   throw ::interface_only();
@@ -7330,7 +7455,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    /////////////////////////////////////////////////////////////////////////////
    // Centering dialog support (works for any non-child interaction_impl)
 
-   void window::CenterWindow(::user::interaction* pAlternateOwner)
+   void window::CenterWindow(::user::interaction * pAlternateOwner)
    {
 
       __UNREFERENCED_PARAMETER(pAlternateOwner);
@@ -7373,7 +7498,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 //
 //   }
 
-   void window::UpdateDialogControls(channel* pTarget, bool bDisableIfNoHndler)
+   void window::UpdateDialogControls(channel * pTarget, bool bDisableIfNoHndler)
    {
       __UNREFERENCED_PARAMETER(pTarget);
       __UNREFERENCED_PARAMETER(bDisableIfNoHndler);
@@ -7393,7 +7518,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
    //}
 
-   //void window::SubclassDlgItem(unsigned int nID,::windowing::window * pParent)
+   //void window::SubclassDlgItem(::u32 nID,::windowing::window * pParent)
    //{
    //   __UNREFERENCED_PARAMETER(nID);
    //   __UNREFERENCED_PARAMETER(pParent);
@@ -7504,39 +7629,39 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //}
 
 
-//   int window::get_window_long(int nIndex) const
+//   ::i32 window::get_window_long(::i32 nIndex) const
 //   {
 //
 //#ifdef WINDOWS_DESKTOP
 //
-//      return (int) ::GetWindowLongPtr(get_handle(), nIndex);
+//      return (::i32) ::GetWindowLongPtr(get_handle(), nIndex);
 //
 //#else
 //
-//      return (int) get_window_long_ptr(nIndex);
+//      return (::i32) get_window_long_ptr(nIndex);
 //
 //#endif
 //
 //   }
 
 
-//   int window::set_window_long(int nIndex,int lValue)
+//   ::i32 window::set_window_long(::i32 nIndex,::i32 lValue)
 //   {
 //
 //#ifdef WINDOWS_DESKTOP
 //
-//      return (int) ::SetWindowLongPtr(get_handle(), nIndex, lValue);
+//      return (::i32) ::SetWindowLongPtr(get_handle(), nIndex, lValue);
 //
 //#else
 //
-//      return (int) set_window_long_ptr(nIndex, lValue);
+//      return (::i32) set_window_long_ptr(nIndex, lValue);
 //
 //#endif
 //
 //   }
 
 
-//   iptr window::get_window_long_ptr(int nIndex) const
+//   iptr window::get_window_long_ptr(::i32 nIndex) const
 //   {
 //
 //      return get_window_long_ptr(nIndex);
@@ -7544,7 +7669,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 //   }
 //
 //
-//   iptr window::set_window_long_ptr(int nIndex, iptr lValue)
+//   iptr window::set_window_long_ptr(::i32 nIndex, iptr lValue)
 //   {
 //
 //      return set_window_long_ptr(nIndex, lValue);
@@ -7631,7 +7756,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //}
 
 
-   //unsigned int window::GetStyle() const
+   //::u32 window::GetStyle() const
    //{
 
    //   return ::windowing::window_base::GetStyle();
@@ -7639,7 +7764,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //}
 
 
-   //unsigned int window::GetExStyle() const
+   //::u32 window::GetExStyle() const
    //{
 
    //   return ::windowing::window_base::GetExStyle();
@@ -7647,7 +7772,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //}
 
 
-   //void window::ModifyStyle(unsigned int dwRemove, unsigned int dwAdd, unsigned int nFlags)
+   //void window::ModifyStyle(::u32 dwRemove, ::u32 dwAdd, ::u32 nFlags)
    //{
 
    //   if (!_is_window())
@@ -7657,7 +7782,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
    //   }
 
-   //   unsigned int dw = get_window_long(GWL_STYLE);
+   //   ::u32 dw = get_window_long(GWL_STYLE);
 
    //   dw &= ~dwRemove;
 
@@ -7670,7 +7795,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //}
 
 
-   //void window::ModifyStyleEx(unsigned int dwRemove,unsigned int dwAdd,unsigned int nFlags)
+   //void window::ModifyStyleEx(::u32 dwRemove,::u32 dwAdd,::u32 nFlags)
    //{
 
    //   if (!_is_window())
@@ -7680,7 +7805,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
    //   }
 
-   //   unsigned int dw = get_window_long(GWL_EXSTYLE);
+   //   ::u32 dw = get_window_long(GWL_EXSTYLE);
 
    //   dw &= ~dwRemove;
 
@@ -7693,7 +7818,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //}
 
 
-   ::user::interaction_base* window::set_owner(::user::interaction_base* pprimitiveOwner)
+   ::user::interaction_base * window::set_owner(::user::interaction_base * pprimitiveOwner)
    {
 
       __UNREFERENCED_PARAMETER(pprimitiveOwner);
@@ -7705,7 +7830,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   lresult window::send_message(::user::enum_message eusermessage, ::wparam wparam, ::lparam lparam, const ::int_point& point)
+   lresult window::send_message(::user::enum_message eusermessage, ::wparam wparam, ::lparam lparam, const ::i32_point & point)
    {
 
       auto pmessage = user_interaction()->get_message(eusermessage, wparam, lparam);
@@ -7717,7 +7842,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   lresult window::send_message(::message::message* pmessage)
+   lresult window::send_message(::message::message * pmessage)
    {
 
       user_interaction()->on_message(pmessage);
@@ -7846,7 +7971,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 //   }
 
 
-   //void window::DragDetect(const ::int_point & point) const
+   //void window::DragDetect(const ::i32_point & point) const
    //{
    //   __UNREFERENCED_PARAMETER(point);
    //   throw ::interface_only();
@@ -7883,7 +8008,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //   }
 
 
-   //character_count window::GetWindowText(char * pszString,int nMaxCount)
+   //character_count window::GetWindowText(char_pointer pszString,::i32 nMaxCount)
    //{
 
    //   __UNREFERENCED_PARAMETER(scopedstrString);
@@ -7943,7 +8068,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   //unsigned int window::ArrangeIconicWindows()
+   //::u32 window::ArrangeIconicWindows()
    //{
 
    //   throw ::interface_only();
@@ -7954,7 +8079,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
 
    void
-      window::MapWindowPoints(::windowing::window* puserinteractionTo, ::int_point* pPoint, unsigned int nCount)
+      window::MapWindowPoints(::windowing::window * puserinteractionTo, ::i32_point * pPoint, ::u32 nCount)
    {
 
       __UNREFERENCED_PARAMETER(puserinteractionTo);
@@ -7966,7 +8091,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   void window::MapWindowPoints(::windowing::window* puserinteractionTo, ::int_rectangle* prectangle)
+   void window::MapWindowPoints(::windowing::window * puserinteractionTo, ::i32_rectangle * prectangle)
    {
       __UNREFERENCED_PARAMETER(puserinteractionTo);
       __UNREFERENCED_PARAMETER(prectangle);
@@ -7985,7 +8110,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //   throw ::interface_only();
    //}
 
-   //void window::GetUpdateRect(::int_rectangle * prectangle,bool bErase)
+   //void window::GetUpdateRect(::i32_rectangle * prectangle,bool bErase)
 
    //{
    //   __UNREFERENCED_PARAMETER(prectangle);
@@ -7996,7 +8121,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //   return false;
    //}
 
-   //int window::GetUpdateRgn(::draw2d::region* pRgn,bool bErase)
+   //::i32 window::GetUpdateRgn(::draw2d::region* pRgn,bool bErase)
    //{
    //   __UNREFERENCED_PARAMETER(pRgn);
    //   __UNREFERENCED_PARAMETER(bErase);
@@ -8016,7 +8141,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //}
 
 
-   //void window::InvalidateRect(const ::int_rectangle & rectangle, bool bErase)
+   //void window::InvalidateRect(const ::i32_rectangle & rectangle, bool bErase)
    //{
 
    //   __UNREFERENCED_PARAMETER(rectangle);
@@ -8035,7 +8160,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //}
 
 
-   //void window::ValidateRect(const ::int_rectangle & rectangle)
+   //void window::ValidateRect(const ::i32_rectangle & rectangle)
    //{
 
    //   __UNREFERENCED_PARAMETER(rectangle);
@@ -8072,7 +8197,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //}
 
 
-   /*::draw2d::graphics * window::GetDCEx(::draw2d::region * prgnClip,unsigned int flags)
+   /*::draw2d::graphics * window::GetDCEx(::draw2d::region * prgnClip,::u32 flags)
    {
       __UNREFERENCED_PARAMETER(prgnClip);
       __UNREFERENCED_PARAMETER(flags);
@@ -8101,7 +8226,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
 
    void
-      window::set_need_redraw(const ::int_rectangle_array_base& rectangleaHostNeedRedraw, function<void()> function,
+      window::set_need_redraw(const ::i32_rectangle_array_base & rectangleaHostNeedRedraw, function<void()> function,
          bool bAscendants)
    {
 
@@ -8116,7 +8241,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
 #ifdef EXTRA_LOGGING
 
-      for (auto& rectangle : rectangleaHostNeedRedraw)
+      for (auto & rectangle : rectangleaHostNeedRedraw)
       {
 
          if (rectangle.is_empty())
@@ -8138,7 +8263,24 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
       bool bFullRedraw = false;
 
-      for (auto& predraw : m_redrawitema)
+      // A null rectangle is the full-redraw marker. Detect it independently
+      // of the current queue contents; the first redraw request commonly
+      // arrives before the interaction has acquired its initial rectangle.
+      for (auto & rectangle : rectangleaHostNeedRedraw)
+      {
+
+         if (rectangle.is_null())
+         {
+
+            bFullRedraw = true;
+
+            break;
+
+         }
+
+      }
+
+      for (auto & predraw : m_redrawitema)
       {
 
          if (predraw->m_rectanglea.is_empty())
@@ -8150,9 +8292,9 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
          bool bContainsAll = true;
 
-         //int_rectangle_array_base rectangleaUnion;
+         //i32_rectangle_array_base rectangleaUnion;
 
-         for (auto& rectangle : rectangleaHostNeedRedraw)
+         for (auto & rectangle : rectangleaHostNeedRedraw)
          {
 
             if (rectangle.is_null())
@@ -8166,7 +8308,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
             bool bContainsAny = false;
 
-            for (auto& rectangleRedraw : predraw->m_rectanglea)
+            for (auto & rectangleRedraw : predraw->m_rectanglea)
             {
 
                if (rectangleRedraw.contains(rectangle))
@@ -8253,63 +8395,63 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
          //_synchronous_lock synchronouslockRedrawItem(m_pmutexRedrawItem);
 
-         if (bFullRedraw)
+      if (bFullRedraw)
+      {
+
+         if (m_redrawitema.is_empty())
          {
 
-            if (m_redrawitema.is_empty())
+            auto predrawitem = create_newø<::user::redraw_item>();
+
+            if (function)
             {
 
-               auto predrawitem = create_newø<::user::redraw_item>();
-
-               if (function)
-               {
-
-                  predrawitem->m_functiona.add(function);
-
-               }
-
-               m_redrawitema.add(predrawitem);
-
-            }
-            else
-            {
-
-               for (::collection::index i = m_redrawitema.get_upper_bound(); i >= 1; i--)
-               {
-
-                  m_redrawitema.first()->m_functiona.append(m_redrawitema[i]->m_functiona);
-
-                  m_redrawitema.erase_at(i);
-
-               }
-
-               m_redrawitema.first()->m_rectanglea.clear();
-
-               if (function)
-               {
-
-                  m_redrawitema.first()->m_functiona.add(function);
-
-               }
+               predrawitem->m_functiona.add(function);
 
             }
 
-            return;
+            m_redrawitema.add(predrawitem);
 
          }
-
-         auto predrawitem = create_newø<::user::redraw_item>();
-
-         predrawitem->m_rectanglea.append(rectangleaHostNeedRedraw);
-
-         if (function)
+         else
          {
 
-            predrawitem->m_functiona.add(function);
+            for (::collection::index i = m_redrawitema.get_upper_bound(); i >= 1; i--)
+            {
+
+               m_redrawitema.first()->m_functiona.append(m_redrawitema[i]->m_functiona);
+
+               m_redrawitema.erase_at(i);
+
+            }
+
+            m_redrawitema.first()->m_rectanglea.clear();
+
+            if (function)
+            {
+
+               m_redrawitema.first()->m_functiona.add(function);
+
+            }
 
          }
 
-         m_redrawitema.add(predrawitem);
+         return;
+
+      }
+
+      auto predrawitem = create_newø<::user::redraw_item>();
+
+      predrawitem->m_rectanglea.append(rectangleaHostNeedRedraw);
+
+      if (function)
+      {
+
+         predrawitem->m_functiona.add(function);
+
+      }
+
+      m_redrawitema.add(predrawitem);
 
       //}
 
@@ -8318,7 +8460,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   //bool window::needs_to_draw(const ::int_rectangle & rectangleHostNeedsToDraw, ::draw2d::graphics_pointer & pgraphics)
+   //bool window::needs_to_draw(const ::i32_rectangle & rectangleHostNeedsToDraw, ::draw2d::graphics_pointer & pdraw2dgraphics)
    //{
 
    //   synchronous_lock synchronouslock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -8330,14 +8472,14 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
    //   }
 
-   //   if (pgraphics->m_rectangleaNeedRedraw.is_empty())
+   //   if (pdraw2dgraphics->m_rectangleaNeedRedraw.is_empty())
    //   {
 
    //      return true;
 
    //   }
 
-   //   for (auto & rectangleRedraw : pgraphics->m_rectangleaNeedRedraw)
+   //   for (auto & rectangleRedraw : pdraw2dgraphics->m_rectangleaNeedRedraw)
    //   {
 
    //      if (rectangleRedraw.intersects(rectangleHostNeedsToDraw))
@@ -8387,9 +8529,34 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
          return;
 
+
+
+
+
+
+         //#if defined(__ANDROID__)
+         //
+         //         user_interaction()->post([this]()
+         //                                  {
+         //
+         //                                     if (!has_destroying_flag() && m_pgraphicsthread)
+         //                                     {
+         //
+         //                                        m_pgraphicsthread->m_iRedrawMessageCount++;
+         //
+         //                                        m_pgraphicsthread->graphics_thread_iteration();
+         //
+         //                                     }
+         //
+         //                                  });
+         //
+         //#endif
+
+         return;
+
       }
 
-      if (m_pgraphicsthread->m_bFps)
+      if (has_fps_output_purpose())
       {
 
          //warning() << "graphics thread is going to ignore post redraw as it should be doing Fps drawing";
@@ -8408,7 +8575,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
 
    bool
-      window::RedrawWindow(const ::int_rectangle& rectangleUpdate, ::draw2d::region* prgnUpdate, unsigned int flags)
+      window::RedrawWindow(const ::i32_rectangle & rectangleUpdate, ::draw2d::region * prgnUpdate, ::u32 flags)
    {
 
       user_interaction()->set_need_redraw();
@@ -8418,7 +8585,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   //void window::EnableScrollBar(int nSBFlags,unsigned int nArrowFlags)
+   //void window::EnableScrollBar(::i32 nSBFlags,::u32 nArrowFlags)
    //{
 
    //   __UNREFERENCED_PARAMETER(nSBFlags);
@@ -8432,7 +8599,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //}
 
 
-   //::int_point window::get_cursor_position() const
+   //::i32_point window::get_cursor_position() const
    //{
 
    //   auto psession = session();
@@ -8440,7 +8607,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //   if (!psession)
    //   {
 
-   //      return ::int_point();
+   //      return ::i32_point();
 
    //   }
 
@@ -8449,7 +8616,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //}
 
 
-   void window::set_mouse_cursor(::windowing::cursor* pcursor)
+   void window::set_mouse_cursor(::windowing::cursor * pcursor)
    {
 
       //if (::is_null(m_pwindow))
@@ -8506,10 +8673,10 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //}
 
 
-   //void window::DrawCaption(::draw2d::graphics_pointer & pgraphics,const int_rectangle & prc,unsigned int uFlags)
+   //void window::DrawCaption(::draw2d::graphics_pointer & pdraw2dgraphics,const i32_rectangle & prc,::u32 uFlags)
    //{
 
-   //   __UNREFERENCED_PARAMETER(pgraphics);
+   //   __UNREFERENCED_PARAMETER(pdraw2dgraphics);
    //   __UNREFERENCED_PARAMETER(prc);
    //   __UNREFERENCED_PARAMETER(uFlags);
 
@@ -8566,14 +8733,14 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //}
 
 
-   //void window::CheckDlgButton(int nIDButton,unsigned int nCheck)
+   //void window::CheckDlgButton(::i32 nIDButton,::u32 nCheck)
    //{
    //   __UNREFERENCED_PARAMETER(nIDButton);
    //   __UNREFERENCED_PARAMETER(nCheck);
    //   throw ::interface_only();
    //}
 
-   //void window::CheckRadioButton(int nIDFirstButton,int nIDLastButton,int nIDCheckButton)
+   //void window::CheckRadioButton(::i32 nIDFirstButton,::i32 nIDLastButton,::i32 nIDCheckButton)
    //{
    //   __UNREFERENCED_PARAMETER(nIDFirstButton);
    //   __UNREFERENCED_PARAMETER(nIDLastButton);
@@ -8581,7 +8748,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //   throw ::interface_only();
    //}
 
-   //int window::DlgDirList(char * pPathSpec,int nIDListBox,int nIDStaticPath,unsigned int nFileType)
+   //::i32 window::DlgDirList(char_pointer pPathSpec,::i32 nIDListBox,::i32 nIDStaticPath,::u32 nFileType)
 
    //{
    //   __UNREFERENCED_PARAMETER(pPathSpec);
@@ -8593,7 +8760,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //   return 0;
    //}
 
-   //int window::DlgDirListComboBox(char * pPathSpec,int nIDComboBox,int nIDStaticPath,unsigned int nFileType)
+   //::i32 window::DlgDirListComboBox(char_pointer pPathSpec,::i32 nIDComboBox,::i32 nIDStaticPath,::u32 nFileType)
 
    //{
    //   __UNREFERENCED_PARAMETER(pPathSpec);
@@ -8606,7 +8773,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //   return 0;
    //}
 
-   //void window::DlgDirSelect(char * pString,int nSize,int nIDListBox)
+   //void window::DlgDirSelect(char_pointer pString,::i32 nSize,::i32 nIDListBox)
 
    //{
    //   __UNREFERENCED_PARAMETER(pString);
@@ -8618,7 +8785,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //   return false;
    //}
 
-   //void window::DlgDirSelectComboBox(char * pString,int nSize,int nIDComboBox)
+   //void window::DlgDirSelectComboBox(char_pointer pString,::i32 nSize,::i32 nIDComboBox)
 
    //{
    //   __UNREFERENCED_PARAMETER(pString);
@@ -8630,7 +8797,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //   return false;
    //}
 
-   //unsigned int window::GetChildByIdInt(int nID,bool* pTrans,bool bSigned) const
+   //::u32 window::GetChildByIdInt(::i32 nID,bool* pTrans,bool bSigned) const
 
    //{
    //   __UNREFERENCED_PARAMETER(nID);
@@ -8642,7 +8809,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //   return 0;
    //}
 
-   //int window::GetChildByIdText(int nID,char * pStr,int nMaxCount) const
+   //::i32 window::GetChildByIdText(::i32 nID,char_pointer pStr,::i32 nMaxCount) const
 
    //{
    //   __UNREFERENCED_PARAMETER(nID);
@@ -8681,7 +8848,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //}
 
 
-   //unsigned int window::IsDlgButtonChecked(int nIDButton) const
+   //::u32 window::IsDlgButtonChecked(::i32 nIDButton) const
    //{
    //   __UNREFERENCED_PARAMETER(nIDButton);
    //   throw ::interface_only();
@@ -8690,7 +8857,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //}
 
 
-   //lparam window::SendDlgItemMessage(int nID, unsigned int message, wparam wParam,lparam lParam)
+   //lparam window::SendDlgItemMessage(::i32 nID, ::u32 message, wparam wParam,lparam lParam)
    //{
 
    //   __UNREFERENCED_PARAMETER(nID);
@@ -8704,7 +8871,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //}
 
 
-   //void window::SetDlgItemInt(int nID,unsigned int nValue,bool bSigned)
+   //void window::SetDlgItemInt(::i32 nID,::u32 nValue,bool bSigned)
    //{
    //   __UNREFERENCED_PARAMETER(nID);
    //   __UNREFERENCED_PARAMETER(nValue);
@@ -8712,7 +8879,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //   throw ::interface_only();
    //}
 
-   //void window::SetDlgItemText(int nID, const ::scoped_string & scopedstrString)
+   //void window::SetDlgItemText(::i32 nID, const ::scoped_string & scopedstrString)
 
    //{
    //   __UNREFERENCED_PARAMETER(nID);
@@ -8722,10 +8889,10 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //}
 
 
-   //int window::ScrollWindowEx(int Δx,int Δy,
-   //                                     const ::int_rectangle * prectScroll,
-   //                                       const ::int_rectangle * prectClip,
-   //                                     ::draw2d::region* prgnUpdate,::int_rectangle * pRectUpdate,unsigned int flags)
+   //::i32 window::ScrollWindowEx(::i32 Δx,::i32 Δy,
+   //                                     const ::i32_rectangle * prectScroll,
+   //                                       const ::i32_rectangle * prectClip,
+   //                                     ::draw2d::region* prgnUpdate,::i32_rectangle * pRectUpdate,::u32 flags)
    //{
 
    //   __UNREFERENCED_PARAMETER(Δx);
@@ -8743,7 +8910,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //}
 
 
-   //void window::ShowScrollBar(unsigned int nBar,bool bShow)
+   //void window::ShowScrollBar(::u32 nBar,bool bShow)
    //{
 
    //   __UNREFERENCED_PARAMETER(nBar);
@@ -8754,7 +8921,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //}
 
 
-   ::user::interaction* window::ChildWindowFromPoint(const ::int_point& point)
+   ::user::interaction * window::ChildWindowFromPoint(const ::i32_point & point)
    {
 
       __UNREFERENCED_PARAMETER(point);
@@ -8766,7 +8933,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   ::user::interaction* window::ChildWindowFromPoint(const ::int_point& point, unsigned int nFlags)
+   ::user::interaction * window::ChildWindowFromPoint(const ::i32_point & point, ::u32 nFlags)
    {
 
       __UNREFERENCED_PARAMETER(point);
@@ -8780,7 +8947,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   //   ::user::interaction * window::get_next_window(unsigned int nFlag)
+   //   ::user::interaction * window::get_next_window(::u32 nFlag)
    //   {
    //
    //      __UNREFERENCED_PARAMETER(nFlag);
@@ -8792,7 +8959,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //   }
 
 
-   ::user::interaction* window::GetTopWindow()
+   ::user::interaction * window::GetTopWindow()
    {
 
       throw ::interface_only();
@@ -8802,7 +8969,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   ::user::interaction* window::GetLastActivePopup()
+   ::user::interaction * window::GetLastActivePopup()
    {
 
       throw ::interface_only();
@@ -8873,7 +9040,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
       }
 
-      for (auto& pinteraction : userinteractiona)
+      for (auto & pinteraction : userinteractiona)
       {
 
          pinteraction->post_message(::user::e_message_mouse_leave);
@@ -8909,7 +9076,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //}
 
 
-   //void window::SendNotifyMessage(unsigned int message,wparam wParam,lparam lParam)
+   //void window::SendNotifyMessage(::u32 message,wparam wParam,lparam lParam)
    //{
 
    //   __UNREFERENCED_PARAMETER(message);
@@ -8923,10 +9090,10 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //}
 
 
-   void window::Print(::draw2d::graphics_pointer& pgraphics, unsigned int dwFlags) const
+   void window::Print(::draw2d::graphics_pointer & pdraw2dgraphics, ::u32 dwFlags) const
    {
 
-      __UNREFERENCED_PARAMETER(pgraphics);
+      __UNREFERENCED_PARAMETER(pdraw2dgraphics);
       __UNREFERENCED_PARAMETER(dwFlags);
 
       throw ::interface_only();
@@ -8934,10 +9101,10 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   void window::PrintClient(::draw2d::graphics_pointer& pgraphics, unsigned int dwFlags) const
+   void window::PrintClient(::draw2d::graphics_pointer & pdraw2dgraphics, ::u32 dwFlags) const
    {
 
-      __UNREFERENCED_PARAMETER(pgraphics);
+      __UNREFERENCED_PARAMETER(pdraw2dgraphics);
       __UNREFERENCED_PARAMETER(dwFlags);
 
       throw ::interface_only();
@@ -8945,7 +9112,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   //void window::SetWindowContextHelpId(unsigned int dwContextHelpId)
+   //void window::SetWindowContextHelpId(::u32 dwContextHelpId)
    //{
 
    //   __UNREFERENCED_PARAMETER(dwContextHelpId);
@@ -8957,7 +9124,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //}
 
 
-   //unsigned int window::GetWindowContextHelpId() const
+   //::u32 window::GetWindowContextHelpId() const
    //{
 
    //   throw ::interface_only();
@@ -8974,7 +9141,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    //}
 
 
-   void window::_001OnPrioAfterCreate(::message::message* pmessage)
+   void window::_001OnPrioAfterCreate(::message::message * pmessage)
    {
 
       if (user_interaction()->is_graphical())
@@ -9017,7 +9184,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
          add(pusersystem->m_prequest);
 
-         for (auto& poutputpurpose : pusersystem->m_graphicsoutputpurposea)
+         for (auto & poutputpurpose : pusersystem->m_graphicsoutputpurposea)
          {
 
             information() << "adding graphical output_purpose from user::system";
@@ -9035,13 +9202,22 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   void window::_001OnPrioCreate(::message::message* pmessage)
+   void window::_001OnPrioCreate(::message::message * pmessage)
    {
+
+      auto type = ::platform::type(user_interaction());
+
+      if (type.name() == "user::menu")
+      {
+
+         information("window::_001OnPrioCreate");
+
+      }
 
       if (user_interaction()->is_graphical())
       {
 
-         //if (m_papplication->m_bGpu)
+         //if (m_papplication->m_bGpu2)
          //{
 
          //   auto pgpuapproach = m_papplication->get_gpu_approach();
@@ -9050,12 +9226,14 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
          //}
 
-         if (::is_null(m_papplication->m_pacmeuserinteractionMain))
-         {
+         //auto pacmeuserinteractionMain = application()->main_acme_user_interaction();
 
-            m_papplication->m_pacmeuserinteractionMain = user_interaction();
+         //if (::is_null(pacmeuserinteractionMain))
+         //{
 
-         }
+         //   m_pacmeuserinteractionMain = user_interaction();
+
+         //}
 
          //draw2d()->on_create_window(this);
 
@@ -9074,7 +9252,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
       //    E.g.: to assert the size of a data structure, static_assert(sizeof(struct_t) == 10)
       // */
-      // #define STATIC_ASSERT(COND,MSG)      typedef char static_assertion_##MSG[(!!(COND))*2-1]
+      // #define STATIC_ASSERT(COND,MSG)      typedef ::i8 static_assertion_##MSG[(!!(COND))*2-1]
       // /* token pasting madness: */
       // #define COMPILE_TIME_ASSERT3(X,L)     STATIC_ASSERT(X,at_line_##L)             /* add line-number to error message for better warnings, especially GCC will tell the name of the variable as well */
       // #define COMPILE_TIME_ASSERT2(X,L)     COMPILE_TIME_ASSERT3(X, L)               /* expand line-number */
@@ -9197,7 +9375,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
          }
 
-         m_pcsDisplay = øraw_new critical_section();
+         m_pcsDisplay = ::as_pointer(new critical_section());
 
          information() << "interaction_impl m_pgraphics alloc : " << strType;
 
@@ -9220,7 +9398,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    }
 
 
-   void window::on_message_show_window(::message::message* pmessage)
+   void window::on_message_show_window(::message::message * pmessage)
    {
 
       ::pointer<::message::show_window> pshowwindow(pmessage);
@@ -9278,7 +9456,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
             }
 
-            for (auto& pinteraction : userinteractiona)
+            for (auto & pinteraction : userinteractiona)
             {
 
                try
@@ -9329,7 +9507,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
                   try
                   {
 
-                     puserinteraction->send_message(::user::e_message_show_window, 0, (long long)e_show_window_parent_closing);
+                     puserinteraction->send_message(::user::e_message_show_window, 0, (::i64)e_show_window_parent_closing);
 
                   }
                   catch (...)
@@ -9372,19 +9550,19 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
                auto papp = get_app();
 
                dispatchaø << [papp]()
-               {
-                  papp->_001PostTryCloseApplication();
-               };
+                  {
+                     papp->_001PostTryCloseApplication();
+                  };
             }
 
             if (m_bDestroyWindowOnHide)
             {
 
-              /// this destroy_window continuation should be last?!?!
-               /// I think so, because this post_continuation probably
-               /// going to run in the window thread context, and
-               /// after the window is destroyed, the continuation
-               /// after its destruction may no run.
+               /// this destroy_window continuation should be last?!?!
+                /// I think so, because this post_continuation probably
+                /// going to run in the window thread context, and
+                /// after the window is destroyed, the continuation
+                /// after its destruction may no run.
 
                dispatchaø <<
                   [this]()
@@ -9430,7 +9608,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 #ifdef WINDOWS_DESKTOP
 
 
-   void window::_001OnWindowPosChanged(::message::message* pmessage)
+   void window::_001OnWindowPosChanged(::message::message * pmessage)
    {
 
       throw ::interface_only();
@@ -9465,15 +9643,15 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
    // }
    //
 
-   //void window::_001OnNcClip(::draw2d::graphics_pointer & pgraphics)
+   //void window::_001OnNcClip(::draw2d::graphics_pointer & pdraw2dgraphics)
    //{
 
-   //   //::windowing::window_base::_001OnNcClip(pgraphics);
+   //   //::windowing::window_base::_001OnNcClip(pdraw2dgraphics);
 
    //}
 
 
-   //void window::defer_do_graphics(::draw2d::graphics_pointer& pgraphics)
+   //void window::defer_do_graphics(::draw2d::graphics_pointer& pdraw2dgraphics)
    //{
 
 //    void window::do_graphics()
@@ -9518,9 +9696,9 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 //
 //       debug() << "windowing::window::do_graphics";
 //
-//       //::draw2d::graphics_pointer pgraphics;
+//       //::draw2d::graphics_pointer pdraw2dgraphics;
 //
-//       //user_interaction()->defer_do_graphics(pgraphics);
+//       //user_interaction()->defer_do_graphics(pdraw2dgraphics);
 //
 //       //{
 //
@@ -9543,9 +9721,9 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 //       {
 //          //::draw2d::lock draw2dlock(this);
 //
-//          auto pbuffer = m_pgraphicsgraphics;
+//          auto pgraphicsgraphics = m_pgraphicsgraphics;
 //
-//          _synchronous_lock slGraphics(pbuffer->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+//          _synchronous_lock slGraphics(pgraphicsgraphics->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 //
 //          //windowing::graphics_lock graphicslock(m_pwindow);
 //
@@ -9557,7 +9735,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 //
 // #endif
 //
-//          auto pbufferitem = pbuffer->on_begin_draw(e_graphics_layout);
+//          auto pbufferitem = pgraphicsgraphics->on_begin_draw(e_graphics_layout);
 //          //auto pparticleSynchronization = m_pgraphics->get_buffer_item()->m_pmutex;
 //
 //          if (!pbufferitem)
@@ -9604,7 +9782,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 //
 //             }
 //
-//             //::pointer < ::draw2d::graphics > pgraphics = pbufferitem->g();
+//             //::draw2d::graphics_pointer pdraw2dgraphics = pbufferitem->g();
 //
 //             pgraphicscontext->m_pgraphics = pbufferitem->g();
 //
@@ -9620,7 +9798,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 //
 //                //#define SEVERITY_HIGH 5
 //
-//                //int iSeverity = SEVERITY_HIGH;
+//                //::i32 iSeverity = SEVERITY_HIGH;
 //
 //                //for(::collection::index i = 0; i < iSeverity * 20; i++)
 //                //{
@@ -9637,22 +9815,22 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 //
 //             pgraphicscontext->m_pbufferitem = pbufferitem;
 //
-//             pgraphicscontext->m_pgraphics->m_pgraphicsgraphics = pbuffer;
+//             pgraphicscontext->m_pgraphics->m_pgraphicsgraphics = pgraphicsgraphics;
 //
 //
 //
-//             m_pgraphicscontextDrawingFrame = pgraphicscontext;
+//             m_pgraphicscontextDrawFrame = pgraphicscontext;
 //          }
 //       }
 //
 //          //draw2dlock.unlock();
 //
-//          m_pgraphicscontextDrawingFrame->m_pgraphics->send_on_context(m_pgraphicscontextDrawingFrame, [this]()
+//          m_pgraphicscontextDrawFrame->m_pgraphics->send_on_context(m_pgraphicscontextDrawFrame, [this]()
 //             {
 //
 //             draw_on_context();
 //
-// //             auto pgraphicscontext = m_pgraphicscontextDrawingFrame;
+// //             auto pgraphicscontext = m_pgraphicscontextDrawFrame;
 // //
 // //             auto pbufferitem = pgraphicscontext->m_pbufferitem;
 // //
@@ -9662,19 +9840,19 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 // //
 // //                {
 // //
-// //                   //ASSERT(!(pgraphics->m_egraphics & e_graphics_from_context));
-// //                   //ASSERT(pgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
+// //                   //ASSERT(!(pdraw2dgraphics->m_egraphics & e_graphics_from_context));
+// //                   //ASSERT(pdraw2dgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
 // //                   //#endif
 // //
 // //                   pgraphicscontext->m_pgraphics->payload("set_transparent") = "";
 // //
-// //                   pgraphicscontext->m_pgraphics->m_pgraphicsgraphics = pbuffer;
+// //                   pgraphicscontext->m_pgraphics->m_pgraphicsgraphics = pgraphicsgraphics;
 // //
 // //                   pgraphicscontext->m_pgraphics->m_pgraphicsbufferitem = pbufferitem;
 // //
 // // #ifdef MORE_LOG
 // //
-// //                   debug() << "intrimpl::defer_do_graphics Going to call pgraphics->on_begin_draw";
+// //                   debug() << "intrimpl::defer_do_graphics Going to call pdraw2dgraphics->on_begin_draw";
 // //
 // // #endif
 // //
@@ -9690,11 +9868,11 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 // //
 // //                   //   synchronous_lock synchronouslock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 // //
-// //                   //   pgraphics->construct_newø(pgraphics->m_puserredraw);
+// //                   //   pdraw2dgraphics->construct_newø(pdraw2dgraphics->m_puserredraw);
 // //
-// //                   //   pgraphics->user_redraw()->m_pgraphics = pgraphics;
+// //                   //   pdraw2dgraphics->user_redraw()->m_pgraphics = pdraw2dgraphics;
 // //
-// //                   //   pgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
+// //                   //   pdraw2dgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
 // //
 // //                   //   if (m_redrawitema.has_element())
 // //                   //   {
@@ -9707,23 +9885,23 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 // //
 // //
 // //
-// //                   //pgraphics->m_egraphics = e_graphics_layout;
+// //                   //pdraw2dgraphics->m_egraphics = e_graphics_layout;
 // //
-// //                   //ASSERT(!(pgraphics->m_egraphics & e_graphics_from_context));
-// //                   //ASSERT(pgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
+// //                   //ASSERT(!(pdraw2dgraphics->m_egraphics & e_graphics_from_context));
+// //                   //ASSERT(pdraw2dgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
 // //                   //#endif
 // //
-// //                   //pgraphics->payload("set_transparent") = "";
+// //                   //pdraw2dgraphics->payload("set_transparent") = "";
 // //
-// //                   //pgraphics->m_pgraphicsgraphics = m_pgraphics;
+// //                   //pdraw2dgraphics->m_pgraphicsgraphics = m_pgraphics;
 // //
-// //                   //pgraphics->m_pgraphicsbufferitem = pbufferitem;
+// //                   //pdraw2dgraphics->m_pgraphicsbufferitem = pbufferitem;
 // //
-// //                   //pgraphics->on_begin_draw();
+// //                   //pdraw2dgraphics->on_begin_draw();
 // //
-// //                   //pgraphics->reset_clip();
+// //                   //pdraw2dgraphics->reset_clip();
 // //
-// //                   //pgraphics->set_origin(0., 0.);
+// //                   //pdraw2dgraphics->set_origin(0., 0.);
 // //
 // //
 // //                   {
@@ -9773,7 +9951,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 // //                   //if (!bDraw)
 // //                   //{
 // //
-// //                   //   if (pgraphics->m_rectangleaNeedRedraw.has_element())
+// //                   //   if (pdraw2dgraphics->m_rectangleaNeedRedraw.has_element())
 // //                   //   {
 // //
 // //                   //      bDraw = true;
@@ -9791,7 +9969,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 // //
 // //                      pgraphicscontext->m_pgraphics->m_pimage->m_rectangleTag.Null();
 // //
-// //                      //sizeDrawn = pgraphics->m_pimage->m_size;
+// //                      //sizeDrawn = pdraw2dgraphics->m_pimage->m_size;
 // //
 // //                      ///sizeDrawn = user_interaction()->const_layout().design().size();
 // //
@@ -9802,7 +9980,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 // //                   if (strBitmapSource.has_character())
 // //                   {
 // //
-// //                      //            ::pointer < ::graphics::bitmap_source_buffer > pbitmapsourcebuffer = pgraphics;
+// //                      //            ::pointer < ::graphics::bitmap_source_buffer > pbitmapsourcebuffer = pdraw2dgraphics;
 // //                      //
 // //                      //            if(pbitmapsourcebuffer)
 // //                      //            {
@@ -9828,19 +10006,19 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 // //                      else
 // //                      {
 // //
-// //                         //pgraphics->m_bDraw = bDraw;
+// //                         //pdraw2dgraphics->m_bDraw = bDraw;
 // //
 // //                         pgraphicscontext->m_pgraphics->m_bDraw = false;
 // //
 // //                         pgraphicscontext->m_pgraphics->m_bInheritDraw = false;
 // //
-// //                         //            pgraphics->fill_solid_rectangle({ 0, 0, 200, 200 }, ::color::green);
+// //                         //            pdraw2dgraphics->fill_solid_rectangle({ 0, 0, 200, 200 }, ::color::green);
 // // #ifdef MORE_LOG
 // //                         debug() << "defer_do_graphics _000TopCallOnLayout";
 // // #endif
 // //                         user_interaction()->_000TopCallOnLayout(pgraphicscontext->m_pgraphics);
 // //
-// //                         //user_interaction()->_000CallOnDraw(pgraphics);
+// //                         //user_interaction()->_000CallOnDraw(pdraw2dgraphics);
 // //
 // //                         //                  if (!bDraw && m_redrawa.has_element())
 // //                         //                  {
@@ -9849,9 +10027,9 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 // //                         //
 // //                         //                     bDraw = true;
 // //                         //
-// //                         //                     pgraphics->m_bDraw = bDraw;
+// //                         //                     pdraw2dgraphics->m_bDraw = bDraw;
 // //                         //
-// //                         //                     user_interaction()->_000CallOnDraw(pgraphics);
+// //                         //                     user_interaction()->_000CallOnDraw(pdraw2dgraphics);
 // //                         //
 // //                         //                  }
 // //
@@ -9872,14 +10050,14 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 // //
 // //                   }
 // //
-// //                   ////if (pgraphics->m_pimage.ok())
+// //                   ////if (pdraw2dgraphics->m_pimage.ok())
 // //                   ////{
 // //
-// //                   ////   //pgraphics->m_pimage->m_rectangleTag = m_rectangleUpdateBuffer;
+// //                   ////   //pdraw2dgraphics->m_pimage->m_rectangleTag = m_rectangleUpdateBuffer;
 // //
 // //                   ////   //m_sizeDrawn = sizeDrawn;
 // //
-// //                   ////   pgraphics->m_sizeDrawnAnnotation = sizeDrawn;
+// //                   ////   pdraw2dgraphics->m_sizeDrawnAnnotation = sizeDrawn;
 // //
 // //                   ////}
 // //
@@ -9896,14 +10074,14 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 // //
 // //                }
 // //
-// //       //             auto pbuffer = m_pgraphicsgraphics;
+// //       //             auto pgraphicsgraphics = m_pgraphicsgraphics;
 // //       //
-// //       // if (pbuffer)
+// //       // if (pgraphicsgraphics)
 // //       // {
 // //       //
 // //       //    //::draw2d::lock draw2dlock(this);
 // //       //
-// //       //    _synchronous_lock slGraphics(pbuffer->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+// //       //    _synchronous_lock slGraphics(pgraphicsgraphics->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 // //       //
 // //       //    //windowing::graphics_lock graphicslock(m_pwindow);
 // //
@@ -9954,7 +10132,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 // //
 // //          }
 // //
-// //          //::pointer < ::draw2d::graphics > pgraphics = pbufferitem->g();
+// //          //::draw2d::graphics_pointer pdraw2dgraphics = pbufferitem->g();
 // //
 // //          //pgraphicscontext->m_pgraphics = pbufferitem->g();
 // //
@@ -9966,7 +10144,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 // //
 // //             //#define SEVERITY_HIGH 5
 // //
-// //             //int iSeverity = SEVERITY_HIGH;
+// //             //::i32 iSeverity = SEVERITY_HIGH;
 // //
 // //             //for(::collection::index i = 0; i < iSeverity * 20; i++)
 // //             //{
@@ -9981,7 +10159,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 // //
 // //          //draw2dlock.unlock();
 // //
-// //          // pgraphics->do_on_context([this, pgraphics, pbufferitem]()
+// //          // pdraw2dgraphics->do_on_context([this, pdraw2dgraphics, pbufferitem]()
 // //          //    {
 // //
 // //                //_synchronous_lock synchronous_lock(m_pmutexGraphics);
@@ -9990,10 +10168,10 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 // //
 // //                {
 // //
-// //                   //pgraphics->m_egraphics = e_graphics_draw;
+// //                   //pdraw2dgraphics->m_egraphics = e_graphics_draw;
 // //
-// //                   //ASSERT(!(pgraphics->m_egraphics & e_graphics_from_context));
-// //                   //ASSERT(pgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
+// //                   //ASSERT(!(pdraw2dgraphics->m_egraphics & e_graphics_from_context));
+// //                   //ASSERT(pdraw2dgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
 // //                   //#endif
 // //
 // //                   pgraphicscontext->m_pgraphics->payload("set_transparent") = "";
@@ -10020,19 +10198,19 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 // //
 // //                   pgraphicscontext->m_pgraphics->on_begin_draw();
 // //
-// //                   //pgraphics->reset_clip();
+// //                   //pdraw2dgraphics->reset_clip();
 // //
-// //                   //pgraphics->reset_impact_area();
+// //                   //pdraw2dgraphics->reset_impact_area();
 // //
 // //                   //{
 // //
 // //                   //   synchronous_lock synchronouslock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 // //
-// //                   //   pgraphics->construct_newø(pgraphics->m_puserredraw);
+// //                   //   pdraw2dgraphics->construct_newø(pdraw2dgraphics->m_puserredraw);
 // //
-// //                   //   pgraphics->user_redraw()->m_pgraphics = pgraphics;
+// //                   //   pdraw2dgraphics->user_redraw()->m_pgraphics = pdraw2dgraphics;
 // //
-// //                   //   pgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
+// //                   //   pdraw2dgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
 // //
 // //                   //   if (m_redrawitema.has_element())
 // //                   //   {
@@ -10045,33 +10223,33 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 // //
 // //
 // //
-// //                   //pgraphics->m_egraphics = e_graphics_layout;
+// //                   //pdraw2dgraphics->m_egraphics = e_graphics_layout;
 // //
-// //                   //ASSERT(!(pgraphics->m_egraphics & e_graphics_from_context));
-// //                   //ASSERT(pgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
+// //                   //ASSERT(!(pdraw2dgraphics->m_egraphics & e_graphics_from_context));
+// //                   //ASSERT(pdraw2dgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
 // //                   ////#endif
 // //
-// //                   //pgraphics->payload("set_transparent") = "";
+// //                   //pdraw2dgraphics->payload("set_transparent") = "";
 // //
-// //                   //pgraphics->m_pgraphicsgraphics = m_pgraphics;
+// //                   //pdraw2dgraphics->m_pgraphicsgraphics = m_pgraphics;
 // //
-// //                   //pgraphics->m_pgraphicsbufferitem = pbufferitem;
+// //                   //pdraw2dgraphics->m_pgraphicsbufferitem = pbufferitem;
 // //
-// //                   //pgraphics->on_begin_draw();
+// //                   //pdraw2dgraphics->on_begin_draw();
 // //
-// //                   //pgraphics->reset_clip();
+// //                   //pdraw2dgraphics->reset_clip();
 // //
-// //                   //pgraphics->set_origin(0., 0.);
+// //                   //pdraw2dgraphics->set_origin(0., 0.);
 // //
 // //                   //{
 // //
 // //                   //   synchronous_lock synchronouslock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 // //
-// //                   //   pgraphics->construct_newø(pgraphics->m_puserredraw);
+// //                   //   pdraw2dgraphics->construct_newø(pdraw2dgraphics->m_puserredraw);
 // //
-// //                   //   pgraphics->user_redraw()->m_pgraphics = pgraphics;
+// //                   //   pdraw2dgraphics->user_redraw()->m_pgraphics = pdraw2dgraphics;
 // //
-// //                   //   pgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
+// //                   //   pdraw2dgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
 // //
 // //                   //   if (m_redrawitema.has_element())
 // //                   //   {
@@ -10087,7 +10265,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 // //                   //if (!bDraw)
 // //                   //{
 // //
-// //                   //   if (pgraphics->m_rectangleaNeedRedraw.has_element())
+// //                   //   if (pdraw2dgraphics->m_rectangleaNeedRedraw.has_element())
 // //                   //   {
 // //
 // //                   //      bDraw = true;
@@ -10096,16 +10274,16 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 // //
 // //                   //}
 // //
-// //                   //pgraphics->m_pdraw2dhost = user_interaction();
+// //                   //pdraw2dgraphics->m_pdraw2dhost = user_interaction();
 // //
-// //                   //pgraphics->m_puserstyle.release();
+// //                   //pdraw2dgraphics->m_puserstyle.release();
 // //
-// //                   //if (pgraphics->m_pimage)
+// //                   //if (pdraw2dgraphics->m_pimage)
 // //                   //{
 // //
-// //                   //   pgraphics->m_pimage->m_rectangleTag.Null();
+// //                   //   pdraw2dgraphics->m_pimage->m_rectangleTag.Null();
 // //
-// //                   //   //sizeDrawn = pgraphics->m_pimage->m_size;
+// //                   //   //sizeDrawn = pdraw2dgraphics->m_pimage->m_size;
 // //
 // //                   //   ///sizeDrawn = user_interaction()->const_layout().design().size();
 // //
@@ -10116,7 +10294,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 // //                   //if (strBitmapSource.has_character())
 // //                   //{
 // //
-// //                   //   //            ::pointer < ::graphics::bitmap_source_buffer > pbitmapsourcebuffer = pgraphics;
+// //                   //   //            ::pointer < ::graphics::bitmap_source_buffer > pbitmapsourcebuffer = pdraw2dgraphics;
 // //                   //   //
 // //                   //   //            if(pbitmapsourcebuffer)
 // //                   //   //            {
@@ -10142,26 +10320,26 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 // //                      else
 // //                      {
 // //
-// //                         //pgraphics->m_bDraw = bDraw;
+// //                         //pdraw2dgraphics->m_bDraw = bDraw;
 // //
 // //                         pgraphicscontext->m_pgraphics->m_bDraw = true;
 // //
 // //                         pgraphicscontext->m_pgraphics->m_bInheritDraw = true;
 // //
-// //                         //            pgraphics->fill_solid_rectangle({ 0, 0, 200, 200 }, ::color::green);
+// //                         //            pdraw2dgraphics->fill_solid_rectangle({ 0, 0, 200, 200 }, ::color::green);
 // //
 // //
 // // #ifdef MORE_LOG
 // //                         debug() << "defer_do_graphics _000TopCallOnDraw";
 // // #endif
-// //                         ///xxxopengl  user_interaction()->_000TopCallOnDraw(pgraphics);
+// //                         ///xxxopengl  user_interaction()->_000TopCallOnDraw(pdraw2dgraphics);
 // //
-// //                         //xxxdirectx user_interaction()->_000TopCallOnDraw(pgraphics);
+// //                         //xxxdirectx user_interaction()->_000TopCallOnDraw(pdraw2dgraphics);
 // //                         user_interaction()->_000TopCallOnDraw(pgraphicscontext->m_pgraphics);
 // //
-// //                         //pgraphics->fill_solid_rectangle({ 0., 0., 100., 100. }, ::argb(0.5, 0.5, 0.8, 0.75));
+// //                         //pdraw2dgraphics->fill_solid_rectangle({ 0., 0., 100., 100. }, ::argb(0.5, 0.5, 0.8, 0.75));
 // //
-// //                         ////user_interaction()->_000CallOnDraw(pgraphics);
+// //                         ////user_interaction()->_000CallOnDraw(pdraw2dgraphics);
 // //
 // //                         //                  if (!bDraw && m_redrawa.has_element())
 // //                         //                  {
@@ -10170,9 +10348,9 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 // //                         //
 // //                         //                     bDraw = true;
 // //                         //
-// //                         //                     pgraphics->m_bDraw = bDraw;
+// //                         //                     pdraw2dgraphics->m_bDraw = bDraw;
 // //                         //
-// //                         //                     user_interaction()->_000CallOnDraw(pgraphics);
+// //                         //                     user_interaction()->_000CallOnDraw(pdraw2dgraphics);
 // //                         //
 // //                         //                  }
 // //
@@ -10200,14 +10378,14 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 // //
 // //                   }
 // //
-// //                   //if (pgraphics->m_pimage.ok())
+// //                   //if (pdraw2dgraphics->m_pimage.ok())
 // //                   //{
 // //
-// //                   //   //pgraphics->m_pimage->m_rectangleTag = m_rectangleUpdateBuffer;
+// //                   //   //pdraw2dgraphics->m_pimage->m_rectangleTag = m_rectangleUpdateBuffer;
 // //
 // //                   //   //m_sizeDrawn = sizeDrawn;
 // //
-// //                   //   pgraphics->m_sizeDrawnAnnotation = sizeDrawn;
+// //                   //   pdraw2dgraphics->m_sizeDrawnAnnotation = sizeDrawn;
 // //
 // //                   //}
 // //
@@ -10234,20 +10412,20 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 //
 //       //}
 //
-// //       auto pbuffer = m_pgraphicsgraphics;
+// //       auto pgraphicsgraphics = m_pgraphicsgraphics;
 // //
-// //       if (pbuffer)
+// //       if (pgraphicsgraphics)
 // //       {
 // //
 // //          //::draw2d::lock draw2dlock(this);
 // //
-// //          _synchronous_lock slGraphics(pbuffer->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+// //          _synchronous_lock slGraphics(pgraphicsgraphics->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 // //
 // //          //windowing::graphics_lock graphicslock(m_pwindow);
 // //
 // //          //m_pgraphics->update_buffer(rectangleWindow.size());
 // //
-// //          auto pbufferitem = pbuffer->on_begin_draw(e_graphics_draw);
+// //          auto pbufferitem = pgraphicsgraphics->on_begin_draw(e_graphics_draw);
 // //          //auto pparticleSynchronization = m_pgraphics->get_buffer_item()->m_pmutex;
 // //
 // //          if (!pbufferitem)
@@ -10292,7 +10470,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 // //
 // //          }
 // //
-// //          //::pointer < ::draw2d::graphics > pgraphics = pbufferitem->g();
+// //          //::draw2d::graphics_pointer pdraw2dgraphics = pbufferitem->g();
 // //
 // //          pgraphicscontext->m_pgraphics = pbufferitem->g();
 // //
@@ -10304,7 +10482,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 // //
 // //             //#define SEVERITY_HIGH 5
 // //
-// //             //int iSeverity = SEVERITY_HIGH;
+// //             //::i32 iSeverity = SEVERITY_HIGH;
 // //
 // //             //for(::collection::index i = 0; i < iSeverity * 20; i++)
 // //             //{
@@ -10319,7 +10497,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 // //
 // //          //draw2dlock.unlock();
 // //
-// //          pgraphics->do_on_context([this, pgraphics, pbufferitem]()
+// //          pdraw2dgraphics->do_on_context([this, pdraw2dgraphics, pbufferitem]()
 // //             {
 // //
 // //                //_synchronous_lock synchronous_lock(m_pmutexGraphics);
@@ -10328,10 +10506,10 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 // //
 // //                {
 // //
-// //                   //pgraphics->m_egraphics = e_graphics_draw;
+// //                   //pdraw2dgraphics->m_egraphics = e_graphics_draw;
 // //
-// //                   //ASSERT(!(pgraphics->m_egraphics & e_graphics_from_context));
-// //                   //ASSERT(pgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
+// //                   //ASSERT(!(pdraw2dgraphics->m_egraphics & e_graphics_from_context));
+// //                   //ASSERT(pdraw2dgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
 // //                   //#endif
 // //
 // //                   pgraphicscontext->m_pgraphics->payload("set_transparent") = "";
@@ -10358,19 +10536,19 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 // //
 // //                   pgraphicscontext->m_pgraphics->on_begin_draw();
 // //
-// //                   //pgraphics->reset_clip();
+// //                   //pdraw2dgraphics->reset_clip();
 // //
-// //                   //pgraphics->reset_impact_area();
+// //                   //pdraw2dgraphics->reset_impact_area();
 // //
 // //                   //{
 // //
 // //                   //   synchronous_lock synchronouslock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 // //
-// //                   //   pgraphics->construct_newø(pgraphics->m_puserredraw);
+// //                   //   pdraw2dgraphics->construct_newø(pdraw2dgraphics->m_puserredraw);
 // //
-// //                   //   pgraphics->user_redraw()->m_pgraphics = pgraphics;
+// //                   //   pdraw2dgraphics->user_redraw()->m_pgraphics = pdraw2dgraphics;
 // //
-// //                   //   pgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
+// //                   //   pdraw2dgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
 // //
 // //                   //   if (m_redrawitema.has_element())
 // //                   //   {
@@ -10383,33 +10561,33 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 // //
 // //
 // //
-// //                   //pgraphics->m_egraphics = e_graphics_layout;
+// //                   //pdraw2dgraphics->m_egraphics = e_graphics_layout;
 // //
-// //                   //ASSERT(!(pgraphics->m_egraphics & e_graphics_from_context));
-// //                   //ASSERT(pgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
+// //                   //ASSERT(!(pdraw2dgraphics->m_egraphics & e_graphics_from_context));
+// //                   //ASSERT(pdraw2dgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
 // //                   ////#endif
 // //
-// //                   //pgraphics->payload("set_transparent") = "";
+// //                   //pdraw2dgraphics->payload("set_transparent") = "";
 // //
-// //                   //pgraphics->m_pgraphicsgraphics = m_pgraphics;
+// //                   //pdraw2dgraphics->m_pgraphicsgraphics = m_pgraphics;
 // //
-// //                   //pgraphics->m_pgraphicsbufferitem = pbufferitem;
+// //                   //pdraw2dgraphics->m_pgraphicsbufferitem = pbufferitem;
 // //
-// //                   //pgraphics->on_begin_draw();
+// //                   //pdraw2dgraphics->on_begin_draw();
 // //
-// //                   //pgraphics->reset_clip();
+// //                   //pdraw2dgraphics->reset_clip();
 // //
-// //                   //pgraphics->set_origin(0., 0.);
+// //                   //pdraw2dgraphics->set_origin(0., 0.);
 // //
 // //                   //{
 // //
 // //                   //   synchronous_lock synchronouslock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 // //
-// //                   //   pgraphics->construct_newø(pgraphics->m_puserredraw);
+// //                   //   pdraw2dgraphics->construct_newø(pdraw2dgraphics->m_puserredraw);
 // //
-// //                   //   pgraphics->user_redraw()->m_pgraphics = pgraphics;
+// //                   //   pdraw2dgraphics->user_redraw()->m_pgraphics = pdraw2dgraphics;
 // //
-// //                   //   pgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
+// //                   //   pdraw2dgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
 // //
 // //                   //   if (m_redrawitema.has_element())
 // //                   //   {
@@ -10425,7 +10603,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 // //                   //if (!bDraw)
 // //                   //{
 // //
-// //                   //   if (pgraphics->m_rectangleaNeedRedraw.has_element())
+// //                   //   if (pdraw2dgraphics->m_rectangleaNeedRedraw.has_element())
 // //                   //   {
 // //
 // //                   //      bDraw = true;
@@ -10434,16 +10612,16 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 // //
 // //                   //}
 // //
-// //                   //pgraphics->m_pdraw2dhost = user_interaction();
+// //                   //pdraw2dgraphics->m_pdraw2dhost = user_interaction();
 // //
-// //                   //pgraphics->m_puserstyle.release();
+// //                   //pdraw2dgraphics->m_puserstyle.release();
 // //
-// //                   //if (pgraphics->m_pimage)
+// //                   //if (pdraw2dgraphics->m_pimage)
 // //                   //{
 // //
-// //                   //   pgraphics->m_pimage->m_rectangleTag.Null();
+// //                   //   pdraw2dgraphics->m_pimage->m_rectangleTag.Null();
 // //
-// //                   //   //sizeDrawn = pgraphics->m_pimage->m_size;
+// //                   //   //sizeDrawn = pdraw2dgraphics->m_pimage->m_size;
 // //
 // //                   //   ///sizeDrawn = user_interaction()->const_layout().design().size();
 // //
@@ -10454,7 +10632,7 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 // //                   //if (strBitmapSource.has_character())
 // //                   //{
 // //
-// //                   //   //            ::pointer < ::graphics::bitmap_source_buffer > pbitmapsourcebuffer = pgraphics;
+// //                   //   //            ::pointer < ::graphics::bitmap_source_buffer > pbitmapsourcebuffer = pdraw2dgraphics;
 // //                   //   //
 // //                   //   //            if(pbitmapsourcebuffer)
 // //                   //   //            {
@@ -10480,26 +10658,26 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 // //                      else
 // //                      {
 // //
-// //                         //pgraphics->m_bDraw = bDraw;
+// //                         //pdraw2dgraphics->m_bDraw = bDraw;
 // //
 // //                         pgraphicscontext->m_pgraphics->m_bDraw = true;
 // //
 // //                         pgraphicscontext->m_pgraphics->m_bInheritDraw = true;
 // //
-// //                         //            pgraphics->fill_solid_rectangle({ 0, 0, 200, 200 }, ::color::green);
+// //                         //            pdraw2dgraphics->fill_solid_rectangle({ 0, 0, 200, 200 }, ::color::green);
 // //
 // //
 // // #ifdef MORE_LOG
 // //                         debug() << "defer_do_graphics _000TopCallOnDraw";
 // // #endif
-// //                         ///xxxopengl  user_interaction()->_000TopCallOnDraw(pgraphics);
+// //                         ///xxxopengl  user_interaction()->_000TopCallOnDraw(pdraw2dgraphics);
 // //
-// //                         //xxxdirectx user_interaction()->_000TopCallOnDraw(pgraphics);
+// //                         //xxxdirectx user_interaction()->_000TopCallOnDraw(pdraw2dgraphics);
 // //                         user_interaction()->_000TopCallOnDraw(pgraphicscontext->m_pgraphics);
 // //
-// //                         //pgraphics->fill_solid_rectangle({ 0., 0., 100., 100. }, ::argb(0.5, 0.5, 0.8, 0.75));
+// //                         //pdraw2dgraphics->fill_solid_rectangle({ 0., 0., 100., 100. }, ::argb(0.5, 0.5, 0.8, 0.75));
 // //
-// //                         ////user_interaction()->_000CallOnDraw(pgraphics);
+// //                         ////user_interaction()->_000CallOnDraw(pdraw2dgraphics);
 // //
 // //                         //                  if (!bDraw && m_redrawa.has_element())
 // //                         //                  {
@@ -10508,9 +10686,9 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 // //                         //
 // //                         //                     bDraw = true;
 // //                         //
-// //                         //                     pgraphics->m_bDraw = bDraw;
+// //                         //                     pdraw2dgraphics->m_bDraw = bDraw;
 // //                         //
-// //                         //                     user_interaction()->_000CallOnDraw(pgraphics);
+// //                         //                     user_interaction()->_000CallOnDraw(pdraw2dgraphics);
 // //                         //
 // //                         //                  }
 // //
@@ -10538,14 +10716,14 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 // //
 // //                   }
 // //
-// //                   //if (pgraphics->m_pimage.ok())
+// //                   //if (pdraw2dgraphics->m_pimage.ok())
 // //                   //{
 // //
-// //                   //   //pgraphics->m_pimage->m_rectangleTag = m_rectangleUpdateBuffer;
+// //                   //   //pdraw2dgraphics->m_pimage->m_rectangleTag = m_rectangleUpdateBuffer;
 // //
 // //                   //   //m_sizeDrawn = sizeDrawn;
 // //
-// //                   //   pgraphics->m_sizeDrawnAnnotation = sizeDrawn;
+// //                   //   pdraw2dgraphics->m_sizeDrawnAnnotation = sizeDrawn;
 // //
 // //                   //}
 // //
@@ -10574,8 +10752,1324 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 //    }
 
 
-   void window::do_graphics()
+//void window::draw_frame_26Q3()
+//{
+//
+//   class ::time time1;
+//
+//   time1.Now();
+//
+//   if (m_bDoingGraphics)
+//   {
+//
+//      return;
+//
+//   }
+//
+//   m_bDoingGraphics = true;
+//
+//   at_end_of_scope
+//   {
+//
+//      m_bDoingGraphics = false;
+//
+//   };
+//
+//   m_bNewFrame = true;
+//
+//   //if (m_pgraphicscontextDrawFrame)
+//   //{
+//
+//   //   return;
+//
+//   //}
+//
+//   windowing_output_debug_string("windowing::window::do_graphics");
+//
+//   string strType = ::platform::type(user_interaction()).name();
+//
+//   if (!strType.case_insensitive_contains("main_frame"))
+//   {
+//
+//      debug() << "not main_frame";
+//
+//   }
+//
+//#ifdef MORE_LOG
+//
+//   debug() << "do_graphics(A)";
+//
+//#endif
+//
+//   get_graphics_graphics();
+//
+//   if (m_pgraphicsgraphics.is_null())
+//   {
+//
+//      information() << "do_graphics exit(A1)";
+//
+//      return;
+//
+//   }
+//
+//   if (m_pgraphicsthread && !m_pgraphicsthread->m_bGraphicsThreadDoesDraw)
+//   {
+//
+//      return;
+//
+//   }
+//
+//   main_sendø()
+//      << [this, strType, time1]()
+//      {
+//
+//         try
+//         {
+//
+//            debug() << "windowing::window::do_graphics";
+//
+//            //::draw2d::graphics_pointer pdraw2dgraphics;
+//
+//            //user_interaction()->defer_do_graphics(pdraw2dgraphics);
+//
+//            //{
+//
+//            //::draw2d::graphics_lease pdraw2dgraphics;
+//
+//            ::pointer<::graphics::buffer_item> pbufferitem;
+//
+//            auto puserinteraction = this->user_interaction();
+//
+//            //auto pgraphicscontext = create_newø<::draw2d::graphics_context>();
+//
+//            //if (puserinteraction->m_bNeedLayout
+//              // || puserinteraction->m_bNeedPerformLayout 
+//               //|| puserinteraction->m_bVisibilityChange 
+//               //|| puserinteraction->m_bReposition)
+//            {
+//
+//               auto & bNeedLayout = puserinteraction->m_bNeedLayout;
+//
+//               auto & bNeedPerformLayout = puserinteraction->m_bNeedPerformLayout;
+//
+//               auto & bVisibilityChange = puserinteraction->m_bVisibilityChange;
+//
+//               auto & bReposition = puserinteraction->m_bReposition;
+//
+//               //::string strType = ::platform::type(*user_interaction()).name();
+//
+//               if (!strType.case_insensitive_contains("main_frame"))
+//               {
+//
+//                  // information() << "not main_frame";
+//               }
+//
+//               // user_interaction()->top_down_prefix();
+//
+//               // user_interaction()->layout_to_design();
+//
+//               {
+//
+//                  //::draw2d::lock draw2dlock(this);
+//
+//                  auto pgraphicsgraphics = m_pgraphicsgraphics;
+//
+//                  _synchronous_lock slGraphics(pgraphicsgraphics->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+//
+//                  // windowing::graphics_lock graphicslock(m_pwindow);
+//
+//                  // m_pgraphics->update_buffer(rectangleWindow.size());
+//
+//#ifdef MORE_LOG
+//
+//                  debug() << "intrimpl::defer_do_graphics on_begin_draw";
+//
+//#endif
+//
+//                  pbufferitem = pgraphicsgraphics->on_begin_layout();
+//                  // auto pparticleSynchronization = m_pgraphics->get_buffer_item()->m_pmutex;
+//
+//                  if (!pbufferitem)
+//                  {
+//
+//#ifdef MORE_LOG
+//
+//                     information() << "intrimpl::defer_do_graphics !pbufferitem";
+//
+//#endif
+//
+//                     return;
+//
+//                  }
+//
+//                  //if (pbufferitem->m_pimageBufferItem.nok())
+//                  //{
+//
+//
+//                  //   information() << "intrimpl::defer_do_graphics !m_pimageBufferItem";
+//                  //   return;
+//                  //}
+//
+//#ifdef MORE_LOG
+//
+//                  debug() << "intrimpl::defer_do_graphics on_begin_draw END";
+//
+//#endif
+//
+//                  {
+//
+//                     _synchronous_lock synchronouslock(pbufferitem->m_pmutex, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+//
+//                     // information() << "graphics::on_begin_draw";
+//
+//                     slGraphics.unlock();
+//
+//                     windowing_output_debug_string("\n_001UpdateBuffer : after on_begin_draw");
+//
+//                     if (has_destroying_flag())
+//                     {
+//
+//#ifdef MORE_LOG
+//
+//                        information() << "intrimpl::defer_do_graphics has_destroying_flag";
+//
+//#endif
+//
+//                        return;
+//                     }
+//
+//                     //::draw2d::graphics_pointer pdraw2dgraphics = pbufferitem->g();
+//
+//                     auto pdraw2dgraphics = pbufferitem->acquire_graphics();
+//
+//#ifdef MORE_LOG
+//
+//                     debug() << "intrimpl::defer_do_graphics got graphics g";
+//
+//#endif
+//
+//                     // #ifdef UNIVERSAL_WINDOWS
+//                     if (::is_null(pdraw2dgraphics) || pdraw2dgraphics->nok())
+//                     {
+//
+//                        // #define SEVERITY_HIGH 5
+//
+//                        //::i32 iSeverity = SEVERITY_HIGH;
+//
+//                        // for(::collection::index i = 0; i < iSeverity * 20; i++)
+//                        //{
+//
+//                        informationf("m_pgraphics->on_begin_draw FAILED (1)\n");
+//
+//                        //}
+//
+//                        return;
+//                     }
+//
+//                     pdraw2dgraphics->m_puserinteractionTopic = m_pacmeuserinteraction;
+//
+//                     //pgraphicscontext->m_pbufferitem = pbufferitem;
+//
+//                     pdraw2dgraphics->m_pgraphicsgraphics = pgraphicsgraphics;
+//
+//                     //m_pgraphicscontextDrawFrame = pgraphicscontext;
+//
+//
+//
+//                     auto elapsed1 = time1.elapsed();
+//                     //informationf("draw_frame elapsed1 %0.2f", elapsed1.floating_millisecond());
+//
+//                     class ::time time2;
+//                     time2.Now();
+//
+//                     // draw2dlock.unlock();
+//
+//                     {
+//                        auto elapsed21 = time2.elapsed();
+//                        //informationf("draw_frame elapsed2.1 %0.2f", elapsed21.floating_millisecond());
+//                        class ::time time22;
+//                        time22.Now();
+//                        frame_layout_stage(pdraw2dgraphics);
+//                        auto elapsed22 = time22.elapsed();
+//                        //informationf("draw_frame elapsed2.2 %0.2f", elapsed22.floating_millisecond());
+//
+//                     }
+//
+//                     auto elapsed2 = time2.elapsed();
+//
+//                  }
+//
+//                  pgraphicsgraphics->on_end_layout();
+//
+//               }
+//
+//               //informationf("draw_frame elapsed2 %0.2f", elapsed2.floating_millisecond());
+//
+//               // draw_on_context();
+//
+//               //             auto pgraphicscontext = m_pgraphicscontextDrawFrame;
+//               //
+//               //             auto pbufferitem = pgraphicscontext->m_pbufferitem;
+//               //
+//               //             _synchronous_lock synchronouslock(pbufferitem->m_pmutex, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+//               //
+//               //                //_synchronous_lock synchronous_lock(m_pmutexGraphics);
+//               //
+//               //                {
+//               //
+//               //                   //ASSERT(!(pdraw2dgraphics->m_egraphics & e_graphics_from_context));
+//               //                   //ASSERT(pdraw2dgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
+//               //                   //#endif
+//               //
+//               //                   pgraphicscontext->m_pgraphics->payload("set_transparent") = "";
+//               //
+//               //                   pgraphicscontext->m_pgraphics->m_pgraphicsgraphics = pgraphicsgraphics;
+//               //
+//               //                   pgraphicscontext->m_pgraphics->m_pgraphicsbufferitem = pbufferitem;
+//               //
+//               // #ifdef MORE_LOG
+//               //
+//               //                   debug() << "intrimpl::defer_do_graphics Going to call pdraw2dgraphics->on_begin_draw";
+//               //
+//               // #endif
+//               //
+//               //
+//               //
+//               //                   pgraphicscontext->m_pgraphics->on_begin_draw();
+//               //
+//               //                   pgraphicscontext->m_pgraphics->reset_clip();
+//               //
+//               //                   pgraphicscontext->m_pgraphics->reset_impact_area();
+//               //
+//               //                   //{
+//               //
+//               //                   //   synchronous_lock synchronouslock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+//               //
+//               //                   //   pdraw2dgraphics->construct_newø(pdraw2dgraphics->m_puserredraw);
+//               //
+//               //                   //   pdraw2dgraphics->user_redraw()->m_pgraphics = pdraw2dgraphics;
+//               //
+//               //                   //   pdraw2dgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
+//               //
+//               //                   //   if (m_redrawitema.has_element())
+//               //                   //   {
+//               //
+//               //                   //      throw "what?!?!";
+//               //
+//               //                   //   }
+//               //
+//               //                   //}
+//               //
+//               //
+//               //
+//               //                   //pdraw2dgraphics->m_egraphics = e_graphics_layout;
+//               //
+//               //                   //ASSERT(!(pdraw2dgraphics->m_egraphics & e_graphics_from_context));
+//               //                   //ASSERT(pdraw2dgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
+//               //                   //#endif
+//               //
+//               //                   //pdraw2dgraphics->payload("set_transparent") = "";
+//               //
+//               //                   //pdraw2dgraphics->m_pgraphicsgraphics = m_pgraphics;
+//               //
+//               //                   //pdraw2dgraphics->m_pgraphicsbufferitem = pbufferitem;
+//               //
+//               //                   //pdraw2dgraphics->on_begin_draw();
+//               //
+//               //                   //pdraw2dgraphics->reset_clip();
+//               //
+//               //                   //pdraw2dgraphics->set_origin(0., 0.);
+//               //
+//               //
+//               //                   {
+//               //
+//               //                      _synchronous_lock synchronouslock(m_pmutexRedrawItem);
+//               //
+//               //                      if(!pgraphicscontext->m_pgraphics->m_puserredraw)
+//               //                      {
+//               //
+//               //                         construct_newø(pgraphicscontext->m_pgraphics->m_puserredraw);
+//               //
+//               //                         if (system()->draw2d()->graphics_context_does_full_redraw())
+//               //                         {
+//               //
+//               //                            pgraphicscontext->m_pgraphics->m_puserredraw->m_bEnabled = false;
+//               //
+//               //                         }
+//               //
+//               //                      }
+//               //
+//               //                      if (pgraphicscontext->m_pgraphics->m_puserredraw->m_bEnabled)
+//               //                      {
+//               //
+//               //                         pgraphicscontext->m_pgraphics->user_redraw()->m_pgraphics =
+//               //                         pgraphicscontext->m_pgraphics;
+//               //
+//               //                         pgraphicscontext->m_pgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
+//               //
+//               //                         if (m_redrawitema.has_element())
+//               //                         {
+//               //
+//               // #ifdef MORE_LOG
+//               //
+//               //                            information() << "intrimpl::defer_do_graphics what?!?!";
+//               //
+//               // #endif
+//               //
+//               //                            throw "what?!?!";
+//               //
+//               //                         }
+//               //
+//               //                      }
+//               //
+//               //                   }
+//               //
+//               //
+//               //
+//               //                   //if (!bDraw)
+//               //                   //{
+//               //
+//               //                   //   if (pdraw2dgraphics->m_rectangleaNeedRedraw.has_element())
+//               //                   //   {
+//               //
+//               //                   //      bDraw = true;
+//               //
+//               //                   //   }
+//               //
+//               //                   //}
+//               //
+//               //                   pgraphicscontext->m_pgraphics->m_pdraw2dhost = user_interaction();
+//               //
+//               //                   pgraphicscontext->m_pgraphics->m_puserstyleGraphics.release();
+//               //
+//               //                   if (pgraphicscontext->m_pgraphics->m_pimage)
+//               //                   {
+//               //
+//               //                      pgraphicscontext->m_pgraphics->m_pimage->m_rectangleTag.Null();
+//               //
+//               //                      //sizeDrawn = pdraw2dgraphics->m_pimage->m_size;
+//               //
+//               //                      ///sizeDrawn = user_interaction()->const_layout().design().size();
+//               //
+//               //                   }
+//               //
+//               //                   string strBitmapSource = payload("bitmap-source");
+//               //
+//               //                   if (strBitmapSource.has_character())
+//               //                   {
+//               //
+//               //                      //            ::pointer < ::graphics::bitmap_source_buffer > pbitmapsourcebuffer =
+//               //                      pdraw2dgraphics;
+//               //                      //
+//               //                      //            if(pbitmapsourcebuffer)
+//               //                      //            {
+//               //                      //
+//               //                      //
+//               //                      //
+//               //                      //
+//               //                      //            }
+//               //
+//               //                   }
+//               //
+//               //                   if (user_interaction())
+//               //                   {
+//               //
+//               //                      //auto r = user_interaction()->screen_rect();
+//               //
+//               //                      if (user_interaction()->has_finishing_flag())
+//               //                      {
+//               //
+//               //                         informationf("::windowing::window set_finish");
+//               //
+//               //                      }
+//               //                      else
+//               //                      {
+//               //
+//               //                         //pdraw2dgraphics->m_bDraw = bDraw;
+//               //
+//               //                         pgraphicscontext->m_pgraphics->m_bDraw = false;
+//               //
+//               //                         pgraphicscontext->m_pgraphics->m_bInheritDraw = false;
+//               //
+//               //                         //            pdraw2dgraphics->fill_solid_rectangle({ 0, 0, 200, 200 }, ::color::green);
+//               // #ifdef MORE_LOG
+//               //                         debug() << "defer_do_graphics _000TopCallOnLayout";
+//               // #endif
+//               //                         user_interaction()->_000TopCallOnLayout(pgraphicscontext->m_pgraphics);
+//               //
+//               //                         //user_interaction()->_000CallOnDraw(pdraw2dgraphics);
+//               //
+//               //                         //                  if (!bDraw && m_redrawa.has_element())
+//               //                         //                  {
+//               //                         //
+//               //                         //                     synchronouslock.unlock();
+//               //                         //
+//               //                         //                     bDraw = true;
+//               //                         //
+//               //                         //                     pdraw2dgraphics->m_bDraw = bDraw;
+//               //                         //
+//               //                         //                     user_interaction()->_000CallOnDraw(pdraw2dgraphics);
+//               //                         //
+//               //                         //                  }
+//               //
+//               //                      }
+//               //
+//               //                      //m_rectangleUpdateBuffer = r;
+//               //
+//               //                      //informationf("PrintBuffer (%d, %d)",  r.right, r.bottom);
+//               //
+//               //                      //if (!m_pgraphics)
+//               //                      //{
+//               //
+//               //                      //   return;
+//               //
+//               //                      //}
+//               //
+//               //                      //m_pgraphics->m_bNewBuffer = true;
+//               //
+//               //                   }
+//               //
+//               //                   ////if (pdraw2dgraphics->m_pimage.ok())
+//               //                   ////{
+//               //
+//               //                   ////   //pdraw2dgraphics->m_pimage->m_rectangleTag = m_rectangleUpdateBuffer;
+//               //
+//               //                   ////   //m_sizeDrawn = sizeDrawn;
+//               //
+//               //                   ////   pdraw2dgraphics->m_sizeDrawnAnnotation = sizeDrawn;
+//               //
+//               //                   ////}
+//               //
+//               //                   //m_sizeLastBuffer = pbufferitem->m_size;
+//               //
+//               //                   ////}
+//               //
+//               //                   //if (m_pgraphics)
+//               //                   //{
+//               //
+//               //                   //   m_pgraphics->on_end_draw();
+//               //
+//               //                   //}
+//               //
+//               //                }
+//               //
+//            }
+//            //else
+//            //{
+//
+//            //   information("Optimized out a layout phase");
+//
+//            //}
+//            class ::time time3;
+//            time3.Now();
+//
+//            auto pgraphicsgraphics = m_pgraphicsgraphics;
+//            //       //
+//            if (pgraphicsgraphics)
+//            {
+//               //       //
+//               //       //    //::draw2d::lock draw2dlock(this);
+//               //       //
+//               _synchronous_lock slGraphics(pgraphicsgraphics->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+//               //       //
+//               //       //    //windowing::graphics_lock graphicslock(m_pwindow);
+//               //
+//               //          //m_pgraphics->update_buffer(rectangleWindow.size());
+//               //
+//               auto pbufferitem = pgraphicsgraphics->on_begin_draw();
+//               //          //auto pparticleSynchronization = m_pgraphics->get_buffer_item()->m_pmutex;
+//               //
+//               if (!pbufferitem)
+//               {
+//
+//                  information() << "defer_do_graphics !pbufferitem (2)";
+//
+//                  if (this->get_window_rectangle().size() < m_pacmeuserinteraction->get_window_minimum_size())
+//                  {
+//
+//                     static class ::time s_timeThisThingLastTime;
+//
+//                     if (s_timeThisThingLastTime.elapsed() > 15_s)
+//                     {
+//
+//                        s_timeThisThingLastTime.Now();
+//
+//                        m_pacmeuserinteraction->display(::e_display_normal, {});
+//
+//                     }
+//
+//                  }
+//
+//                  //m_pgraphicscontextDrawFrame.release();
+//
+//                  return;
+//
+//               }
+//               //
+//               _synchronous_lock synchronouslock(pbufferitem->m_pmutex, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+//               //
+//               //          //information() << "graphics::on_begin_draw";
+//               //
+//               slGraphics.unlock();
+//               //
+//               //          windowing_output_debug_string("\n_001UpdateBuffer : after on_begin_draw");
+//               //
+//               //          if (has_destroying_flag())
+//               //          {
+//               //
+//               //             information() << "defer_do_graphics has_destroying_flag()";
+//               //
+//               //             return;
+//               //
+//               //          }
+//               //
+//               // 
+//               // {
+//               {
+//
+//                  //::draw2d::graphics_pointer pdraw2dgraphics = pbufferitem->acquire_graphics();
+//                  auto pdraw2dgraphics = pbufferitem->acquire_graphics();
+//                  //
+//                  //          //pgraphicscontext->m_pgraphics = pbufferitem->g();
+//                  //
+//                  //
+//                  //
+//                  //          //#ifdef UNIVERSAL_WINDOWS
+//                  if (::is_null(pdraw2dgraphics) || pdraw2dgraphics->nok())
+//                  {
+//
+//                     //#define SEVERITY_HIGH 5
+//
+//                     //::i32 iSeverity = SEVERITY_HIGH;
+//
+//                     //for(::collection::index i = 0; i < iSeverity * 20; i++)
+//                     //{
+//
+//                     information() << "m_pgraphics->on_begin_draw FAILED (2)";
+//
+//                     //}
+//                     //m_pgraphicscontextDrawFrame.release();
+//                     return;
+//
+//                  }
+//
+//                  {
+//
+//                     //auto graphicslayerscope = pdraw2dgraphics.begin_layer_scope();
+//
+//                     pdraw2dgraphics->m_puserinteractionTopic = puserinteraction;
+//                     // pdraw2dgraphics = pdraw2dgraphics;
+//                     pdraw2dgraphics->m_egraphics = ::e_graphics_draw;
+//
+//
+//                     auto elapsed3 = time3.elapsed();
+//                     // information("draw_frame elapsed3 %0.2f", elapsed3.floating_millisecond());
+//
+//                     // draw2dlock.unlock();
+//
+//
+//                     class ::time time4;
+//
+//                     time4.Now();
+//
+//                     synchronouslock.unlock();
+//
+//                     {
+//
+//                        {
+//
+//                           _synchronous_lock synchronouslockDraw(pbufferitem->m_pmutex, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+//
+//                           // defer_begin_frame(m_pgraphicscontextDrawFrame);
+//
+//                           //_synchronous_lock synchronous_lock(m_pmutexGraphics);
+//
+//                           // m_pgraphicscontextDrawFrame->m_pgraphics->start_layer(m_pgraphicscontextDrawFrame);
+//                           auto elapsed41 = time4.elapsed();
+//                           // informationf("draw_frame elapsed4.1 %0.2f", elapsed41.floating_millisecond());
+//                           class ::time time42;
+//                           time42.Now();
+//                           frame_draw_stage(pdraw2dgraphics);
+//                           pdraw2dgraphics->on_end_draw(this);
+//                           auto elapsed42 = time42.elapsed();
+//                           // informationf("draw_frame elapsed4.2 %0.2f", elapsed42.floating_millisecond());
+//
+//                           m_sizeLastBuffer = pbufferitem->m_sizeBufferItem;
+//                        }
+//
+//                        //}
+//
+//                        // m_pgraphicscontextDrawFrame->m_pgraphics->end_layer(m_pgraphicscontextDrawFrame);
+//
+//                     // m_pgraphicscontextDrawFrame.release();
+//
+//                     //
+//                     //
+//                     //
+//                     //                {
+//                     //
+//                     //                   //pdraw2dgraphics->m_egraphics = e_graphics_draw;
+//                     //
+//                     //                   //ASSERT(!(pdraw2dgraphics->m_egraphics & e_graphics_from_context));
+//                     //                   //ASSERT(pdraw2dgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
+//                     //                   //#endif
+//                     //
+//                     //                   pgraphicscontext->m_pgraphics->payload("set_transparent") = "";
+//                     //
+//                     //                   pgraphicscontext->m_pgraphics->m_pgraphicsgraphics = m_pgraphicsgraphics;
+//                     //
+//                     //                   pgraphicscontext->m_pgraphics->m_pgraphicsbufferitem = pbufferitem;
+//                     //
+//                     //                   if(::is_null(m_pacmeuserinteraction))
+//                     //                   {
+//                     //
+//                     //                      return;
+//                     //
+//                     //                   }
+//                     //
+//                     //                   ::string strType = type(m_pacmeuserinteraction).name();
+//                     //
+//                     //                   if (strType.case_insensitive_contains("menu"))
+//                     //                   {
+//                     //
+//                     //                      printf_line("menu");
+//                     //
+//                     //                   }
+//                     //
+//                     //                   pgraphicscontext->m_pgraphics->on_begin_draw();
+//                     //
+//                     //                   //pdraw2dgraphics->reset_clip();
+//                     //
+//                     //                   //pdraw2dgraphics->reset_impact_area();
+//                     //
+//                     //                   //{
+//                     //
+//                     //                   //   synchronous_lock synchronouslock(synchronization(),
+//                     //                   DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+//                     //
+//                     //                   //   pdraw2dgraphics->construct_newø(pdraw2dgraphics->m_puserredraw);
+//                     //
+//                     //                   //   pdraw2dgraphics->user_redraw()->m_pgraphics = pdraw2dgraphics;
+//                     //
+//                     //                   //   pdraw2dgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
+//                     //
+//                     //                   //   if (m_redrawitema.has_element())
+//                     //                   //   {
+//                     //
+//                     //                   //      throw "what?!?!";
+//                     //
+//                     //                   //   }
+//                     //
+//                     //                   //}
+//                     //
+//                     //
+//                     //
+//                     //                   //pdraw2dgraphics->m_egraphics = e_graphics_layout;
+//                     //
+//                     //                   //ASSERT(!(pdraw2dgraphics->m_egraphics & e_graphics_from_context));
+//                     //                   //ASSERT(pdraw2dgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
+//                     //                   ////#endif
+//                     //
+//                     //                   //pdraw2dgraphics->payload("set_transparent") = "";
+//                     //
+//                     //                   //pdraw2dgraphics->m_pgraphicsgraphics = m_pgraphics;
+//                     //
+//                     //                   //pdraw2dgraphics->m_pgraphicsbufferitem = pbufferitem;
+//                     //
+//                     //                   //pdraw2dgraphics->on_begin_draw();
+//                     //
+//                     //                   //pdraw2dgraphics->reset_clip();
+//                     //
+//                     //                   //pdraw2dgraphics->set_origin(0., 0.);
+//                     //
+//                     //                   //{
+//                     //
+//                     //                   //   synchronous_lock synchronouslock(synchronization(),
+//                     //                   DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+//                     //
+//                     //                   //   pdraw2dgraphics->construct_newø(pdraw2dgraphics->m_puserredraw);
+//                     //
+//                     //                   //   pdraw2dgraphics->user_redraw()->m_pgraphics = pdraw2dgraphics;
+//                     //
+//                     //                   //   pdraw2dgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
+//                     //
+//                     //                   //   if (m_redrawitema.has_element())
+//                     //                   //   {
+//                     //
+//                     //                   //      throw "what?!?!";
+//                     //
+//                     //                   //   }
+//                     //
+//                     //                   //}
+//                     //
+//                     //
+//                     //
+//                     //                   //if (!bDraw)
+//                     //                   //{
+//                     //
+//                     //                   //   if (pdraw2dgraphics->m_rectangleaNeedRedraw.has_element())
+//                     //                   //   {
+//                     //
+//                     //                   //      bDraw = true;
+//                     //
+//                     //                   //   }
+//                     //
+//                     //                   //}
+//                     //
+//                     //                   //pdraw2dgraphics->m_pdraw2dhost = user_interaction();
+//                     //
+//                     //                   //pdraw2dgraphics->m_puserstyle.release();
+//                     //
+//                     //                   //if (pdraw2dgraphics->m_pimage)
+//                     //                   //{
+//                     //
+//                     //                   //   pdraw2dgraphics->m_pimage->m_rectangleTag.Null();
+//                     //
+//                     //                   //   //sizeDrawn = pdraw2dgraphics->m_pimage->m_size;
+//                     //
+//                     //                   //   ///sizeDrawn = user_interaction()->const_layout().design().size();
+//                     //
+//                     //                   //}
+//                     //
+//                     //                   //string strBitmapSource = payload("bitmap-source");
+//                     //
+//                     //                   //if (strBitmapSource.has_character())
+//                     //                   //{
+//                     //
+//                     //                   //   //            ::pointer < ::graphics::bitmap_source_buffer >
+//                     //                   pbitmapsourcebuffer = pdraw2dgraphics;
+//                     //                   //   //
+//                     //                   //   //            if(pbitmapsourcebuffer)
+//                     //                   //   //            {
+//                     //                   //   //
+//                     //                   //   //
+//                     //                   //   //
+//                     //                   //   //
+//                     //                   //   //            }
+//                     //
+//                     //                   //}
+//                     //
+//                     //                   if (user_interaction())
+//                     //                   {
+//                     //
+//                     //                      //auto r = user_interaction()->screen_rect();
+//                     //
+//                     //                      if (user_interaction()->has_finishing_flag())
+//                     //                      {
+//                     //
+//                     //                         informationf("::windowing::window set_finish");
+//                     //
+//                     //                      }
+//                     //                      else
+//                     //                      {
+//                     //
+//                     //                         //pdraw2dgraphics->m_bDraw = bDraw;
+//                     //
+//                     //                         pgraphicscontext->m_pgraphics->m_bDraw = true;
+//                     //
+//                     //                         pgraphicscontext->m_pgraphics->m_bInheritDraw = true;
+//                     //
+//                     //                         //            pdraw2dgraphics->fill_solid_rectangle({ 0, 0, 200, 200 },
+//                     //                         ::color::green);
+//                     //
+//                     //
+//                     // #ifdef MORE_LOG
+//                     //                         debug() << "defer_do_graphics _000TopCallOnDraw";
+//                     // #endif
+//                     //                         ///xxxopengl  user_interaction()->_000TopCallOnDraw(pdraw2dgraphics);
+//                     //
+//                     //                         //xxxdirectx user_interaction()->_000TopCallOnDraw(pdraw2dgraphics);
+//                     //                         user_interaction()->_000TopCallOnDraw(pgraphicscontext->m_pgraphics);
+//                     //
+//                     //                         //pdraw2dgraphics->fill_solid_rectangle({ 0., 0., 100., 100. }, ::argb(0.5, 0.5,
+//                     //                         0.8, 0.75));
+//                     //
+//                     //                         ////user_interaction()->_000CallOnDraw(pdraw2dgraphics);
+//                     //
+//                     //                         //                  if (!bDraw && m_redrawa.has_element())
+//                     //                         //                  {
+//                     //                         //
+//                     //                         //                     synchronouslock.unlock();
+//                     //                         //
+//                     //                         //                     bDraw = true;
+//                     //                         //
+//                     //                         //                     pdraw2dgraphics->m_bDraw = bDraw;
+//                     //                         //
+//                     //                         //                     user_interaction()->_000CallOnDraw(pdraw2dgraphics);
+//                     //                         //
+//                     //                         //                  }
+//                     //
+//                     //                      }
+//                     //
+//                     //                      //m_rectangleUpdateBuffer = r;
+//                     //
+//                     //                      //informationf("PrintBuffer (%d, %d)",  r.right, r.bottom);
+//                     //
+//                     //                      if (!m_pgraphicsgraphics)
+//                     //                      {
+//                     //
+//                     //                         return;
+//                     //
+//                     //                      }
+//                     //
+//                     //                      m_pgraphicsgraphics->m_bNewBuffer = true;
+//                     //
+//                     //                   }
+//                     //                   else
+//                     //                   {
+//                     //
+//                     //
+//                     //                      information() << "defer_do_graphics !user_interaction()";
+//                     //
+//                     //                   }
+//                     //
+//                     //                   //if (pdraw2dgraphics->m_pimage.ok())
+//                     //                   //{
+//                     //
+//                     //                   //   //pdraw2dgraphics->m_pimage->m_rectangleTag = m_rectangleUpdateBuffer;
+//                     //
+//                     //                   //   //m_sizeDrawn = sizeDrawn;
+//                     //
+//                     //                   //   pdraw2dgraphics->m_sizeDrawnAnnotation = sizeDrawn;
+//                     //
+//                     //                   //}
+//                     //
+//                     //                   m_sizeLastBuffer = pbufferitem->m_sizeBufferItemDraw;
+//                     //
+//                     //                   //}
+//                     //
+//                     //                   pgraphicscontext->m_pgraphics->on_end_draw();
+//                     //
+//                     //                   if (m_pgraphicsgraphics)
+//                     //                   {
+//                     //
+//                     // #ifndef LINUX
+//                     //                      m_pgraphicsgraphics->on_end_draw();
+//                     // #endif
+//                     //
+//                     //                   }
+//                     //
+//                     //                }
+//                     //
+//                     }
+//
+//
+//                     auto elapsed4 = time4.elapsed();
+//                  }
+//
+//               }
+//
+//               information() << "draw_frame before on_end_draw";
+//               pgraphicsgraphics->on_end_draw();
+//               pgraphicsgraphics->update_screen();
+//               //informationf("draw_frame elapsed4 %0.2f", elapsed4.floating_millisecond());
+//
+//
+//            //}
+//
+//      //       auto pgraphicsgraphics = m_pgraphicsgraphics;
+//      //
+//      //       if (pgraphicsgraphics)
+//      //       {
+//      //
+//      //          //::draw2d::lock draw2dlock(this);
+//      //
+//      //          _synchronous_lock slGraphics(pgraphicsgraphics->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+//      //
+//      //          //windowing::graphics_lock graphicslock(m_pwindow);
+//      //
+//      //          //m_pgraphics->update_buffer(rectangleWindow.size());
+//      //
+//      //          auto pbufferitem = pgraphicsgraphics->on_begin_draw(e_graphics_draw);
+//      //          //auto pparticleSynchronization = m_pgraphics->get_buffer_item()->m_pmutex;
+//      //
+//      //          if (!pbufferitem)
+//      //          {
+//      //
+//      //             information() << "defer_do_graphics !pbufferitem (2)";
+//      //
+//      //             if (this->get_window_rectangle().size() < m_pacmeuserinteraction->get_window_minimum_size())
+//      //             {
+//      //
+//      //                static class ::time s_timeThisThingLastTime;
+//      //
+//      //                if (s_timeThisThingLastTime.elapsed() > 15_s)
+//      //                {
+//      //
+//      //                   s_timeThisThingLastTime.Now();
+//      //
+//      //                   m_pacmeuserinteraction->display(::e_display_normal);
+//      //
+//      //                }
+//      //
+//      //             }
+//      //
+//      //             return;
+//      //
+//      //          }
+//      //
+//      //          _synchronous_lock synchronouslock(pbufferitem->m_pmutex, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+//      //
+//      //          //information() << "graphics::on_begin_draw";
+//      //
+//      //          slGraphics.unlock();
+//      //
+//      //          windowing_output_debug_string("\n_001UpdateBuffer : after on_begin_draw");
+//      //
+//      //          if (has_destroying_flag())
+//      //          {
+//      //
+//      //             information() << "defer_do_graphics has_destroying_flag()";
+//      //
+//      //             return;
+//      //
+//      //          }
+//      //
+//      //          //::draw2d::graphics_pointer pdraw2dgraphics = pbufferitem->g();
+//      //
+//      //          pgraphicscontext->m_pgraphics = pbufferitem->g();
+//      //
+//      //
+//      //
+//      //          //#ifdef UNIVERSAL_WINDOWS
+//      //          if (::is_null(pgraphicscontext->m_pgraphics) || pgraphicscontext->m_pgraphics->nok())
+//      //          {
+//      //
+//      //             //#define SEVERITY_HIGH 5
+//      //
+//      //             //::i32 iSeverity = SEVERITY_HIGH;
+//      //
+//      //             //for(::collection::index i = 0; i < iSeverity * 20; i++)
+//      //             //{
+//      //
+//      //             information() << "m_pgraphics->on_begin_draw FAILED (1)";
+//      //
+//      //             //}
+//      //
+//      //             return;
+//      //
+//      //          }
+//      //
+//      //          //draw2dlock.unlock();
+//      //
+//      //          pdraw2dgraphics->do_on_context([this, pdraw2dgraphics, pbufferitem]()
+//      //             {
+//      //
+//      //                //_synchronous_lock synchronous_lock(m_pmutexGraphics);
+//      //
+//      //
+//      //
+//      //                {
+//      //
+//      //                   //pdraw2dgraphics->m_egraphics = e_graphics_draw;
+//      //
+//      //                   //ASSERT(!(pdraw2dgraphics->m_egraphics & e_graphics_from_context));
+//      //                   //ASSERT(pdraw2dgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
+//      //                   //#endif
+//      //
+//      //                   pgraphicscontext->m_pgraphics->payload("set_transparent") = "";
+//      //
+//      //                   pgraphicscontext->m_pgraphics->m_pgraphicsgraphics = m_pgraphicsgraphics;
+//      //
+//      //                   pgraphicscontext->m_pgraphics->m_pgraphicsbufferitem = pbufferitem;
+//      //
+//      //                   if(::is_null(m_pacmeuserinteraction))
+//      //                   {
+//      //
+//      //                      return;
+//      //
+//      //                   }
+//      //
+//      //                   ::string strType = type(m_pacmeuserinteraction).name();
+//      //
+//      //                   if (strType.case_insensitive_contains("menu"))
+//      //                   {
+//      //
+//      //                      printf_line("menu");
+//      //
+//      //                   }
+//      //
+//      //                   pgraphicscontext->m_pgraphics->on_begin_draw();
+//      //
+//      //                   //pdraw2dgraphics->reset_clip();
+//      //
+//      //                   //pdraw2dgraphics->reset_impact_area();
+//      //
+//      //                   //{
+//      //
+//      //                   //   synchronous_lock synchronouslock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+//      //
+//      //                   //   pdraw2dgraphics->construct_newø(pdraw2dgraphics->m_puserredraw);
+//      //
+//      //                   //   pdraw2dgraphics->user_redraw()->m_pgraphics = pdraw2dgraphics;
+//      //
+//      //                   //   pdraw2dgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
+//      //
+//      //                   //   if (m_redrawitema.has_element())
+//      //                   //   {
+//      //
+//      //                   //      throw "what?!?!";
+//      //
+//      //                   //   }
+//      //
+//      //                   //}
+//      //
+//      //
+//      //
+//      //                   //pdraw2dgraphics->m_egraphics = e_graphics_layout;
+//      //
+//      //                   //ASSERT(!(pdraw2dgraphics->m_egraphics & e_graphics_from_context));
+//      //                   //ASSERT(pdraw2dgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
+//      //                   ////#endif
+//      //
+//      //                   //pdraw2dgraphics->payload("set_transparent") = "";
+//      //
+//      //                   //pdraw2dgraphics->m_pgraphicsgraphics = m_pgraphics;
+//      //
+//      //                   //pdraw2dgraphics->m_pgraphicsbufferitem = pbufferitem;
+//      //
+//      //                   //pdraw2dgraphics->on_begin_draw();
+//      //
+//      //                   //pdraw2dgraphics->reset_clip();
+//      //
+//      //                   //pdraw2dgraphics->set_origin(0., 0.);
+//      //
+//      //                   //{
+//      //
+//      //                   //   synchronous_lock synchronouslock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+//      //
+//      //                   //   pdraw2dgraphics->construct_newø(pdraw2dgraphics->m_puserredraw);
+//      //
+//      //                   //   pdraw2dgraphics->user_redraw()->m_pgraphics = pdraw2dgraphics;
+//      //
+//      //                   //   pdraw2dgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
+//      //
+//      //                   //   if (m_redrawitema.has_element())
+//      //                   //   {
+//      //
+//      //                   //      throw "what?!?!";
+//      //
+//      //                   //   }
+//      //
+//      //                   //}
+//      //
+//      //
+//      //
+//      //                   //if (!bDraw)
+//      //                   //{
+//      //
+//      //                   //   if (pdraw2dgraphics->m_rectangleaNeedRedraw.has_element())
+//      //                   //   {
+//      //
+//      //                   //      bDraw = true;
+//      //
+//      //                   //   }
+//      //
+//      //                   //}
+//      //
+//      //                   //pdraw2dgraphics->m_pdraw2dhost = user_interaction();
+//      //
+//      //                   //pdraw2dgraphics->m_puserstyle.release();
+//      //
+//      //                   //if (pdraw2dgraphics->m_pimage)
+//      //                   //{
+//      //
+//      //                   //   pdraw2dgraphics->m_pimage->m_rectangleTag.Null();
+//      //
+//      //                   //   //sizeDrawn = pdraw2dgraphics->m_pimage->m_size;
+//      //
+//      //                   //   ///sizeDrawn = user_interaction()->const_layout().design().size();
+//      //
+//      //                   //}
+//      //
+//      //                   //string strBitmapSource = payload("bitmap-source");
+//      //
+//      //                   //if (strBitmapSource.has_character())
+//      //                   //{
+//      //
+//      //                   //   //            ::pointer < ::graphics::bitmap_source_buffer > pbitmapsourcebuffer = pdraw2dgraphics;
+//      //                   //   //
+//      //                   //   //            if(pbitmapsourcebuffer)
+//      //                   //   //            {
+//      //                   //   //
+//      //                   //   //
+//      //                   //   //
+//      //                   //   //
+//      //                   //   //            }
+//      //
+//      //                   //}
+//      //
+//      //                   if (user_interaction())
+//      //                   {
+//      //
+//      //                      //auto r = user_interaction()->screen_rect();
+//      //
+//      //                      if (user_interaction()->has_finishing_flag())
+//      //                      {
+//      //
+//      //                         informationf("::windowing::window set_finish");
+//      //
+//      //                      }
+//      //                      else
+//      //                      {
+//      //
+//      //                         //pdraw2dgraphics->m_bDraw = bDraw;
+//      //
+//      //                         pgraphicscontext->m_pgraphics->m_bDraw = true;
+//      //
+//      //                         pgraphicscontext->m_pgraphics->m_bInheritDraw = true;
+//      //
+//      //                         //            pdraw2dgraphics->fill_solid_rectangle({ 0, 0, 200, 200 }, ::color::green);
+//      //
+//      //
+//      // #ifdef MORE_LOG
+//      //                         debug() << "defer_do_graphics _000TopCallOnDraw";
+//      // #endif
+//      //                         ///xxxopengl  user_interaction()->_000TopCallOnDraw(pdraw2dgraphics);
+//      //
+//      //                         //xxxdirectx user_interaction()->_000TopCallOnDraw(pdraw2dgraphics);
+//      //                         user_interaction()->_000TopCallOnDraw(pgraphicscontext->m_pgraphics);
+//      //
+//      //                         //pdraw2dgraphics->fill_solid_rectangle({ 0., 0., 100., 100. }, ::argb(0.5, 0.5, 0.8, 0.75));
+//      //
+//      //                         ////user_interaction()->_000CallOnDraw(pdraw2dgraphics);
+//      //
+//      //                         //                  if (!bDraw && m_redrawa.has_element())
+//      //                         //                  {
+//      //                         //
+//      //                         //                     synchronouslock.unlock();
+//      //                         //
+//      //                         //                     bDraw = true;
+//      //                         //
+//      //                         //                     pdraw2dgraphics->m_bDraw = bDraw;
+//      //                         //
+//      //                         //                     user_interaction()->_000CallOnDraw(pdraw2dgraphics);
+//      //                         //
+//      //                         //                  }
+//      //
+//      //                      }
+//      //
+//      //                      //m_rectangleUpdateBuffer = r;
+//      //
+//      //                      //informationf("PrintBuffer (%d, %d)",  r.right, r.bottom);
+//      //
+//      //                      if (!m_pgraphicsgraphics)
+//      //                      {
+//      //
+//      //                         return;
+//      //
+//      //                      }
+//      //
+//      //                      m_pgraphicsgraphics->m_bNewBuffer = true;
+//      //
+//      //                   }
+//      //                   else
+//      //                   {
+//      //
+//      //
+//      //                      information() << "defer_do_graphics !user_interaction()";
+//      //
+//      //                   }
+//      //
+//      //                   //if (pdraw2dgraphics->m_pimage.ok())
+//      //                   //{
+//      //
+//      //                   //   //pdraw2dgraphics->m_pimage->m_rectangleTag = m_rectangleUpdateBuffer;
+//      //
+//      //                   //   //m_sizeDrawn = sizeDrawn;
+//      //
+//      //                   //   pdraw2dgraphics->m_sizeDrawnAnnotation = sizeDrawn;
+//      //
+//      //                   //}
+//      //
+//      //                   m_sizeLastBuffer = pbufferitem->m_sizeBufferItemDraw;
+//      //
+//      //                   //}
+//      //
+//      //                   pgraphicscontext->m_pgraphics->on_end_draw();
+//      //
+//      //                   if (m_pgraphicsgraphics)
+//      //                   {
+//      //
+//      // #ifndef LINUX
+//      //                      m_pgraphicsgraphics->on_end_draw();
+//      // #endif
+//      //
+//      //                   }
+//      //
+//      //                }
+//      //
+//      //             });
+//      //
+//            }
+//            else
+//            {
+//
+//               //m_pgraphicscontextDrawFrame.release();
+//
+//            }
+//
+//         }
+//         catch (const ::exception & exception)
+//         {
+//
+//            information() << "draw_frame exception: " << exception.get_message();
+//
+//         }
+//         catch (...)
+//         {
+//
+//            information() << "draw_frame unknown exception";
+//
+//         }
+//
+//      };
+//
+//
+//}
+
+
+   void window::draw_frame()
    {
+
+      if (m_bWindowDrawingFrame)
+      {
+
+         return;
+
+      }
+
+      at_end_of_scope
+      {
+
+         m_bWindowDrawingFrame = false;
+
+      };
+
+      m_bWindowDrawingFrame = true;
+#if FPS_DEBUG
+      auto traceFrameStart = ::graphics::presentation_trace::now_ns();
+#endif
+
+      class ::time time1;
+
+      time1.Now();
+
+      const bool traceFrame = std::getenv("CA2_TRACE_FRAME") != nullptr;
+      double traceLayoutMs = 0., traceDrawMs = 0., traceEndMs = 0., tracePaceMs = 0., tracePresentMs = 0.;
+      at_end_of_scope
+      {
+         if (traceFrame)
+            informationf("CA2_FRAME total=%.3f layout=%.3f draw=%.3f compose=%.3f pace=%.3f present=%.3f ms",
+               time1.elapsed().floating_millisecond(), traceLayoutMs, traceDrawMs, traceEndMs, tracePaceMs, tracePresentMs);
+      };
+
+      if (m_bDoingGraphics)
+      {
+
+         return;
+
+      }
 
       m_bDoingGraphics = true;
 
@@ -10586,13 +12080,9 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
       };
 
-      if (m_pgraphicscontextDrawingFrame)
-      {
+      m_bNewFrame = true;
 
-         return;
-
-      }
-
+#if AURA_FRAME_TRACE_LEVEL >= 3
       windowing_output_debug_string("windowing::window::do_graphics");
 
       string strType = ::platform::type(user_interaction()).name();
@@ -10604,13 +12094,15 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
       }
 
+#endif
+
 #ifdef MORE_LOG
 
       debug() << "do_graphics(A)";
 
 #endif
 
-      update_graphics_resources();
+      get_graphics_graphics();
 
       if (m_pgraphicsgraphics.is_null())
       {
@@ -10621,1729 +12113,1117 @@ void window::on_keyboard_layout_change(const char * pszKeyboardLayoutId)
 
       }
 
-      debug() << "windowing::window::do_graphics";
-
-      //::draw2d::graphics_pointer pgraphics;
-
-      //user_interaction()->defer_do_graphics(pgraphics);
-
-      //{
-      
-      auto puserinteraction = this->user_interaction();
-
-      auto pgraphicscontext = create_newø < ::draw2d::graphics_context >();
-
-      //::string strType = ::platform::type(*user_interaction()).name();
-
-      if (!strType.case_insensitive_contains("main_frame"))
+      if (m_pgraphicsthread && !m_pgraphicsthread->m_bGraphicsThreadDoesDraw)
       {
 
-         //information() << "not main_frame";
+         return;
 
       }
 
-      //user_interaction()->top_down_prefix();
+      //main_sendø()
+      //   << [this, strType, time1]()
+      //   {
 
-      //user_interaction()->layout_to_design();
-
-
-      {
-         //::draw2d::lock draw2dlock(this);
-
-         auto pbuffer = m_pgraphicsgraphics;
-
-         _synchronous_lock slGraphics(pbuffer->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
-
-         //windowing::graphics_lock graphicslock(m_pwindow);
-
-         //m_pgraphics->update_buffer(rectangleWindow.size());
-
-#ifdef MORE_LOG
-
-         debug() << "intrimpl::defer_do_graphics on_begin_draw";
-
-#endif
-
-         auto pbufferitem = pbuffer->on_begin_draw(e_graphics_layout);
-         //auto pparticleSynchronization = m_pgraphics->get_buffer_item()->m_pmutex;
-
-         if (!pbufferitem)
-         {
-
-#ifdef MORE_LOG
-
-            information() << "intrimpl::defer_do_graphics !pbufferitem";
-
-#endif
-
-            return;
-
-         }
-
-#ifdef MORE_LOG
-
-         debug() << "intrimpl::defer_do_graphics on_begin_draw END";
-
-#endif
-
-
-         {
-
-            _synchronous_lock synchronouslock(pbufferitem->m_pmutex, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
-
-
-            //information() << "graphics::on_begin_draw";
-
-            slGraphics.unlock();
-
-            windowing_output_debug_string("\n_001UpdateBuffer : after on_begin_draw");
-
-            if (has_destroying_flag())
+            try
             {
 
-#ifdef MORE_LOG
+               auto pgraphicsgraphics = m_pgraphicsgraphics;
 
-               information() << "intrimpl::defer_do_graphics has_destroying_flag";
+
+               {
+
+                  m_bOnRender = true;
+
+                  at_end_of_scope
+                  {
+
+                     m_bOnRender = false;
+
+                  };
+
+
+#if AURA_FRAME_TRACE_LEVEL >= 3
+               debug() << "windowing::window::do_graphics";
+#endif
+
+               ::pointer<::graphics::buffer_item> pbufferitem;
+
+               auto puserinteraction = this->user_interaction();
+
+               {
+
+                  auto & bNeedLayout = puserinteraction->m_bNeedLayout;
+
+                  auto & bNeedPerformLayout = puserinteraction->m_bNeedPerformLayout;
+
+                  auto & bVisibilityChange = puserinteraction->m_bVisibilityChange;
+
+                  auto & bReposition = puserinteraction->m_bReposition;
+
+#if AURA_FRAME_TRACE_LEVEL >= 3
+                  if (!strType.case_insensitive_contains("main_frame"))
+                  {
+
+                     // information() << "not main_frame";
+                  }
 
 #endif
 
-               return;
+                  {
 
-            }
 
-            //::pointer < ::draw2d::graphics > pgraphics = pbufferitem->g();
 
-            pgraphicscontext->m_pgraphics = pbufferitem->g();
+
+                     _synchronous_lock slGraphics(pgraphicsgraphics->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
 #ifdef MORE_LOG
 
-            debug() << "intrimpl::defer_do_graphics got graphics g";
+                     debug() << "intrimpl::defer_do_graphics on_begin_draw";
 
 #endif
 
-            //#ifdef UNIVERSAL_WINDOWS
-            if (::is_null(pgraphicscontext->m_pgraphics) || pgraphicscontext->m_pgraphics->nok())
-            {
+                     pbufferitem = pgraphicsgraphics->get_buffer_item();
 
-               //#define SEVERITY_HIGH 5
+                     // Match presentation's lock order: graphics, buffer item, backend.
+                     // Declare this before the lease so the lease is released before
+                     // Qt can map the shared image, including on early returns.
+                     _synchronous_lock slBufferItem(pbufferitem->m_pmutex, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-               //int iSeverity = SEVERITY_HIGH;
+#if FPS_DEBUG
+                     // Discard any trace belonging to the previous use of this buffer.
+                     pbufferitem->m_presentationTrace = {};
+                     pbufferitem->m_presentationTrace.frame_start_ns = traceFrameStart;
+#endif
+                     auto traceLayoutStart = ::time::now();
+                     auto pdraw2dgraphics = pgraphicsgraphics->on_begin_layout();
+                     traceLayoutMs += traceLayoutStart.elapsed().floating_millisecond();
 
-               //for(::collection::index i = 0; i < iSeverity * 20; i++)
+                     //                     if (!pbufferitem)
+                     //                     {
+                     //
+                     //#ifdef MORE_LOG
+                     //
+                     //                        information() << "intrimpl::defer_do_graphics !pbufferitem";
+                     //
+                     //#endif
+                     //
+                     //                        return;
+                     //
+                     //                     }
+
+
+#ifdef MORE_LOG
+
+                     debug() << "intrimpl::defer_do_graphics on_begin_draw END";
+
+#endif
+
+                     {
+
+                        slGraphics.unlock();
+
+#if AURA_FRAME_TRACE_LEVEL >= 3
+                        windowing_output_debug_string("\n_001UpdateBuffer : after on_begin_draw");
+#endif
+
+                        if (has_destroying_flag())
+                        {
+
+#ifdef MORE_LOG
+
+                           information() << "intrimpl::defer_do_graphics has_destroying_flag";
+
+#endif
+
+                           return;
+                        }
+
+                        //auto pdraw2dgraphics = pbufferitem->acquire_graphics();
+
+#ifdef MORE_LOG
+
+                        debug() << "intrimpl::defer_do_graphics got graphics g";
+
+#endif
+
+                        if (::is_null(pdraw2dgraphics) || pdraw2dgraphics->nok())
+                        {
+
+                           // #define SEVERITY_HIGH 5
+
+                           //::i32 iSeverity = SEVERITY_HIGH;
+
+                           // for(::collection::index i = 0; i < iSeverity * 20; i++)
+                           //{
+
+                           informationf("m_pgraphics->on_begin_draw FAILED (1)\n");
+
+                           //}
+
+                           return;
+                        }
+
+#if 1
+                        auto pimageBuffer = pbufferitem->m_pimageBufferItem;
+                        auto pdraw2dbitmap = pimageBuffer->m_pdraw2dbitmap;
+                        auto sizeBitmap = pdraw2dbitmap->size();
+
+#endif
+
+                        pdraw2dgraphics->m_puserinteractionTopic = m_pacmeuserinteraction;
+
+                        pdraw2dgraphics->m_pgraphicsgraphics = pgraphicsgraphics;
+
+
+                        auto elapsed1 = time1.elapsed();
+                        //informationf("draw_frame elapsed1 %0.2f", elapsed1.floating_millisecond());
+
+                        class ::time time2;
+                        time2.Now();
+
+                        // draw2dlock.unlock();
+
+                        {
+                           auto elapsed21 = time2.elapsed();
+                           //informationf("draw_frame elapsed2.1 %0.2f", elapsed21.floating_millisecond());
+                           class ::time time22;
+                           time22.Now();
+#if FPS_DEBUG
+                           pbufferitem->m_presentationTrace.layout_start_ns = ::graphics::presentation_trace::now_ns();
+#endif
+                           frame_layout_stage(pdraw2dgraphics);
+#if FPS_DEBUG
+                           pbufferitem->m_presentationTrace.layout_end_ns = ::graphics::presentation_trace::now_ns();
+#endif
+                           auto elapsed22 = time22.elapsed();
+                           //informationf("draw_frame elapsed2.2 %0.2f", elapsed22.floating_millisecond());
+
+                        }
+
+                        auto elapsed2 = time2.elapsed();
+
+                     }
+
+                     //pgraphicsgraphics->on_end_layout();
+
+                  //}
+
+
+               //}
+               //else
                //{
 
-               informationf("m_pgraphics->on_begin_draw FAILED (1)\n");
+               //   information("Optimized out a layout phase");
+
+               //}
+                     class ::time time3;
+                     time3.Now();
+
+                     //auto pgraphicsgraphics = m_pgraphicsgraphics;
+
+                     //if (pgraphicsgraphics)
+                     //{
+
+                        //_synchronous_lock slGraphics(pgraphicsgraphics->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+                        //auto pdraw2dgraphics = pgraphicsgraphics->on_begin_draw();
+
+                        //if (!pbufferitem)
+                        //{
+
+                        //   information() << "defer_do_graphics !pbufferitem (2)";
+
+                        //   if (this->get_window_rectangle().size() < m_pacmeuserinteraction->get_window_minimum_size())
+                        //   {
+
+                        //      static class ::time s_timeThisThingLastTime;
+
+                        //      if (s_timeThisThingLastTime.elapsed() > 15_s)
+                        //      {
+
+                        //         s_timeThisThingLastTime.Now();
+
+                        //         m_pacmeuserinteraction->display(::e_display_normal, {});
+
+                        //      }
+
+                        //   }
+
+                        //   //m_pgraphicscontextDrawFrame.release();
+
+                        //   return;
+
+                        //}
+                        //
+                        //_synchronous_lock synchronouslock(pbufferitem->m_pmutex, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+                        //
+                        //          //information() << "graphics::on_begin_draw";
+                        //
+                        //slGraphics.unlock();
+                        //{
+
+                           ////::draw2d::graphics_pointer pdraw2dgraphics = pbufferitem->acquire_graphics();
+                           ////auto pdraw2dgraphics = pbufferitem->acquire_graphics();
+                           //if (::is_null(pdraw2dgraphics) || pdraw2dgraphics->nok())
+                           //{
+
+                           //   //#define SEVERITY_HIGH 5
+
+                           //   //::i32 iSeverity = SEVERITY_HIGH;
+
+                           //   //for(::collection::index i = 0; i < iSeverity * 20; i++)
+                           //   //{
+
+                           //   information() << "m_pgraphics->on_begin_draw FAILED (2)";
+
+                           //   //}
+                           //   //m_pgraphicscontextDrawFrame.release();
+                           //   return;
+
+                           //}
+
+                     {
+
+                        //auto graphicslayerscope = pdraw2dgraphics.begin_layer_scope();
+
+                        pdraw2dgraphics->m_puserinteractionTopic = puserinteraction;
+                        // pdraw2dgraphics = pdraw2dgraphics;
+                        pdraw2dgraphics->m_egraphics = ::e_graphics_draw;
+
+
+                        auto elapsed3 = time3.elapsed();
+                        // information("draw_frame elapsed3 %0.2f", elapsed3.floating_millisecond());
+
+                        // draw2dlock.unlock();
+
+
+                        class ::time time4;
+
+                        time4.Now();
+
+                        //synchronouslock.unlock();
+
+                        {
+
+                           {
+
+                              //_synchronous_lock synchronouslockDraw(pbufferitem->m_pmutex, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+                              auto rectangleFrame = ::f64_rectangle(
+                                 pbufferitem->m_pointBufferItem,
+                                 pbufferitem->m_sizeBufferItem);
+
+                              pdraw2dgraphics->begin_draw(false, puserinteraction, rectangleFrame);
+
+                              auto elapsed41 = time4.elapsed();
+                              // informationf("draw_frame elapsed4.1 %0.2f", elapsed41.floating_millisecond());
+                              class ::time time42;
+                              time42.Now();
+                              frame_draw_stage(pdraw2dgraphics);
+
+                              //pdraw2dgraphics->fill_solid_rectangle({ 100., 100., 500., 500. }, argb(127, 100, 180, 220));
+
+
+
+                              //pdraw2dgraphics->on_end_draw(this);
+
+                              pdraw2dgraphics->flush();
+
+                              auto elapsed42 = time42.elapsed();
+                              traceDrawMs += elapsed42.floating_millisecond();
+                              // informationf("draw_frame elapsed4.2 %0.2f", elapsed42.floating_millisecond());
+
+                              //m_sizeLastBuffer = pbufferitem->m_sizeBufferItem;
+                           }
+
+                        }
+
+
+                        auto elapsed4 = time4.elapsed();
+                        m_timeLastDrawGuard1.Now();
+
+                     }
+
+                  }
+
+                  //information() << "draw_frame before on_end_draw";
+
+                  //informationf("draw_frame elapsed4 %0.2f", elapsed4.floating_millisecond());
+
+               //}
+               //else
+               //{
+
+               //   //m_pgraphicscontextDrawFrame.release();
 
                //}
 
-               return;
+#if FPS_DEBUG
+                  if (pbufferitem->m_presentationTrace.trace)
+                     pbufferitem->m_presentationTrace.render_end_ns = ::graphics::presentation_trace::now_ns();
+#endif
+                  auto traceEndStart = ::time::now();
+                  pgraphicsgraphics->on_end_draw();
+                  traceEndMs += traceEndStart.elapsed().floating_millisecond();
+
+               }
+
+               }
+
+               // Rendering is complete and its locks have been released. The
+               // graphics thread owns the continuous-output presentation clock.
+               auto tracePaceStart = ::time::now();
+               if (m_pgraphicsthread && !m_pgraphicsthread->wait_for_fps_presentation())
+               {
+
+                  return;
+
+               }
+               tracePaceMs += tracePaceStart.elapsed().floating_millisecond();
+
+               auto puserinteractionPresent = user_interaction();
+
+               if (!puserinteractionPresent || has_finishing_flag() || has_destroying_flag())
+               {
+
+                  return;
+
+               }
+
+#ifdef WINDOWS_DESKTOP
+               if (m_papplication->use_gpu_swap_chain())
+               {
+
+                  // Swap-chain presentation bypasses the software buffer's
+                  // configure step. Commit native geometry independently so a
+                  // resize/full-screen request cannot wait on the old buffer.
+                  set_window_position_unlocked();
+
+               }
+#endif
+
+               bool bPresentFrame;
+
+               {
+
+                  synchronous_lock synchronouslockBufferSizeAndPosition(
+                     m_pmutexBufferSizeAndPosition, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+                  auto pitemScreen = pgraphicsgraphics->get_screen_item();
+
+                  auto rectangleFrame = ::i32_rectangle(
+                     pitemScreen->m_pointBufferItemWindow,
+                     pitemScreen->m_sizeBufferItemWindow);
+
+                  auto & p2 = puserinteractionPresent->const_layout().m_statea[1].m_point2;
+
+                  auto rectangleLading = ::i32_rectangle(
+                     puserinteractionPresent->const_layout().lading().origin(),
+                     puserinteractionPresent->const_layout().lading().size());
+
+                  auto rectangleDesign = ::i32_rectangle(
+                     puserinteractionPresent->const_layout().design().origin(),
+                     puserinteractionPresent->const_layout().design().size());
+
+                  auto pimageFrame = pitemScreen->m_pimageBufferItem;
+
+                  auto bImageMatchesFrame = pimageFrame
+                     && pimageFrame->m_point == (pitemScreen->m_bTightRawBuffer
+                        ? ::i32_point{} : rectangleFrame.origin())
+                     && pimageFrame->m_size == rectangleFrame.size();
+
+                  // Sketch may already contain the next resize step. This frame is
+                  // valid as long as the bitmap and the design state actually drawn
+                  // both match the lading state captured for this buffer item.
+                  bPresentFrame = bImageMatchesFrame
+                     && rectangleFrame == rectangleLading
+                     && rectangleFrame == rectangleDesign;
+
+               }
+
+               // Native presentation may synchronously re-enter the window thread.
+               // Never hold the resize/layout mutex while presenting.
+               if (bPresentFrame)
+               {
+
+                  auto tracePresentStart = ::time::now();
+                  pgraphicsgraphics->update_screen();
+                  tracePresentMs += tracePresentStart.elapsed().floating_millisecond();
+
+               }
+
+               if (!bPresentFrame)
+               {
+
+                  puserinteractionPresent->set_need_redraw();
+
+                  puserinteractionPresent->post_redraw();
+
+               }
+
+
+            }
+            catch (const ::exception & exception)
+            {
+
+               information() << "draw_frame exception: " << exception.get_message();
+
+            }
+            catch (...)
+            {
+
+               information() << "draw_frame unknown exception";
 
             }
 
-            pgraphicscontext->m_pgraphics->m_puserinteractionDraw2dGraphics = m_pacmeuserinteraction;
-
-            pgraphicscontext->m_pbufferitem = pbufferitem;
-
-            pgraphicscontext->m_pgraphics->m_pgraphicsgraphics = pbuffer;
+         //};
 
 
-
-            m_pgraphicscontextDrawingFrame = pgraphicscontext;
-         }
-      }
-
-         //draw2dlock.unlock();
-
-         m_pgraphicscontextDrawingFrame->m_pgraphics->send_on_context(m_pgraphicscontextDrawingFrame, [this]()
-         {
-            
-            draw_frame_layout(m_pgraphicscontextDrawingFrame->m_pgraphics);
-
-         });
-
-            //draw_on_context();
-
-//             auto pgraphicscontext = m_pgraphicscontextDrawingFrame;
-//
-//             auto pbufferitem = pgraphicscontext->m_pbufferitem;
-//
-//             _synchronous_lock synchronouslock(pbufferitem->m_pmutex, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
-//
-//                //_synchronous_lock synchronous_lock(m_pmutexGraphics);
-//
-//                {
-//
-//                   //ASSERT(!(pgraphics->m_egraphics & e_graphics_from_context));
-//                   //ASSERT(pgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
-//                   //#endif
-//
-//                   pgraphicscontext->m_pgraphics->payload("set_transparent") = "";
-//
-//                   pgraphicscontext->m_pgraphics->m_pgraphicsgraphics = pbuffer;
-//
-//                   pgraphicscontext->m_pgraphics->m_pgraphicsbufferitem = pbufferitem;
-//
-// #ifdef MORE_LOG
-//
-//                   debug() << "intrimpl::defer_do_graphics Going to call pgraphics->on_begin_draw";
-//
-// #endif
-//
-//
-//
-//                   pgraphicscontext->m_pgraphics->on_begin_draw();
-//
-//                   pgraphicscontext->m_pgraphics->reset_clip();
-//
-//                   pgraphicscontext->m_pgraphics->reset_impact_area();
-//
-//                   //{
-//
-//                   //   synchronous_lock synchronouslock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
-//
-//                   //   pgraphics->construct_newø(pgraphics->m_puserredraw);
-//
-//                   //   pgraphics->user_redraw()->m_pgraphics = pgraphics;
-//
-//                   //   pgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
-//
-//                   //   if (m_redrawitema.has_element())
-//                   //   {
-//
-//                   //      throw "what?!?!";
-//
-//                   //   }
-//
-//                   //}
-//
-//
-//
-//                   //pgraphics->m_egraphics = e_graphics_layout;
-//
-//                   //ASSERT(!(pgraphics->m_egraphics & e_graphics_from_context));
-//                   //ASSERT(pgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
-//                   //#endif
-//
-//                   //pgraphics->payload("set_transparent") = "";
-//
-//                   //pgraphics->m_pgraphicsgraphics = m_pgraphics;
-//
-//                   //pgraphics->m_pgraphicsbufferitem = pbufferitem;
-//
-//                   //pgraphics->on_begin_draw();
-//
-//                   //pgraphics->reset_clip();
-//
-//                   //pgraphics->set_origin(0., 0.);
-//
-//
-//                   {
-//
-//                      _synchronous_lock synchronouslock(m_pmutexRedrawItem);
-//
-//                      if(!pgraphicscontext->m_pgraphics->m_puserredraw)
-//                      {
-//
-//                         construct_newø(pgraphicscontext->m_pgraphics->m_puserredraw);
-//
-//                         if (system()->draw2d()->graphics_context_does_full_redraw())
-//                         {
-//
-//                            pgraphicscontext->m_pgraphics->m_puserredraw->m_bEnabled = false;
-//
-//                         }
-//
-//                      }
-//
-//                      if (pgraphicscontext->m_pgraphics->m_puserredraw->m_bEnabled)
-//                      {
-//
-//                         pgraphicscontext->m_pgraphics->user_redraw()->m_pgraphics = pgraphicscontext->m_pgraphics;
-//
-//                         pgraphicscontext->m_pgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
-//
-//                         if (m_redrawitema.has_element())
-//                         {
-//
-// #ifdef MORE_LOG
-//
-//                            information() << "intrimpl::defer_do_graphics what?!?!";
-//
-// #endif
-//
-//                            throw "what?!?!";
-//
-//                         }
-//
-//                      }
-//
-//                   }
-//
-//
-//
-//                   //if (!bDraw)
-//                   //{
-//
-//                   //   if (pgraphics->m_rectangleaNeedRedraw.has_element())
-//                   //   {
-//
-//                   //      bDraw = true;
-//
-//                   //   }
-//
-//                   //}
-//
-//                   pgraphicscontext->m_pgraphics->m_pdraw2dhost = user_interaction();
-//
-//                   pgraphicscontext->m_pgraphics->m_puserstyleGraphics.release();
-//
-//                   if (pgraphicscontext->m_pgraphics->m_pimage)
-//                   {
-//
-//                      pgraphicscontext->m_pgraphics->m_pimage->m_rectangleTag.Null();
-//
-//                      //sizeDrawn = pgraphics->m_pimage->m_size;
-//
-//                      ///sizeDrawn = user_interaction()->const_layout().design().size();
-//
-//                   }
-//
-//                   string strBitmapSource = payload("bitmap-source");
-//
-//                   if (strBitmapSource.has_character())
-//                   {
-//
-//                      //            ::pointer < ::graphics::bitmap_source_buffer > pbitmapsourcebuffer = pgraphics;
-//                      //
-//                      //            if(pbitmapsourcebuffer)
-//                      //            {
-//                      //
-//                      //
-//                      //
-//                      //
-//                      //            }
-//
-//                   }
-//
-//                   if (user_interaction())
-//                   {
-//
-//                      //auto r = user_interaction()->screen_rect();
-//
-//                      if (user_interaction()->has_finishing_flag())
-//                      {
-//
-//                         informationf("::windowing::window set_finish");
-//
-//                      }
-//                      else
-//                      {
-//
-//                         //pgraphics->m_bDraw = bDraw;
-//
-//                         pgraphicscontext->m_pgraphics->m_bDraw = false;
-//
-//                         pgraphicscontext->m_pgraphics->m_bInheritDraw = false;
-//
-//                         //            pgraphics->fill_solid_rectangle({ 0, 0, 200, 200 }, ::color::green);
-// #ifdef MORE_LOG
-//                         debug() << "defer_do_graphics _000TopCallOnLayout";
-// #endif
-//                         user_interaction()->_000TopCallOnLayout(pgraphicscontext->m_pgraphics);
-//
-//                         //user_interaction()->_000CallOnDraw(pgraphics);
-//
-//                         //                  if (!bDraw && m_redrawa.has_element())
-//                         //                  {
-//                         //
-//                         //                     synchronouslock.unlock();
-//                         //
-//                         //                     bDraw = true;
-//                         //
-//                         //                     pgraphics->m_bDraw = bDraw;
-//                         //
-//                         //                     user_interaction()->_000CallOnDraw(pgraphics);
-//                         //
-//                         //                  }
-//
-//                      }
-//
-//                      //m_rectangleUpdateBuffer = r;
-//
-//                      //informationf("PrintBuffer (%d, %d)",  r.right, r.bottom);
-//
-//                      //if (!m_pgraphics)
-//                      //{
-//
-//                      //   return;
-//
-//                      //}
-//
-//                      //m_pgraphics->m_bNewBuffer = true;
-//
-//                   }
-//
-//                   ////if (pgraphics->m_pimage.ok())
-//                   ////{
-//
-//                   ////   //pgraphics->m_pimage->m_rectangleTag = m_rectangleUpdateBuffer;
-//
-//                   ////   //m_sizeDrawn = sizeDrawn;
-//
-//                   ////   pgraphics->m_sizeDrawnAnnotation = sizeDrawn;
-//
-//                   ////}
-//
-//                   //m_sizeLastBuffer = pbufferitem->m_size;
-//
-//                   ////}
-//
-//                   //if (m_pgraphics)
-//                   //{
-//
-//                   //   m_pgraphics->on_end_draw();
-//
-//                   //}
-//
-//                }
-//
-             auto pbuffer = m_pgraphicsgraphics;
-//       //
- if (pbuffer)
- {
-//       //
-//       //    //::draw2d::lock draw2dlock(this);
-//       //
-    _synchronous_lock slGraphics(pbuffer->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
-//       //
-//       //    //windowing::graphics_lock graphicslock(m_pwindow);
-//
-//          //m_pgraphics->update_buffer(rectangleWindow.size());
-//
-          auto pbufferitem = pbuffer->on_begin_draw(::e_graphics_draw);
-//          //auto pparticleSynchronization = m_pgraphics->get_buffer_item()->m_pmutex;
-//
-          if (!pbufferitem)
-          {
-
-             information() << "defer_do_graphics !pbufferitem (2)";
-
-             if (this->get_window_rectangle().size() < m_pacmeuserinteraction->get_window_minimum_size())
-             {
-
-                static class ::time s_timeThisThingLastTime;
-
-                if (s_timeThisThingLastTime.elapsed() > 15_s)
-                {
-
-                   s_timeThisThingLastTime.Now();
-
-                   m_pacmeuserinteraction->display(::e_display_normal);
-
-                }
-
-             }
-             m_pgraphicscontextDrawingFrame.release();
-
-             return;
-
-          }
-//
-_synchronous_lock synchronouslock(pbufferitem->m_pmutex, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
-//
-//          //information() << "graphics::on_begin_draw";
-//
-slGraphics.unlock();
-//
-//          windowing_output_debug_string("\n_001UpdateBuffer : after on_begin_draw");
-//
-//          if (has_destroying_flag())
-//          {
-//
-//             information() << "defer_do_graphics has_destroying_flag()";
-//
-//             return;
-//
-//          }
-//
-::pointer < ::draw2d::graphics > pgraphics = pbufferitem->g();
-//
-//          //pgraphicscontext->m_pgraphics = pbufferitem->g();
-//
-//
-//
-//          //#ifdef UNIVERSAL_WINDOWS
-          if (::is_null(pgraphicscontext->m_pgraphics) || pgraphicscontext->m_pgraphics->nok())
-          {
-
-             //#define SEVERITY_HIGH 5
-
-             //int iSeverity = SEVERITY_HIGH;
-
-             //for(::collection::index i = 0; i < iSeverity * 20; i++)
-             //{
-
-             information() << "m_pgraphics->on_begin_draw FAILED (1)";
-
-             //}
-             m_pgraphicscontextDrawingFrame.release();
-             return;
-
-          }
-    
-    pgraphics->m_puserinteractionDraw2dGraphics = puserinteraction;
-
-          //draw2dlock.unlock();
-
-           pgraphics->send_on_context(m_pgraphicscontextDrawingFrame, [this]()
-           {
-              try
-              {
-
-              //_synchronous_lock synchronous_lock(m_pmutexGraphics);
+   }
 
 
 
-              draw_frame_draw(m_pgraphicscontextDrawingFrame->m_pgraphics);
+   //void window::draw_on_context()
+   //{
 
-              m_sizeLastBuffer = m_pgraphicscontextDrawingFrame->m_pbufferitem->m_sizeBufferItemDraw;
+   //   auto pgraphicscontext = m_pgraphicscontextDrawFrame;
 
-              //}
+   //   draw_frame(pgraphicscontext);
 
-              m_pgraphicscontextDrawingFrame->m_pgraphics->on_end_draw();
-
-              if (m_pgraphicsgraphics) {
-
-#ifndef LINUX
-                 m_pgraphicsgraphics->on_end_draw();
-#endif
-
-              }
-           }
-              catch(...)
-                 {
-
-                 }
-
-              m_pgraphicscontextDrawingFrame.release();
+   //}
 
 
+//   void window::draw_frame(::draw2d::graphics_context * pgraphicscontext)
+//   {
+//
+//      //auto pgraphicscontext = m_pgraphicscontextDrawFrame;
+//
+//      auto pbufferitem = pgraphicscontext->m_pbufferitem;
+//
+//      _synchronous_lock synchronouslock(pbufferitem->m_pmutex, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+//
+//      //_synchronous_lock synchronous_lock(m_pmutexGraphics);
+//
+//      auto pdraw2dgraphics = pgraphicscontext->m_pgraphics;
+//
+//      draw_frame_layout(pdraw2dgraphics);
+//
+//      //             auto pgraphicsgraphics = m_pgraphicsgraphics;
+//      //
+//      // if (pgraphicsgraphics)
+//      // {
+//      //
+//      //    //::draw2d::lock draw2dlock(this);
+//      //
+//      //    _synchronous_lock slGraphics(pgraphicsgraphics->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+//      //
+//      //    //windowing::graphics_lock graphicslock(m_pwindow);
+//
+//         //m_pgraphics->update_buffer(rectangleWindow.size());
+//
+//         pbufferitem->switch_to_draw();
+//
+//
+//      draw_frame_draw(pdraw2dgraphics);
+//         //auto pparticleSynchronization = m_pgraphics->get_buffer_item()->m_pmutex;
+//
+//         // if (!pbufferitem)
+//         // {
+//         //
+//         //    information() << "defer_do_graphics !pbufferitem (2)";
+//         //
+//         //    if (this->get_window_rectangle().size() < m_pacmeuserinteraction->get_window_minimum_size())
+//         //    {
+//         //
+//         //       static class ::time s_timeThisThingLastTime;
+//         //
+//         //       if (s_timeThisThingLastTime.elapsed() > 15_s)
+//         //       {
+//         //
+//         //          s_timeThisThingLastTime.Now();
+//         //
+//         //          m_pacmeuserinteraction->display(::e_display_normal);
+//         //
+//         //       }
+//         //
+//         //    }
+//         //
+//         //    return;
+//         //
+//         // }
+//
+//         //_synchronous_lock synchronouslock(pbufferitem->m_pmutex, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+//
+//         //information() << "graphics::on_begin_draw";
+//
+//         //slGraphics.unlock();
+//
+//
+//      m_sizeLastBuffer = pgraphicscontext->m_pbufferitem->m_sizeBufferItemDraw;
+//
+//      //}
+//
+//      pgraphicscontext->m_pgraphics->on_end_draw();
+//
+//      if (m_pgraphicsgraphics)
+//      {
+//
+//#ifndef LINUX
+//         m_pgraphicsgraphics->on_end_draw();
+//#endif
+//
+//      }
+//
+//
+//   }
 
 
-//
-//
-//
-//                {
-//
-//                   //pgraphics->m_egraphics = e_graphics_draw;
-//
-//                   //ASSERT(!(pgraphics->m_egraphics & e_graphics_from_context));
-//                   //ASSERT(pgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
-//                   //#endif
-//
-//                   pgraphicscontext->m_pgraphics->payload("set_transparent") = "";
-//
-//                   pgraphicscontext->m_pgraphics->m_pgraphicsgraphics = m_pgraphicsgraphics;
-//
-//                   pgraphicscontext->m_pgraphics->m_pgraphicsbufferitem = pbufferitem;
-//
-//                   if(::is_null(m_pacmeuserinteraction))
-//                   {
-//
-//                      return;
-//
-//                   }
-//
-//                   ::string strType = type(m_pacmeuserinteraction).name();
-//
-//                   if (strType.case_insensitive_contains("menu"))
-//                   {
-//
-//                      printf_line("menu");
-//
-//                   }
-//
-//                   pgraphicscontext->m_pgraphics->on_begin_draw();
-//
-//                   //pgraphics->reset_clip();
-//
-//                   //pgraphics->reset_impact_area();
-//
-//                   //{
-//
-//                   //   synchronous_lock synchronouslock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
-//
-//                   //   pgraphics->construct_newø(pgraphics->m_puserredraw);
-//
-//                   //   pgraphics->user_redraw()->m_pgraphics = pgraphics;
-//
-//                   //   pgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
-//
-//                   //   if (m_redrawitema.has_element())
-//                   //   {
-//
-//                   //      throw "what?!?!";
-//
-//                   //   }
-//
-//                   //}
-//
-//
-//
-//                   //pgraphics->m_egraphics = e_graphics_layout;
-//
-//                   //ASSERT(!(pgraphics->m_egraphics & e_graphics_from_context));
-//                   //ASSERT(pgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
-//                   ////#endif
-//
-//                   //pgraphics->payload("set_transparent") = "";
-//
-//                   //pgraphics->m_pgraphicsgraphics = m_pgraphics;
-//
-//                   //pgraphics->m_pgraphicsbufferitem = pbufferitem;
-//
-//                   //pgraphics->on_begin_draw();
-//
-//                   //pgraphics->reset_clip();
-//
-//                   //pgraphics->set_origin(0., 0.);
-//
-//                   //{
-//
-//                   //   synchronous_lock synchronouslock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
-//
-//                   //   pgraphics->construct_newø(pgraphics->m_puserredraw);
-//
-//                   //   pgraphics->user_redraw()->m_pgraphics = pgraphics;
-//
-//                   //   pgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
-//
-//                   //   if (m_redrawitema.has_element())
-//                   //   {
-//
-//                   //      throw "what?!?!";
-//
-//                   //   }
-//
-//                   //}
-//
-//
-//
-//                   //if (!bDraw)
-//                   //{
-//
-//                   //   if (pgraphics->m_rectangleaNeedRedraw.has_element())
-//                   //   {
-//
-//                   //      bDraw = true;
-//
-//                   //   }
-//
-//                   //}
-//
-//                   //pgraphics->m_pdraw2dhost = user_interaction();
-//
-//                   //pgraphics->m_puserstyle.release();
-//
-//                   //if (pgraphics->m_pimage)
-//                   //{
-//
-//                   //   pgraphics->m_pimage->m_rectangleTag.Null();
-//
-//                   //   //sizeDrawn = pgraphics->m_pimage->m_size;
-//
-//                   //   ///sizeDrawn = user_interaction()->const_layout().design().size();
-//
-//                   //}
-//
-//                   //string strBitmapSource = payload("bitmap-source");
-//
-//                   //if (strBitmapSource.has_character())
-//                   //{
-//
-//                   //   //            ::pointer < ::graphics::bitmap_source_buffer > pbitmapsourcebuffer = pgraphics;
-//                   //   //
-//                   //   //            if(pbitmapsourcebuffer)
-//                   //   //            {
-//                   //   //
-//                   //   //
-//                   //   //
-//                   //   //
-//                   //   //            }
-//
-//                   //}
-//
-//                   if (user_interaction())
-//                   {
-//
-//                      //auto r = user_interaction()->screen_rect();
-//
-//                      if (user_interaction()->has_finishing_flag())
-//                      {
-//
-//                         informationf("::windowing::window set_finish");
-//
-//                      }
-//                      else
-//                      {
-//
-//                         //pgraphics->m_bDraw = bDraw;
-//
-//                         pgraphicscontext->m_pgraphics->m_bDraw = true;
-//
-//                         pgraphicscontext->m_pgraphics->m_bInheritDraw = true;
-//
-//                         //            pgraphics->fill_solid_rectangle({ 0, 0, 200, 200 }, ::color::green);
-//
-//
-// #ifdef MORE_LOG
-//                         debug() << "defer_do_graphics _000TopCallOnDraw";
-// #endif
-//                         ///xxxopengl  user_interaction()->_000TopCallOnDraw(pgraphics);
-//
-//                         //xxxdirectx user_interaction()->_000TopCallOnDraw(pgraphics);
-//                         user_interaction()->_000TopCallOnDraw(pgraphicscontext->m_pgraphics);
-//
-//                         //pgraphics->fill_solid_rectangle({ 0., 0., 100., 100. }, ::argb(0.5, 0.5, 0.8, 0.75));
-//
-//                         ////user_interaction()->_000CallOnDraw(pgraphics);
-//
-//                         //                  if (!bDraw && m_redrawa.has_element())
-//                         //                  {
-//                         //
-//                         //                     synchronouslock.unlock();
-//                         //
-//                         //                     bDraw = true;
-//                         //
-//                         //                     pgraphics->m_bDraw = bDraw;
-//                         //
-//                         //                     user_interaction()->_000CallOnDraw(pgraphics);
-//                         //
-//                         //                  }
-//
-//                      }
-//
-//                      //m_rectangleUpdateBuffer = r;
-//
-//                      //informationf("PrintBuffer (%d, %d)",  r.right, r.bottom);
-//
-//                      if (!m_pgraphicsgraphics)
-//                      {
-//
-//                         return;
-//
-//                      }
-//
-//                      m_pgraphicsgraphics->m_bNewBuffer = true;
-//
-//                   }
-//                   else
-//                   {
-//
-//
-//                      information() << "defer_do_graphics !user_interaction()";
-//
-//                   }
-//
-//                   //if (pgraphics->m_pimage.ok())
-//                   //{
-//
-//                   //   //pgraphics->m_pimage->m_rectangleTag = m_rectangleUpdateBuffer;
-//
-//                   //   //m_sizeDrawn = sizeDrawn;
-//
-//                   //   pgraphics->m_sizeDrawnAnnotation = sizeDrawn;
-//
-//                   //}
-//
-//                   m_sizeLastBuffer = pbufferitem->m_sizeBufferItemDraw;
-//
-//                   //}
-//
-//                   pgraphicscontext->m_pgraphics->on_end_draw();
-//
-//                   if (m_pgraphicsgraphics)
-//                   {
-//
-// #ifndef LINUX
-//                      m_pgraphicsgraphics->on_end_draw();
-// #endif
-//
-//                   }
-//
-//                }
-//
+   void window::frame_layout_stage(::draw2d::graphics * pdraw2dgraphics)
+   {
 
+      pdraw2dgraphics->m_egraphics = e_graphics_layout;
 
-            });
+      //if (m_bNewFrame)
+      //{
+
+      //   pdraw2dgraphics->start_frame();
+
+      //   m_bNewFrame = false;
 
       //}
 
-//       auto pbuffer = m_pgraphicsgraphics;
-//
-//       if (pbuffer)
-//       {
-//
-//          //::draw2d::lock draw2dlock(this);
-//
-//          _synchronous_lock slGraphics(pbuffer->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
-//
-//          //windowing::graphics_lock graphicslock(m_pwindow);
-//
-//          //m_pgraphics->update_buffer(rectangleWindow.size());
-//
-//          auto pbufferitem = pbuffer->on_begin_draw(e_graphics_draw);
-//          //auto pparticleSynchronization = m_pgraphics->get_buffer_item()->m_pmutex;
-//
-//          if (!pbufferitem)
-//          {
-//
-//             information() << "defer_do_graphics !pbufferitem (2)";
-//
-//             if (this->get_window_rectangle().size() < m_pacmeuserinteraction->get_window_minimum_size())
-//             {
-//
-//                static class ::time s_timeThisThingLastTime;
-//
-//                if (s_timeThisThingLastTime.elapsed() > 15_s)
-//                {
-//
-//                   s_timeThisThingLastTime.Now();
-//
-//                   m_pacmeuserinteraction->display(::e_display_normal);
-//
-//                }
-//
-//             }
-//
-//             return;
-//
-//          }
-//
-//          _synchronous_lock synchronouslock(pbufferitem->m_pmutex, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
-//
-//          //information() << "graphics::on_begin_draw";
-//
-//          slGraphics.unlock();
-//
-//          windowing_output_debug_string("\n_001UpdateBuffer : after on_begin_draw");
-//
-//          if (has_destroying_flag())
-//          {
-//
-//             information() << "defer_do_graphics has_destroying_flag()";
-//
-//             return;
-//
-//          }
-//
-//          //::pointer < ::draw2d::graphics > pgraphics = pbufferitem->g();
-//
-//          pgraphicscontext->m_pgraphics = pbufferitem->g();
-//
-//
-//
-//          //#ifdef UNIVERSAL_WINDOWS
-//          if (::is_null(pgraphicscontext->m_pgraphics) || pgraphicscontext->m_pgraphics->nok())
-//          {
-//
-//             //#define SEVERITY_HIGH 5
-//
-//             //int iSeverity = SEVERITY_HIGH;
-//
-//             //for(::collection::index i = 0; i < iSeverity * 20; i++)
-//             //{
-//
-//             information() << "m_pgraphics->on_begin_draw FAILED (1)";
-//
-//             //}
-//
-//             return;
-//
-//          }
-//
-//          //draw2dlock.unlock();
-//
-//          pgraphics->do_on_context([this, pgraphics, pbufferitem]()
-//             {
-//
-//                //_synchronous_lock synchronous_lock(m_pmutexGraphics);
-//
-//
-//
-//                {
-//
-//                   //pgraphics->m_egraphics = e_graphics_draw;
-//
-//                   //ASSERT(!(pgraphics->m_egraphics & e_graphics_from_context));
-//                   //ASSERT(pgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
-//                   //#endif
-//
-//                   pgraphicscontext->m_pgraphics->payload("set_transparent") = "";
-//
-//                   pgraphicscontext->m_pgraphics->m_pgraphicsgraphics = m_pgraphicsgraphics;
-//
-//                   pgraphicscontext->m_pgraphics->m_pgraphicsbufferitem = pbufferitem;
-//
-//                   if(::is_null(m_pacmeuserinteraction))
-//                   {
-//
-//                      return;
-//
-//                   }
-//
-//                   ::string strType = type(m_pacmeuserinteraction).name();
-//
-//                   if (strType.case_insensitive_contains("menu"))
-//                   {
-//
-//                      printf_line("menu");
-//
-//                   }
-//
-//                   pgraphicscontext->m_pgraphics->on_begin_draw();
-//
-//                   //pgraphics->reset_clip();
-//
-//                   //pgraphics->reset_impact_area();
-//
-//                   //{
-//
-//                   //   synchronous_lock synchronouslock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
-//
-//                   //   pgraphics->construct_newø(pgraphics->m_puserredraw);
-//
-//                   //   pgraphics->user_redraw()->m_pgraphics = pgraphics;
-//
-//                   //   pgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
-//
-//                   //   if (m_redrawitema.has_element())
-//                   //   {
-//
-//                   //      throw "what?!?!";
-//
-//                   //   }
-//
-//                   //}
-//
-//
-//
-//                   //pgraphics->m_egraphics = e_graphics_layout;
-//
-//                   //ASSERT(!(pgraphics->m_egraphics & e_graphics_from_context));
-//                   //ASSERT(pgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
-//                   ////#endif
-//
-//                   //pgraphics->payload("set_transparent") = "";
-//
-//                   //pgraphics->m_pgraphicsgraphics = m_pgraphics;
-//
-//                   //pgraphics->m_pgraphicsbufferitem = pbufferitem;
-//
-//                   //pgraphics->on_begin_draw();
-//
-//                   //pgraphics->reset_clip();
-//
-//                   //pgraphics->set_origin(0., 0.);
-//
-//                   //{
-//
-//                   //   synchronous_lock synchronouslock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
-//
-//                   //   pgraphics->construct_newø(pgraphics->m_puserredraw);
-//
-//                   //   pgraphics->user_redraw()->m_pgraphics = pgraphics;
-//
-//                   //   pgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
-//
-//                   //   if (m_redrawitema.has_element())
-//                   //   {
-//
-//                   //      throw "what?!?!";
-//
-//                   //   }
-//
-//                   //}
-//
-//
-//
-//                   //if (!bDraw)
-//                   //{
-//
-//                   //   if (pgraphics->m_rectangleaNeedRedraw.has_element())
-//                   //   {
-//
-//                   //      bDraw = true;
-//
-//                   //   }
-//
-//                   //}
-//
-//                   //pgraphics->m_pdraw2dhost = user_interaction();
-//
-//                   //pgraphics->m_puserstyle.release();
-//
-//                   //if (pgraphics->m_pimage)
-//                   //{
-//
-//                   //   pgraphics->m_pimage->m_rectangleTag.Null();
-//
-//                   //   //sizeDrawn = pgraphics->m_pimage->m_size;
-//
-//                   //   ///sizeDrawn = user_interaction()->const_layout().design().size();
-//
-//                   //}
-//
-//                   //string strBitmapSource = payload("bitmap-source");
-//
-//                   //if (strBitmapSource.has_character())
-//                   //{
-//
-//                   //   //            ::pointer < ::graphics::bitmap_source_buffer > pbitmapsourcebuffer = pgraphics;
-//                   //   //
-//                   //   //            if(pbitmapsourcebuffer)
-//                   //   //            {
-//                   //   //
-//                   //   //
-//                   //   //
-//                   //   //
-//                   //   //            }
-//
-//                   //}
-//
-//                   if (user_interaction())
-//                   {
-//
-//                      //auto r = user_interaction()->screen_rect();
-//
-//                      if (user_interaction()->has_finishing_flag())
-//                      {
-//
-//                         informationf("::windowing::window set_finish");
-//
-//                      }
-//                      else
-//                      {
-//
-//                         //pgraphics->m_bDraw = bDraw;
-//
-//                         pgraphicscontext->m_pgraphics->m_bDraw = true;
-//
-//                         pgraphicscontext->m_pgraphics->m_bInheritDraw = true;
-//
-//                         //            pgraphics->fill_solid_rectangle({ 0, 0, 200, 200 }, ::color::green);
-//
-//
-// #ifdef MORE_LOG
-//                         debug() << "defer_do_graphics _000TopCallOnDraw";
-// #endif
-//                         ///xxxopengl  user_interaction()->_000TopCallOnDraw(pgraphics);
-//
-//                         //xxxdirectx user_interaction()->_000TopCallOnDraw(pgraphics);
-//                         user_interaction()->_000TopCallOnDraw(pgraphicscontext->m_pgraphics);
-//
-//                         //pgraphics->fill_solid_rectangle({ 0., 0., 100., 100. }, ::argb(0.5, 0.5, 0.8, 0.75));
-//
-//                         ////user_interaction()->_000CallOnDraw(pgraphics);
-//
-//                         //                  if (!bDraw && m_redrawa.has_element())
-//                         //                  {
-//                         //
-//                         //                     synchronouslock.unlock();
-//                         //
-//                         //                     bDraw = true;
-//                         //
-//                         //                     pgraphics->m_bDraw = bDraw;
-//                         //
-//                         //                     user_interaction()->_000CallOnDraw(pgraphics);
-//                         //
-//                         //                  }
-//
-//                      }
-//
-//                      //m_rectangleUpdateBuffer = r;
-//
-//                      //informationf("PrintBuffer (%d, %d)",  r.right, r.bottom);
-//
-//                      if (!m_pgraphicsgraphics)
-//                      {
-//
-//                         return;
-//
-//                      }
-//
-//                      m_pgraphicsgraphics->m_bNewBuffer = true;
-//
-//                   }
-//                   else
-//                   {
-//
-//
-//                      information() << "defer_do_graphics !user_interaction()";
-//
-//                   }
-//
-//                   //if (pgraphics->m_pimage.ok())
-//                   //{
-//
-//                   //   //pgraphics->m_pimage->m_rectangleTag = m_rectangleUpdateBuffer;
-//
-//                   //   //m_sizeDrawn = sizeDrawn;
-//
-//                   //   pgraphics->m_sizeDrawnAnnotation = sizeDrawn;
-//
-//                   //}
-//
-//                   m_sizeLastBuffer = pbufferitem->m_sizeBufferItemDraw;
-//
-//                   //}
-//
-//                   pgraphicscontext->m_pgraphics->on_end_draw();
-//
-//                   if (m_pgraphicsgraphics)
-//                   {
-//
-// #ifndef LINUX
-//                      m_pgraphicsgraphics->on_end_draw();
-// #endif
-//
-//                   }
-//
-//                }
-//
-//             });
-//
-       } else
- {
+      //auto pdraw2dgraphics = pgraphicscontext->draw2d_graphics();
 
-    m_pgraphicscontextDrawingFrame.release();
+      //pdraw2dgraphics->start_layer(pgraphicscontext);
 
- }
 
+                     //{
+
+                  //ASSERT(!(pdraw2dgraphics->m_egraphics & e_graphics_from_context));
+                  //ASSERT(pdraw2dgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
+                  //#endif
+
+      //pgraphicscontext->m_pgraphics->payload("set_transparent") = "";
+
+                  //pdraw2dgraphics->m_pgraphicsbufferitem = pbufferitem;
+
+#ifdef MORE_LOG
+
+      debug() << "intrimpl::defer_do_graphics Going to call pdraw2dgraphics->on_begin_draw";
+
+#endif
+
+      //pgraphicscontext->m_pgraphics->start_layer(e_graphics_layout);
+
+      pdraw2dgraphics->reset_clip();
+
+      //pdraw2dgraphics->reset_impact_area();
+
+      //{
+
+      //   synchronous_lock synchronouslock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+      //   pdraw2dgraphics->construct_newø(pdraw2dgraphics->m_puserredraw);
+
+      //   pdraw2dgraphics->user_redraw()->m_pgraphics = pdraw2dgraphics;
+
+      //   pdraw2dgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
+
+      //   if (m_redrawitema.has_element())
+      //   {
+
+      //      throw "what?!?!";
+
+      //   }
+
+      //}
+
+
+
+      //pdraw2dgraphics->m_egraphics = e_graphics_layout;
+
+      //ASSERT(!(pdraw2dgraphics->m_egraphics & e_graphics_from_context));
+      //ASSERT(pdraw2dgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
+      //#endif
+
+      //pdraw2dgraphics->payload("set_transparent") = "";
+
+      //pdraw2dgraphics->m_pgraphicsgraphics = m_pgraphics;
+
+      //pdraw2dgraphics->m_pgraphicsbufferitem = pbufferitem;
+
+      //pdraw2dgraphics->on_begin_draw();
+
+      //pdraw2dgraphics->reset_clip();
+
+      //pdraw2dgraphics->set_origin(0., 0.);
+
+      {
+
+         _synchronous_lock synchronouslock(m_pmutexRedrawItem);
+
+         if (!pdraw2dgraphics->m_puserredraw)
+         {
+
+            construct_newø(pdraw2dgraphics->m_puserredraw);
+
+            if (system()->draw2d()->graphics_context_does_full_redraw())
+            {
+
+               pdraw2dgraphics->m_puserredraw->m_bEnabled = false;
+
+            }
+
+         }
+
+         if (pdraw2dgraphics->m_puserredraw->m_bEnabled)
+         {
+
+            pdraw2dgraphics->user_redraw()->m_pgraphics = pdraw2dgraphics;
+
+            pdraw2dgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
+
+            if (m_redrawitema.has_element())
+            {
+
+#ifdef MORE_LOG
+
+               information() << "intrimpl::defer_do_graphics what?!?!";
+
+#endif
+
+               throw "what?!?!";
+
+            }
+
+         }
+
+      }
+
+      //if (!bDraw)
+      //{
+
+      //   if (pdraw2dgraphics->m_rectangleaNeedRedraw.has_element())
+      //   {
+
+      //      bDraw = true;
+
+      //   }
+
+      //}
+
+      pdraw2dgraphics->m_puserinteractionTopic = user_interaction();
+
+      pdraw2dgraphics->m_puserstyleGraphics.release();
+
+      if (pdraw2dgraphics->m_pimageTarget)
+      {
+
+         pdraw2dgraphics->m_pimageTarget->m_rectangleTag.clear();
+
+         //sizeDrawn = pdraw2dgraphics->m_pimage->m_size;
+
+         ///sizeDrawn = user_interaction()->const_layout().design().size();
+
+      }
+
+      string strBitmapSource = payload("bitmap-source");
+
+      if (strBitmapSource.has_character())
+      {
+
+         //            ::pointer < ::graphics::bitmap_source_buffer > pbitmapsourcebuffer = pdraw2dgraphics;
+         //
+         //            if(pbitmapsourcebuffer)
+         //            {
+         //
+         //
+         //
+         //
+         //            }
+
+      }
+
+      if (user_interaction())
+      {
+
+         //auto r = user_interaction()->screen_rect();
+
+         if (user_interaction()->has_finishing_flag())
+         {
+
+            informationf("::windowing::window set_finish");
+
+         }
+         else
+         {
+
+            //pdraw2dgraphics->m_bDraw = bDraw;
+
+            pdraw2dgraphics->m_bDraw = false;
+
+            pdraw2dgraphics->m_bInheritDraw = false;
+
+            //            pdraw2dgraphics->fill_solid_rectangle({ 0, 0, 200, 200 }, ::color::green);
+#ifdef MORE_LOG
+            debug() << "defer_do_graphics _000TopCallOnLayout";
+#endif
+
+            ::draw2d::graphics_pointer pgraphicspointer;
+
+            pgraphicspointer = pdraw2dgraphics;
+
+            user_interaction()->_000TopCallOnLayout(pgraphicspointer);
+
+            //user_interaction()->_000CallOnDraw(pdraw2dgraphics);
+
+            //                  if (!bDraw && m_redrawa.has_element())
+            //                  {
+            //
+            //                     synchronouslock.unlock();
+            //
+            //                     bDraw = true;
+            //
+            //                     pdraw2dgraphics->m_bDraw = bDraw;
+            //
+            //                     user_interaction()->_000CallOnDraw(pdraw2dgraphics);
+            //
+            //                  }
+
+         }
+
+         //m_rectangleUpdateBuffer = r;
+
+         //informationf("PrintBuffer (%d, %d)",  r.right, r.bottom);
+
+         //if (!m_pgraphics)
+         //{
+
+         //   return;
+
+         //}
+
+         //m_pgraphics->m_bNewBuffer = true;
+
+      }
+
+      ////if (pdraw2dgraphics->m_pimage.ok())
+      ////{
+
+      ////   //pdraw2dgraphics->m_pimage->m_rectangleTag = m_rectangleUpdateBuffer;
+
+      ////   //m_sizeDrawn = sizeDrawn;
+
+      ////   pdraw2dgraphics->m_sizeDrawnAnnotation = sizeDrawn;
+
+      ////}
+
+      //m_sizeLastBuffer = pbufferitem->m_size;
+
+      ////}
+
+      //if (m_pgraphics)
+      //{
+
+      //   m_pgraphics->on_end_draw();
+
+      //}
+
+   // }
+
+//pdraw2dgraphics->end_layer(m_pgraphicscontextDrawFrame);
 
    }
 
 
-
-   void window::draw_on_context()
+   void window::frame_draw_stage(::draw2d::graphics * pdraw2dgraphics)
    {
 
-      auto pgraphicscontext = m_pgraphicscontextDrawingFrame;
+      pdraw2dgraphics->m_egraphics = e_graphics_draw;
 
-      draw_frame(pgraphicscontext);
+      //if (m_bNewFrame)
+      //{
 
-   }
+      //   pdraw2dgraphics->start_frame();
+
+      //   m_bNewFrame = false;
+
+      //}
 
 
-   void window::draw_frame(::draw2d::graphics_context * pgraphicscontext)
-   {
+      ///// auto pdraw2dgraphics = pgraphicscontext->draw2d_graphics();
 
-      //auto pgraphicscontext = m_pgraphicscontextDrawingFrame;
+      //pdraw2dgraphics->start_layer(true, user_interaction());
 
-      auto pbufferitem = pgraphicscontext->m_pbufferitem;
 
-      _synchronous_lock synchronouslock(pbufferitem->m_pmutex, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+#if AURA_FRAME_TRACE_LEVEL >= 3
+      windowing_output_debug_string("\n_001UpdateBuffer : after on_begin_draw");
+#endif
+
+      if (has_destroying_flag())
+      {
+
+         information() << "defer_do_graphics has_destroying_flag()";
+
+         return;
+      }
+
+      // auto pdraw2dgraphics = pgraphicscontext->draw2d_graphics();
+
+      //::draw2d::graphics_pointer pdraw2dgraphics = pbufferitem->g();
+
+      // pgraphicscontext->m_pgraphics = pbufferitem->g();
+
+      // #ifdef UNIVERSAL_WINDOWS
+      if (::is_null(pdraw2dgraphics) || pdraw2dgraphics->nok())
+      {
+
+         // #define SEVERITY_HIGH 5
+
+         //::i32 iSeverity = SEVERITY_HIGH;
+
+         // for(::collection::index i = 0; i < iSeverity * 20; i++)
+         //{
+
+         information() << "m_pgraphics->on_begin_draw FAILED (3)";
+
+         //}
+
+         return;
+      }
+
+      // draw2dlock.unlock();
+
+      // pdraw2dgraphics->do_on_context([this, pdraw2dgraphics, pbufferitem]()
+      //    {
 
       //_synchronous_lock synchronous_lock(m_pmutexGraphics);
 
-      auto pgraphics = pgraphicscontext->m_pgraphics;
 
-      draw_frame_layout(pgraphics);
+      //{
 
-      //             auto pbuffer = m_pgraphicsgraphics;
-      //
-      // if (pbuffer)
-      // {
-      //
-      //    //::draw2d::lock draw2dlock(this);
-      //
-      //    _synchronous_lock slGraphics(pbuffer->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
-      //
-      //    //windowing::graphics_lock graphicslock(m_pwindow);
+      // pdraw2dgraphics->m_egraphics = e_graphics_draw;
 
-         //m_pgraphics->update_buffer(rectangleWindow.size());
+      // ASSERT(!(pdraw2dgraphics->m_egraphics & e_graphics_from_context));
+      // ASSERT(pdraw2dgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
+      // #endif
 
-         pbufferitem->switch_to_draw();
+      pdraw2dgraphics->payload("set_transparent") = "";
 
+      // pdraw2dgraphics->m_pgraphicsgraphics = m_pgraphicsgraphics;
 
-      draw_frame_draw(pgraphics);
-         //auto pparticleSynchronization = m_pgraphics->get_buffer_item()->m_pmutex;
+      /// pdraw2dgraphics->m_pgraphicsbufferitem = pbufferitem;
 
-         // if (!pbufferitem)
-         // {
-         //
-         //    information() << "defer_do_graphics !pbufferitem (2)";
-         //
-         //    if (this->get_window_rectangle().size() < m_pacmeuserinteraction->get_window_minimum_size())
-         //    {
-         //
-         //       static class ::time s_timeThisThingLastTime;
-         //
-         //       if (s_timeThisThingLastTime.elapsed() > 15_s)
-         //       {
-         //
-         //          s_timeThisThingLastTime.Now();
-         //
-         //          m_pacmeuserinteraction->display(::e_display_normal);
-         //
-         //       }
-         //
-         //    }
-         //
-         //    return;
-         //
-         // }
+      if (::is_null(m_pacmeuserinteraction))
+      {
 
-         //_synchronous_lock synchronouslock(pbufferitem->m_pmutex, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+         return;
+      }
 
-         //information() << "graphics::on_begin_draw";
+      ::string strType = type(m_pacmeuserinteraction).name();
 
-         //slGraphics.unlock();
+      if (strType.case_insensitive_contains("menu"))
+      {
 
+         printf_line("menu");
+      }
 
-      m_sizeLastBuffer = pgraphicscontext->m_pbufferitem->m_sizeBufferItemDraw;
+      // pdraw2dgraphics->on_begin_draw();
+
+      // pdraw2dgraphics->reset_clip();
+
+      // pdraw2dgraphics->reset_impact_area();
+
+      //{
+
+      //   synchronous_lock synchronouslock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+      //   pdraw2dgraphics->construct_newø(pdraw2dgraphics->m_puserredraw);
+
+      //   pdraw2dgraphics->user_redraw()->m_pgraphics = pdraw2dgraphics;
+
+      //   pdraw2dgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
+
+      //   if (m_redrawitema.has_element())
+      //   {
+
+      //      throw "what?!?!";
+
+      //   }
 
       //}
 
-      pgraphicscontext->m_pgraphics->on_end_draw();
+      // pdraw2dgraphics->m_egraphics = e_graphics_layout;
 
-      if (m_pgraphicsgraphics)
+      // ASSERT(!(pdraw2dgraphics->m_egraphics & e_graphics_from_context));
+      // ASSERT(pdraw2dgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
+      ////#endif
+
+      // pdraw2dgraphics->payload("set_transparent") = "";
+
+      // pdraw2dgraphics->m_pgraphicsgraphics = m_pgraphics;
+
+      // pdraw2dgraphics->m_pgraphicsbufferitem = pbufferitem;
+
+      // pdraw2dgraphics->on_begin_draw();
+
+      // pdraw2dgraphics->reset_clip();
+
+      // pdraw2dgraphics->set_origin(0., 0.);
+
+      //{
+
+      //   synchronous_lock synchronouslock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+      //   pdraw2dgraphics->construct_newø(pdraw2dgraphics->m_puserredraw);
+
+      //   pdraw2dgraphics->user_redraw()->m_pgraphics = pdraw2dgraphics;
+
+      //   pdraw2dgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
+
+      //   if (m_redrawitema.has_element())
+      //   {
+
+      //      throw "what?!?!";
+
+      //   }
+
+      //}
+
+      // if (!bDraw)
+      //{
+
+      //   if (pdraw2dgraphics->m_rectangleaNeedRedraw.has_element())
+      //   {
+
+      //      bDraw = true;
+
+      //   }
+
+      //}
+
+      // pdraw2dgraphics->m_pdraw2dhost = user_interaction();
+
+      // pdraw2dgraphics->m_puserstyle.release();
+
+      // if (pdraw2dgraphics->m_pimage)
+      //{
+
+      //   pdraw2dgraphics->m_pimage->m_rectangleTag.Null();
+
+      //   //sizeDrawn = pdraw2dgraphics->m_pimage->m_size;
+
+      //   ///sizeDrawn = user_interaction()->const_layout().design().size();
+
+      //}
+
+      // string strBitmapSource = payload("bitmap-source");
+
+      // if (strBitmapSource.has_character())
+      //{
+
+      //   //            ::pointer < ::graphics::bitmap_source_buffer > pbitmapsourcebuffer = pdraw2dgraphics;
+      //   //
+      //   //            if(pbitmapsourcebuffer)
+      //   //            {
+      //   //
+      //   //
+      //   //
+      //   //
+      //   //            }
+
+      //}
+
+      if (user_interaction())
       {
 
-#ifndef LINUX
-         m_pgraphicsgraphics->on_end_draw();
-#endif
+         // auto r = user_interaction()->screen_rect();
 
+         if (user_interaction()->has_finishing_flag())
+         {
+
+            informationf("::windowing::window set_finish");
+         }
+         else
+         {
+
+            // pdraw2dgraphics->m_bDraw = bDraw;
+
+            pdraw2dgraphics->m_bDraw = true;
+
+            pdraw2dgraphics->m_bInheritDraw = true;
+
+            //            pdraw2dgraphics->fill_solid_rectangle({ 0, 0, 200, 200 }, ::color::green);
+
+
+#ifdef MORE_LOG
+            debug() << "defer_do_graphics _000TopCallOnDraw";
+#endif
+            /// xxxopengl  user_interaction()->_000TopCallOnDraw(pdraw2dgraphics);
+            ///
+            ///
+            ::draw2d::graphics_pointer pgraphicspointer(pdraw2dgraphics);
+
+            // pdraw2dgraphics->m_pgraphicscontext = pgraphicscontext;
+
+            // xxxdirectx user_interaction()->_000TopCallOnDraw(pdraw2dgraphics);
+            user_interaction()->_000TopCallOnDraw(pgraphicspointer);
+
+             //pdraw2dgraphics->fill_solid_rectangle({ 0., 0., 100., 100. }, ::argb(0.5, 0.5, 0.8, 0.75));
+
+            ////user_interaction()->_000CallOnDraw(pdraw2dgraphics);
+
+            //                  if (!bDraw && m_redrawa.has_element())
+            //                  {
+            //
+            //                     synchronouslock.unlock();
+            //
+            //                     bDraw = true;
+            //
+            //                     pdraw2dgraphics->m_bDraw = bDraw;
+            //
+            //                     user_interaction()->_000CallOnDraw(pdraw2dgraphics);
+            //
+            //                  }
+         }
+
+         // m_rectangleUpdateBuffer = r;
+
+         // informationf("PrintBuffer (%d, %d)",  r.right, r.bottom);
+
+         if (!m_pgraphicsgraphics)
+         {
+
+            return;
+         }
+
+         m_pgraphicsgraphics->m_bNewBuffer = true;
+      }
+      else
+      {
+
+
+         information() << "defer_do_graphics !user_interaction()";
       }
 
+      pdraw2dgraphics->end_layer(true);
 
-   }
 
+      //if (pdraw2dgraphics->m_pimage.ok())
+      //{
 
-   void window::draw_frame_layout(draw2d::graphics* pgraphics)
-   {
-      
-      pgraphics->m_egraphics = e_graphics_layout;
-      
-                     //{
+      //   //pdraw2dgraphics->m_pimage->m_rectangleTag = m_rectangleUpdateBuffer;
 
-                  //ASSERT(!(pgraphics->m_egraphics & e_graphics_from_context));
-                  //ASSERT(pgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
-                  //#endif
+      //   //m_sizeDrawn = sizeDrawn;
 
-                  pgraphics->payload("set_transparent") = "";
+      //   pdraw2dgraphics->m_sizeDrawnAnnotation = sizeDrawn;
 
-                  //pgraphics->m_pgraphicsbufferitem = pbufferitem;
+      //}
 
-#ifdef MORE_LOG
 
-                  debug() << "intrimpl::defer_do_graphics Going to call pgraphics->on_begin_draw";
+   //}
 
-#endif
-
-                  pgraphics->on_begin_draw();
-
-                  pgraphics->reset_clip();
-
-                  pgraphics->reset_impact_area();
-
-                  //{
-
-                  //   synchronous_lock synchronouslock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
-
-                  //   pgraphics->construct_newø(pgraphics->m_puserredraw);
-
-                  //   pgraphics->user_redraw()->m_pgraphics = pgraphics;
-
-                  //   pgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
-
-                  //   if (m_redrawitema.has_element())
-                  //   {
-
-                  //      throw "what?!?!";
-
-                  //   }
-
-                  //}
-
-
-
-                  //pgraphics->m_egraphics = e_graphics_layout;
-
-                  //ASSERT(!(pgraphics->m_egraphics & e_graphics_from_context));
-                  //ASSERT(pgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
-                  //#endif
-
-                  //pgraphics->payload("set_transparent") = "";
-
-                  //pgraphics->m_pgraphicsgraphics = m_pgraphics;
-
-                  //pgraphics->m_pgraphicsbufferitem = pbufferitem;
-
-                  //pgraphics->on_begin_draw();
-
-                  //pgraphics->reset_clip();
-
-                  //pgraphics->set_origin(0., 0.);
-
-
-                  {
-
-                     _synchronous_lock synchronouslock(m_pmutexRedrawItem);
-
-                     if(!pgraphics->m_puserredraw)
-                     {
-
-                        construct_newø(pgraphics->m_puserredraw);
-
-                        if (system()->draw2d()->graphics_context_does_full_redraw())
-                        {
-
-                           pgraphics->m_puserredraw->m_bEnabled = false;
-
-                        }
-
-                     }
-
-                     if (pgraphics->m_puserredraw->m_bEnabled)
-                     {
-
-                        pgraphics->user_redraw()->m_pgraphics = pgraphics;
-
-                        pgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
-
-                        if (m_redrawitema.has_element())
-                        {
-
-#ifdef MORE_LOG
-
-                           information() << "intrimpl::defer_do_graphics what?!?!";
-
-#endif
-
-                           throw "what?!?!";
-
-                        }
-
-                     }
-
-                  }
-
-
-
-                  //if (!bDraw)
-                  //{
-
-                  //   if (pgraphics->m_rectangleaNeedRedraw.has_element())
-                  //   {
-
-                  //      bDraw = true;
-
-                  //   }
-
-                  //}
-
-                  pgraphics->m_pdraw2dhost = user_interaction();
-
-                  pgraphics->m_puserstyleGraphics.release();
-
-                  if (pgraphics->m_pimage)
-                  {
-
-                     pgraphics->m_pimage->m_rectangleTag.Null();
-
-                     //sizeDrawn = pgraphics->m_pimage->m_size;
-
-                     ///sizeDrawn = user_interaction()->const_layout().design().size();
-
-                  }
-
-                  string strBitmapSource = payload("bitmap-source");
-
-                  if (strBitmapSource.has_character())
-                  {
-
-                     //            ::pointer < ::graphics::bitmap_source_buffer > pbitmapsourcebuffer = pgraphics;
-                     //
-                     //            if(pbitmapsourcebuffer)
-                     //            {
-                     //
-                     //
-                     //
-                     //
-                     //            }
-
-                  }
-
-                  if (user_interaction())
-                  {
-
-                     //auto r = user_interaction()->screen_rect();
-
-                     if (user_interaction()->has_finishing_flag())
-                     {
-
-                        informationf("::windowing::window set_finish");
-
-                     }
-                     else
-                     {
-
-                        //pgraphics->m_bDraw = bDraw;
-
-                        pgraphics->m_bDraw = false;
-
-                        pgraphics->m_bInheritDraw = false;
-
-                        //            pgraphics->fill_solid_rectangle({ 0, 0, 200, 200 }, ::color::green);
-#ifdef MORE_LOG
-                        debug() << "defer_do_graphics _000TopCallOnLayout";
-#endif
-
-                        ::draw2d::graphics_pointer pgraphicspointer;
-
-                        pgraphicspointer = pgraphics;
-
-                        user_interaction()->_000TopCallOnLayout(pgraphicspointer);
-
-                        //user_interaction()->_000CallOnDraw(pgraphics);
-
-                        //                  if (!bDraw && m_redrawa.has_element())
-                        //                  {
-                        //
-                        //                     synchronouslock.unlock();
-                        //
-                        //                     bDraw = true;
-                        //
-                        //                     pgraphics->m_bDraw = bDraw;
-                        //
-                        //                     user_interaction()->_000CallOnDraw(pgraphics);
-                        //
-                        //                  }
-
-                     }
-
-                     //m_rectangleUpdateBuffer = r;
-
-                     //informationf("PrintBuffer (%d, %d)",  r.right, r.bottom);
-
-                     //if (!m_pgraphics)
-                     //{
-
-                     //   return;
-
-                     //}
-
-                     //m_pgraphics->m_bNewBuffer = true;
-
-                  }
-
-                  ////if (pgraphics->m_pimage.ok())
-                  ////{
-
-                  ////   //pgraphics->m_pimage->m_rectangleTag = m_rectangleUpdateBuffer;
-
-                  ////   //m_sizeDrawn = sizeDrawn;
-
-                  ////   pgraphics->m_sizeDrawnAnnotation = sizeDrawn;
-
-                  ////}
-
-                  //m_sizeLastBuffer = pbufferitem->m_size;
-
-                  ////}
-
-                  //if (m_pgraphics)
-                  //{
-
-                  //   m_pgraphics->on_end_draw();
-
-                  //}
-
-               // }
-
-   }
-
-
-   void window::draw_frame_draw(draw2d::graphics* pgraphics)
-   {
-
-      pgraphics->m_egraphics = e_graphics_draw;
-
-
-         windowing_output_debug_string("\n_001UpdateBuffer : after on_begin_draw");
-
-         if (has_destroying_flag())
-         {
-
-            information() << "defer_do_graphics has_destroying_flag()";
-
-            return;
-
-         }
-
-         //::pointer < ::draw2d::graphics > pgraphics = pbufferitem->g();
-
-         //pgraphicscontext->m_pgraphics = pbufferitem->g();
-
-         //#ifdef UNIVERSAL_WINDOWS
-         if (::is_null(pgraphics) || pgraphics->nok())
-         {
-
-            //#define SEVERITY_HIGH 5
-
-            //int iSeverity = SEVERITY_HIGH;
-
-            //for(::collection::index i = 0; i < iSeverity * 20; i++)
-            //{
-
-            information() << "m_pgraphics->on_begin_draw FAILED (1)";
-
-            //}
-
-            return;
-
-         }
-
-         //draw2dlock.unlock();
-
-         // pgraphics->do_on_context([this, pgraphics, pbufferitem]()
-         //    {
-
-               //_synchronous_lock synchronous_lock(m_pmutexGraphics);
-
-
-
-               //{
-
-                  //pgraphics->m_egraphics = e_graphics_draw;
-
-                  //ASSERT(!(pgraphics->m_egraphics & e_graphics_from_context));
-                  //ASSERT(pgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
-                  //#endif
-
-                  pgraphics->payload("set_transparent") = "";
-
-                  //pgraphics->m_pgraphicsgraphics = m_pgraphicsgraphics;
-
-                  ///pgraphics->m_pgraphicsbufferitem = pbufferitem;
-
-                  if(::is_null(m_pacmeuserinteraction))
-                  {
-
-                     return;
-
-                  }
-
-                  ::string strType = type(m_pacmeuserinteraction).name();
-
-                  if (strType.case_insensitive_contains("menu"))
-                  {
-
-                     printf_line("menu");
-
-                  }
-
-                  
-
-                     pgraphics->on_begin_draw();
-
-                  //pgraphics->reset_clip();
-
-                  //pgraphics->reset_impact_area();
-
-                  //{
-
-                  //   synchronous_lock synchronouslock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
-
-                  //   pgraphics->construct_newø(pgraphics->m_puserredraw);
-
-                  //   pgraphics->user_redraw()->m_pgraphics = pgraphics;
-
-                  //   pgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
-
-                  //   if (m_redrawitema.has_element())
-                  //   {
-
-                  //      throw "what?!?!";
-
-                  //   }
-
-                  //}
-
-
-
-                  //pgraphics->m_egraphics = e_graphics_layout;
-
-                  //ASSERT(!(pgraphics->m_egraphics & e_graphics_from_context));
-                  //ASSERT(pgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
-                  ////#endif
-
-                  //pgraphics->payload("set_transparent") = "";
-
-                  //pgraphics->m_pgraphicsgraphics = m_pgraphics;
-
-                  //pgraphics->m_pgraphicsbufferitem = pbufferitem;
-
-                  //pgraphics->on_begin_draw();
-
-                  //pgraphics->reset_clip();
-
-                  //pgraphics->set_origin(0., 0.);
-
-                  //{
-
-                  //   synchronous_lock synchronouslock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
-
-                  //   pgraphics->construct_newø(pgraphics->m_puserredraw);
-
-                  //   pgraphics->user_redraw()->m_pgraphics = pgraphics;
-
-                  //   pgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
-
-                  //   if (m_redrawitema.has_element())
-                  //   {
-
-                  //      throw "what?!?!";
-
-                  //   }
-
-                  //}
-
-
-
-                  //if (!bDraw)
-                  //{
-
-                  //   if (pgraphics->m_rectangleaNeedRedraw.has_element())
-                  //   {
-
-                  //      bDraw = true;
-
-                  //   }
-
-                  //}
-
-                  //pgraphics->m_pdraw2dhost = user_interaction();
-
-                  //pgraphics->m_puserstyle.release();
-
-                  //if (pgraphics->m_pimage)
-                  //{
-
-                  //   pgraphics->m_pimage->m_rectangleTag.Null();
-
-                  //   //sizeDrawn = pgraphics->m_pimage->m_size;
-
-                  //   ///sizeDrawn = user_interaction()->const_layout().design().size();
-
-                  //}
-
-                  //string strBitmapSource = payload("bitmap-source");
-
-                  //if (strBitmapSource.has_character())
-                  //{
-
-                  //   //            ::pointer < ::graphics::bitmap_source_buffer > pbitmapsourcebuffer = pgraphics;
-                  //   //
-                  //   //            if(pbitmapsourcebuffer)
-                  //   //            {
-                  //   //
-                  //   //
-                  //   //
-                  //   //
-                  //   //            }
-
-                  //}
-
-                  if (user_interaction())
-                  {
-
-                     //auto r = user_interaction()->screen_rect();
-
-                     if (user_interaction()->has_finishing_flag())
-                     {
-
-                        informationf("::windowing::window set_finish");
-
-                     }
-                     else
-                     {
-
-                        //pgraphics->m_bDraw = bDraw;
-
-                        pgraphics->m_bDraw = true;
-
-                        pgraphics->m_bInheritDraw = true;
-
-                        //            pgraphics->fill_solid_rectangle({ 0, 0, 200, 200 }, ::color::green);
-
-
-#ifdef MORE_LOG
-                        debug() << "defer_do_graphics _000TopCallOnDraw";
-#endif
-                        ///xxxopengl  user_interaction()->_000TopCallOnDraw(pgraphics);
-                        ///
-                        ///
-                        ::draw2d::graphics_pointer pgraphicspointer(pgraphics);
-
-                        //xxxdirectx user_interaction()->_000TopCallOnDraw(pgraphics);
-                        user_interaction()->_000TopCallOnDraw(pgraphicspointer);
-
-                        //pgraphics->fill_solid_rectangle({ 0., 0., 100., 100. }, ::argb(0.5, 0.5, 0.8, 0.75));
-
-                        ////user_interaction()->_000CallOnDraw(pgraphics);
-
-                        //                  if (!bDraw && m_redrawa.has_element())
-                        //                  {
-                        //
-                        //                     synchronouslock.unlock();
-                        //
-                        //                     bDraw = true;
-                        //
-                        //                     pgraphics->m_bDraw = bDraw;
-                        //
-                        //                     user_interaction()->_000CallOnDraw(pgraphics);
-                        //
-                        //                  }
-
-                     }
-
-                     //m_rectangleUpdateBuffer = r;
-
-                     //informationf("PrintBuffer (%d, %d)",  r.right, r.bottom);
-
-                     if (!m_pgraphicsgraphics)
-                     {
-
-                        return;
-
-                     }
-
-                     m_pgraphicsgraphics->m_bNewBuffer = true;
-
-                  }
-                  else
-                  {
-
-
-                     information() << "defer_do_graphics !user_interaction()";
-
-                  }
-
-                  //if (pgraphics->m_pimage.ok())
-                  //{
-
-                  //   //pgraphics->m_pimage->m_rectangleTag = m_rectangleUpdateBuffer;
-
-                  //   //m_sizeDrawn = sizeDrawn;
-
-                  //   pgraphics->m_sizeDrawnAnnotation = sizeDrawn;
-
-                  //}
-
-
-               //}
+      pdraw2dgraphics->end_frame();
 
 
    }
@@ -12357,15 +13237,15 @@ slGraphics.unlock();
    }
 
 
-   //void window::_001OnNcClip(::draw2d::graphics_pointer & pgraphics)
+   //void window::_001OnNcClip(::draw2d::graphics_pointer & pdraw2dgraphics)
    //{
 
-   //   //::windowing::window_base::_001OnNcClip(pgraphics);
+   //   //::windowing::window_base::_001OnNcClip(pdraw2dgraphics);
 
    //}
 
 
-//   void window::do_graphics(::draw2d::graphics_pointer& pgraphics)
+//   void window::do_graphics(::draw2d::graphics_pointer& pdraw2dgraphics)
 //   {
 //
 //      debug() << "windowing::window::defer_do_graphics";
@@ -12390,9 +13270,9 @@ slGraphics.unlock();
 //         
 //         //::draw2d::lock draw2dlock(this);
 //
-//         auto pbuffer = m_pgraphicsgraphics;
+//         auto pgraphicsgraphics = m_pgraphicsgraphics;
 //
-//         _synchronous_lock slGraphics(pbuffer->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+//         _synchronous_lock slGraphics(pgraphicsgraphics->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 //
 //         //windowing::graphics_lock graphicslock(m_pwindow);
 //
@@ -12404,7 +13284,7 @@ slGraphics.unlock();
 //
 //#endif
 //
-//         auto pbufferitem = pbuffer->on_begin_draw(e_graphics_layout);
+//         auto pbufferitem = pgraphicsgraphics->on_begin_draw(e_graphics_layout);
 //         //auto pparticleSynchronization = m_pgraphics->get_buffer_item()->m_pmutex;
 //
 //         if (!pbufferitem)
@@ -12449,9 +13329,9 @@ slGraphics.unlock();
 //
 //         }
 //
-//         //::pointer < ::draw2d::graphics > pgraphics = pbufferitem->g();
+//         //::draw2d::graphics_pointer pdraw2dgraphics = pbufferitem->g();
 //
-//         pgraphics = pbufferitem->g();
+//         pdraw2dgraphics = pbufferitem->g();
 //
 //#ifdef MORE_LOG
 //
@@ -12460,12 +13340,12 @@ slGraphics.unlock();
 //#endif
 //
 //         //#ifdef UNIVERSAL_WINDOWS
-//         if (::is_null(pgraphics) || pgraphics->nok())
+//         if (::is_null(pdraw2dgraphics) || pdraw2dgraphics->nok())
 //         {
 //
 //            //#define SEVERITY_HIGH 5
 //
-//            //int iSeverity = SEVERITY_HIGH;
+//            //::i32 iSeverity = SEVERITY_HIGH;
 //
 //            //for(::collection::index i = 0; i < iSeverity * 20; i++)
 //            //{
@@ -12478,50 +13358,50 @@ slGraphics.unlock();
 //
 //         }
 //
-//         pgraphics->m_puserinteraction = m_pacmeuserinteraction;
+//         pdraw2dgraphics->m_puserinteraction = m_pacmeuserinteraction;
 //
 //         //draw2dlock.unlock();
 //
-//         pgraphics->do_on_context([this, pbuffer, &pgraphics, &pbufferitem]()
+//         pdraw2dgraphics->do_on_context([this, pgraphicsgraphics, &pdraw2dgraphics, &pbufferitem]()
 //            {
 //
 //               //_synchronous_lock synchronous_lock(m_pmutexGraphics);
 //
 //               {
 //
-//                  //ASSERT(!(pgraphics->m_egraphics & e_graphics_from_context));
-//                  //ASSERT(pgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
+//                  //ASSERT(!(pdraw2dgraphics->m_egraphics & e_graphics_from_context));
+//                  //ASSERT(pdraw2dgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
 //                  //#endif
 //
-//                  pgraphics->payload("set_transparent") = "";
+//                  pdraw2dgraphics->payload("set_transparent") = "";
 //
-//                  pgraphics->m_pgraphicsgraphics = pbuffer;
+//                  pdraw2dgraphics->m_pgraphicsgraphics = pgraphicsgraphics;
 //
-//                  pgraphics->m_pgraphicsbufferitem = pbufferitem;
+//                  pdraw2dgraphics->m_pgraphicsbufferitem = pbufferitem;
 //
 //#ifdef MORE_LOG
 //
-//                  debug() << "intrimpl::defer_do_graphics Going to call pgraphics->on_begin_draw";
+//                  debug() << "intrimpl::defer_do_graphics Going to call pdraw2dgraphics->on_begin_draw";
 //
 //#endif
 //
 //
 //
-//                  pgraphics->on_begin_draw();
+//                  pdraw2dgraphics->on_begin_draw();
 //
-//                  pgraphics->reset_clip();
+//                  pdraw2dgraphics->reset_clip();
 //
-//                  pgraphics->reset_impact_area();
+//                  pdraw2dgraphics->reset_impact_area();
 //
 //                  //{
 //
 //                  //   synchronous_lock synchronouslock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 //
-//                  //   pgraphics->construct_newø(pgraphics->m_puserredraw);
+//                  //   pdraw2dgraphics->construct_newø(pdraw2dgraphics->m_puserredraw);
 //
-//                  //   pgraphics->user_redraw()->m_pgraphics = pgraphics;
+//                  //   pdraw2dgraphics->user_redraw()->m_pgraphics = pdraw2dgraphics;
 //
-//                  //   pgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
+//                  //   pdraw2dgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
 //
 //                  //   if (m_redrawitema.has_element())
 //                  //   {
@@ -12534,49 +13414,49 @@ slGraphics.unlock();
 //
 //
 //
-//                  //pgraphics->m_egraphics = e_graphics_layout;
+//                  //pdraw2dgraphics->m_egraphics = e_graphics_layout;
 //
-//                  //ASSERT(!(pgraphics->m_egraphics & e_graphics_from_context));
-//                  //ASSERT(pgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
+//                  //ASSERT(!(pdraw2dgraphics->m_egraphics & e_graphics_from_context));
+//                  //ASSERT(pdraw2dgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
 //                  //#endif
 //
-//                  //pgraphics->payload("set_transparent") = "";
+//                  //pdraw2dgraphics->payload("set_transparent") = "";
 //
-//                  //pgraphics->m_pgraphicsgraphics = m_pgraphics;
+//                  //pdraw2dgraphics->m_pgraphicsgraphics = m_pgraphics;
 //
-//                  //pgraphics->m_pgraphicsbufferitem = pbufferitem;
+//                  //pdraw2dgraphics->m_pgraphicsbufferitem = pbufferitem;
 //
-//                  //pgraphics->on_begin_draw();
+//                  //pdraw2dgraphics->on_begin_draw();
 //
-//                  //pgraphics->reset_clip();
+//                  //pdraw2dgraphics->reset_clip();
 //
-//                  //pgraphics->set_origin(0., 0.);
+//                  //pdraw2dgraphics->set_origin(0., 0.);
 //
 //
 //                  {
 //
 //                     _synchronous_lock synchronouslock(m_pmutexRedrawItem);
 //                     
-//                     if(!pgraphics->m_puserredraw)
+//                     if(!pdraw2dgraphics->m_puserredraw)
 //                     {
 //                        
-//                        construct_newø(pgraphics->m_puserredraw);
+//                        construct_newø(pdraw2dgraphics->m_puserredraw);
 //                        
 //                        if (system()->draw2d()->graphics_context_does_full_redraw())
 //                        {
 //                           
-//                           pgraphics->m_puserredraw->m_bEnabled = false;
+//                           pdraw2dgraphics->m_puserredraw->m_bEnabled = false;
 //                           
 //                        }
 //                        
 //                     }
 //
-//                     if (pgraphics->m_puserredraw->m_bEnabled)
+//                     if (pdraw2dgraphics->m_puserredraw->m_bEnabled)
 //                     {
 //
-//                        pgraphics->user_redraw()->m_pgraphics = pgraphics;
+//                        pdraw2dgraphics->user_redraw()->m_pgraphics = pdraw2dgraphics;
 //
-//                        pgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
+//                        pdraw2dgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
 //
 //                        if (m_redrawitema.has_element())
 //                        {
@@ -12600,7 +13480,7 @@ slGraphics.unlock();
 //                  //if (!bDraw)
 //                  //{
 //
-//                  //   if (pgraphics->m_rectangleaNeedRedraw.has_element())
+//                  //   if (pdraw2dgraphics->m_rectangleaNeedRedraw.has_element())
 //                  //   {
 //
 //                  //      bDraw = true;
@@ -12609,16 +13489,16 @@ slGraphics.unlock();
 //
 //                  //}
 //
-//                  pgraphics->m_pdraw2dhost = user_interaction();
+//                  pdraw2dgraphics->m_pdraw2dhost = user_interaction();
 //
-//                  pgraphics->m_puserstyleGraphics.release();
+//                  pdraw2dgraphics->m_puserstyleGraphics.release();
 //
-//                  if (pgraphics->m_pimage)
+//                  if (pdraw2dgraphics->m_pimage)
 //                  {
 //
-//                     pgraphics->m_pimage->m_rectangleTag.Null();
+//                     pdraw2dgraphics->m_pimage->m_rectangleTag.Null();
 //
-//                     //sizeDrawn = pgraphics->m_pimage->m_size;
+//                     //sizeDrawn = pdraw2dgraphics->m_pimage->m_size;
 //
 //                     ///sizeDrawn = user_interaction()->const_layout().design().size();
 //
@@ -12629,7 +13509,7 @@ slGraphics.unlock();
 //                  if (strBitmapSource.has_character())
 //                  {
 //
-//                     //            ::pointer < ::graphics::bitmap_source_buffer > pbitmapsourcebuffer = pgraphics;
+//                     //            ::pointer < ::graphics::bitmap_source_buffer > pbitmapsourcebuffer = pdraw2dgraphics;
 //                     //
 //                     //            if(pbitmapsourcebuffer)
 //                     //            {
@@ -12655,19 +13535,19 @@ slGraphics.unlock();
 //                     else
 //                     {
 //
-//                        //pgraphics->m_bDraw = bDraw;
+//                        //pdraw2dgraphics->m_bDraw = bDraw;
 //
-//                        pgraphics->m_bDraw = false;
+//                        pdraw2dgraphics->m_bDraw = false;
 //
-//                        pgraphics->m_bInheritDraw = false;
+//                        pdraw2dgraphics->m_bInheritDraw = false;
 //
-//                        //            pgraphics->fill_solid_rectangle({ 0, 0, 200, 200 }, ::color::green);
+//                        //            pdraw2dgraphics->fill_solid_rectangle({ 0, 0, 200, 200 }, ::color::green);
 //#ifdef MORE_LOG
 //                        debug() << "defer_do_graphics _000TopCallOnLayout";
 //#endif
-//                        user_interaction()->_000TopCallOnLayout(pgraphics);
+//                        user_interaction()->_000TopCallOnLayout(pdraw2dgraphics);
 //
-//                        //user_interaction()->_000CallOnDraw(pgraphics);
+//                        //user_interaction()->_000CallOnDraw(pdraw2dgraphics);
 //
 //                        //                  if (!bDraw && m_redrawa.has_element())
 //                        //                  {
@@ -12676,9 +13556,9 @@ slGraphics.unlock();
 //                        //
 //                        //                     bDraw = true;
 //                        //
-//                        //                     pgraphics->m_bDraw = bDraw;
+//                        //                     pdraw2dgraphics->m_bDraw = bDraw;
 //                        //
-//                        //                     user_interaction()->_000CallOnDraw(pgraphics);
+//                        //                     user_interaction()->_000CallOnDraw(pdraw2dgraphics);
 //                        //
 //                        //                  }
 //
@@ -12699,14 +13579,14 @@ slGraphics.unlock();
 //
 //                  }
 //
-//                  ////if (pgraphics->m_pimage.ok())
+//                  ////if (pdraw2dgraphics->m_pimage.ok())
 //                  ////{
 //
-//                  ////   //pgraphics->m_pimage->m_rectangleTag = m_rectangleUpdateBuffer;
+//                  ////   //pdraw2dgraphics->m_pimage->m_rectangleTag = m_rectangleUpdateBuffer;
 //
 //                  ////   //m_sizeDrawn = sizeDrawn;
 //
-//                  ////   pgraphics->m_sizeDrawnAnnotation = sizeDrawn;
+//                  ////   pdraw2dgraphics->m_sizeDrawnAnnotation = sizeDrawn;
 //
 //                  ////}
 //
@@ -12727,14 +13607,14 @@ slGraphics.unlock();
 //
 //      }
 //
-//      auto pbuffer = m_pgraphicsgraphics;
+//      auto pgraphicsgraphics = m_pgraphicsgraphics;
 //
-//      if (pbuffer)
+//      if (pgraphicsgraphics)
 //      {
 //
 //         //::draw2d::lock draw2dlock(this);
 //
-//         _synchronous_lock slGraphics(pbuffer->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+//         _synchronous_lock slGraphics(pgraphicsgraphics->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 //
 //         //windowing::graphics_lock graphicslock(m_pwindow);
 //
@@ -12742,7 +13622,7 @@ slGraphics.unlock();
 //
 //
 //
-//         auto pbufferitem = pbuffer->on_begin_draw(e_graphics_draw);
+//         auto pbufferitem = pgraphicsgraphics->on_begin_draw(e_graphics_draw);
 //         //auto pparticleSynchronization = m_pgraphics->get_buffer_item()->m_pmutex;
 //
 //         if (!pbufferitem)
@@ -12788,19 +13668,19 @@ slGraphics.unlock();
 //
 //         }
 //
-//         //::pointer < ::draw2d::graphics > pgraphics = pbufferitem->g();
+//         //::draw2d::graphics_pointer pdraw2dgraphics = pbufferitem->g();
 //
-//         pgraphics = pbufferitem->g();
+//         pdraw2dgraphics = pbufferitem->g();
 //
 //
 //
 //         //#ifdef UNIVERSAL_WINDOWS
-//         if (::is_null(pgraphics) || pgraphics->nok())
+//         if (::is_null(pdraw2dgraphics) || pdraw2dgraphics->nok())
 //         {
 //
 //            //#define SEVERITY_HIGH 5
 //
-//            //int iSeverity = SEVERITY_HIGH;
+//            //::i32 iSeverity = SEVERITY_HIGH;
 //
 //            //for(::collection::index i = 0; i < iSeverity * 20; i++)
 //            //{
@@ -12815,7 +13695,7 @@ slGraphics.unlock();
 //
 //         //draw2dlock.unlock();
 //
-//         pgraphics->do_on_context([this, &pgraphics, &pbufferitem]()
+//         pdraw2dgraphics->do_on_context([this, &pdraw2dgraphics, &pbufferitem]()
 //            {
 //
 //               //_synchronous_lock synchronous_lock(m_pmutexGraphics);
@@ -12824,17 +13704,17 @@ slGraphics.unlock();
 //
 //               {
 //
-//                  //pgraphics->m_egraphics = e_graphics_draw;
+//                  //pdraw2dgraphics->m_egraphics = e_graphics_draw;
 //
-//                  //ASSERT(!(pgraphics->m_egraphics & e_graphics_from_context));
-//                  //ASSERT(pgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
+//                  //ASSERT(!(pdraw2dgraphics->m_egraphics & e_graphics_from_context));
+//                  //ASSERT(pdraw2dgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
 //                  //#endif
 //
-//                  pgraphics->payload("set_transparent") = "";
+//                  pdraw2dgraphics->payload("set_transparent") = "";
 //
-//                  pgraphics->m_pgraphicsgraphics = m_pgraphicsgraphics;
+//                  pdraw2dgraphics->m_pgraphicsgraphics = m_pgraphicsgraphics;
 //
-//                  pgraphics->m_pgraphicsbufferitem = pbufferitem;
+//                  pdraw2dgraphics->m_pgraphicsbufferitem = pbufferitem;
 //
 //                  if(::is_null(m_pacmeuserinteraction))
 //                  {
@@ -12852,21 +13732,21 @@ slGraphics.unlock();
 //
 //                  }
 //
-//                  pgraphics->on_begin_draw();
+//                  pdraw2dgraphics->on_begin_draw();
 //
-//                  //pgraphics->reset_clip();
+//                  //pdraw2dgraphics->reset_clip();
 //
-//                  //pgraphics->reset_impact_area();
+//                  //pdraw2dgraphics->reset_impact_area();
 //
 //                  //{
 //
 //                  //   synchronous_lock synchronouslock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 //
-//                  //   pgraphics->construct_newø(pgraphics->m_puserredraw);
+//                  //   pdraw2dgraphics->construct_newø(pdraw2dgraphics->m_puserredraw);
 //
-//                  //   pgraphics->user_redraw()->m_pgraphics = pgraphics;
+//                  //   pdraw2dgraphics->user_redraw()->m_pgraphics = pdraw2dgraphics;
 //
-//                  //   pgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
+//                  //   pdraw2dgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
 //
 //                  //   if (m_redrawitema.has_element())
 //                  //   {
@@ -12879,33 +13759,33 @@ slGraphics.unlock();
 //
 //
 //
-//                  //pgraphics->m_egraphics = e_graphics_layout;
+//                  //pdraw2dgraphics->m_egraphics = e_graphics_layout;
 //
-//                  //ASSERT(!(pgraphics->m_egraphics & e_graphics_from_context));
-//                  //ASSERT(pgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
+//                  //ASSERT(!(pdraw2dgraphics->m_egraphics & e_graphics_from_context));
+//                  //ASSERT(pdraw2dgraphics->m_egraphics & (e_graphics_layout | e_graphics_draw));
 //                  ////#endif
 //
-//                  //pgraphics->payload("set_transparent") = "";
+//                  //pdraw2dgraphics->payload("set_transparent") = "";
 //
-//                  //pgraphics->m_pgraphicsgraphics = m_pgraphics;
+//                  //pdraw2dgraphics->m_pgraphicsgraphics = m_pgraphics;
 //
-//                  //pgraphics->m_pgraphicsbufferitem = pbufferitem;
+//                  //pdraw2dgraphics->m_pgraphicsbufferitem = pbufferitem;
 //
-//                  //pgraphics->on_begin_draw();
+//                  //pdraw2dgraphics->on_begin_draw();
 //
-//                  //pgraphics->reset_clip();
+//                  //pdraw2dgraphics->reset_clip();
 //
-//                  //pgraphics->set_origin(0., 0.);
+//                  //pdraw2dgraphics->set_origin(0., 0.);
 //
 //                  //{
 //
 //                  //   synchronous_lock synchronouslock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 //
-//                  //   pgraphics->construct_newø(pgraphics->m_puserredraw);
+//                  //   pdraw2dgraphics->construct_newø(pdraw2dgraphics->m_puserredraw);
 //
-//                  //   pgraphics->user_redraw()->m_pgraphics = pgraphics;
+//                  //   pdraw2dgraphics->user_redraw()->m_pgraphics = pdraw2dgraphics;
 //
-//                  //   pgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
+//                  //   pdraw2dgraphics->user_redraw()->initialize_and_transfer(m_redrawitema);
 //
 //                  //   if (m_redrawitema.has_element())
 //                  //   {
@@ -12921,7 +13801,7 @@ slGraphics.unlock();
 //                  //if (!bDraw)
 //                  //{
 //
-//                  //   if (pgraphics->m_rectangleaNeedRedraw.has_element())
+//                  //   if (pdraw2dgraphics->m_rectangleaNeedRedraw.has_element())
 //                  //   {
 //
 //                  //      bDraw = true;
@@ -12930,16 +13810,16 @@ slGraphics.unlock();
 //
 //                  //}
 //
-//                  //pgraphics->m_pdraw2dhost = user_interaction();
+//                  //pdraw2dgraphics->m_pdraw2dhost = user_interaction();
 //
-//                  //pgraphics->m_puserstyle.release();
+//                  //pdraw2dgraphics->m_puserstyle.release();
 //
-//                  //if (pgraphics->m_pimage)
+//                  //if (pdraw2dgraphics->m_pimage)
 //                  //{
 //
-//                  //   pgraphics->m_pimage->m_rectangleTag.Null();
+//                  //   pdraw2dgraphics->m_pimage->m_rectangleTag.Null();
 //
-//                  //   //sizeDrawn = pgraphics->m_pimage->m_size;
+//                  //   //sizeDrawn = pdraw2dgraphics->m_pimage->m_size;
 //
 //                  //   ///sizeDrawn = user_interaction()->const_layout().design().size();
 //
@@ -12950,7 +13830,7 @@ slGraphics.unlock();
 //                  //if (strBitmapSource.has_character())
 //                  //{
 //
-//                  //   //            ::pointer < ::graphics::bitmap_source_buffer > pbitmapsourcebuffer = pgraphics;
+//                  //   //            ::pointer < ::graphics::bitmap_source_buffer > pbitmapsourcebuffer = pdraw2dgraphics;
 //                  //   //
 //                  //   //            if(pbitmapsourcebuffer)
 //                  //   //            {
@@ -12976,26 +13856,26 @@ slGraphics.unlock();
 //                     else
 //                     {
 //
-//                        //pgraphics->m_bDraw = bDraw;
+//                        //pdraw2dgraphics->m_bDraw = bDraw;
 //
-//                        pgraphics->m_bDraw = true;
+//                        pdraw2dgraphics->m_bDraw = true;
 //
-//                        pgraphics->m_bInheritDraw = true;
+//                        pdraw2dgraphics->m_bInheritDraw = true;
 //
-//                        //            pgraphics->fill_solid_rectangle({ 0, 0, 200, 200 }, ::color::green);
+//                        //            pdraw2dgraphics->fill_solid_rectangle({ 0, 0, 200, 200 }, ::color::green);
 //
 //
 //#ifdef MORE_LOG
 //                        debug() << "defer_do_graphics _000TopCallOnDraw";
 //#endif
-//                        ///xxxopengl  user_interaction()->_000TopCallOnDraw(pgraphics);
+//                        ///xxxopengl  user_interaction()->_000TopCallOnDraw(pdraw2dgraphics);
 //
-//                        //xxxdirectx user_interaction()->_000TopCallOnDraw(pgraphics);
-//                        user_interaction()->_000TopCallOnDraw(pgraphics);
+//                        //xxxdirectx user_interaction()->_000TopCallOnDraw(pdraw2dgraphics);
+//                        user_interaction()->_000TopCallOnDraw(pdraw2dgraphics);
 //
-//                        //pgraphics->fill_solid_rectangle({ 0., 0., 100., 100. }, ::argb(0.5, 0.5, 0.8, 0.75));
+//                        //pdraw2dgraphics->fill_solid_rectangle({ 0., 0., 100., 100. }, ::argb(0.5, 0.5, 0.8, 0.75));
 //
-//                        ////user_interaction()->_000CallOnDraw(pgraphics);
+//                        ////user_interaction()->_000CallOnDraw(pdraw2dgraphics);
 //
 //                        //                  if (!bDraw && m_redrawa.has_element())
 //                        //                  {
@@ -13004,9 +13884,9 @@ slGraphics.unlock();
 //                        //
 //                        //                     bDraw = true;
 //                        //
-//                        //                     pgraphics->m_bDraw = bDraw;
+//                        //                     pdraw2dgraphics->m_bDraw = bDraw;
 //                        //
-//                        //                     user_interaction()->_000CallOnDraw(pgraphics);
+//                        //                     user_interaction()->_000CallOnDraw(pdraw2dgraphics);
 //                        //
 //                        //                  }
 //
@@ -13034,14 +13914,14 @@ slGraphics.unlock();
 //
 //                  }
 //
-//                  //if (pgraphics->m_pimage.ok())
+//                  //if (pdraw2dgraphics->m_pimage.ok())
 //                  //{
 //
-//                  //   //pgraphics->m_pimage->m_rectangleTag = m_rectangleUpdateBuffer;
+//                  //   //pdraw2dgraphics->m_pimage->m_rectangleTag = m_rectangleUpdateBuffer;
 //
 //                  //   //m_sizeDrawn = sizeDrawn;
 //
-//                  //   pgraphics->m_sizeDrawnAnnotation = sizeDrawn;
+//                  //   pdraw2dgraphics->m_sizeDrawnAnnotation = sizeDrawn;
 //
 //                  //}
 //
@@ -13049,7 +13929,7 @@ slGraphics.unlock();
 //
 //                  //}
 //
-//                  pgraphics->on_end_draw();
+//                  pdraw2dgraphics->on_end_draw();
 //
 //                  if (m_pgraphicsgraphics)
 //                  {
@@ -13069,17 +13949,17 @@ slGraphics.unlock();
 //   }
 
 
-   //void window::_000CallOnDraw(::draw2d::graphics_pointer & pgraphics)
+   //void window::_000CallOnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    //{
 
    //   m_bUpdateBuffer = false;
 
    //   m_bUpdateWindow = false;
 
-   //   if (user_interaction()->should_perform_layout(pgraphics))
+   //   if (user_interaction()->should_perform_layout(pdraw2dgraphics))
    //   {
 
-   //      user_interaction()->perform_layout(pgraphics);
+   //      user_interaction()->perform_layout(pdraw2dgraphics);
 
    //   }
 
@@ -13155,7 +14035,6 @@ slGraphics.unlock();
 
    }
 
-
    ::frequency window::get_prodevian_frames_per_second()
    {
 
@@ -13175,7 +14054,56 @@ slGraphics.unlock();
    ::frequency window::get_output_per_second()
    {
 
+      critical_section_lock lock(&m_criticalsectionOutputFrames);
+
+      auto timeNow = std::chrono::steady_clock::now();
+
+      while (m_timeaOutputFrame.has_element()
+         && timeNow - m_timeaOutputFrame.first() > std::chrono::seconds(1))
+      {
+
+         m_timeaOutputFrame.erase_at(0);
+
+      }
+
+      m_frequencyOutputFramesPerSecond = 0.0;
+
+      if (m_timeaOutputFrame.get_size() >= 2)
+      {
+
+         auto duration = std::chrono::duration<double>(
+            m_timeaOutputFrame.last() - m_timeaOutputFrame.first()).count();
+
+         if (duration > 0.0)
+         {
+
+            m_frequencyOutputFramesPerSecond = (m_timeaOutputFrame.get_size() - 1) / duration;
+
+         }
+
+      }
+
       return m_frequencyOutputFramesPerSecond;
+
+   }
+
+
+   void window::record_output_frame()
+   {
+
+      critical_section_lock lock(&m_criticalsectionOutputFrames);
+
+      auto timeNow = std::chrono::steady_clock::now();
+
+      while (m_timeaOutputFrame.has_element()
+         && timeNow - m_timeaOutputFrame.first() > std::chrono::seconds(1))
+      {
+
+         m_timeaOutputFrame.erase_at(0);
+
+      }
+
+      m_timeaOutputFrame.add(timeNow);
 
    }
 
@@ -13249,7 +14177,7 @@ slGraphics.unlock();
    //            //
    //            //            auto puserinteraction = user_interaction().m_p;
    //            //
-   //            //            int* pi = (int*)puserinteraction;
+   //            //            ::i32* pi = (::i32*)puserinteraction;
    //            //
    //            //            auto& i = *pi;
    //            //
@@ -13324,12 +14252,24 @@ slGraphics.unlock();
    void window::set_bitmap_source(const ::scoped_string & scopedstrBitmapSource)
    {
 
+      set_bitmap_source(application()->m_strAppId, scopedstrBitmapSource, true);
+
+   }
+
+
+   void window::set_bitmap_source(const ::scoped_string & scopedstrAppId,
+      const ::scoped_string & scopedstrBitmapSource, bool bCreate)
+   {
+
+      m_strBitmapSourceAppId = scopedstrAppId;
       m_strBitmapSource = scopedstrBitmapSource;
+      m_bBitmapSourceCreate = bCreate;
 
       if (m_pgraphicsgraphics)
       {
 
-         m_pgraphicsgraphics->set_bitmap_source(scopedstrBitmapSource);
+         m_pgraphicsgraphics->set_bitmap_source(
+            m_strBitmapSourceAppId, m_strBitmapSource, m_bBitmapSourceCreate);
 
       }
 
@@ -13341,7 +14281,9 @@ slGraphics.unlock();
    void window::clear_bitmap_source()
    {
 
+      m_strBitmapSourceAppId.empty();
       m_strBitmapSource.empty();
+      m_bBitmapSourceCreate = true;
 
       if (m_pgraphicsgraphics)
       {
@@ -13355,7 +14297,7 @@ slGraphics.unlock();
    }
 
 
-   void window::update_graphics_resources()
+   ::graphics::graphics * window::get_graphics_graphics()
    {
 
       single_lock synchronouslock(this->synchronization());
@@ -13372,12 +14314,29 @@ slGraphics.unlock();
 
          }
 
+         if (m_strBitmapSource.has_character())
+         {
+
+            if (m_strBitmapSourceAppId.has_character())
+            {
+               m_pgraphicsgraphics->set_bitmap_source(
+                  m_strBitmapSourceAppId, m_strBitmapSource, m_bBitmapSourceCreate);
+            }
+            else
+            {
+               m_pgraphicsgraphics->set_bitmap_source(m_strBitmapSource);
+            }
+
+         }
+
       }
+
+      return m_pgraphicsgraphics;
 
    }
 
 
-   void window::interaction_post(const ::procedure& procedure)
+   void window::interaction_post(const ::procedure & procedure)
    {
 
       auto puserinteraction = user_interaction();
@@ -13426,7 +14385,7 @@ slGraphics.unlock();
    //}
 
 
-   //CLASS_DECL_AURA void __reposition_window(SIZEPARENTPARAMS * pLayout, ::user::interaction * pinteraction,const ::int_rectangle & rectangle)
+   //CLASS_DECL_AURA void __reposition_window(SIZEPARENTPARAMS * pLayout, ::user::interaction * pinteraction,const ::i32_rectangle & rectangle)
    //{
 
    //   ASSERT(::is_set(pinteraction));
@@ -13435,7 +14394,7 @@ slGraphics.unlock();
 
    //   ASSERT(puiParent != nullptr);
 
-   //   ::int_rectangle rectangleOld;
+   //   ::i32_rectangle rectangleOld;
 
    //   pinteraction->window_rectangle(rectangleOld);
 
@@ -13647,7 +14606,7 @@ slGraphics.unlock();
    //}
 
 
-   bool window::is_composite()
+   ::i32_boolean window::is_composite()
    {
 
       return user_interaction()->m_ewindowflag & e_window_flag_composite;
@@ -13655,7 +14614,7 @@ slGraphics.unlock();
    }
 
 
-   ::graphics::graphics* window::get_window_graphics()
+   ::graphics::graphics * window::get_window_graphics()
    {
 
       return m_pgraphicsgraphics;
@@ -13663,28 +14622,28 @@ slGraphics.unlock();
    }
 
 
-   ::user::element* window::get_keyboard_focus()
+   ::user::element * window::get_keyboard_focus()
    {
 
       __check_refdbg
 
-      if (!has_keyboard_focus())
-      {
+         if (!has_keyboard_focus())
+         {
 
-         __check_refdbg
+            __check_refdbg
 
-         return nullptr;
+               return nullptr;
 
-      }
+         }
 
       __check_refdbg
 
-      return m_pacmeuserinteractionKeyboardFocus;
+         return m_pacmeuserinteractionKeyboardFocus;
 
    }
 
 
-   void window::on_prio_message_set_focus(::message::message* pmessage)
+   void window::on_prio_message_set_focus(::message::message * pmessage)
    {
 
       ::pointer<::message::set_keyboard_focus> psetkeyboardfocus(pmessage);
@@ -13714,17 +14673,31 @@ slGraphics.unlock();
    }
 
 
-   void window::set_mouse_capture(::user::interaction* puserinteraction)
+   void window::set_mouse_capture(::user::interaction * puserinteraction)
    {
 
       this->set_mouse_capture();
+
+
+      ::string strType;
+      const char * pszType = nullptr;
+      if (::is_set(puserinteraction))
+      {
+
+         strType = ::type(*puserinteraction).name();
+
+         pszType = strType.c_str();
+
+      }
+
+
 
       m_pacmeuserinteractionMouseCapture = puserinteraction;
 
    }
 
 
-   bool window::defer_release_mouse_capture(::user::interaction* puserinteraction)
+   bool window::defer_release_mouse_capture(::user::interaction * puserinteraction)
    {
 
       //if (puserinteraction != m_puserinteractionMouseCapture)
@@ -13750,7 +14723,7 @@ slGraphics.unlock();
    }
 
 
-   bool window::on_keyboard_focus(::user::interaction_base* pfocus)
+   bool window::on_keyboard_focus(::user::interaction_base * pfocus)
    {
 
       auto pwindowing = windowing();
@@ -13960,7 +14933,7 @@ slGraphics.unlock();
    //}
 
 
-   void window::on_message_kill_focus(::message::message* pmessage)
+   void window::on_message_kill_focus(::message::message * pmessage)
    {
 
       ::pointer<::message::kill_keyboard_focus> pkillkeyboardfocus(pmessage);
@@ -13973,18 +14946,6 @@ slGraphics.unlock();
       //}
 
       //user_interaction()->m_ewindowflag -= e_window_flag_focus;
-
-      if (pkillkeyboardfocus->m_operatingsystemwindow
-         == pkillkeyboardfocus->m_operatingsystemwindow)
-      {
-
-         pkillkeyboardfocus->m_bRet = true;
-
-         ::output_debug_string("kill keyboard focus that isn't killing keyboard focus");
-
-         return;
-
-      }
 
       ::cast < ::user::interaction > puserinteractionFocus = m_pacmeuserinteractionKeyboardFocus;
 
@@ -14181,7 +15142,7 @@ slGraphics.unlock();
    // }
 
 
-   void window::set_keyboard_focus(::acme::user::interaction* pacmeuserinteraction)
+   void window::set_keyboard_focus(::acme::user::interaction * pacmeuserinteraction)
    {
 
       ::cast < ::user::interaction > puserinteraction = pacmeuserinteraction;
@@ -14425,7 +15386,7 @@ slGraphics.unlock();
    //}
 
 
-   void window::redraw_add(::particle* pparticle)
+   void window::redraw_add(::particle * pparticle)
    {
 
       _synchronous_lock synchronouslock(mutex_redraw(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -14435,7 +15396,7 @@ slGraphics.unlock();
    }
 
 
-   void window::redraw_erase(::particle* pparticle)
+   void window::redraw_erase(::particle * pparticle)
    {
 
       _synchronous_lock synchronouslock(mutex_redraw(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -14455,13 +15416,13 @@ slGraphics.unlock();
    }
 
 
-   ::particle* window::mutex_redraw()
+   ::particle * window::mutex_redraw()
    {
 
       if (m_pmutexRedraw == nullptr)
       {
 
-         constructø(m_pmutexRedraw);
+         m_pmutexRedraw = create_newø<::parallelization::mutex>();
 
       }
 
@@ -14647,7 +15608,7 @@ slGraphics.unlock();
    //
    //      __keep_flag_on(user_interaction()->layout().m_eflag, ::user::interaction_layout::flag_apply_visual);
    //
-   //      //unsigned int uFlags = 0;
+   //      //::u32 uFlags = 0;
    //
    //      //bool bLayered = GetExStyle() & WS_EX_LAYERED;
    //
@@ -14808,9 +15769,9 @@ slGraphics.unlock();
    //      //
    //      //      }
    //
-   //            //int iVisibilityChageBefore = (is_ubunt() && edisplayOutput == e_display_zoomed);
+   //            //::i32 iVisibilityChageBefore = (is_ubunt() && edisplayOutput == e_display_zoomed);
    //
-   //      int iVisibilityChageBefore = true;
+   //      ::i32 iVisibilityChageBefore = true;
    //
    //      if (iVisibilityChageBefore) {
    //         if (edisplayOutput != edisplayWindow)
@@ -14919,7 +15880,7 @@ slGraphics.unlock();
    //         //}
    //         // END Commented on Windows
    //
-   //         ::int_point pointBottomRight = pointOutput + sizeOutput;
+   //         ::i32_point pointBottomRight = pointOutput + sizeOutput;
    //
    //         //informationf("SetWindowPos bottom_right " + as_string(pointBottomRight.x) + ", " + as_string(pointBottomRight.y) + "\n");
    //
@@ -15047,7 +16008,7 @@ slGraphics.unlock();
    //
    //         auto pwindowing = windowing();
    //
-   //         ::::acme::windowing::window * pacmewindowingwindow = pimplFocus->operating_system_window();
+   //         ::acme::windowing::window * pacmewindowingwindow = pimplFocus->operating_system_window();
    //
    //         if (pimplFocus == this)
    //         {
@@ -15077,7 +16038,7 @@ slGraphics.unlock();
    //   }
 
 
-   void window::ShowWindow(const ::e_display& edisplay)
+   void window::ShowWindow(const ::e_display & edisplay)
    {
 
       //return false;
@@ -15086,7 +16047,7 @@ slGraphics.unlock();
    }
 
 
-   //void window::on_layout(::draw2d::graphics_pointer & pgraphics)
+   //void window::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    //{
 
 
@@ -15101,18 +16062,18 @@ slGraphics.unlock();
    }
 
 
-   void window::on_configuration_change(::user::interaction_base* pprimitiveSource)
+   void window::on_configuration_change(::user::interaction_base * pprimitiveSource)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      for (auto& puserinteraction : m_userinteractionaHideOnConfigurationChange.m_interactiona)
+      for (auto & puserinteraction : m_userinteractionaHideOnConfigurationChange.m_interactiona)
       {
 
          if (puserinteraction->is_window_screen_visible())
          {
 
-            puserinteraction->hide();
+            puserinteraction->display(e_display_hide, {});
 
             puserinteraction->set_need_redraw();
 
@@ -15297,7 +16258,7 @@ slGraphics.unlock();
    //             && !user_interaction()->is_window_docking())
 
 
-   void window::on_configure(const ::int_rectangle& rectangle)
+   void window::on_configure(const ::i32_rectangle & rectangle)
    {
 
       if (!user_interaction()->is_window_repositioning()
@@ -15318,7 +16279,7 @@ slGraphics.unlock();
    }
 
 
-   void window::_on_configure(const ::int_rectangle& rectangle)
+   void window::_on_configure(const ::i32_rectangle & rectangle)
    {
 
       if (user_interaction()->const_layout().sketch().display() !=
@@ -15394,7 +16355,7 @@ slGraphics.unlock();
 
    }
 
-   //   void window::on_resize(const ::int_size & size)
+   //   void window::on_resize(const ::i32_size & size)
    //   {
    //
    //      if (user_interaction()->const_layout().sketch().display() != e_display_iconic)
@@ -15418,9 +16379,9 @@ slGraphics.unlock();
    //
    //                  user_interaction()->set_size(size, e_layout_sketch);
    //
-   //                  int cx = user_interaction()->const_layout().sketch().size().width();
+   //                  ::i32 cx = user_interaction()->const_layout().sketch().size().width();
    //
-   //                  int cy = user_interaction()->const_layout().sketch().size().height();
+   //                  ::i32 cy = user_interaction()->const_layout().sketch().size().height();
    //                  //         user_interaction()->layout().design().size() = user_interaction()->layout().window().size();
    //
    //
@@ -15450,7 +16411,7 @@ slGraphics.unlock();
    //   }
 
 
-   void window::on_message_reposition(::message::message* pmessage)
+   void window::on_message_reposition(::message::message * pmessage)
    {
 
       user_interaction()->m_pinteractionScaler->on_display_change(user_interaction());
@@ -15480,7 +16441,29 @@ slGraphics.unlock();
 
       ::pointer<::message::reposition> preposition(pmessage);
 
-      m_pointWindow = preposition->m_point;
+      // WM_MOVE and WM_SIZE are separate notifications, but the native window
+      // rectangle is one state. Refresh both components together so a drawing
+      // thread cannot observe the position from one commit with the size from
+      // another commit during a left-edge resize.
+      auto rectangleWindowCurrent = get_window_rectangle();
+
+      if (m_pmutexBufferSizeAndPosition)
+      {
+
+         synchronous_lock synchronouslockBufferSizeAndPosition(
+            m_pmutexBufferSizeAndPosition, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+         m_pointWindow = rectangleWindowCurrent.origin();
+         m_sizeWindow = rectangleWindowCurrent.size();
+
+      }
+      else
+      {
+
+         m_pointWindow = rectangleWindowCurrent.origin();
+         m_sizeWindow = rectangleWindowCurrent.size();
+
+      }
 
       //      if(user_interaction()->m_ewindowflag & e_window_flag_postpone_visual_update)
       //      {
@@ -15508,7 +16491,7 @@ slGraphics.unlock();
 
       //m_point = preposition->m_point;
 
-      auto& layout = user_interaction()->const_layout();
+      auto & layout = user_interaction()->const_layout();
 
       auto sketch_origin = layout.sketch().origin();
 
@@ -15583,7 +16566,7 @@ slGraphics.unlock();
    }
 
 
-   void window::on_message_size(::message::message* pmessage)
+   void window::on_message_size(::message::message * pmessage)
    {
 
       if (m_bEatSizeEvent)
@@ -15611,9 +16594,47 @@ slGraphics.unlock();
 
       ::pointer<::message::size> psize(pmessage);
 
-      m_sizeWindow = psize->m_size;
+      // Keep the cached native position and size from the same HWND snapshot.
+      // Updating only m_sizeWindow here can otherwise tear the rectangle paired
+      // with the WM_MOVE notification handled on another scheduling boundary.
+      auto rectangleWindowCurrent = get_window_rectangle();
+
+      if (m_pmutexBufferSizeAndPosition)
+      {
+
+         synchronous_lock synchronouslockBufferSizeAndPosition(
+            m_pmutexBufferSizeAndPosition, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+         m_pointWindow = rectangleWindowCurrent.origin();
+         m_sizeWindow = rectangleWindowCurrent.size();
+
+      }
+      else
+      {
+
+         m_pointWindow = rectangleWindowCurrent.origin();
+         m_sizeWindow = rectangleWindowCurrent.size();
+
+      }
 
       information("windowing::window::on_message_size w={}, h={}", m_sizeWindow.cx, m_sizeWindow.cy);
+
+#if defined(__ANDROID__)
+
+      if (user_interaction()->const_layout().sketch().size() != psize->m_size)
+      {
+
+         user_interaction()->set_size(psize->m_size, ::user::e_layout_sketch);
+
+         user_interaction()->set_need_layout();
+
+         user_interaction()->set_need_redraw();
+
+         user_interaction()->post_redraw();
+
+      }
+
+#endif
 
       //      bool bLayered = user_interaction()->GetExStyle() & WS_EX_LAYERED;
       //
@@ -15668,9 +16689,9 @@ slGraphics.unlock();
 
          user_interaction()->set_size(psize->m_size, ::user::e_layout_sketch);
 
-         int cx = user_interaction()->const_layout().sketch().size().width();
+         ::i32 cx = user_interaction()->const_layout().sketch().size().width();
 
-         int cy = user_interaction()->const_layout().sketch().size().height();
+         ::i32 cy = user_interaction()->const_layout().sketch().size().height();
 
          user_interaction()->set_need_layout();
 
@@ -15713,7 +16734,7 @@ slGraphics.unlock();
    }
 
 
-   void window::_001OnDestroyWindow(::message::message* pmessage)
+   void window::_001OnDestroyWindow(::message::message * pmessage)
    {
 
       if (user_interaction() && ::platform::type(user_interaction()).name().contains("notify_icon"))
@@ -15741,7 +16762,7 @@ slGraphics.unlock();
    }
 
 
-   void window::show_software_keyboard(::user::element* pelement)
+   void window::show_software_keyboard(::user::element * pelement)
    {
 
       throw ::interface_only();
@@ -15749,7 +16770,7 @@ slGraphics.unlock();
    }
 
 
-   void window::hide_software_keyboard(::user::element* pelement)
+   void window::hide_software_keyboard(::user::element * pelement)
    {
 
       //throw ::interface_only();
@@ -15757,7 +16778,7 @@ slGraphics.unlock();
    }
 
 
-   void window::non_top_most_upper_window_rects(::int_rectangle_array_base& recta)
+   void window::non_top_most_upper_window_rects(::i32_rectangle_array_base & recta)
    {
 
       //non_top_most_upper_window_rects(recta);
@@ -15768,17 +16789,17 @@ slGraphics.unlock();
    bool window::is_occluded()
    {
 
-      ::int_rectangle_array_base recta;
+      ::i32_rectangle_array_base recta;
 
       non_top_most_upper_window_rects(recta);
 
-      ::int_rectangle rectangle;
+      ::i32_rectangle rectangle;
 
       user_interaction()->window_rectangle(rectangle);
 
-      ::int_rectangle rTest;
+      ::i32_rectangle rTest;
 
-      for (auto& rHigher : recta)
+      for (auto & rHigher : recta)
       {
 
          if (rTest.intersect(rHigher, rectangle))
@@ -15795,12 +16816,12 @@ slGraphics.unlock();
    }
 
 
-   void window::approximate_occlusion_rects(int_rectangle_array_base& raTest)
+   void window::approximate_occlusion_rects(i32_rectangle_array_base & raTest)
    {
 
       raTest.erase_all();
 
-      ::int_rectangle_array_base ra;
+      ::i32_rectangle_array_base ra;
 
       non_top_most_upper_window_rects(ra);
 
@@ -15811,14 +16832,14 @@ slGraphics.unlock();
 
       }
 
-      ::int_rectangle rectangle;
+      ::i32_rectangle rectangle;
 
       user_interaction()->window_rectangle(rectangle);
 
-      for (auto& rHigher : ra)
+      for (auto & rHigher : ra)
       {
 
-         ::int_rectangle rTest;
+         ::i32_rectangle rTest;
 
          if (rTest.intersect(rHigher, rectangle))
          {
@@ -15839,11 +16860,11 @@ slGraphics.unlock();
          for (::collection::index j = i + 1; j < raTest.get_count(); j++)
          {
 
-            int iArea = raTest[i].area();
+            ::i32 iArea = raTest[i].area();
 
-            int jArea = raTest[j].area();
+            ::i32 jArea = raTest[j].area();
 
-            int iMinArea = maximum(iArea, jArea);
+            ::i32 iMinArea = maximum(iArea, jArea);
 
             if (raTest[i].intersection(raTest[j]).area() == iMinArea)
             {
@@ -15870,7 +16891,7 @@ slGraphics.unlock();
       }
 
       // Second Remove Partial Intersections which:
-      // Intersection area is less than third the area of the int_rectangle with bigger area.
+      // Intersection area is less than third the area of the i32_rectangle with bigger area.
 
    restartPartialIntersectionExclusionEx:
 
@@ -15880,11 +16901,11 @@ slGraphics.unlock();
          for (::collection::index j = i + 1; j < raTest.get_count(); j++)
          {
 
-            int iArea = raTest[i].area();
+            ::i32 iArea = raTest[i].area();
 
-            int jArea = raTest[j].area();
+            ::i32 jArea = raTest[j].area();
 
-            int iMaxArea = maximum(iArea, jArea);
+            ::i32 iMaxArea = maximum(iArea, jArea);
 
             if (raTest[i].intersection(raTest[j]).area() < iMaxArea / 3)
             {
@@ -15913,10 +16934,10 @@ slGraphics.unlock();
    }
 
 
-   long long window::approximate_occlusion_area()
+   ::i64 window::approximate_occlusion_area()
    {
 
-      int_rectangle_array_base ra;
+      i32_rectangle_array_base ra;
 
       approximate_occlusion_rects(ra);
 
@@ -15925,30 +16946,32 @@ slGraphics.unlock();
    }
 
 
-   long long window::opaque_area(const ::int_rectangle& rect)
+   ::i64 window::opaque_area(const ::i32_rectangle & rect)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      auto pitem = m_pgraphicsgraphics->get_screen_item();
+      auto pbufferitemScreen = m_pgraphicsgraphics->get_screen_item();
 
-      _synchronous_lock synchronouslockScreen(pitem->m_pmutex, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      _synchronous_lock synchronouslockScreen(pbufferitemScreen->m_pmutex, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       ::color::color colorTransparent(::color::transparent);
 
-      ::int_rectangle rectangle(rect);
+      ::i32_rectangle rectangle(rect);
 
       user_interaction()->screen_to_client()(rectangle);
 
-      return rectangle.area() - pitem->m_pimage2->get_rgba_area(colorTransparent, rectangle);
+      auto ppixmapBufferItem = pbufferitemScreen->m_pimageBufferItem->map();
+
+      return rectangle.area() - ppixmapBufferItem->get_rgba_area(colorTransparent, rectangle);
 
    }
 
 
-   long long window::_001GetRectTopLeftWeightedArea(const ::int_rectangle& rect)
+   ::i64 window::_001GetRectTopLeftWeightedArea(const ::i32_rectangle & rect)
    {
 
-      ::int_rectangle rectangle(rect);
+      ::i32_rectangle rectangle(rect);
 
       user_interaction()->screen_to_client()(rectangle);
 
@@ -15957,45 +16980,54 @@ slGraphics.unlock();
    }
 
 
-   long long window::opaque_area()
+   ::i64 window::opaque_area()
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      auto pitem = m_pgraphicsgraphics->get_screen_item();
+      auto pbufferitemScreen = m_pgraphicsgraphics->get_screen_item();
 
-      _synchronous_lock synchronouslockScreen(pitem->m_pmutex, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      _synchronous_lock synchronouslockScreen(pbufferitemScreen->m_pmutex, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       ::color::color colorTransparent(::color::transparent);
 
-      ::int_rectangle rectangle;
+      ::i32_rectangle rectangle;
 
       user_interaction()->window_rectangle(rectangle);
 
-      return rectangle.area() - pitem->m_pimage2->get_rgba_area(colorTransparent);
+      auto pgraphicsBufferItem = pbufferitemScreen->m_pimageBufferItem->map();
+
+      return rectangle.area() - pgraphicsBufferItem->get_rgba_area(colorTransparent);
 
    }
 
 
-   long long window::_001GetTopLeftWeightedArea()
+   ::i64 window::_001GetTopLeftWeightedArea()
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      if (!m_pgraphicsgraphics)
+      if (::is_null(m_pgraphicsgraphics))
       {
 
          return 0;
 
       }
 
-      auto pitem = m_pgraphicsgraphics->get_screen_item();
+      auto pbufferitemScreen = m_pgraphicsgraphics->get_screen_item();
+      
+      if(::is_null(pbufferitemScreen))
+      {
+         
+         return 0;
+         
+      }
 
-      _synchronous_lock synchronouslockScreen(pitem->m_pmutex, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      _synchronous_lock synchronouslockScreen(pbufferitemScreen->m_pmutex, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       ::color::color colorTransparent(::color::transparent);
 
-      ::int_rectangle rectangle;
+      ::i32_rectangle rectangle;
 
       user_interaction()->window_rectangle(rectangle);
 
@@ -16006,7 +17038,7 @@ slGraphics.unlock();
 
       }
 
-      auto pimage = pitem->m_pimage2;
+      auto pimage = pbufferitemScreen->m_pimageBufferItem;
 
       if (::is_null(pimage))
       {
@@ -16015,21 +17047,23 @@ slGraphics.unlock();
 
       }
 
-      return pimage->_001GetTopLeftWeightedOpaqueArea(colorTransparent.byte_opacity());
+      auto ppixmapImage = pimage->map();
+
+      return ppixmapImage->_001GetTopLeftWeightedOpaqueArea(colorTransparent.u8_opacity());
 
    }
 
 
-   long long window::approximate_occlusion_area_except_self_transparent()
+   ::i64 window::approximate_occlusion_area_except_self_transparent()
    {
 
-      int_rectangle_array_base ra;
+      i32_rectangle_array_base ra;
 
       approximate_occlusion_rects(ra);
 
-      long long cApproxOpaqueArea = 0;
+      ::i64 cApproxOpaqueArea = 0;
 
-      for (auto& r : ra)
+      for (auto & r : ra)
       {
 
          cApproxOpaqueArea += opaque_area(r);
@@ -16041,24 +17075,24 @@ slGraphics.unlock();
    }
 
 
-   double window::approximate_occlusion_rate_except_self_transparent()
+   ::f64 window::approximate_occlusion_rate_except_self_transparent()
    {
 
-      return (double)approximate_occlusion_area_except_self_transparent() / (double)opaque_area();
+      return (::f64)approximate_occlusion_area_except_self_transparent() / (::f64)opaque_area();
 
    }
 
 
-   long long window::_001GetTopLeftWeightedOccludedOpaqueArea()
+   ::i64 window::_001GetTopLeftWeightedOccludedOpaqueArea()
    {
 
-      int_rectangle_array_base ra;
+      i32_rectangle_array_base ra;
 
       approximate_occlusion_rects(ra);
 
-      long long cApproxOpaqueArea = 0;
+      ::i64 cApproxOpaqueArea = 0;
 
-      for (auto& r : ra)
+      for (auto & r : ra)
       {
 
          cApproxOpaqueArea += _001GetRectTopLeftWeightedArea(r);
@@ -16070,28 +17104,28 @@ slGraphics.unlock();
    }
 
 
-   double window::_001GetTopLeftWeightedOccludedOpaqueRate()
+   ::f64 window::_001GetTopLeftWeightedOccludedOpaqueRate()
    {
 
       auto iWeightedOccludedOpaqueArea = _001GetTopLeftWeightedOccludedOpaqueArea();
 
       auto iWeightedOpaqueArea = _001GetTopLeftWeightedArea();
 
-      double dWeightedOccludedOpaqueArea = (double)iWeightedOccludedOpaqueArea;
+      ::f64 dWeightedOccludedOpaqueArea = (::f64)iWeightedOccludedOpaqueArea;
 
-      double dWeightedOpaqueArea = (double)iWeightedOpaqueArea;
+      ::f64 dWeightedOpaqueArea = (::f64)iWeightedOpaqueArea;
 
-      double dRate = dWeightedOccludedOpaqueArea / dWeightedOpaqueArea;
+      ::f64 dRate = dWeightedOccludedOpaqueArea / dWeightedOpaqueArea;
 
       return dRate;
 
    }
 
 
-   double window::approximate_occlusion_rate()
+   ::f64 window::approximate_occlusion_rate()
    {
 
-      return (double)approximate_occlusion_area() / (double)user_interaction()->layout().area();
+      return (::f64)approximate_occlusion_area() / (::f64)user_interaction()->layout().area();
 
    }
 
@@ -16104,12 +17138,14 @@ slGraphics.unlock();
    //   }
 
 
-   ::graphics::enum_output_purpose window::most_demanding_graphical_output_purpose()
+   ::graphics::e_output_purpose window::most_demanding_graphical_output_purpose()
    {
 
-      ::graphics::enum_output_purpose epurposeMostDemanding = ::graphics::e_output_purpose_none;
+      _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      for (auto& ppurpose : m_graphicaloutputpurposea)
+      ::graphics::e_output_purpose epurposeMostDemanding = ::graphics::e_output_purpose_none;
+
+      for (auto & ppurpose : m_graphicaloutputpurposea)
       {
 
          if (ppurpose->m_egraphicsoutputpurpose > epurposeMostDemanding)
@@ -16128,13 +17164,14 @@ slGraphics.unlock();
 
    bool window::has_screen_output_purpose()
    {
+      _synchronous_lock lock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       //::graphics::enum_output_purpose epurposeMostDemanding = ::graphics::e_output_purpose_none;
 
-      for (auto& ppurpose : m_graphicaloutputpurposea)
+      for (auto & ppurpose : m_graphicaloutputpurposea)
       {
 
-         if (ppurpose->m_egraphicsoutputpurpose & ::graphics::e_output_purpose_screen)
+         if (ppurpose && ppurpose->m_egraphicsoutputpurpose & ::graphics::e_output_purpose_screen)
          {
 
             return true;
@@ -16152,13 +17189,14 @@ slGraphics.unlock();
 
    bool window::has_offscreen_output_purpose()
    {
+      _synchronous_lock lock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       //::graphics::enum_output_purpose epurposeMostDemanding = ::graphics::e_output_purpose_none;
 
-      for (auto& ppurpose : m_graphicaloutputpurposea)
+      for (auto & ppurpose : m_graphicaloutputpurposea)
       {
 
-         if (ppurpose->m_egraphicsoutputpurpose & ::graphics::e_output_purpose_offscreen)
+         if (ppurpose && ppurpose->m_egraphicsoutputpurpose & ::graphics::e_output_purpose_offscreen)
          {
 
             return true;
@@ -16176,6 +17214,7 @@ slGraphics.unlock();
 
    bool window::has_graphical_output_purpose()
    {
+      _synchronous_lock lock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       return m_graphicaloutputpurposea.has_element();
 
@@ -16184,10 +17223,13 @@ slGraphics.unlock();
 
    bool window::has_fps_output_purpose()
    {
+      // Output-purpose entries can be added/removed when restoring a tray
+      // window while the graphics task is reading them.
+      _synchronous_lock lock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       //::graphics::enum_output_purpose epurposeMostDemanding = ::graphics::e_output_purpose_none;
 
-      for (auto& ppurpose : m_graphicaloutputpurposea)
+      for (auto & ppurpose : m_graphicaloutputpurposea)
       {
 
          if (ppurpose && ppurpose->m_egraphicsoutputpurpose & ::graphics::e_output_purpose_fps)
@@ -16256,7 +17298,7 @@ slGraphics.unlock();
    //   }
 
 
-      //   character_count window::get_window_text(char* sz, character_count s)
+      //   character_count window::get_window_text(char_pointer sz, character_count s)
       //   {
       //
       //      if (!m_pwindow)
@@ -16321,139 +17363,176 @@ slGraphics.unlock();
        //}
 
 
-   void window::android_fill_plasma(const void* pixels, int width, int height, int stride, long long time_ms)
+   void fill_with_color(const void * pixels, ::i32 width, ::i32 height, ::i32 stride, const ::color::color & color)
+   {
+
+      image32_t image32Color(color, {0, 1, 2, 3});
+
+      for (::i32 i = 0; i < height; i++)
+      {
+
+         auto pline = (image32_t *)((::u8 *)pixels + stride * i);
+
+         for (::i32 j = 0; j < width; j++)
+         {
+
+            pline[j] = image32Color;
+
+         }
+
+      }
+
+   }
+
+
+   void window::_fallback_android_fill_plasma(const void * pixels, ::i32 width, ::i32 height, ::i32 stride, ::i64 time_ms)
+   {
+
+      ::i32 r = 50;
+
+      ::i32 g = 100;
+
+      ::i32 b = 150;
+
+      ::i32 a = 255;
+
+      auto color = argb(a, r, g, b);
+
+      fill_with_color(pixels, width, height, stride, color);
+
+   }
+
+
+   void window::android_fill_plasma(const void * pixels, ::i32 width, ::i32 height, ::i32 stride, ::i64 time_ms)
    {
 
       ::particle * pparticleSynchronization = nullptr;
 
-      ::graphics::buffer_item * pitem = nullptr;
+      ::graphics::buffer_item * pbufferitemScreen = nullptr;
 
       ::image::image * pimageSource = nullptr;
 
-      if(m_pgraphicsgraphics) {
-
-         pitem = m_pgraphicsgraphics->get_screen_item();
-
-      }
-
-      if(pitem)
+      if (m_pgraphicsgraphics)
       {
 
-         pparticleSynchronization = pitem->m_pmutex;
+         pbufferitemScreen = m_pgraphicsgraphics->get_screen_item();
 
       }
 
-//      if(payload("android_fill_plasma").is_false())
-//      {
-//
-//         payload("android_fill_plasma") = true;
-//
-//         auto puserinteraction = user_interaction();
-//
-//         __check_refdbg
-//
-//         puserinteraction->set_need_redraw();
-//
-//         __check_refdbg
-//
-//         puserinteraction->post_redraw();
-//
-//      }
+      if (pbufferitemScreen)
+      {
+
+         pparticleSynchronization = pbufferitemScreen->m_pmutex;
+
+      }
+
+      //      if(payload("android_fill_plasma").is_false())
+      //      {
+      //
+      //         payload("android_fill_plasma") = true;
+      //
+      //         auto puserinteraction = user_interaction();
+      //
+      //         __check_refdbg
+      //
+      //         puserinteraction->set_need_redraw();
+      //
+      //         __check_refdbg
+      //
+      //         puserinteraction->post_redraw();
+      //
+      //      }
 
       _synchronous_lock synchronouslock(pparticleSynchronization, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       //_synchronous_lock synchronouslock(pitem->m_pmutex, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      int wSource;
+      //::i32 wSource = 0;
 
-      int hSource;
+      //::i32 hSource = 0;
 
-      ::image32_t * pdataSource = nullptr;
+      //::image32_t * pdataSource = nullptr;
 
-      int scanSource;
+      //::i32 scanSource = 0;
 
-      if(pitem)
+      static int s_iAndroidFillLogCount = 0;
+
+      //pixmap_lease map;
+
+      if (!pbufferitemScreen)
       {
 
-         pimageSource = pitem->m_pimage2;
+         _fallback_android_fill_plasma(pixels, width, height, stride, time_ms);
 
-         if(pimageSource)
-         {
-
-            pimageSource->map();
-
-            wSource = pimageSource->width();
-
-            hSource = pimageSource->height();
-
-            pdataSource = pimageSource->get_data();
-
-            scanSource = pimageSource->m_iScan;
-
-         }
+         return;
 
       }
 
-      if(!pimageSource)
+//      _fallback_android_fill_plasma(pixels, width, height, stride, time_ms);
+
+//      return;
+
+      auto pimageBufferItem = pbufferitemScreen->m_pimageBufferItem;
+
+      if (!pimageBufferItem)
       {
 
-         wSource = width;
+         _fallback_android_fill_plasma(pixels, width, height, stride, time_ms);
 
-         hSource = height;
-
-         pdataSource = nullptr;
-
-         scanSource = wSource * 4;
+         return;
 
       }
 
-      if(pdataSource) {
+//      _fallback_android_fill_plasma(pixels, width, height, stride, time_ms);
+
+//      return;
+
+      auto ppixmapImageBufferItem = pimageBufferItem->map();
+
+      auto wSource = ppixmapImageBufferItem->width();
+
+      auto hSource = ppixmapImageBufferItem->height();
+
+      auto scanSource = ppixmapImageBufferItem->m_iScan;
+
+      auto pdataSource = ppixmapImageBufferItem->m_pimage32;
+
+      if (s_iAndroidFillLogCount < 40)
+      {
+
+         information() << "android_fill_plasma"
+            << " graphics=" << (::iptr)m_pgraphicsgraphics.m_p
+            << " item=" << (::iptr)pbufferitemScreen
+            << " image=" << (::iptr)pimageSource
+            << " data=" << (::iptr)pdataSource
+            << " bitmap=(" << width << ", " << height << ")"
+            << " source=(" << wSource << ", " << hSource << ")";
+
+         s_iAndroidFillLogCount++;
+
+      }
+
+      if (!ppixmapImageBufferItem->m_pimage32)
+      {
+
+         _fallback_android_fill_plasma(pixels, width, height, stride, time_ms);
+
+         return;
+
+      }
 
 #if defined(__i386__) || defined(__x86_64__)
 
-         ((image32_t*)pixels)->copy_swap_red_blue(minimum(width, wSource), minimum(height, hSource), stride, pdataSource, scanSource);
+      ((image32_t *)pixels)->copy_swap_red_blue(minimum(width, wSource), minimum(height, hSource), stride, pdataSource, scanSource);
 
 #else
 
-         ((image32_t *) pixels)->copy(
-            minimum(width, wSource), minimum(height, hSource), stride,
-                                      pdataSource,
-                                      scanSource);
+      ((image32_t *)pixels)->copy_swap_red_blue(
+         minimum(width, wSource), minimum(height, hSource), stride,
+                                   pdataSource,
+                                   scanSource);
 
 #endif
-
-      }
-      else
-      {
-
-         int r = 50;
-
-         int g = 100;
-
-         int b = 150;
-
-         int a = 180;
-
-         auto color = argb(a, r, g, b);
-
-         image32_t image32Color(color, ::color_indexes());
-
-         for(int i = 0; i < height; i++)
-         {
-
-            auto pline = (image32_t *)((unsigned char*)pixels + stride * i);
-
-            for(int j = 0; j < width; j++)
-            {
-
-               pline[j] = image32Color;
-
-            }
-
-         }
-
-
-      }
 
    }
 
@@ -16476,7 +17555,7 @@ slGraphics.unlock();
    //}
 
 
-   //void window::set_opacity(double dOpacity)
+   //void window::set_opacity(::f64 dOpacity)
    //{
 
    //   if (::is_null(m_pwindow))
@@ -16531,7 +17610,7 @@ slGraphics.unlock();
 
 
 
-   iptr_map < string >* g_p = nullptr;
+   iptr_map < string > * g_p = nullptr;
 
 
    //window::window()
@@ -16624,10 +17703,10 @@ slGraphics.unlock();
    //}
 
 
-   //void window::defer_do_graphics(::draw2d::graphics_pointer & pgraphics)
+   //void window::defer_do_graphics(::draw2d::graphics_pointer & pdraw2dgraphics)
    //{
 
-   //   user_interaction()->_000CallOnDraw(pgraphics);
+   //   user_interaction()->_000CallOnDraw(pdraw2dgraphics);
 
    //}
 
@@ -16655,7 +17734,7 @@ slGraphics.unlock();
    }
 
 
-   //void window::on_layout(::draw2d::graphics_pointer & pgraphics)
+   //void window::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    //{
 
    //   //user_interaction()->message_call(::user::e_message_size, 0, process_state().m_size.lparam());
@@ -16727,7 +17806,7 @@ slGraphics.unlock();
    //   }
 
 
-      //void window::RepositionBars(unsigned int nIDFirst, unsigned int nIDLast, atom idLeft, unsigned int nFlags, ::int_rectangle * prectParam, const int_rectangle & rectangleX, bool bStretch)
+      //void window::RepositionBars(::u32 nIDFirst, ::u32 nIDLast, atom idLeft, ::u32 nFlags, ::i32_rectangle * prectParam, const i32_rectangle & rectangleX, bool bStretch)
       //{
 
       //   if (!_is_window())
@@ -16859,7 +17938,7 @@ slGraphics.unlock();
       //}
 
 
-   void window::window_move(int x, int y)
+   void window::window_move(::i32 x, ::i32 y)
    {
 
       //return true;
@@ -16867,14 +17946,14 @@ slGraphics.unlock();
    }
 
 
-   //void window::on_configure(const ::int_rectangle & rectangle)
+   //void window::on_configure(const ::i32_rectangle & rectangle)
    //{
 
 
    //}
 
 
-   //   void window::on_resize(const ::int_size & size)
+   //   void window::on_resize(const ::i32_size & size)
    //   {
    //
    //
@@ -16905,21 +17984,21 @@ slGraphics.unlock();
       //}
 
 
-   void window::_001OnNcClip(::draw2d::graphics_pointer& pgraphics)
+   void window::_001OnNcClip(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      user_interaction()->_001OnTopNcClip(pgraphics);
+      user_interaction()->_001OnTopNcClip(pdraw2dgraphics);
 
    }
 
 
-   //   void window::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   //   void window::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    //   {
    //
    //   }
    //
    //
-   //   void window::_000CallOnDraw(::draw2d::graphics_pointer & pgraphics)
+   //   void window::_000CallOnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    //   {
    //
    //      if (!user_interaction())
@@ -16940,70 +18019,70 @@ slGraphics.unlock();
    //
    //      windowing_output_debug_string("\ninteraction_impl_base::_001Print");
    //
-   //      user_interaction()->_000CallOnDraw(pgraphics);
+   //      user_interaction()->_000CallOnDraw(pdraw2dgraphics);
    //
    //   }
    //
    //
-   //   void window::_000OnDraw(::draw2d::graphics_pointer & pgraphics)
+   //   void window::_000OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    //   {
    //
    //      if (user_interaction())
    //      {
    //
-   //         user_interaction()->_000CallOnDraw(pgraphics);
+   //         user_interaction()->_000CallOnDraw(pdraw2dgraphics);
    //
    //      }
    //
    //   }
    //
    //
-   //   void window::_001DrawThis(::draw2d::graphics_pointer & pgraphics)
+   //   void window::_001DrawThis(::draw2d::graphics_pointer & pdraw2dgraphics)
    //   {
    //
    //      if (user_interaction())
    //      {
    //
-   //         user_interaction()->_001DrawThis(pgraphics);
+   //         user_interaction()->_001DrawThis(pdraw2dgraphics);
    //
    //      }
    //
    //   }
    //
    //
-   //   void window::_001DrawChildren(::draw2d::graphics_pointer & pgraphics)
+   //   void window::_001DrawChildren(::draw2d::graphics_pointer & pdraw2dgraphics)
    //   {
    //
    //      if (user_interaction())
    //      {
    //
-   //         user_interaction()->_001DrawChildren(pgraphics);
+   //         user_interaction()->_001DrawChildren(pdraw2dgraphics);
    //
    //      }
    //
    //   }
    //
    //
-   //   void window::draw_control_background(::draw2d::graphics_pointer & pgraphics)
+   //   void window::draw_control_background(::draw2d::graphics_pointer & pdraw2dgraphics)
    //   {
    //
    //      if (user_interaction())
    //      {
    //
-   //         user_interaction()->draw_control_background(pgraphics);
+   //         user_interaction()->draw_control_background(pdraw2dgraphics);
    //
    //      }
    //
    //   }
 
 
-   void window::set_origin(::draw2d::graphics_pointer& pgraphics)
+   void window::set_origin(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
    }
 
 
-   void window::viewport_client_to_screen(::int_sequence2& sequence)
+   void window::viewport_client_to_screen(::i32_sequence2 & sequence)
    {
 
       if (user_interaction())
@@ -17016,7 +18095,7 @@ slGraphics.unlock();
    }
 
 
-   void window::viewport_screen_to_client(::int_sequence2& sequence)
+   void window::viewport_screen_to_client(::i32_sequence2 & sequence)
    {
 
       if (user_interaction())
@@ -17029,7 +18108,7 @@ slGraphics.unlock();
    }
 
 
-   void window::viewport_client_to_screen(::int_rectangle& rectangle)
+   void window::viewport_client_to_screen(::i32_rectangle & rectangle)
    {
 
       viewport_client_to_screen(rectangle.top_left());
@@ -17039,16 +18118,16 @@ slGraphics.unlock();
    }
 
 
-   void window::viewport_screen_to_client(::int_rectangle& rectangle)
+   void window::viewport_screen_to_client(::i32_rectangle & rectangle)
    {
 
-      viewport_screen_to_client((::int_point&)rectangle.top_left());
-      viewport_screen_to_client((::int_point&)rectangle.bottom_right());
+      viewport_screen_to_client((::i32_point &)rectangle.top_left());
+      viewport_screen_to_client((::i32_point &)rectangle.bottom_right());
 
    }
 
 
-   void window::post_message(::message::message* pmessage)
+   void window::post_message(::message::message * pmessage)
    {
 
       if (!user_interaction())
@@ -17282,7 +18361,7 @@ slGraphics.unlock();
    //}
 
 
-   //lresult window::send_message(::user::enum_message eusermessage, ::wparam wparam, ::lparam lparam, const ::int_point & point)
+   //lresult window::send_message(::user::enum_message eusermessage, ::wparam wparam, ::lparam lparam, const ::i32_point & point)
    //{
 
    //   return message_call(eusermessage, wparam, lparam, point);
@@ -17381,13 +18460,13 @@ slGraphics.unlock();
    //
    //            // ::user::message::set(oswindow, pwindow, eusermessage, wparam, lparam);
    //
-   //            pmessage->m_nChar = static_cast<unsigned int>(wparam);
+   //            pmessage->m_nChar = static_cast<::u32>(wparam);
    //
    //            pmessage->m_nRepCnt = lower_unsigned_short(lparam);
    //
    //            pmessage->m_nFlags = upper_unsigned_short(lparam);
    //
-   //            pmessage->m_iVirtualKey = (int)wparam;
+   //            pmessage->m_iVirtualKey = (::i32)wparam;
    //
    //            pmessage->m_nScanCode = ((lparam >> 16) & 0xff);
    //
@@ -17404,7 +18483,7 @@ slGraphics.unlock();
    //
    //         _NEW_MESSAGE(::message::timer);
    //
-   //         pmessage->m_uTimer = static_cast<unsigned int>(wparam);
+   //         pmessage->m_uTimer = static_cast<::u32>(wparam);
    //
    //      }
    //      break;
@@ -17413,7 +18492,7 @@ slGraphics.unlock();
    //         _NEW_MESSAGE(::message::show_window);
    //         pmessage->m_bShow = wparam != false;
    //
-   //         pmessage->m_nStatus = static_cast<unsigned int>(lparam);
+   //         pmessage->m_nStatus = static_cast<::u32>(lparam);
    //
    //      }
    //      break;
@@ -17452,9 +18531,9 @@ slGraphics.unlock();
    //
    //         //::user::message::set(oswindow, pwindow, eusermessage, wparam, lparam);
    //
-   //         pmessage->m_ecommand = (enum_scroll_command)(short)lower_unsigned_short(wparam);
+   //         pmessage->m_ecommand = (enum_scroll_command)(::i16)lower_unsigned_short(wparam);
    //
-   //         pmessage->m_dPosition = (double)(short)upper_unsigned_short(wparam);
+   //         pmessage->m_dPosition = (::f64)(::i16)upper_unsigned_short(wparam);
    //
    //      }
    //      break;
@@ -17487,12 +18566,12 @@ slGraphics.unlock();
    //      case ::user::e_message_prototype_mouse:
    //      {
    //         _NEW_MESSAGE(::message::mouse);
-   //         pmessage->m_ebuttonstate = (::user::enum_button_state)wparam.m_number;
+   //         pmessage->m_ekeystate = (::user::enum_button_state)wparam.m_number;
    //
-   //         //         if ((pmessage->m_ebuttonstate & I32_MINIMUM) == (I32_MINIMUM))
+   //         //         if ((pmessage->m_ekeystate & I32_MINIMUM) == (I32_MINIMUM))
    //         //         {
    //         //
-   //         //            informationf("(m_ebuttonstate & I32_MINIMUM) == (I32_MINIMUM)");
+   //         //            informationf("(m_ekeystate & I32_MINIMUM) == (I32_MINIMUM)");
    //         //
    //         //         }
    //
@@ -17525,7 +18604,7 @@ slGraphics.unlock();
    //      {
    //         _NEW_MESSAGE(::message::mouse_wheel);
    //
-   //         pmessage->m_ebuttonstate = (::user::enum_button_state)lower_unsigned_short(wparam);
+   //         pmessage->m_ekeystate = (::user::enum_button_state)lower_unsigned_short(wparam);
    //
    //         pmessage->m_pointAbsolute = lparam.point();
    //
@@ -17541,9 +18620,9 @@ slGraphics.unlock();
    //      {
    //         _NEW_MESSAGE(::message::size);
    //
-   //         pmessage->m_nType = static_cast <unsigned int> (wparam);
+   //         pmessage->m_nType = static_cast <::u32> (wparam);
    //
-   //         pmessage->m_size = ::int_size(lparam_int_x(lparam), lparam_int_y(lparam));
+   //         pmessage->m_size = ::i32_size(lparam_int_x(lparam), lparam_int_y(lparam));
    //      }
    //      break;
    //      case ::user::e_message_prototype_activate:
@@ -17644,7 +18723,7 @@ slGraphics.unlock();
 
          //}
 
-         //   character_count window::get_window_text(char* pszStringBuf, character_count nMaxCount)
+         //   character_count window::get_window_text(char_pointer pszStringBuf, character_count nMaxCount)
          //   {
          //
          //      return 0;
@@ -17695,7 +18774,7 @@ slGraphics.unlock();
 
          //}
 
-         //::user::interaction * window::ChildWindowFromPoint(const ::int_point & point)
+         //::user::interaction * window::ChildWindowFromPoint(const ::i32_point & point)
          //{
 
          //   return nullptr;
@@ -17703,7 +18782,7 @@ slGraphics.unlock();
          //}
 
 
-         //::user::interaction * window::ChildWindowFromPoint(const ::int_point & point, unsigned int nFlags)
+         //::user::interaction * window::ChildWindowFromPoint(const ::i32_point & point, ::u32 nFlags)
          //{
 
          //   return nullptr;
@@ -17855,7 +18934,7 @@ slGraphics.unlock();
    //}
 
 
-   //double window::_001GetTopLeftWeightedOccludedOpaqueRate()
+   //::f64 window::_001GetTopLeftWeightedOccludedOpaqueRate()
    //{
 
    //   return 0.;
@@ -17887,14 +18966,14 @@ slGraphics.unlock();
    //}
 
 
-   void window::edit_on_set_focus(::user::interaction* pinteraction)
+   void window::edit_on_set_focus(::user::interaction * pinteraction)
    {
 
 
    }
 
 
-   void window::edit_on_kill_focus(::user::interaction* pinteraction)
+   void window::edit_on_kill_focus(::user::interaction * pinteraction)
    {
 
 
@@ -17917,7 +18996,7 @@ slGraphics.unlock();
    //}
 
 
-   ::user::interaction* window::get_child_by_id(const ::atom& atom, ::collection::index iItem, int iLevel)
+   ::user::interaction * window::get_child_by_id(const ::atom & atom, ::collection::index iItem, ::i32 iLevel)
    {
 
       return nullptr;
@@ -17925,14 +19004,14 @@ slGraphics.unlock();
    }
 
 
-   //void window::set_need_redraw(const ::int_rectangle_array_base & rectangleaNeedRedraw, function<void()> function, bool bAscendants)
+   //void window::set_need_redraw(const ::i32_rectangle_array_base & rectangleaNeedRedraw, function<void()> function, bool bAscendants)
    //{
 
 
    //}
 
 
-   //bool window::RedrawWindow(const ::int_rectangle & rectangleUpdate, ::draw2d::region * prgnUpdate, unsigned int flags)
+   //bool window::RedrawWindow(const ::i32_rectangle & rectangleUpdate, ::draw2d::region * prgnUpdate, ::u32 flags)
    //{
 
    //   if (!user_interaction())
@@ -17949,7 +19028,7 @@ slGraphics.unlock();
    //}
 
 
-   //unsigned int window::GetStyle() const
+   //::u32 window::GetStyle() const
    //{
 
    //   return get_window_long(GWL_STYLE);
@@ -17957,7 +19036,7 @@ slGraphics.unlock();
    //}
 
 
-   //unsigned int window::GetExStyle() const
+   //::u32 window::GetExStyle() const
    //{
 
    //   return get_window_long(GWL_EXSTYLE);
@@ -17965,14 +19044,14 @@ slGraphics.unlock();
    //}
 
 
-   //void window::ModifyStyle(unsigned int dwRemove, unsigned int dwAdd, unsigned int nFlags)
+   //void window::ModifyStyle(::u32 dwRemove, ::u32 dwAdd, ::u32 nFlags)
    //{
 
-   //   int l = GetStyle();
+   //   ::i32 l = GetStyle();
 
    //   l |= dwAdd;
 
-   //   int lRemove = ~dwRemove;
+   //   ::i32 lRemove = ~dwRemove;
 
    //   l &= lRemove;
 
@@ -17983,7 +19062,7 @@ slGraphics.unlock();
    //}
 
 
-   //void window::ModifyStyleEx(unsigned int dwRemove, unsigned int dwAdd, unsigned int nFlags)
+   //void window::ModifyStyleEx(::u32 dwRemove, ::u32 dwAdd, ::u32 nFlags)
    //{
 
    //   set_window_long(GWL_EXSTYLE, (GetExStyle() | dwAdd) & ~dwRemove);
@@ -17993,23 +19072,23 @@ slGraphics.unlock();
    //}
 
 
-   //   int window::get_window_long(int nIndex) const
+   //   ::i32 window::get_window_long(::i32 nIndex) const
    //   {
    //
-   //      return (int)get_window_long_ptr(nIndex);
+   //      return (::i32)get_window_long_ptr(nIndex);
    //
    //   }
    //
    //
-   //   int window::set_window_long(int nIndex, int lValue)
+   //   ::i32 window::set_window_long(::i32 nIndex, ::i32 lValue)
    //   {
    //
-   //      return (int)set_window_long_ptr(nIndex, lValue);
+   //      return (::i32)set_window_long_ptr(nIndex, lValue);
    //
    //   }
    //
    //
-   //   iptr window::get_window_long_ptr(int nIndex) const
+   //   iptr window::get_window_long_ptr(::i32 nIndex) const
    //   {
    //
    ////      return 0;
@@ -18036,7 +19115,7 @@ slGraphics.unlock();
    //   }
    //
    //
-   //   void window::set_window_long_ptr(int nIndex, iptr lValue)
+   //   void window::set_window_long_ptr(::i32 nIndex, iptr lValue)
    //   {
    //
    ////      if (nIndex == GWL_STYLE)
@@ -18080,7 +19159,7 @@ slGraphics.unlock();
    }
 
 
-   atom window::SetDlgCtrlId(const atom& atom)
+   atom window::SetDlgCtrlId(const atom & atom)
    {
 
       if (!user_interaction())
@@ -18096,7 +19175,7 @@ slGraphics.unlock();
 
 
 
-   ::user::interaction* window::first_child()
+   ::user::interaction * window::first_child()
    {
 
       if (!user_interaction())
@@ -18111,7 +19190,7 @@ slGraphics.unlock();
    }
 
 
-   ::user::interaction* window::top_child()
+   ::user::interaction * window::top_child()
    {
 
       if (!user_interaction())
@@ -18126,7 +19205,7 @@ slGraphics.unlock();
    }
 
 
-   ::user::interaction* window::under_sibling()
+   ::user::interaction * window::under_sibling()
    {
 
       if (!user_interaction())
@@ -18141,7 +19220,7 @@ slGraphics.unlock();
    }
 
 
-   ::user::interaction* window::above_sibling()
+   ::user::interaction * window::above_sibling()
    {
 
       if (!user_interaction())
@@ -18156,7 +19235,7 @@ slGraphics.unlock();
    }
 
 
-   ::user::interaction* window::above_sibling(::user::interaction* pinteraction)
+   ::user::interaction * window::above_sibling(::user::interaction * pinteraction)
    {
 
       if (!user_interaction())
@@ -18171,7 +19250,7 @@ slGraphics.unlock();
    }
 
 
-   ::user::interaction* window::under_sibling(::user::interaction* pinteraction)
+   ::user::interaction * window::under_sibling(::user::interaction * pinteraction)
    {
 
       if (!user_interaction())
@@ -18186,7 +19265,7 @@ slGraphics.unlock();
    }
 
 
-   //unsigned int window::ArrangeIconicWindows()
+   //::u32 window::ArrangeIconicWindows()
    //{
 
    //   //      return user_interaction()->ArrangeIconicWindows();
@@ -18195,7 +19274,7 @@ slGraphics.unlock();
    //}
 
 
-   bool window::is_ascendant(::user::element* puiIsAscendant, bool bIncludeSelf)
+   bool window::is_ascendant(::user::element * puiIsAscendant, bool bIncludeSelf)
    {
 
       if (::is_null(puiIsAscendant))
@@ -18210,7 +19289,7 @@ slGraphics.unlock();
    }
 
 
-   bool window::is_parent(::user::element* puiIsParent)
+   bool window::is_parent(::user::element * puiIsParent)
    {
 
       if (puiIsParent == nullptr)
@@ -18225,7 +19304,7 @@ slGraphics.unlock();
    }
 
 
-   bool window::is_child(::user::element* puiIsChild)
+   bool window::is_child(::user::element * puiIsChild)
    {
 
       if (puiIsChild == nullptr)
@@ -18235,17 +19314,17 @@ slGraphics.unlock();
 
       }
 
-      ::user::interaction* puiProbe = puiIsChild->get_parent();
+      ::user::interaction * puiProbe = puiIsChild->get_parent();
 
       return puiProbe == user_interaction();
 
    }
 
 
-   bool window::is_descendant(::user::element* puiIsDescendant, bool bIncludeSelf)
+   bool window::is_descendant(::user::element * puiIsDescendant, bool bIncludeSelf)
    {
 
-      ::user::element* puiProbe;
+      ::user::element * puiProbe;
 
       if (bIncludeSelf)
       {
@@ -18288,7 +19367,7 @@ slGraphics.unlock();
    }
 
 
-   ::user::interaction* window::get_wnd()
+   ::user::interaction * window::get_wnd()
    {
 
       if (!user_interaction())
@@ -18303,7 +19382,7 @@ slGraphics.unlock();
    }
 
 
-   ::user::interaction* window::get_wnd(unsigned int nCmd)
+   ::user::interaction * window::get_wnd(::u32 nCmd)
    {
 
       if (!user_interaction())
@@ -18350,7 +19429,7 @@ slGraphics.unlock();
    //}
 
 
-   ::user::interaction* window::get_owner()
+   ::user::interaction * window::get_owner()
    {
 
       if (!user_interaction())
@@ -18365,7 +19444,7 @@ slGraphics.unlock();
    }
 
 
-   ::user::frame_interaction* window::frame()
+   ::user::frame_interaction * window::frame()
    {
 
       if (!user_interaction())
@@ -18395,7 +19474,7 @@ slGraphics.unlock();
    //}
 
 
-   ::user::interaction* window::get_parent_owner()
+   ::user::interaction * window::get_parent_owner()
    {
 
       if (!user_interaction())
@@ -18410,7 +19489,7 @@ slGraphics.unlock();
    }
 
 
-   ::user::interaction* window::get_parent_or_owner()
+   ::user::interaction * window::get_parent_or_owner()
    {
 
       if (!user_interaction())
@@ -18425,7 +19504,7 @@ slGraphics.unlock();
    }
 
 
-   ::user::interaction* window::get_top_level_owner()
+   ::user::interaction * window::get_top_level_owner()
    {
 
       if (!user_interaction())
@@ -18440,7 +19519,7 @@ slGraphics.unlock();
    }
 
 
-   ::user::frame_interaction* window::top_level_frame()
+   ::user::frame_interaction * window::top_level_frame()
    {
 
       if (!user_interaction())
@@ -18512,7 +19591,7 @@ slGraphics.unlock();
    }
 
 
-   lresult window::message_call(::user::enum_message eusermessage, ::wparam wparam, ::lparam lparam, const ::int_point& point)
+   lresult window::message_call(::user::enum_message eusermessage, ::wparam wparam, ::lparam lparam, const ::i32_point & point)
    {
 
       ::pointer<::message::message>pmessage;
@@ -18537,7 +19616,7 @@ slGraphics.unlock();
    }
 
 
-   lresult window::message_call(::message::message* pmessage)
+   lresult window::message_call(::message::message * pmessage)
    {
 
       if (user_interaction() == nullptr)
@@ -18648,7 +19727,7 @@ slGraphics.unlock();
    //}
 
 
-   //bool window::get_rect_normal(::int_rectangle * prectangle)
+   //bool window::get_rect_normal(::i32_rectangle * prectangle)
    //{
 
    //   *prectangle = user_interaction()->screen_rectangle();
@@ -18701,7 +19780,7 @@ slGraphics.unlock();
    //}
 
 
-   //void window::on_timer(::timer * ptimer)
+   //void window::operator()(::timer * ptimer)
    //{
 
    //   if (user_interaction() == nullptr)
@@ -19159,7 +20238,7 @@ slGraphics.unlock();
    //}
 
 
-   void window::on_message_non_client_destroy(::message::message* pmessage)
+   void window::on_message_non_client_destroy(::message::message * pmessage)
    {
 
       if (user_interaction() && ::platform::type(user_interaction()).name().contains("notify_icon"))
@@ -19176,7 +20255,7 @@ slGraphics.unlock();
    }
 
 
-   void window::set_user_interaction(::acme::user::interaction* pacmeuserinteraction)
+   void window::set_user_interaction(::acme::user::interaction * pacmeuserinteraction)
    {
 
       ::windowing::window_base::set_user_interaction(pacmeuserinteraction);
@@ -19186,7 +20265,7 @@ slGraphics.unlock();
    }
 
 
-   void window::set_user_thread(::user::thread* puserthread)
+   void window::set_user_thread(::user::thread * puserthread)
    {
 
       m_puserthread = puserthread;
@@ -19201,7 +20280,7 @@ slGraphics.unlock();
    }
 
 
-   void window::set_user_graphics_thread(::user::graphics_thread* pusergraphicsthread)
+   void window::set_user_graphics_thread(::user::graphics_thread * pusergraphicsthread)
    {
 
       m_pgraphicsthread = pusergraphicsthread;
@@ -19216,7 +20295,7 @@ slGraphics.unlock();
    }
 
 
-   void window::prio_install_message_routing(::channel* pchannel)
+   void window::prio_install_message_routing(::channel * pchannel)
    {
 
       //if (g_p == nullptr)
@@ -19367,7 +20446,7 @@ slGraphics.unlock();
    //}
 
 
-   void window::create_child(::user::interaction* puserinteraction, ::user::interaction_base* puserprimitiveParent)
+   void window::create_child(::user::interaction * puserinteraction, ::user::interaction_base * puserprimitiveParent)
    {
 
       //return false;
@@ -19443,7 +20522,7 @@ slGraphics.unlock();
       //}
 
 
-      //int window::GetUpdateRgn(class draw2d::region *,bool)
+      //::i32 window::GetUpdateRgn(class draw2d::region *,bool)
       //{
 
       //   return 0;
@@ -19458,7 +20537,7 @@ slGraphics.unlock();
       //}
 
 
-      //void window::InvalidateRect(::int_rectangle const &,bool)
+      //void window::InvalidateRect(::i32_rectangle const &,bool)
       //{
 
 
@@ -19472,7 +20551,7 @@ slGraphics.unlock();
       //}
 
 
-      //void window::ValidateRect(::int_rectangle const &)
+      //void window::ValidateRect(::i32_rectangle const &)
       //{
 
 
@@ -19526,7 +20605,7 @@ slGraphics.unlock();
 #ifdef LINUX
 
 
-   lresult window::send_x11_event(void* phappening)
+   lresult window::send_x11_event(void * phappening)
    {
 
       throw interface_only();
@@ -19547,7 +20626,7 @@ slGraphics.unlock();
    //}
 
 
-   ::user::frame_interaction* window::parent_frame()
+   ::user::frame_interaction * window::parent_frame()
    {
 
       return user_interaction()->parent_frame();
@@ -19593,21 +20672,21 @@ slGraphics.unlock();
 
    //}
 
-   void window::_raw_client_to_screen(::int_point& point)
+   void window::_raw_client_to_screen(::i32_point & point)
    {
 
       user_interaction()->client_to_screen(::user::e_layout_design)(point);
 
    }
 
-   void window::_raw_screen_to_client(::int_point& point)
+   void window::_raw_screen_to_client(::i32_point & point)
    {
 
       user_interaction()->screen_to_client(::user::e_layout_design)(point);
 
    }
 
-   ::windowing::window* window::windowing_window()
+   ::windowing::window * window::windowing_window()
    {
 
       return this;
@@ -19630,7 +20709,7 @@ slGraphics.unlock();
    //}
 
 
-   void window::user_send(const ::procedure& procedure)
+   void window::user_send(const ::procedure & procedure)
    {
 
       if (!user_interaction())
@@ -19647,7 +20726,7 @@ slGraphics.unlock();
    }
 
 
-   void window::user_post(const ::procedure& procedure)
+   void window::user_post(const ::procedure & procedure)
    {
 
       if (!user_interaction())
@@ -19664,7 +20743,7 @@ slGraphics.unlock();
    }
 
 
-   void window::main_send(const ::procedure& procedure)
+   void window::main_send(const ::procedure & procedure)
    {
 
       if (!user_interaction())
@@ -19681,7 +20760,7 @@ slGraphics.unlock();
    }
 
 
-   void window::main_post(const ::procedure& procedure)
+   void window::main_post(const ::procedure & procedure)
    {
 
       if (!user_interaction())
@@ -19702,7 +20781,7 @@ slGraphics.unlock();
    {
 
    }
-   //void window::set_opacity(double dOpacity)
+   //void window::set_opacity(::f64 dOpacity)
    //{
 
 
@@ -19743,7 +20822,7 @@ slGraphics.unlock();
    void window::_017_on_window_get_configuration()
    {
 
-      auto r = ::int_rectangle(m_pointWindow, m_sizeWindow);
+      auto r = ::i32_rectangle(m_pointWindow, m_sizeWindow);
 
       _on_configure_notify_unlocked(r);
 
@@ -19763,24 +20842,32 @@ slGraphics.unlock();
    }
 
 
-   void window::_017_on_window_configure_delayed(int x, int y, int cx, int cy)
+   void window::_017_on_window_configure_delayed(::i32 x, ::i32 y, ::i32 cx, ::i32 cy)
    {
 
-      auto r = ::int_rectangle_dimension(x, y, cx, cy);
+      auto r = ::i32_rectangle_dimension(x, y, cx, cy);
 
       _on_configure_notify_unlocked(r);
 
    }
 
 
-   void window::_017_on_window_configure_immediate(int x, int y, int cx, int cy)
+   void window::_017_on_window_configure_immediate(::i32 x, ::i32 y, ::i32 cx, ::i32 cy)
    {
 
-      information() << "::windowing_gtk3::window::_on_configure_immediate " << ::int_rectangle_dimension(x, y, cx, cy);
+      information() << "::windowing_gtk3::window::_on_configure_immediate " << ::i32_rectangle_dimension(x, y, cx, cy);
 
       auto puserinteraction = user_interaction();
 
-      ::int_size s(cx, cy);
+      // Nano/Micro dialogs have an Acme interaction without Aura layout state.
+      if (!puserinteraction)
+      {
+         m_sizeWindow = ::i32_size(cx, cy);
+         m_pointWindow = ::i32_point(x, y);
+         return;
+      }
+
+      ::i32_size s(cx, cy);
 
       if (m_sizeWindow != s)
       {
@@ -19804,7 +20891,7 @@ slGraphics.unlock();
 
       }
 
-      ::int_point p(x, y);
+      ::i32_point p(x, y);
 
       if (m_pointWindow != p)
       {
@@ -19836,14 +20923,14 @@ slGraphics.unlock();
 
    }
 
-//   void *window::__win32_HWND()
-//   {
-//
-//      throw ::interface_only();
-//
-//      return nullptr;
-//
-//   }
+   //   void *window::__win32_HWND()
+   //   {
+   //
+   //      throw ::interface_only();
+   //
+   //      return nullptr;
+   //
+   //   }
 
 } // namespace windowing
 

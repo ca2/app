@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 
 
 
@@ -35,7 +35,7 @@ namespace draw2d_gdiplus
 
 #endif
 
-   bool brush::create(::draw2d::graphics * pgraphics, char iCreate)
+   bool brush::create(::draw2d::graphics * pdraw2dgraphics, ::i8 iCreate)
    {
 
       if(m_etype == type_solid)

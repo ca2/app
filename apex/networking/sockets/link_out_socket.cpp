@@ -1,4 +1,4 @@
-#include "framework.h" 
+#include "platform.h" 
 #include "link_out_socket.h"
 #include "link_in_socket.h"
 #include "apex/networking/sockets/httpd/socket.h"
@@ -32,7 +32,7 @@ namespace sockets
 
 
 
-   void link_out_socket::OnRead( char *buf, memsize n )
+   void link_out_socket::OnRead( char_pointer buf, memsize n )
    {
 
       m_plinkinsocket->link_write(buf, n);

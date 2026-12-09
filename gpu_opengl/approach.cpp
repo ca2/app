@@ -1,15 +1,21 @@
-#include "framework.h"
+#include "platform.h"
 #include "_gpu_opengl.h"
 #include "approach.h"
 #include "device.h"
-#include "wgl_context.h"
 #include "acme/filesystem/file/file.h"
 #include "acme/filesystem/filesystem/file_context.h"
 #include "acme/platform/application.h"
 #include "acme/user/user/interaction.h"
 #include "acme/windowing/window.h"
+#if defined(LINUX) || defined(__BSD__)
+#include "acme/windowing/display.h"
+#include "acme/windowing/windowing.h"
+#include "aura/platform/system.h"
+#endif
 #include "bred/gpu/context.h"
-
+#if defined(WINDOWS_DESKTOP)
+#include "wgl_context.h"
+#endif
 //
 //#if defined(WINDOWS_DESKTOP)
 //#include "windowing_win32/window.h"
@@ -49,6 +55,30 @@ namespace gpu_opengl
    approach::~approach()
    {
 
+#ifdef WINDOWS_DESKTOP
+
+      synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+      if (m_hglrcShare)
+      {
+
+         if (!::wglDeleteContext(m_hglrcShare))
+         {
+
+            auto lasterror = ::windows::last_error();
+
+            warning(
+               "wglDeleteContext failed for dedicated share root; last error: %d",
+               (int)lasterror.m_uLastError);
+
+         }
+
+         m_hglrcShare = nullptr;
+
+      }
+
+#endif
+
    }
 
 
@@ -71,7 +101,23 @@ namespace gpu_opengl
 
       ::object::initialize(pparticle);
 
-      if (m_papplication->m_gpu.m_bUseSwapChainWindow)
+      defer_create_synchronization();
+
+#if defined(LINUX) || defined(__BSD__)
+      if (m_papplication->use_gpu_swap_chain())
+      {
+         // Native EGL window surfaces in this backend currently require X11.
+         // Qt/Wayland presents the offscreen result through its image buffers.
+         auto pdisplay = system()->acme_windowing()->acme_display();
+         if (!pdisplay || (!pdisplay->native_wayland_display() && !pdisplay->_get_x11_display()))
+         {
+            warning("Native EGL window presentation requires a supported native display; using offscreen presentation");
+            m_papplication->use_gpu_swap_chain() = false;
+         }
+      }
+#endif
+
+      if (m_papplication->use_gpu_swap_chain())
       {
 
          m_papplication->m_gpu.m_eoutputDraw2d = ::gpu::e_output_gpu_buffer;
@@ -81,8 +127,8 @@ namespace gpu_opengl
       else
       {
 
-         m_papplication->m_gpu.m_eoutputDraw2d = ::gpu::e_output_cpu_buffer;
-         m_papplication->m_gpu.m_eoutputEngine = ::gpu::e_output_cpu_buffer;
+         m_papplication->m_gpu.m_eoutputDraw2d = ::gpu::e_output_aaa_cpu_buffer;
+         m_papplication->m_gpu.m_eoutputEngine = ::gpu::e_output_aaa_cpu_buffer;
 
       }
 
@@ -176,16 +222,19 @@ namespace gpu_opengl
 #define FOURCC_DXT3 0x33545844 // Equivalent to "DXT3" in ASCII
 #define FOURCC_DXT5 0x35545844 // Equivalent to "DXT5" in ASCII
 
-   int approach::fread(void* data, int c, int s, ::file::file* pfile)
+   ::i32 approach::fread(void* data, ::i32 c, ::i32 s, ::file::file* pfile)
    {
 
-      return (int) (pfile->read(data,s * c) / c);
+      return (::i32) (pfile->read(data,s * c) / c);
 
    }
 
+#if defined(WINDOWS_DESKTOP)
 
    ::gpu_opengl::wgl_context * approach::dummy_wgl_context()
    {
+
+      synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       if (!m_pwglcontextDummy)
       {
@@ -205,6 +254,9 @@ namespace gpu_opengl
       return m_pwglcontextDummy;
 
    }
+
+
+#endif
    
    //void approach::gpu_on_before_create_window(::acme::windowing::window* pwindow)
    //{

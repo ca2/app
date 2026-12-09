@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "list_box.h"
 #include "combo_box.h"
 #include "acme/handler/item.h"
@@ -12,9 +12,10 @@
 #include "acme/user/user/content.h"
 #include "acme/parallelization/message_queue.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/graphics/draw2d/brush.h"
 #include "aura/graphics/draw2d/pen.h"
-#include "acme/platform/timer.h"
+//#include "acme/platform/timer.h"
 #include "aura/user/user/scroll_state.h"
 #include "aura/user/user/interaction_graphics_thread.h"
 //#include "aura/user/user/interaction_impl.h"
@@ -156,7 +157,7 @@ namespace user
       if (puserinteractionOwner)
       {
 
-         auto puserinteractionHost = puserinteractionOwner->get_host_user_interaction();
+         auto puserinteractionHost = puserinteractionOwner->host_interaction();
 
          if (puserinteractionHost)
          {
@@ -372,7 +373,7 @@ namespace user
 
                //throw todo;
 
-               auto p = get_host_user_interaction()->window()->m_pgraphicsthread->get_message_queue();
+               auto p = host_window()->m_pgraphicsthread->get_message_queue();
 
                p->m_eflagElement |= (::enum_flag)(1ll << 36);
 
@@ -403,7 +404,7 @@ namespace user
       if (puserinteractionOwner)
       {
 
-         auto puserinteractionHost = puserinteractionOwner->get_host_user_interaction();
+         auto puserinteractionHost = puserinteractionOwner->host_interaction();
 
          if (puserinteractionHost)
          {
@@ -446,33 +447,36 @@ namespace user
    }
 
    
-   void list_box::_001OnNcDraw(::draw2d::graphics_pointer & pgraphics)
+   void list_box::_001OnNcDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
-      ::user::scroll_base::_001OnNcDraw(pgraphics);
+      ::user::scroll_base::_001OnNcDraw(pdraw2dgraphics);
 
    }
 
-   void list_box::_001OnDraw(::draw2d::graphics_pointer& pgraphics)
+   void list_box::_001OnDraw(::draw2d::graphics_pointer& pdraw2dgraphics)
    {
       //return;
 
-      //pgraphics->reset_clip();
+      //pdraw2dgraphics->reset_clip();
 
-      //::draw2d::save_context savecontext(pgraphics);
+      //::draw2d::save_context savecontext(pdraw2dgraphics);
 
-      //::double_rectangle rectangleClipBox;
+      //::f64_rectangle rectangleClipBox;
 
-      //pgraphics->get_clip_box(rectangleClipBox);
+      //pdraw2dgraphics->get_clip_box(rectangleClipBox);
 
-      //pgraphics->reset_clip();
+      //pdraw2dgraphics->reset_clip();
 
-      _001OnDrawComboList(pgraphics);
+      _001OnDrawComboList(pdraw2dgraphics);
 
    }
 
 
-   void list_box::_001OnDrawComboList(::draw2d::graphics_pointer& pgraphics)
+   void list_box::_001OnDrawComboList(::draw2d::graphics_pointer& pdraw2dgraphics)
    {
+      _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+      pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
       ::collection::count iListItemCount = _001GetListCount();
 
@@ -484,7 +488,7 @@ namespace user
 
       status < ::color::color > colorText;
 
-      auto pstyle = get_style(pgraphics);
+      auto pstyle = get_style(pdraw2dgraphics);
 
       colorBackground = get_color(pstyle, ::e_element_background);
 
@@ -492,15 +496,17 @@ namespace user
 
       pbrushBk->create_solid(colorBackground);
 
-      pgraphics->set(pbrushBk);
+      pdraw2dgraphics->set(pbrushBk);
 
-      pgraphics->fill_rectangle(rectangleX);
+      pdraw2dgraphics->fill_rectangle(rectangleX);
 
-      ::int_rectangle rectangleItem;
+      ::i32_rectangle rectangleItem;
 
-      rectangleItem = rectangleX;
+      // Rows use content coordinates. rectangle() includes the scroll offset
+      // and would cancel the translation applied by on_context_offset().
+      rectangleItem = raw_rectangle();
 
-      rectangleItem.bottom = rectangleX.top;
+      rectangleItem.bottom = rectangleItem.top;
 
       if (m_pcombo && m_pcombo->m_bEdit)
       {
@@ -513,13 +519,13 @@ namespace user
 
       //screen_to_client(::user::e_layout_design)(pointCursor);
 
-      pgraphics->set_font(this, ::e_element_none);
+      pdraw2dgraphics->set_font(this, ::e_element_none);
 
       auto pitemHover = hover_item();
 
       auto pitemCurrent = current_item();
 
-      auto pbrush = createø < ::draw2d::brush >();
+      auto pdraw2dbrush = createø < ::draw2d::brush >();
 
       for (::collection::index iItem = 0; iItem < iListItemCount; iItem++)
       {
@@ -570,15 +576,15 @@ namespace user
 
          pbrushBk->create_solid(colorBackground);
 
-         pbrush->create_solid(colorText);
+         pdraw2dbrush->create_solid(colorText);
 
-         pgraphics->set(pbrushBk);
+         pdraw2dgraphics->set(pbrushBk);
 
-         pgraphics->fill_rectangle(rectangleItem);
+         pdraw2dgraphics->fill_rectangle(rectangleItem);
 
          _001GetListText(iItem, strItem);
 
-         pgraphics->set(pbrush);
+         pdraw2dgraphics->set(pdraw2dbrush);
 
          auto rectangleText = rectangleItem;
 
@@ -593,7 +599,7 @@ namespace user
 
 #endif
 
-         pgraphics->draw_text(strItem, rectangleText);
+         pdraw2dgraphics->draw_text(strItem, rectangleText);
 
       }
 
@@ -601,37 +607,37 @@ namespace user
 
       ::color::color crBorder = argb(255, 0, 0, 0);
 
-      auto ppen = createø < ::draw2d::pen >();
+      auto pdraw2dpen = createø < ::draw2d::pen >();
 
-      ppen->create_solid(1.0, crBorder);
+      pdraw2dpen->create_solid(1.0, crBorder);
 
-      pgraphics->set(ppen);
+      pdraw2dgraphics->set(pdraw2dpen);
 
-      ::double_rectangle rX(rectangleX);
+      ::f64_rectangle rX(rectangleX);
 
       rX.deflate(1, 1, 1, 1);
 
-      pgraphics->set_smooth_mode(::draw2d::e_smooth_mode_none);
+      pdraw2dgraphics->set_smooth_mode(::draw2d::e_smooth_mode_none);
 
-      pgraphics->draw_rectangle(rX);
+      pdraw2dgraphics->draw_rectangle(rX);
 
-      pgraphics->set_smooth_mode(::draw2d::e_smooth_mode_high);
+      pdraw2dgraphics->set_smooth_mode(::draw2d::e_smooth_mode_high);
 
    }
 
 
-   ::write_text::font_pointer list_box::get_font(style* pstyle, enum_element eelement, ::user::enum_state estate)
+   ::write_text::font_pointer list_box::get_font(style* pstyle, const ::e_element & eelement, const ::user::e_state & estate)
    {
 
       if (m_pcombo)
       {
 
-         auto pfont = m_pcombo->get_font(pstyle, eelement, estate);
+         auto pwritetextfont = m_pcombo->get_font(pstyle, eelement, estate);
 
-         if (pfont)
+         if (pwritetextfont)
          {
 
-            return pfont;
+            return pwritetextfont;
 
          }
 
@@ -642,18 +648,18 @@ namespace user
    }
 
 
-   void list_box::query_full_size(::draw2d::graphics_pointer& pgraphics, ::int_size* psize)
+   void list_box::query_full_size(::draw2d::graphics_pointer& pdraw2dgraphics, ::i32_size* psize)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      pgraphics->set_font(this, ::e_element_none);
+      pdraw2dgraphics->set_font(this, ::e_element_none);
 
-      pgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias);
+      pdraw2dgraphics->set_text_rendering_hint(::write_text::e_rendering_anti_alias);
 
       string strItem;
 
-      ::double_size size;
+      ::f64_size size;
 
       psize->cx = 0;
 
@@ -666,21 +672,21 @@ namespace user
 
          _001GetListText(i, strItem);
 
-         size = pgraphics->get_text_extent(strItem);
+         size = pdraw2dgraphics->get_text_extent(strItem);
 
          size.cx += m_iPadding * 2;
 
          if (size.cx > psize->cx)
          {
 
-            psize->cx = (int)size.cx;
+            psize->cx = (::i32)size.cx;
 
          }
 
          if (size.cy > m_dItemHeight)
          {
 
-            m_dItemHeight = (int)size.cy;
+            m_dItemHeight = (::i32)size.cy;
 
             if (size.cy != 18)
             {
@@ -695,7 +701,7 @@ namespace user
 
       m_dItemHeight += 4.0;
 
-      int iAddUp = 0;
+      ::i32 iAddUp = 0;
 
       if (m_pcombo && m_pcombo->m_bEdit)
       {
@@ -718,9 +724,9 @@ namespace user
 
       }
 
-      psize->cy = (int)(_001GetItemHeight() * (_001GetListCount() + iAddUp));
+      psize->cy = (::i32)(_001GetItemHeight() * (_001GetListCount() + iAddUp));
 
-      int iScrollBarWidth = 20;
+      ::i32 iScrollBarWidth = 20;
 
       psize->cx += iScrollBarWidth;
 
@@ -738,10 +744,10 @@ namespace user
    }
 
 
-   int list_box::_001GetItemHeight() const
+   ::i32 list_box::_001GetItemHeight() const
    {
 
-      return (int)(m_dItemHeight + m_iPadding * 2);
+      return (::i32)(m_dItemHeight + m_iPadding * 2);
 
    }
 
@@ -754,7 +760,7 @@ namespace user
          && iItem >= 0 && iItem < m_pcombo->_001GetListCount())
       {
 
-         set_context_offset_y((double)(iItem * _001GetItemHeight()));
+         set_context_offset_y((::f64)(iItem * _001GetItemHeight()));
 
       }
       else
@@ -767,7 +773,7 @@ namespace user
    }
 
 
-   void list_box::on_timer(::timer* ptimer)
+   void list_box::operator()(::timer * ptimer)
    {
 
       //if (ptimer->m_etimer == e_timer_kill_focus)
@@ -790,20 +796,20 @@ namespace user
 
       //}
 
-      ::user::scroll_base::on_timer(ptimer);
+      return ::user::scroll_base::operator()(ptimer);
 
    }
 
 
-   void list_box::on_layout(::draw2d::graphics_pointer& pgraphics)
+   void list_box::on_layout(::draw2d::graphics_pointer& pdraw2dgraphics)
    {
 
-      query_full_size(pgraphics, &m_sizeFull);
+      query_full_size(pdraw2dgraphics, &m_sizeFull);
 
 
       set_total_size(m_sizeFull, ::user::e_layout_design);
 
-      ::user::scroll_base::on_layout(pgraphics);
+      ::user::scroll_base::on_layout(pdraw2dgraphics);
 
    }
 
@@ -902,7 +908,7 @@ namespace user
          {
 
             m_timeHideDropDown.Now();
-            hide();
+            display(e_display_hide, {});
 
 
             //se
@@ -1184,16 +1190,17 @@ namespace user
    }
 
 
-   ::item_pointer list_box::on_hit_test(const ::int_point& point, ::user::e_zorder ezorder)
+   ::item_pointer list_box::on_hit_test(const ::i32_point& point, ::user::e_zorder ezorder)
    {
 
       ::collection::count iItemCount = _001GetListCount();
 
-      auto rectangleX = this->rectangle();
+      // host_to_client() already converts the pointer to content coordinates.
+      auto rectangleX = raw_rectangle();
 
-      ::int_rectangle rectangleItem = rectangleX;
+      ::i32_rectangle rectangleItem = rectangleX;
 
-      int iAddUp = 0;
+      ::i32 iAddUp = 0;
 
       if (m_pcombo && m_pcombo->m_bEdit)
       {
@@ -1205,7 +1212,7 @@ namespace user
       for (::collection::index iItem = 0; iItem < iItemCount; iItem++)
       {
 
-         rectangleItem.top = rectangleX.top + (_001GetItemHeight() * (int)(iAddUp + iItem));
+         rectangleItem.top = rectangleX.top + (_001GetItemHeight() * (::i32)(iAddUp + iItem));
 
          rectangleItem.bottom = rectangleItem.top + _001GetItemHeight();
 
@@ -1261,16 +1268,16 @@ namespace user
    //   }
 
 
-   void list_box::on_drop_down(const ::int_rectangle& rectangleWindow, const ::int_size& sizeFull)
+   void list_box::on_drop_down(const ::i32_rectangle& rectangleWindow, const ::i32_size& sizeFull)
    {
 
       //lock_sketch_to_design lockSketchToDesign(this);
 
-      ::int_rectangle rectangleMonitor;
+      ::i32_rectangle rectangleMonitor;
 
       ::collection::index i = get_best_monitor(&rectangleMonitor, rectangleWindow);
 
-      ::int_rectangle rectangleList;
+      ::i32_rectangle rectangleList;
 
       rectangleList.left = rectangleWindow.left;
       //rectangleList.right = rectangleWindow.left + maximum(rectangleWindow.width(), sizeFull.cx) + 20;
@@ -1315,7 +1322,7 @@ namespace user
 
          }
 
-         //::int_rectangle rectangleListOver;
+         //::i32_rectangle rectangleListOver;
 
          //rectangleListOver.left = rectangleList.left;
          //rectangleListOver.right = rectangleList.right;
@@ -1416,11 +1423,11 @@ namespace user
 
       set_activation({ ::user::e_activation_no_activate });
 
-      place(::int_rectangle(rectangleList));
+      place(::i32_rectangle(rectangleList));
 
       information() << "on_drop_down (10) : " << rectangleList;
 
-      //m_procedureOnAfterCreate=[this]()
+      //m_procedureaOnAfterCreate.add([this]()
       //{
 
       //   //auto & window_state = const_layout().sketch();
@@ -1454,7 +1461,7 @@ namespace user
 
             window()->m_rectanglePointingTo = m_pcombo->window_rectangle();
 
-            create_window();
+            create_window(e_parallelization_asynchronous);
 
          }
          else
@@ -1482,7 +1489,7 @@ namespace user
 //      else
 //      {
 //
-//         place(::int_rectangle(rectangleList).inflate(m_iBorder));
+//         place(::i32_rectangle(rectangleList).inflate(m_iBorder));
 //
 //         order_top_most();
 //
@@ -1686,6 +1693,5 @@ namespace user
 
 
 } // namespace user
-
 
 

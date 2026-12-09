@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "acme/constant/id.h"
 #include "axis/platform/application.h"
 #include "aqua/xml/document.h"
@@ -7,6 +7,7 @@
 #include "item.h"
 #include "aura/user/user/interaction.h"
 #include "axis/user/user/user.h"
+#include "berg/user/menu/interaction.h"
 #include "berg/user/menu/menu.h"
 #include "item_ptra.h"
 
@@ -57,7 +58,7 @@ namespace menu
    void item::destroy()
    {
 
-      m_pmenuitema.defer_destroy();
+      m_pmenuitema.defer_destroy_and_release();
       m_pmenuitemParent.release();
       m_puserinteraction.release();
       m_pmenu.release();
@@ -134,7 +135,7 @@ namespace menu
       if (straCommandTitle.get_size() < straCommand.get_size())
          return false;
 
-      for (int i = 0; i < iItemCount; i++)
+      for (::i32 i = 0; i < iItemCount; i++)
       {
          string strCommand = straCommand[i];
          string strCommandTitle = straCommandTitle[i];
@@ -203,7 +204,7 @@ namespace menu
 
 
 
-   bool item::load_menu(::xml::node * pnode, int iLevel)
+   bool item::load_menu(::xml::node * pnode, ::i32 iLevel)
    {
 
       ::collection::count iItemCount = pnode->get_children_count();
@@ -266,7 +267,7 @@ namespace menu
 
       }
 
-      for (int i = 0; i < iItemCount; i++)
+      for (::i32 i = 0; i < iItemCount; i++)
       {
 
          auto pnodeChild = pnode->child_at(i);
@@ -453,7 +454,7 @@ namespace menu
 
       item * pitemFind;
 
-      for (int i = 0; i < this->get_size(); i++)
+      for (::i32 i = 0; i < this->get_size(); i++)
       {
 
          item * pitem = element_at(i);
@@ -481,12 +482,12 @@ namespace menu
    }
 
 
-   void item::create_buttons(::draw2d::graphics_pointer & pgraphics, ::user::menu * pusermenu)
+   void item::create_buttons(::draw2d::graphics_pointer & pdraw2dgraphics, ::user::menu * pusermenu)
    {
 
       ::user::style_pointer pstyle;
 
-      for (int iItem = 0; iItem < m_pmenuitema->get_size(); iItem++)
+      for (::i32 iItem = 0; iItem < m_pmenuitema->get_size(); iItem++)
       {
 
          auto pitem = m_pmenuitema->element_at(iItem);
@@ -510,7 +511,7 @@ namespace menu
          if (pinteraction.is_null())
          {
 
-            pinteraction = user()->create_menu_button(m_pmenu, pgraphics, pitem);
+            pinteraction = user()->create_menu_button(m_pmenu, pdraw2dgraphics, pitem);
 
          }
 
@@ -526,18 +527,27 @@ namespace menu
 
             pinteraction->destroy_window();
 
+            pinteraction = user()->create_menu_button(m_pmenu, pdraw2dgraphics, pitem);
+
+            if (pinteraction.is_null())
+            {
+
+               throw ::exception(error_failed);
+
+            }
+
          }
 
          pinteraction->create_control(pusermenu, pitem->id());
 
-         //if (!pinteraction->create_control(pmenu, pitem->id()))
-         //{
-
-         //   return false;
-
-         //}
-
          pinteraction->m_pmenuitem = pitem;
+
+         if (auto pmenuinteraction = dynamic_cast<::user::menu_interaction *>(pinteraction.m_p))
+         {
+
+            pmenuinteraction->m_pmenuitem = pitem;
+
+         }
 
          if (!pinteraction->is_this_window())
          {
@@ -553,7 +563,7 @@ namespace menu
          if (pusermenu->m_bInline)
          {
 
-            pitem->create_buttons(pgraphics, pusermenu);
+            pitem->create_buttons(pdraw2dgraphics, pusermenu);
 
          }
 

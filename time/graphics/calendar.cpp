@@ -1,8 +1,9 @@
-#include "framework.h"
+#include "platform.h"
 #include "calendar.h"
 ////#include "acme/exception/exception.h"
 #include "acme/prototype/mathematics/mathematics.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 
 
 namespace datetime
@@ -34,10 +35,10 @@ namespace datetime
       }
 
 
-      void graphics::_001OnDraw(::draw2d::graphics * pgraphics)
+      void graphics::_001OnDraw(::draw2d::graphics * pdraw2dgraphics)
       {
 
-         pgraphics->set(m_pfont);
+         pdraw2dgraphics->set(m_pfont);
 
          ::earth::time timeNow = ::earth::time::now();
          int32_t iMonth = m_iMonth;
@@ -45,17 +46,17 @@ namespace datetime
          ::earth::time time(iYear,iMonth,1,0,0,0);
          ::earth::time_span timespan(1,0,0,0);
          color32_t crBorder;
-         int_rectangle rectangleDay;
+         i32_rectangle rectangleDay;
          int32_t iDay;
          for(iDay = 1; iDay <= 7; iDay++)
          {
             GetRectDay(iDay,0,&rectangleDay);
             //crBorder = rgb(184, 184, 177);
-            //pgraphics->Draw3dRect(rectangleDay, crBorder, crBorder);
+            //pdraw2dgraphics->Draw3dRect(rectangleDay, crBorder, crBorder);
             rectangleDay.deflate(m_iColWidth / 10,m_iLineHeight / 10);
             string strDay;
-            strDay.formatf("%s",GetTinyWeekDay(pgraphics->textcontext(),iDay));
-            pgraphics->draw_text(strDay,rectangleDay,e_align_bottom_right);
+            strDay.formatf("%s",GetTinyWeekDay(pdraw2dgraphics->textcontext(),iDay));
+            pdraw2dgraphics->draw_text(strDay,rectangleDay,e_align_bottom_right);
          }
          for(iDay = 1; iDay <= 33; iDay++)
          {
@@ -74,11 +75,11 @@ namespace datetime
             }
             GetRectDay(time,&rectangleDay);
             crBorder = rgb(189,189,177);
-            pgraphics->draw_inset_rectangle(rectangleDay,crBorder, 1.0);
+            pdraw2dgraphics->draw_inset_rectangle(rectangleDay,crBorder, 1.0);
             rectangleDay.deflate(m_iColWidth / 5,m_iLineHeight / 5);
             string strDay;
             strDay.formatf("%d",iDay);
-            pgraphics->draw_text(strDay,rectangleDay,e_align_bottom_right);
+            pdraw2dgraphics->draw_text(strDay,rectangleDay,e_align_bottom_right);
             time += timespan;
             if(time.month() != iMonth)
                break;
@@ -89,14 +90,14 @@ namespace datetime
             crBorder = rgb(90, 90, 80);
             GetRectDay(timeNow,&rectangleDay);
             rectangleDay.inflate(m_iColWidth / 10,m_iColWidth / 10);
-            pgraphics->fill_rectangle(rectangleDay,rgb(220,220,210));
-            pgraphics->draw_inset_rectangle(rectangleDay,crBorder, 1.0);
+            pdraw2dgraphics->fill_rectangle(rectangleDay,rgb(220,220,210));
+            pdraw2dgraphics->draw_inset_rectangle(rectangleDay,crBorder, 1.0);
             rectangleDay.deflate(1,1);
-            pgraphics->draw_inset_rectangle(rectangleDay,crBorder, 1.0);
+            pdraw2dgraphics->draw_inset_rectangle(rectangleDay,crBorder, 1.0);
             rectangleDay.deflate(m_iColWidth / 5,m_iLineHeight / 5);
             string strDay;
             strDay.formatf("%d",timeNow.day());
-            pgraphics->draw_text(strDay,rectangleDay,e_align_bottom_right);
+            pdraw2dgraphics->draw_text(strDay,rectangleDay,e_align_bottom_right);
          }
          ::earth::time timeEmp = m_time;
          for(int32_t iDay = timeEmp.day(); time.year() == iYear
@@ -107,41 +108,41 @@ namespace datetime
             crBorder = rgb(240,120,52);
             GetRectDay(m_time,&rectangleDay);
             rectangleDay.inflate(m_iColWidth / 10,m_iColWidth / 10);
-            pgraphics->draw_inset_rectangle(rectangleDay,crBorder, 1.0);
+            pdraw2dgraphics->draw_inset_rectangle(rectangleDay,crBorder, 1.0);
             rectangleDay.deflate(1,1);
-            pgraphics->draw_inset_rectangle(rectangleDay,crBorder, 1.0);
+            pdraw2dgraphics->draw_inset_rectangle(rectangleDay,crBorder, 1.0);
             rectangleDay.deflate(m_iColWidth / 5,m_iLineHeight / 5);
             string strDay;
             strDay.formatf("%d",timeEmp.day());
-            pgraphics->draw_text(strDay,rectangleDay,e_align_bottom_right);
+            pdraw2dgraphics->draw_text(strDay,rectangleDay,e_align_bottom_right);
          }
 
-         pgraphics->set(m_pfontYear);
-         ::int_rectangle rectangle;
+         pdraw2dgraphics->set(m_pfontYear);
+         ::i32_rectangle rectangle;
          GetRect(&rectangle,e_element_year_title);
          string strYear;
          strYear.formatf("%d",iYear);
-         pgraphics->draw_text(strYear,rectangle,e_align_center);
+         pdraw2dgraphics->draw_text(strYear,rectangle,e_align_center);
 
-         pgraphics->set(m_pfontMonth);
+         pdraw2dgraphics->set(m_pfontMonth);
          GetRect(&rectangle,e_element_month_title);
          string strMonth;
-         strMonth = GetMonth(pgraphics->textcontext(),iMonth);
-         pgraphics->draw_text(strMonth,rectangle,e_align_center);
+         strMonth = GetMonth(pdraw2dgraphics->textcontext(),iMonth);
+         pdraw2dgraphics->draw_text(strMonth,rectangle,e_align_center);
 
-         pgraphics->set(m_pfontSpin);
+         pdraw2dgraphics->set(m_pfontSpin);
          GetRect(&rectangle,e_element_previous_year);
-         pgraphics->draw_text("<<",rectangle,e_align_center);
+         pdraw2dgraphics->draw_text("<<",rectangle,e_align_center);
          GetRect(&rectangle,e_element_next_year);
-         pgraphics->draw_text(">>",rectangle,e_align_center);
+         pdraw2dgraphics->draw_text(">>",rectangle,e_align_center);
          GetRect(&rectangle,e_element_previous_month);
-         pgraphics->draw_text("<",rectangle,e_align_center);
+         pdraw2dgraphics->draw_text("<",rectangle,e_align_center);
          GetRect(&rectangle,e_element_next_month);
-         pgraphics->draw_text(">",rectangle,e_align_center);
+         pdraw2dgraphics->draw_text(">",rectangle,e_align_center);
       }
 
 
-      void graphics::GetRectDay(::earth::time & time,::int_rectangle * lprect)
+      void graphics::GetRectDay(::earth::time & time,::i32_rectangle * lprect)
       {
          int32_t iWeekDay = time.day_of_week();
          ::earth::time timeMonth(m_iYear,m_iMonth,1,0,0,0);
@@ -149,7 +150,7 @@ namespace datetime
          GetRectDay(iWeekDay,iWeek + 1,lprect);
       }
 
-      void graphics::GetRectDay(int32_t iWeekDay,int32_t iLine,::int_rectangle * lprect)
+      void graphics::GetRectDay(int32_t iWeekDay,int32_t iLine,::i32_rectangle * lprect)
       {
          lprect->left = m_point.x + m_iColWidth * (iWeekDay - 1);
          lprect->right = lprect->left + m_iColWidth + 1;
@@ -157,7 +158,7 @@ namespace datetime
          lprect->bottom = lprect->top + m_iLineHeight + 1;
       }
 
-      void graphics::GetRect(::int_rectangle * lprect,enum enum_element eelement)
+      void graphics::GetRect(::i32_rectangle * lprect, const e_element & eelement)
       {
          if(eelement == e_element_month_title)
          {
@@ -168,7 +169,7 @@ namespace datetime
          }
          else
          {
-            switch(eelement)
+            switch(eelement.eflag())
             {
             case e_element_previous_year:
                GetRectDay(5,7,lprect);
@@ -193,7 +194,7 @@ namespace datetime
 
 
 
-      void graphics::set_pos(int_point pt,int_size sz)
+      void graphics::set_pos(i32_point pt,i32_size sz)
       {
          m_point = pt;
          m_size = sz;
@@ -204,16 +205,16 @@ namespace datetime
 
 
 
-      enum_element graphics::hit_test(const ::int_point & point, ::user::e_zorder ezorder)
+      e_element graphics::hit_test(const ::i32_point & point, ::user::e_zorder ezorder)
       {
 
-         for (int iElement = e_element_none + 1; iElement < e_element_count; iElement++)
+         for (auto eelement = e_element_none + 1; eelement < e_element_count; eelement++)
          {
 
-            if (hit_test((enum_element)iElement, point))
+            if (hit_test(eelement, point))
             {
 
-               return (enum_element)iElement;
+               return eelement;
 
             }
 
@@ -223,13 +224,13 @@ namespace datetime
       }
 
 
-      bool graphics::time_hit_test(::earth::time & timeRet,const int_point & point)
+      bool graphics::time_hit_test(::earth::time & timeRet,const i32_point & point)
       {
          int32_t iMonth = m_iMonth;
          int32_t iYear = m_iYear;
          ::earth::time time(iYear,iMonth,1,0,0,0);
          ::earth::time_span timespan(1,0,0,0);
-         int_rectangle rectangleDay;
+         i32_rectangle rectangleDay;
          int32_t iDay;
          for(iDay = 1; iDay <= 33; iDay++)
          {
@@ -246,10 +247,10 @@ namespace datetime
          return false;
       }
 
-      bool graphics::hit_test(enum_element eelement, const int_point & pt)
+      bool graphics::hit_test(const e_element & eelement, const i32_point & pt)
       {
 
-         ::int_rectangle rectangle;
+         ::i32_rectangle rectangle;
          GetRect(&rectangle,eelement);
          return rectangle.contains(pt) != false;
 

@@ -2,13 +2,15 @@
 #pragma once
 
 
+
+
 #include "acme/prototype/prototype/hash32.h"
 
 
 namespace comparison
 {
 
-constexpr int get_bool_int( bool b){return b? 1:0;}
+constexpr ::i32 get_bool_int( bool b){return b? 1:0;}
 
    template < typename TYPE >
    class comparison
@@ -217,8 +219,34 @@ inline constexpr std::partial_ordering as <::std::partial_ordering, ::std::stron
 }
 
 
-template<prototype_floating FLOATING_TYPE, int t_iDimension, enum_matrix_major t_emajor = e_matrix_major_column>
+template<prototype_floating FLOATING_TYPE, ::i32 t_iDimension, enum_matrix_major t_emajor = e_matrix_major_column>
 struct matrix_type;
+
+
+template <class TYPEA, class TYPEB, class ARRAYA = array < TYPEA >, class ARRAYB = array < TYPEB > >
+class spreadset;
+
+
+using unique_i32_sort_array = unique_number_sort_array < ::i32 >;
+
+using unique_i64_sort_array = unique_number_sort_array < ::i64 >;
+
+
+using i32_spreadset = spreadset < ::i32, ::i32, unique_i32_sort_array, unique_i32_sort_array >;
+
+using i64_spreadset = spreadset < ::i64, ::i64, unique_i64_sort_array, unique_i64_sort_array >;
+
+
+
+#ifdef OS64BIT
+
+using unique_iptr_sort_array = unique_i64_sort_array;
+
+#else
+
+using unique_iptr_sort_array = unique_i32_sort_array;
+
+#endif
 
 
 

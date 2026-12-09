@@ -1,5 +1,5 @@
 // Refactored by camilo on 2022-11-04 05:42 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "_template.h"
 #include <wchar.h>
 
@@ -14,10 +14,10 @@ CLASS_DECL_ACME void string_count_copy(::wd16_character * pchDest, size_t nDestL
 CLASS_DECL_ACME void overlapped_string_count_copy(::wd16_character * pchDest, const ::wd16_character * pchSrc, character_count nChars) noexcept { memory_transfer(pchDest, pchSrc, character_count_to_byte_length(pchSrc, nChars)); }
 
 
-CLASS_DECL_ACME ::std::strong_ordering _string_compare(const ::wd16_character * pszA, const ::wd16_character * pszB) noexcept { return wd16_cmp(pszA, pszB)<=>0; }
-CLASS_DECL_ACME ::std::strong_ordering case_insensitive__string_compare(const ::wd16_character * pszA, const ::wd16_character * pszB) noexcept { return wd16_icmp(pszA, pszB) <=> 0; }
+CLASS_DECL_ACME ::i32 _string_compare(const ::wd16_character * pszA, const ::wd16_character * pszB) noexcept { return wd16_cmp(pszA, pszB); }
+CLASS_DECL_ACME ::i32 case_insensitive__string_compare(const ::wd16_character * pszA, const ::wd16_character * pszB) noexcept { return wd16_icmp(pszA, pszB); }
 //CLASS_DECL_ACME ::std::strong_ordering _string_count_compare(const ::wd16_character * pszA, const ::wd16_character * pszB, character_count len) noexcept { return wd16_ncmp(pszA, pszB, len) <=> 0; }
-CLASS_DECL_ACME ::std::strong_ordering case_insensitive__string_count_compare(const ::wd16_character * pszA, const ::wd16_character * pszB, character_count len) noexcept { return wd16_nicmp(pszA, pszB, len) <=> 0; }
+CLASS_DECL_ACME ::i32 case_insensitive__string_count_compare(const ::wd16_character * pszA, const ::wd16_character * pszB, character_count len) noexcept { return wd16_nicmp(pszA, pszB, len); }
 CLASS_DECL_ACME ::std::strong_ordering _string_collate(const ::wd16_character * pszA, const ::wd16_character * pszB) noexcept { return wd16_coll(pszA, pszB) <=> 0; }
 CLASS_DECL_ACME ::std::strong_ordering _case_insensitive_string_collate(const ::wd16_character * pszA, const ::wd16_character * pszB) noexcept { return wd16_icoll(pszA, pszB) <=> 0; }
 CLASS_DECL_ACME ::std::strong_ordering _string_count_collate(const ::wd16_character * pszA, const ::wd16_character * pszB, character_count len) noexcept { return wd16_ncoll(pszA, pszB, len) <=> 0; }
@@ -25,14 +25,14 @@ CLASS_DECL_ACME ::std::strong_ordering _case_insensitive_string_count_collate(co
 
 
 
-CLASS_DECL_ACME ::std::strong_ordering string_compare(const ::wd16_character * pszA, const ::wd16_character * pszB) noexcept { ::std::strong_ordering ordering(::std::strong_ordering::less); if (string_compare_prefix(ordering, pszA, pszB)) return ordering; return _string_compare(pszA, pszB); }
-CLASS_DECL_ACME ::std::strong_ordering case_insensitive_string_order(const ::wd16_character * pszA, const ::wd16_character * pszB) noexcept { ::std::strong_ordering ordering(::std::strong_ordering::less); if (string_compare_prefix(ordering, pszA, pszB)) return ordering; return case_insensitive__string_compare(pszA, pszB); }
-CLASS_DECL_ACME ::std::strong_ordering string_count_compare(const ::wd16_character * pszA, const ::wd16_character * pszB, character_count len) noexcept { ::std::strong_ordering ordering(::std::strong_ordering::less); if (string_compare_prefix(ordering, pszA, pszB)) return ordering; return _string_count_compare(pszA, pszB, len); }
-CLASS_DECL_ACME ::std::strong_ordering case_insensitive_string_count_compare(const ::wd16_character * pszA, const ::wd16_character * pszB, character_count len) noexcept { ::std::strong_ordering ordering(::std::strong_ordering::less); if (string_compare_prefix(ordering, pszA, pszB)) return ordering; return  case_insensitive__string_count_compare(pszA, pszB, len); }
-CLASS_DECL_ACME ::std::strong_ordering string_collate(const ::wd16_character * pszA, const ::wd16_character * pszB) noexcept { ::std::strong_ordering ordering(::std::strong_ordering::less); if (string_compare_prefix(ordering, pszA, pszB)) return ordering; return _string_collate(pszA, pszB); }
-CLASS_DECL_ACME ::std::strong_ordering case_insensitive_string_collate(const ::wd16_character * pszA, const ::wd16_character * pszB) noexcept { ::std::strong_ordering ordering(::std::strong_ordering::less); if (string_compare_prefix(ordering, pszA, pszB)) return ordering; return  _case_insensitive_string_collate(pszA, pszB); }
-CLASS_DECL_ACME ::std::strong_ordering string_count_collate(const ::wd16_character * pszA, const ::wd16_character * pszB, character_count len) noexcept { ::std::strong_ordering ordering(::std::strong_ordering::less); if (string_compare_prefix(ordering, pszA, pszB)) return ordering; return _string_count_collate(pszA, pszB, len); }
-CLASS_DECL_ACME ::std::strong_ordering case_insensitive_string_count_collate(const ::wd16_character * pszA, const ::wd16_character * pszB, character_count len) noexcept { ::std::strong_ordering ordering(::std::strong_ordering::less); if (string_compare_prefix(ordering, pszA, pszB)) return ordering; return _case_insensitive_string_count_collate(pszA, pszB, len); }
+CLASS_DECL_ACME ::i32 string_compare(const ::wd16_character * pszA, const ::wd16_character * pszB) noexcept { ::i32 ordering = 0; if (string_compare_prefix(ordering, pszA, pszB)) return ordering; return _string_compare(pszA, pszB); }
+CLASS_DECL_ACME ::i32 case_insensitive_string_compare(const ::wd16_character * pszA, const ::wd16_character * pszB) noexcept {::i32 ordering = 0; if (string_compare_prefix(ordering, pszA, pszB)) return ordering; return case_insensitive__string_compare(pszA, pszB); }
+CLASS_DECL_ACME ::i32 string_count_compare(const ::wd16_character * pszA, const ::wd16_character * pszB, character_count len) noexcept { ::i32 ordering = 0; if (string_compare_prefix(ordering, pszA, pszB)) return ordering; return _string_count_compare(pszA, pszB, len); }
+CLASS_DECL_ACME ::i32 case_insensitive_string_count_compare(const ::wd16_character * pszA, const ::wd16_character * pszB, character_count len) noexcept { ::i32 ordering = 0; if (string_compare_prefix(ordering, pszA, pszB)) return ordering; return  case_insensitive__string_count_compare(pszA, pszB, len); }
+CLASS_DECL_ACME ::std::strong_ordering string_collate(const ::wd16_character * pszA, const ::wd16_character * pszB) noexcept { ::std::strong_ordering ordering(1<=>1); if (string_order_prefix(ordering, pszA, pszB)) return ordering; return _string_collate(pszA, pszB); }
+CLASS_DECL_ACME ::std::strong_ordering case_insensitive_string_collate(const ::wd16_character * pszA, const ::wd16_character * pszB) noexcept { ::std::strong_ordering ordering(1<=>1); if (string_order_prefix(ordering, pszA, pszB)) return ordering; return  _case_insensitive_string_collate(pszA, pszB); }
+CLASS_DECL_ACME ::std::strong_ordering string_count_collate(const ::wd16_character * pszA, const ::wd16_character * pszB, character_count len) noexcept { ::std::strong_ordering ordering(1<=>1); if (string_order_prefix(ordering, pszA, pszB)) return ordering; return _string_count_collate(pszA, pszB, len); }
+CLASS_DECL_ACME ::std::strong_ordering case_insensitive_string_count_collate(const ::wd16_character * pszA, const ::wd16_character * pszB, character_count len) noexcept { ::std::strong_ordering ordering(1<=>1); if (string_order_prefix(ordering, pszA, pszB)) return ordering; return _case_insensitive_string_count_collate(pszA, pszB, len); }
 
 
 CLASS_DECL_ACME character_count string_get_length(const ::wd16_character * psz) noexcept { return wd16_len(psz); }
@@ -181,78 +181,156 @@ CLASS_DECL_ACME ::wd16_character * string_reverse(::wd16_character * psz) noexce
 }
 
 
-CLASS_DECL_ACME character_count get_formatted_length(const ::wd16_character * pszFormat, va_list args) noexcept
+//CLASS_DECL_ACME character_count get_formatted_length(const ::wd16_character * pszFormat, va_list args) noexcept
+//{
+//
+//#ifdef WINDOWS
+//
+//   wide_string widestrFormat(pszFormat);
+//
+//   return _vscwprintf(widestrFormat.c_str(), args);
+//
+//#else
+//
+//   wd32_string wd32str(pszFormat);
+//
+//   wd32_character dummy;
+//
+//   return vswprintf(&dummy, 0, wd32str.c_str(), args);
+//
+//#endif
+//
+//}
+//
+//
+//CLASS_DECL_ACME character_count _string_format(::wd16_character * pszBuffer, const ::wd16_character * pszFormat, va_list args) noexcept
+//{
+//
+//#ifdef WINDOWS
+//
+//   wide_string widestrFormat(pszFormat);
+//
+//   va_list argsLength;
+//
+//   va_copy(argsLength, args);
+//
+//   auto nlength = _vscwprintf(widestrFormat.c_str(), argsLength);
+//
+//   va_end(argsLength);
+//
+//   if (nlength < 0)
+//   {
+//
+//      return nlength;
+//
+//   }
+//
+//   wide_string widestrBuffer;
+//
+//   auto pwszBuffer = widestrBuffer.get_buffer(nlength);
+//
+//   auto result = _vswprintf(pwszBuffer, widestrFormat.c_str(), args);
+//
+//   if (result >= 0)
+//   {
+//
+//      utf_to_utf(pszBuffer, pwszBuffer, result);
+//
+//      pszBuffer[result] = 0;
+//
+//   }
+//
+//   return result;
+//
+//#else
+//
+//   wd32_string wstrBuffer;
+//
+//   auto nlength = get_formatted_length(pszFormat, args);
+//
+//   auto psz = wstrBuffer.get_buffer(nlength);
+//
+//   wd32_string wstrFormat(pszFormat);
+//
+//   auto len = vswprintf(psz, nlength, wstrFormat.c_str(), args);
+//
+//   utf_to_utf(pszBuffer, psz, nlength);
+//
+//   return len;
+//
+//#endif
+//
+//}
+
+
+CLASS_DECL_ACME character_count wd16string_format(::wd16_character * pszBuffer, character_count nlength, const ::wd16_character * pszFormat, va_list args) noexcept
 {
+   
+   wd16_string wd16str(pszFormat);
+   
+   wide_string wstr(wd16str);
+   
+   wide_string wstrFormat;
 
-#ifdef WINDOWS
+   wstrFormat.formatf_arguments(wstr, args);
+   
+   wd16_string wd16strFormat(wstrFormat);
+   
+   zero(pszBuffer, nlength);
+   
+   wd16_ncpy(pszBuffer, wd16str.c_str(), minimum(nlength, wd16strFormat.length()));
+   
+   pszBuffer[nlength] = '\0';
 
-   return _vscwprintf(pszFormat, args);
-
-#else
-
-   wd32_string wd32str(pszFormat);
-
-   wd32_character dummy;
-
-   return vswprintf(&dummy, 0, wd32str.c_str(), args);
-
-#endif
+   return wd16strFormat.length();;
 
 }
-
-
-CLASS_DECL_ACME character_count _string_format(::wd16_character * pszBuffer, const ::wd16_character * pszFormat, va_list args) noexcept
-{
-
-#ifdef WINDOWS
-
-   return _vswprintf(pszBuffer, pszFormat, args);
-
-#else
-
-   wd32_string wstrBuffer;
-
-   auto nlength = get_formatted_length(pszFormat, args);
-
-   auto psz = wstrBuffer.get_buffer(nlength);
-
-   wd32_string wstrFormat(pszFormat);
-
-   auto len = vswprintf(psz, nlength, wstrFormat.c_str(), args);
-
-   utf_to_utf(pszBuffer, psz, nlength);
-
-   return len;
-
-#endif
-
-}
-
-
-CLASS_DECL_ACME character_count _string_format(::wd16_character * pszBuffer, character_count nlength, const ::wd16_character * pszFormat, va_list args) noexcept
-{
-
-#ifdef WINDOWS
-
-   return vswprintf_s(pszBuffer, (size_t)nlength, pszFormat, args);
-
-#else
-
-   wd32_string wstrBuffer;
-
-   auto psz = wstrBuffer.get_buffer(nlength);
-
-   wd32_string wstrFormat(pszFormat);
-
-   auto len = vswprintf(psz, nlength, wstrFormat.c_str(), args);
-
-   utf_to_utf(pszBuffer, psz, nlength);
-
-   return len;
-
-#endif
-
-}
+//{
+//
+//#ifdef WINDOWS
+//
+//   wide_string widestrFormat(pszFormat);
+//
+//   wide_string widestrBuffer;
+//
+//   auto pwszBuffer = widestrBuffer.get_buffer(nlength);
+//
+//   auto result = vswprintf_s(pwszBuffer, (size_t)nlength, widestrFormat.c_str(), args);
+//
+//   if (result >= 0)
+//   {
+//
+//      utf_to_utf(pszBuffer, pwszBuffer, result);
+//
+//      pszBuffer[result] = 0;
+//
+//   }
+//   else if (nlength > 0)
+//   {
+//
+//      pszBuffer[0] = 0;
+//
+//   }
+//
+//   return result;
+//
+//#else
+//
+//   wd32_string wstrBuffer;
+//
+//   auto psz = wstrBuffer.get_buffer(nlength);
+//
+//   wd32_string wstrFormat(pszFormat);
+//
+//   auto len = vswprintf(psz, nlength, wstrFormat.c_str(), args);
+//
+//   utf_to_utf(pszBuffer, psz, nlength);
+//
+//   return len;
+//
+//#endif
+//
+//}
 
 
 CLASS_DECL_ACME const ::wd16_character * string_rear_find_character(const ::wd16_character * psz, ::wd16_character ch) noexcept

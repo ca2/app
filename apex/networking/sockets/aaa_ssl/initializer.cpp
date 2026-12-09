@@ -20,7 +20,7 @@ You should have received a copy of the GNU General Public License
 along with this program; if not, write to the Free Software
 Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
-#include "framework.h"
+#include "platform.h"
 #include "initializer.h"
 //#include "apex/networking/sockets/_sockets.h"
 //
@@ -80,7 +80,7 @@ namespace sockets
 
 #ifdef LINUX
    // ssl_sigpipe_handle ---------------------------------------------------------
-   void ssl_sigpipe_handle(int x)
+   void ssl_sigpipe_handle(::i32 x)
    {
       /* Ignore broken pipes */
    }

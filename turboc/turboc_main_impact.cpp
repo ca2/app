@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 
 
 namespace turboc
@@ -65,7 +65,7 @@ namespace turboc
       if(papp->m_bMultiverseChat)
       {
 
-         m_ptopimpact = create_impact < top_impact >(NULL,::int_rectangle(),NULL,"turboc_top");
+         m_ptopimpact = create_impact < top_impact >(NULL,::i32_rectangle(),NULL,"turboc_top");
 
          if(m_ptopimpact == NULL)
          {
@@ -127,7 +127,7 @@ namespace turboc
             m_pimpact->m_bLite = !m_pimpact->m_bLite;
 
 
-            m_pimpact->on_layout(pgraphics);
+            m_pimpact->on_layout(pdraw2dgraphics);
 
          }
 

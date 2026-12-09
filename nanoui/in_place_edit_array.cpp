@@ -1,5 +1,5 @@
 // From connector.cpp by camilo on 2024-03-11 02:25 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "in_place_edit.h"
 #include "in_place_edit_array.h"
 #include "in_place_edit_mapper.h"
@@ -23,7 +23,7 @@ namespace nanoui
    }
 
 
-   ::pointer < in_place_edit > in_place_edit_array::hit_test_label(const ::float_point& point, in_place_edit_mapper* pmapper) const
+   ::pointer < in_place_edit > in_place_edit_array::hit_test_label(const ::f32_point& point, in_place_edit_mapper* pmapper) const
    {
 
       for (auto& pinplaceedit : *this)

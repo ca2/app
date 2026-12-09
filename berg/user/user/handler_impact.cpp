@@ -1,5 +1,5 @@
 // From app_simple_form/form_001.coo by camilo on 2023-06-28 05:02 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "handler_impact.h"
 #include "acme/constant/user_message.h"
 #include "aura/message/user.h"
@@ -27,7 +27,7 @@ namespace user
 #ifdef _DEBUG
 
 
-   long long handler_impact::increment_reference_count()
+   ::i64 handler_impact::increment_reference_count()
    {
 
       return ::object::increment_reference_count();
@@ -35,7 +35,7 @@ namespace user
    }
 
 
-   long long handler_impact::decrement_reference_count()
+   ::i64 handler_impact::decrement_reference_count()
    {
 
       return ::object::decrement_reference_count();
@@ -82,26 +82,26 @@ namespace user
    }
 
 
-   void handler_impact::on_perform_top_down_layout(::draw2d::graphics_pointer & pgraphics)
+   void handler_impact::on_perform_top_down_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::user::interaction::on_perform_top_down_layout(pgraphics);
+      ::user::interaction::on_perform_top_down_layout(pdraw2dgraphics);
 
    }
 
 
-   bool handler_impact::on_perform_layout(::draw2d::graphics_pointer & pgraphics)
+   bool handler_impact::on_perform_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      return ::user::impact::on_perform_layout(pgraphics);
+      return ::user::impact::on_perform_layout(pdraw2dgraphics);
 
    }
 
 
-   void handler_impact::on_layout(::draw2d::graphics_pointer & pgraphics)
+   void handler_impact::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      ::user::impact::on_layout(pgraphics);
+      ::user::impact::on_layout(pdraw2dgraphics);
 
    }
 

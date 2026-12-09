@@ -1,4 +1,4 @@
-#include "framework.h" // #include "axis/net/sockets/bsd/sockets.h"
+#include "platform.h" // #include "axis/net/sockets/bsd/sockets.h"
 #include "aura/net/net_sockets.h"
 
 
@@ -19,7 +19,7 @@ namespace sockets
    }
 
 
-   void sip_tcp_client_socket::OnRawData(char * buf, size_t len)
+   void sip_tcp_client_socket::OnRawData(char_pointer buf, size_t len)
    {
 
       sip_base_client_socket::OnRawData(buf, len);

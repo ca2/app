@@ -30,11 +30,11 @@ public:
    virtual bool browse(const ::scoped_string & scopedstrUrl);
 
 
-   void _001OnDraw(::draw2d::graphics_pointer & pgraphics) override;
-   void _001DrawChildren(::draw2d::graphics_pointer & pgraphics) override;
+   void _001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics) override;
+   void _001DrawChildren(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
    //virtual void on_layout(::html_data * phtmldata);
-   void on_layout(::draw2d::graphics_pointer & pgraphics) override;
+   void on_layout(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
    void handle(::topic * ptopic, ::handler_context * phandlercontext) override;
 
@@ -70,7 +70,7 @@ public:
    virtual ::string get_html_form_text();
    virtual void set_html_form_text(const ::scoped_string & scopedstr, const ::action_context & actioncontext);
 
-   virtual void GetClientBox(::float_rectangle & box);
+   virtual void GetClientBox(::f32_rectangle & box);
 
 
    virtual void defer_implement();

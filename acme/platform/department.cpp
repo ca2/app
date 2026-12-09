@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "department.h"
 #include "acme/constant/id.h"
 ////#include "acme/exception/exception.h"
@@ -33,7 +33,7 @@ namespace platform
    }
 
 
-   void department::call_member(long long iId)
+   void department::call_member(::i64 iId)
    {
 
       switch (iId)

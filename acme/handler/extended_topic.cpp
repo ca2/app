@@ -1,6 +1,6 @@
 // Injected in acme (camilo) from apex(thomas) by camilo on ThomasMonth19-2021 12:27 BRT
 // Changed to extended on 2022-02-04 18:08 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "extended_topic.h"
 //#include "acme/platform/reference_count_debug.h"
 
@@ -25,7 +25,7 @@ extended_topic::~extended_topic()
 #ifdef _DEBUG
 
 
-long long extended_topic::increment_reference_count()
+::i64 extended_topic::increment_reference_count()
 {
 
 return ::property_object::increment_reference_count();
@@ -33,7 +33,7 @@ return ::property_object::increment_reference_count();
 }
 
 
-long long extended_topic::decrement_reference_count()
+::i64 extended_topic::decrement_reference_count()
 {
 
 return ::property_object::decrement_reference_count();
@@ -41,7 +41,7 @@ return ::property_object::decrement_reference_count();
 }
 
 
-long long extended_topic::release()
+::i64 extended_topic::release()
 {
 
 return ::property_object::release();

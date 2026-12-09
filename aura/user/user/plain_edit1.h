@@ -106,7 +106,7 @@ namespace user
 
       //   action_context    m_actioncontext;
 
-      //   ::int_point           m_point;
+      //   ::i32_point           m_point;
       //   ::collection::index           m_iSelEnd;
 
       //   call() {}
@@ -164,7 +164,7 @@ namespace user
       //{
       //public:
 
-      //   call_set_sel_end_on_point(int_point point)
+      //   call_set_sel_end_on_point(i32_point point)
       //   {
 
       //      m_ecall = e_call_set_sel_end;
@@ -174,7 +174,7 @@ namespace user
 
       //};
 
-      int                                    m_iDrawTextFlags;
+      ::i32                                    m_iDrawTextFlags;
       class ::time                           m_timeLastDraw;
       ::pointer_array < plain_edit_error >   m_errora;
       ::pointer<::message::key>              m_pmessagekeyLast;
@@ -189,14 +189,14 @@ namespace user
       ::pointer<plain_edit_style>        m_pcontrolstyle;
       bool                                m_bNeedCalcLayout;
       bool                                m_bCalcLayoutHintNoTextChange;
-      int                                 m_iInputConnectionBatch;
+      ::i32                                 m_iInputConnectionBatch;
       bool                                m_bSetTextSelectionUpdatePending;
       bool                                m_bLastSelectionWasAtEnd;
       ::collection::index                             m_iLastSelectionBeginLine;
-      int                               m_iLastSelectionBeginX;
+      ::i32                               m_iLastSelectionBeginX;
       ::collection::index                             m_iLastSelectionEndLine;
-      int                               m_iLastSelectionEndX;
-      int                                 m_iTabWidth;
+      ::i32                               m_iLastSelectionEndX;
+      ::i32                                 m_iTabWidth;
       bool                                m_bColorerTake5;
       ::collection::index                             m_iCurrentPageLineStart;
       ::collection::index                             m_iCurrentPageLineEnd;
@@ -204,7 +204,7 @@ namespace user
       // Potential - line count at client area as if it was fully filled
       ::collection::count                               m_iCurrentPagePotentialLineCount;
       bool                                m_bCustomFrameBefore;
-      ::int_rectangle                              m_FullScreenWindowRect;
+      ::i32_rectangle                              m_FullScreenWindowRect;
 
       string_to_string_base                    m_base64map;
 
@@ -219,25 +219,25 @@ namespace user
       character_count                             m_iNewFocusSelectAllColumn;
       class ::time                        m_timeLeftButtonDown;
       bool                                m_bRMouseDown;
-      int_point                           m_pointSelStart;
+      i32_point                           m_pointSelStart;
       class ::time                          m_timeCaretPeriod;
       string_array_base                        m_straLines;
-      double                              m_dy;
+      ::f64                              m_dy;
       //bool                                m_bGetTextNeedUpdate;
       bool                                m_bNeedScrollUpdate;
       bool                                m_bTabInsertSpaces;
       character_count                             m_iImpactOffset; // in bytes
       character_count                             m_iImpactSize; // in bytes
-      double                              m_dLineHeight;
+      ::f64                              m_dLineHeight;
       ::collection::index                               m_iColumn;
-      int                                 m_iColumnX;
+      ::i32                                 m_iColumnX;
       bool                                m_bMultiLine;
       bool                                m_bSendEnterKey;
       bool                                m_bReadOnly;
-      int_point                               m_pointLastCursor;
+      i32_point                               m_pointLastCursor;
 
       // Used for whatever it can make faster for large files (scroll for example)
-      // keep each line int_size
+      // keep each line i32_size
       index_array                         m_iaLineLength;
       // Used for whatever it can make faster for large files (scroll for example)
       // keep each line flags
@@ -250,7 +250,7 @@ namespace user
 
 
       //bool                              m_bActionHover;
-      array < double_array >              m_daExtent;
+      array < f64_array >              m_daExtent;
       ::file::insert_item *               m_pinsert;
       plain_text_set_sel_command *        m_ppropertysetsel;
       bool                                m_bParseDataPacks;
@@ -277,7 +277,7 @@ namespace user
       virtual bool is_new_focus_select_all() const;
 
 
-      void get_text_composition_area(::int_rectangle & r) override;
+      void get_text_composition_area(::i32_rectangle & r) override;
       void edit_on_text(const ::scoped_string & scopedstr) override;
       void edit_on_sel(character_count iSelBeg, character_count iSelEnd) override;
       void on_text_composition(const ::scoped_string & scopedstr) override;
@@ -299,34 +299,34 @@ namespace user
       void queue_selection_synchronization() override;
 
 
-      void constrain_context_offset(double_point & point, ::user::enum_layout elayout = ::user::e_layout_sketch) override;
+      void constrain_context_offset(::f64_point & point, ::user::enum_layout elayout = ::user::e_layout_sketch) override;
 
-      virtual void _001OnNcClip(::draw2d::graphics_pointer& pgraphics) override;
-      virtual void _001OnClip(::draw2d::graphics_pointer& pgraphics) override;
-      virtual void _001OnDraw(::draw2d::graphics_pointer & pgraphics) override;
+      virtual void _001OnNcClip(::draw2d::graphics_pointer& pdraw2dgraphics) override;
+      virtual void _001OnClip(::draw2d::graphics_pointer& pdraw2dgraphics) override;
+      virtual void _001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
-      //virtual void on_context_offset(::draw2d::graphics_pointer & pgraphics) override;
+      //virtual void on_context_offset(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
 
       virtual void _001EditCut();
 
       virtual void _001DeleteSel(bool bBackIfSelectionEmpty = false);
-      ///virtual bool plain_edit_delete_sel(::draw2d::graphics_pointer& pgraphics, bool & bFullUpdate, ::collection::index & iLineUpdate);
+      ///virtual bool plain_edit_delete_sel(::draw2d::graphics_pointer& pdraw2dgraphics, bool & bFullUpdate, ::collection::index & iLineUpdate);
 
       virtual void _001ReplaceSel(const ::scoped_string & scopedstrText);
       virtual bool _001ReplaceSel(const ::scoped_string & scopedstrText, bool & bFullUpdate, ::collection::index & iLineUpdate);
 
-      virtual void plain_edit_on_end_update(::draw2d::graphics_pointer & pgraphics);
+      virtual void plain_edit_on_end_update(::draw2d::graphics_pointer & pdraw2dgraphics);
 
       virtual bool plain_edit_is_enabled();
 
       virtual void set_edit_file(::file::file * pfile);
 
 
-      void on_timer(::timer * ptimer) override;
+      void operator()(::timer * ptimer) override;
 
 
-      status < ::double_rectangle > get_margin(style * pstyle, enum_element eelement = ::e_element_none, ::user::enum_state estate = ::user::e_state_none) override;
+      status < ::f64_rectangle > get_margin(style * pstyle, const ::e_element & eelement = ::e_element_none, const ::user::e_state & estate = ::user::e_state_none) override;
   
       
       DECLARE_MESSAGE_HANDLER(on_message_create);
@@ -388,7 +388,7 @@ namespace user
       bool keyboard_focus_is_focusable() override;
 
 
-      virtual int get_wheel_scroll_delta() override;
+      virtual ::i32 get_wheel_scroll_delta() override;
 
       virtual void clipboard_copy();
       virtual void clipboard_paste();
@@ -407,34 +407,34 @@ namespace user
 
       void set_plain_root(plain_text_tree * proot, bool bOwnData);
 
-      void _001OnKeyboardFocusTimer(::enum_timer etimer);
+      void _001OnKeyboardFocusTimer(const ::e_timer & etimer);
 
-      string plain_edit_get_expanded_line(::draw2d::graphics_pointer& pgraphics, ::collection::index iLine, array < character_count * > intptra = array < character_count * >());
+      string plain_edit_get_expanded_line(::draw2d::graphics_pointer& pdraw2dgraphics, ::collection::index iLine, array < character_count * > intptra = array < character_count * >());
 
-      string plain_edit_get_line(::draw2d::graphics_pointer& pgraphics, ::collection::index iLine);
-      double plain_edit_get_line_extent(::draw2d::graphics_pointer& pgraphics, ::collection::index iLine, character_count iChar);
+      string plain_edit_get_line(::draw2d::graphics_pointer& pdraw2dgraphics, ::collection::index iLine);
+      ::f64 plain_edit_get_line_extent(::draw2d::graphics_pointer& pdraw2dgraphics, ::collection::index iLine, character_count iChar);
 
-      virtual void plain_edit_on_after_change_text(::draw2d::graphics_pointer& pgraphics, const ::action_context & action_context);
+      virtual void plain_edit_on_after_change_text(::draw2d::graphics_pointer& pdraw2dgraphics, const ::action_context & action_context);
 
-      virtual void plain_edit_on_update(::draw2d::graphics_pointer & pgraphics, const ::action_context & action_context);
-      virtual void plain_edit_on_set_text(::draw2d::graphics_pointer& pgraphics, const ::action_context & action_context);
+      virtual void plain_edit_on_update(::draw2d::graphics_pointer & pdraw2dgraphics, const ::action_context & action_context);
+      virtual void plain_edit_on_set_text(::draw2d::graphics_pointer& pdraw2dgraphics, const ::action_context & action_context);
 
       virtual bool has_text_input() override;
 
 
-      virtual void on_updata_data(::data::simple_data * pdata, int iHint);
+      virtual void on_updata_data(::data::simple_data * pdata, ::i32 iHint);
 
 
       //virtual bool create_interaction(::user::interaction * pinteraction) override;
 
 
-      virtual character_count plain_edit_char_hit_test(::draw2d::graphics_pointer& pgraphics, const ::int_point & point);
-      virtual character_count plain_edit_line_char_hit_test(::draw2d::graphics_pointer& pgraphics, int x, ::collection::index iLine);
+      virtual character_count plain_edit_char_hit_test(::draw2d::graphics_pointer& pdraw2dgraphics, const ::i32_point & point);
+      virtual character_count plain_edit_line_char_hit_test(::draw2d::graphics_pointer& pdraw2dgraphics, ::i32 x, ::collection::index iLine);
 
       //colorertake5::file_type * colorer_select_type();
 
-      virtual void extend_selection_end(const ::int_point & pointHost);
-      virtual void _extend_selection_end(const ::int_point & pointHost);
+      virtual void extend_selection_end(const ::i32_point & pointHost);
+      virtual void _extend_selection_end(const ::i32_point & pointHost);
 
 
       virtual character_count get_text_length() override;
@@ -451,45 +451,45 @@ namespace user
       void set_text(const ::scoped_string & scopedstr, const ::action_context & action_context) override;
       void set_selection_text(const ::scoped_string & scopedstr, const ::action_context & action_context) override;
       void _001SetSelEnd(character_count iSelEnd, const ::action_context & action_context) override;
-      void _set_sel_end(::draw2d::graphics_pointer& pgraphics, character_count iSelEnd, const ::action_context & action_context);
-      void _ensure_selection_visible_x(::draw2d::graphics_pointer & pgraphics);
+      void _set_sel_end(::draw2d::graphics_pointer& pdraw2dgraphics, character_count iSelEnd, const ::action_context & action_context);
+      void _ensure_selection_visible_x(::draw2d::graphics_pointer & pdraw2dgraphics);
       void set_text_selection(character_count iSelStart, character_count iSelEnd, const ::action_context & action_context = ::e_source_user) override;
       void _001GetSel(character_count & iSelStart, character_count & iSelEnd) override;
       void _001GetSel(character_count& iSelStart, character_count& iSelEnd, character_count & iComposingStart, character_count & iComposingEnd) override;
 
-      void _001EnsureVisibleChar(::draw2d::graphics_pointer & pgraphics, character_count iChar);
-      void _001EnsureVisibleLine(::draw2d::graphics_pointer & pgraphics, ::collection::index iLine);
+      void _001EnsureVisibleChar(::draw2d::graphics_pointer & pdraw2dgraphics, character_count iChar);
+      void _001EnsureVisibleLine(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iLine);
 
-      void plain_edit_ensure_visible_char(::draw2d::graphics_pointer & pgraphics, character_count iChar);
-      void plain_edit_ensure_visible_line(::draw2d::graphics_pointer & pgraphics, ::collection::index iLine);
+      void plain_edit_ensure_visible_char(::draw2d::graphics_pointer & pdraw2dgraphics, character_count iChar);
+      void plain_edit_ensure_visible_line(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iLine);
 
       bool should_load_full_file();
 
-      void plain_edit_on_context_offset_layout(::draw2d::graphics_pointer & pgraphics, ::collection::index iOnlyLineToUpdate = -1);
-      void plain_edit_on_calc_layout(::draw2d::graphics_pointer& pgraphics, ::collection::index iOnlyLineToUpdate = -1);
-      void _plain_edit_update_lines_and_extents(::draw2d::graphics_pointer& pgraphics, ::collection::index iOnlyLineToUpdate = -1);
-      //void _plain_edit_update_lines(::draw2d::graphics_pointer& pgraphics, ::collection::index iOnlyLineToUpdate = -1);
-      //void _plain_edit_update_extents(::draw2d::graphics_pointer& pgraphics, ::collection::index iOnlyLineToUpdate = -1);
+      void plain_edit_on_context_offset_layout(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index iOnlyLineToUpdate = -1);
+      void plain_edit_on_calc_layout(::draw2d::graphics_pointer& pdraw2dgraphics, ::collection::index iOnlyLineToUpdate = -1);
+      void _plain_edit_update_lines_and_extents(::draw2d::graphics_pointer& pdraw2dgraphics, ::collection::index iOnlyLineToUpdate = -1);
+      //void _plain_edit_update_lines(::draw2d::graphics_pointer& pdraw2dgraphics, ::collection::index iOnlyLineToUpdate = -1);
+      //void _plain_edit_update_extents(::draw2d::graphics_pointer& pdraw2dgraphics, ::collection::index iOnlyLineToUpdate = -1);
       //void _001OnCalcLayoutProc(::user::interaction_base * pimpact);
 
       void FileSave();
-      void plain_edit_on_file_update(::draw2d::graphics_pointer& pgraphics);
-      void plain_edit_create_line_index(::draw2d::graphics_pointer& pgraphics);
-      void plain_edit_on_line_update(::draw2d::graphics_pointer& pgraphics, ::collection::index iLine, const ::action_context & action_context);
-      void plain_edit_update_line_index(::draw2d::graphics_pointer& pgraphics, ::collection::index iLine);
+      void plain_edit_on_file_update(::draw2d::graphics_pointer& pdraw2dgraphics);
+      void plain_edit_create_line_index(::draw2d::graphics_pointer& pdraw2dgraphics);
+      void plain_edit_on_line_update(::draw2d::graphics_pointer& pdraw2dgraphics, ::collection::index iLine, const ::action_context & action_context);
+      void plain_edit_update_line_index(::draw2d::graphics_pointer& pdraw2dgraphics, ::collection::index iLine);
 
-      ::collection::index plain_edit_sel_to_column(::draw2d::graphics_pointer& pgraphics, character_count iSel) override;
-      ::collection::index plain_edit_sel_to_column_x(::draw2d::graphics_pointer& pgraphics, character_count iSel, int & x) override;
-      ::collection::index plain_edit_sel_to_line(::draw2d::graphics_pointer& pgraphics, character_count iSel) override;
-      ::collection::index plain_edit_sel_to_line_x(::draw2d::graphics_pointer& pgraphics, character_count iSel, int & x) override;
-      character_count plain_edit_line_column_to_sel(::draw2d::graphics_pointer& pgraphics, ::collection::index iLine, ::collection::index iColumn) override;
-      character_count plain_edit_line_x_to_sel(::draw2d::graphics_pointer& pgraphics, ::collection::index iLine, int x) override;
-      ::collection::index plain_edit_char_to_line(::draw2d::graphics_pointer& pgraphics, character_count iSel) override;
-      bool plain_edit_caret_rect(::draw2d::graphics_pointer& pgraphics, ::int_rectangle * lprect, character_count iSel);
-      bool plain_edit_index_range(::draw2d::graphics_pointer& pgraphics, ::int_rectangle * lprect, character_count iSel);
-      bool plain_edit_line_range(::draw2d::graphics_pointer& pgraphics, ::int_rectangle * lprect, ::collection::index iLine);
+      ::collection::index plain_edit_sel_to_column(::draw2d::graphics_pointer& pdraw2dgraphics, character_count iSel) override;
+      ::collection::index plain_edit_sel_to_column_x(::draw2d::graphics_pointer& pdraw2dgraphics, character_count iSel, ::i32 & x) override;
+      ::collection::index plain_edit_sel_to_line(::draw2d::graphics_pointer& pdraw2dgraphics, character_count iSel) override;
+      ::collection::index plain_edit_sel_to_line_x(::draw2d::graphics_pointer& pdraw2dgraphics, character_count iSel, ::i32 & x) override;
+      character_count plain_edit_line_column_to_sel(::draw2d::graphics_pointer& pdraw2dgraphics, ::collection::index iLine, ::collection::index iColumn) override;
+      character_count plain_edit_line_x_to_sel(::draw2d::graphics_pointer& pdraw2dgraphics, ::collection::index iLine, ::i32 x) override;
+      ::collection::index plain_edit_char_to_line(::draw2d::graphics_pointer& pdraw2dgraphics, character_count iSel) override;
+      bool plain_edit_caret_rect(::draw2d::graphics_pointer& pdraw2dgraphics, ::i32_rectangle * lprect, character_count iSel);
+      bool plain_edit_index_range(::draw2d::graphics_pointer& pdraw2dgraphics, ::i32_rectangle * lprect, character_count iSel);
+      bool plain_edit_line_range(::draw2d::graphics_pointer& pdraw2dgraphics, ::i32_rectangle * lprect, ::collection::index iLine);
 
-      void plain_edit_one_line_up(::draw2d::graphics_pointer& pgraphics);
+      void plain_edit_one_line_up(::draw2d::graphics_pointer& pdraw2dgraphics);
 
       void IndexRegisterDelete(character_count iSel, character_count iCount);
       void IndexRegisterInsert(character_count iSel, const ::scoped_string & scopedstrWhat);
@@ -508,7 +508,7 @@ namespace user
       bool CanRedo();
       ::collection::count GetRedoBranchCount();
 
-      void VirtualOnSize(::draw2d::graphics_pointer & pgraphics);
+      void VirtualOnSize(::draw2d::graphics_pointer & pdraw2dgraphics);
 
 
 
@@ -516,13 +516,13 @@ namespace user
 
       void set_root(plain_text_tree * pdata, bool bOwnData);
 
-      virtual void on_layout(::draw2d::graphics_pointer & pgraphics) override;
+      virtual void on_layout(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
       //virtual bool display(::e_display edisplay) override;
 
-      void on_context_offset_layout(::draw2d::graphics_pointer & pgraphics) override;
+      void on_context_offset_layout(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
-      //virtual ::double_size get_total_size(::user::enum_layout = ::user::e_layout_sketch) override;
+      //virtual ::f64_size get_total_size(::user::enum_layout = ::user::e_layout_sketch) override;
 
       virtual ::payload get_payload();
 
@@ -531,15 +531,15 @@ namespace user
 
       virtual void insert_text(const ::scoped_string & scopedstr, bool bForceNewStep, const ::action_context & context) override;
 
-      virtual void insert_text(::draw2d::graphics_pointer& pgraphics, const ::scoped_string & scopedstr, bool bForceNewStep);
+      virtual void insert_text(::draw2d::graphics_pointer& pdraw2dgraphics, const ::scoped_string & scopedstr, bool bForceNewStep);
 
-      virtual void plain_edit_update(::draw2d::graphics_pointer& pgraphics, bool bFullUpdate, ::collection::index iLineUpdate);
+      virtual void plain_edit_update(::draw2d::graphics_pointer& pdraw2dgraphics, bool bFullUpdate, ::collection::index iLineUpdate);
 
-      virtual void plain_edit_on_delete_surrounding_text(::draw2d::graphics_pointer& pgraphics, character_count beforeLength, character_count afterLength);
+      virtual void plain_edit_on_delete_surrounding_text(::draw2d::graphics_pointer& pdraw2dgraphics, character_count beforeLength, character_count afterLength);
 
-      virtual void plain_edit_on_delete(::draw2d::graphics_pointer& pgraphics, bool bBackIfSelectionEmtpy);
+      virtual void plain_edit_on_delete(::draw2d::graphics_pointer& pdraw2dgraphics, bool bBackIfSelectionEmtpy);
 
-      virtual void _001OnNcDraw(::draw2d::graphics_pointer & pgraphics) override;
+      virtual void _001OnNcDraw(::draw2d::graphics_pointer & pdraw2dgraphics) override;
 
       string get_ime_composition() const override;
 

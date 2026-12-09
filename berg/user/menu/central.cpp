@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "central.h"
 ////#include "acme/exception/exception.h"
 #include "acme/parallelization/synchronous_lock.h"
@@ -39,11 +39,11 @@ namespace user
 
       synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      int iIndex;
+      ::i32 iIndex;
 
       atom atom;
 
-      for(int i = 0; i < pnode->children().get_count(); i++)
+      for(::i32 i = 0; i < pnode->children().get_count(); i++)
       {
 
          ::pointer<::xml::node>pchild = pnode->child_at(i);
@@ -76,9 +76,9 @@ namespace user
 
       }
 
-      ::draw2d::graphics_pointer spgraphics(e_create, this);
+      //::draw2d::graphics_pointer spgraphics(e_create, this);
 
-      spgraphics->create_compatible_graphics(nullptr);
+      //spgraphics->create_memory_graphics({}, nullptr); // create_compatible_graphics(nullptr);
 
       imaging()->change_hue(
       m_pimagelistHue,
@@ -86,7 +86,7 @@ namespace user
       rgb(192, 192, 180),
       0.50);
 
-      m_pimagelistBlend->color_blend(
+      m_pimagelistBlend->create_color_blend(
       MenuV033GetImageList(),
       rgb(255, 255, 240),
       64);
@@ -118,10 +118,10 @@ namespace user
    }
 
 
-   int menu_central::command_image(atom atom)
+   ::i32 menu_central::command_image(atom atom)
    {
 
-      int iImage;
+      ::i32 iImage;
 
       if(!m_mapCommandImage.find(atom, iImage))
       {
@@ -135,7 +135,7 @@ namespace user
    }
 
 
-   atom menu_central::image_command(int iImage)
+   atom menu_central::image_command(::i32 iImage)
    {
 
       atom atom;
@@ -179,7 +179,7 @@ namespace user
 //         throw ::exception(::exception("resource exception menu_central constructor"));
 //      }
 //#else
-      if (!MenuV033GetImageList()->create(16, 16, 0, 0, 10))
+      if (!MenuV033GetImageList()->create(16, 16, draw2d_domain(), 0, 0, 10))
       {
          
          throw ::exception(::error_failed, "resource exception menu_central constructor");

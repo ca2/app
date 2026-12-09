@@ -1,0 +1,963 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		C87612CB3568828AEA535D4E /* libsubsystem.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = AC38B0CEA573BBC9D95CD362 /* libsubsystem.dylib */; };
+		317F16D5C48AAEC4B723B6B1 /* libsubsystem_bsd_sockets.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = 0C8C0791A98295E578853CD7 /* libsubsystem_bsd_sockets.dylib */; };
+		B440297DB4913B6E1A42A889 /* _.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ECDBE1CAE2EC0641EFA7D932 /* _.cpp */; };
+		3AE341A06DAB7FA3AFA311F4 /* platform.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6CBAA09AFCAE7D6E707AE3A3 /* platform.cpp */; };
+		9967F0F04D87B5A0ABBFCFD1 /* WindowFinder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 180A90DC141FB730E3ED0856 /* WindowFinder.cpp */; };
+		F1F19466F3617FC81F3F16C0 /* Font.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 742B38E62D450F72DF26F666 /* Font.cpp */; };
+		47807A2F88C53AB308A7EEA5 /* TabContainer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 60E9BF9393EB5D10BEC6FB60 /* TabContainer.cpp */; };
+		9A4FEEA6935A5C15D1179C92 /* BitmapGraphics.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 82FA19A4E0AB94B25F1294B5 /* BitmapGraphics.cpp */; };
+		85F05CDC4588F99530BB0054 /* Tooltip.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6C7251F1109FD246EFD6D52B /* Tooltip.cpp */; };
+		3867AD22FA9D4574228A17EB /* ProgressBar.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B3A510011C58C1D44CFA5C1C /* ProgressBar.cpp */; };
+		7CF34E9F32C2129D2B1E4397 /* ListBox.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4F674E071707B46AED25F357 /* ListBox.cpp */; };
+		E91C9DE9E8797CDA9B8803FF /* notification_handler.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CCA4091990A28457E43DFF11 /* notification_handler.cpp */; };
+		07A2FA49DE5F6EEA07D62E4D /* Control.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B13010A255B3A59BC8023AD2 /* Control.cpp */; };
+		C756DAE51DE25A758B693331 /* Window.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 86A0FB6E68D4DE6DBE8ABDD8 /* Window.cpp */; };
+		A43F7DDFC261FCAA55DB9FD8 /* ScrollBar.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6CC8FA66480AF4063FD3EF0B /* ScrollBar.cpp */; };
+		072E28DB153CA66DA749E3E8 /* ListView.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D2C873629A2E1CD4DCE5369B /* ListView.cpp */; };
+		41BAF3446EC059E516641472 /* DibSection.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E61290289796D59CA09DF839 /* DibSection.cpp */; };
+		D67DEDEC91A24B2F1DAF22DA /* Menu.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 631E76D2C68474E1BEBA82B5 /* Menu.cpp */; };
+		C016A1B4D7ED8CDB43627B90 /* GraphicsObject.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E38A41014F7348108DD46440 /* GraphicsObject.cpp */; };
+		D2912469F199BAAB7A4A7BAB /* ResourceLoader.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B19C8F942154237540C6C350 /* ResourceLoader.cpp */; };
+		8D2510337DB23D53EC27DEDC /* SolidBrush.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 366F12C5A80F4BAC41FBF6A4 /* SolidBrush.cpp */; };
+		F43369C0AD2186F732A9C177 /* MessageWindow.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9D5CB04C76CB2DB3375FAAD9 /* MessageWindow.cpp */; };
+		6E0DC06DF0EEC4B6E5325C9F /* DibFrameBuffer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 504740C0AC41D90854BAA209 /* DibFrameBuffer.cpp */; };
+		EBC18808EF9BB1CFC5C482B7 /* CheckBox.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E3BD38A6B3CD4D7669375776 /* CheckBox.cpp */; };
+		D2560D4A41BDC1E55FF6E9C6 /* Framebuffer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D661D9B54296F25F4FF8DE5A /* Framebuffer.cpp */; };
+		78A1C42086CEBC4F6AE3D5CB /* Brush.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 94ED429CEC3087B267ADBA16 /* Brush.cpp */; };
+		DEC55650B744F2DD77434D17 /* Toolbar.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 5464F419BB9C4A2883664CA7 /* Toolbar.cpp */; };
+		A56AF29392E294DF42B92F68 /* BalloonTip.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E7C8CC8852CF9144028B2771 /* BalloonTip.cpp */; };
+		9FBFE52E95206701EAAFC483 /* ImagedButton.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 124036BC51B543F5091424FE /* ImagedButton.cpp */; };
+		80E7F151F0BAF12ACD40F774 /* WindowProcHolder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6B11D1757E1AE7427E1DBB5A /* WindowProcHolder.cpp */; };
+		CC1FC4513F75D5410C706DDC /* DeviceContext.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 2E79B06C15312EAF8CB67AA9 /* DeviceContext.cpp */; };
+		963FB611577CF327AD95D40C /* StringFilter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 12ED1B6211DEBAC4889628EA /* StringFilter.cpp */; };
+		09457815C233BFE5FBBDBCFE /* Dialog.cpp in Sources */ = {isa = PBXBuildFile; fileRef = BD6E9F73A8023C873D430044 /* Dialog.cpp */; };
+		C3AFD517232305E6FB2C2579 /* Trackbar.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 27FF870E41D15149C7052307 /* Trackbar.cpp */; };
+		EC5BD25A9C539E5381697A29 /* NotifyIconWindow.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 227D7945C7BB38C5C8C407EF /* NotifyIconWindow.cpp */; };
+		30FF27653BA468FC6538DB21 /* KeyboardLayout.cpp in Sources */ = {isa = PBXBuildFile; fileRef = FCFA352A3CD3E97C32F19735 /* KeyboardLayout.cpp */; };
+		B9E39C19C7EF7E67E9F1AD9A /* TabControl.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1772DD15F55C1C19414BA4A9 /* TabControl.cpp */; };
+		859309038C1056D4E0A189E2 /* Icon.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D41DE70EC1A06B7E2DA23725 /* Icon.cpp */; };
+		FB149F1EDADEDAAFACBAD6E6 /* Cursor.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4B1D98EE81444FF9E8B5B109 /* Cursor.cpp */; };
+		E42E3FA3ACCD1214984347D0 /* Bitmap.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8DFC72E756CE375F47EB4DC1 /* Bitmap.cpp */; };
+		3CB20C98CF516D990787FE3A /* SpinControl.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1C231BA4B00C0B4D6D1DEC02 /* SpinControl.cpp */; };
+		D26AB446733F692C0B0144E3 /* subsystem.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C104603B3A532C9F38B4D4A0 /* subsystem.cpp */; };
+		0B52F4AD319535622B677681 /* SystemMetrics.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 62FC33BDA4D11DDB1E27F98B /* SystemMetrics.cpp */; };
+		C7E21F2B0D3D43F0AA90D670 /* CommonControlsEx.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 330EDEC25D278DCC9AB4C219 /* CommonControlsEx.cpp */; };
+		F9A401E768E1358BFA61F710 /* Tab.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A8CF2DDC4D926334C815995C /* Tab.cpp */; };
+		945131C5775FB47E6ACED108 /* Pen.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C92F93006F4DACE535F328C6 /* Pen.cpp */; };
+		6C96F316906BE3D2DC9EAC41 /* TextBox.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 61C34E72CB0B48E62AAC502B /* TextBox.cpp */; };
+		5269C1F9744C1A7E6654FB46 /* FilteredTextBox.cpp in Sources */ = {isa = PBXBuildFile; fileRef = EBAC2678E5C1E31BE6677395 /* FilteredTextBox.cpp */; };
+		94E7EA42BCCB4C858BF38066 /* Graphics.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6201EC687EA3A58C85D5DFA4 /* Graphics.cpp */; };
+		1EB837C077642D8EECC55395 /* NotifyIcon.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B6E92FDD0BF06B01A1BC1648 /* NotifyIcon.cpp */; };
+		9DA697A2D925E69586B5D1F8 /* ComboBox.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9AB394B1661020421723D8C2 /* ComboBox.cpp */; };
+		4E41F1FA5331D1975B5859F5 /* ImageList.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 2FE64A147576A854794547DC /* ImageList.cpp */; };
+		F7F70465B44D1DF0C5BBF764 /* _.h in Headers */ = {isa = PBXBuildFile; fileRef = 6AA519AAE619E679B3CBB078 /* _.h */; };
+		AE8D928EEDD1324973B02BC0 /* subsystem.h in Headers */ = {isa = PBXBuildFile; fileRef = 45942E655B200350B85D5BBA /* subsystem.h */; };
+		53A0FB727C5B214A495D748D /* ComboBox.h in Headers */ = {isa = PBXBuildFile; fileRef = 2FCB85E4AACF421C1CACD348 /* ComboBox.h */; };
+		13422B1C0B6604D16E78FF97 /* Icon.h in Headers */ = {isa = PBXBuildFile; fileRef = 78F3E17F3130E1BCC65B5A6F /* Icon.h */; };
+		EC601DC40A810E1DE536D4A7 /* FilteredTextBox.h in Headers */ = {isa = PBXBuildFile; fileRef = 57F6605DD76200F7754B82B3 /* FilteredTextBox.h */; };
+		537CDE7CD60980FCCB002F51 /* Trackbar.h in Headers */ = {isa = PBXBuildFile; fileRef = A2D523B9F43AB54C6F0D4DDA /* Trackbar.h */; };
+		371BE616BD02E507ECD8E8E7 /* BitmapGraphics.h in Headers */ = {isa = PBXBuildFile; fileRef = C1A1FC27834BC05BD0FD5AC6 /* BitmapGraphics.h */; };
+		CF1EE4FA816A5B580222FA81 /* notification_handler.h in Headers */ = {isa = PBXBuildFile; fileRef = AD092837E2225B4D561C5363 /* notification_handler.h */; };
+		C93A308CC13E281536BDF968 /* WindowFinder.h in Headers */ = {isa = PBXBuildFile; fileRef = 4AAAA41B9551403E94064056 /* WindowFinder.h */; };
+		3D181C754117C6685BD38CC9 /* WindowProcHolder.h in Headers */ = {isa = PBXBuildFile; fileRef = 4BE94BA88A906E4531C56B73 /* WindowProcHolder.h */; };
+		4DD76A8F6B67F1622F9E17A5 /* MessageWindow.h in Headers */ = {isa = PBXBuildFile; fileRef = 8E56D75E72F51A3E3719AA07 /* MessageWindow.h */; };
+		DFC530FFD5C3286D860A57C8 /* Pen.h in Headers */ = {isa = PBXBuildFile; fileRef = DA0A884701128FB81100CB0A /* Pen.h */; };
+		BBA3C000E9139ADA0496A62C /* ProgressBar.h in Headers */ = {isa = PBXBuildFile; fileRef = FF37BBF93D0073F0901F0848 /* ProgressBar.h */; };
+		C93052126871C2D88FA60AEF /* TabContainer.h in Headers */ = {isa = PBXBuildFile; fileRef = 117DED61D7FBC23F67E353D5 /* TabContainer.h */; };
+		0BAEE495355B10CB74DF58AF /* KeyboardLayout.h in Headers */ = {isa = PBXBuildFile; fileRef = B36B8D8D32E022BDB6E40C8C /* KeyboardLayout.h */; };
+		FC4A8C9AA9C43D42EB779890 /* Toolbar.h in Headers */ = {isa = PBXBuildFile; fileRef = 7B1656C89E388450519E3189 /* Toolbar.h */; };
+		DA4674F81EE0D47946D3B64D /* BalloonTip.h in Headers */ = {isa = PBXBuildFile; fileRef = 2FDEB464192380D9D73F74CD /* BalloonTip.h */; };
+		6A0CF978D51646BDB97C9A89 /* DeviceContext.h in Headers */ = {isa = PBXBuildFile; fileRef = C677B64CBE5D941EFBD487A8 /* DeviceContext.h */; };
+		6BCEBD7921C6F1826CD599F5 /* TabControl.h in Headers */ = {isa = PBXBuildFile; fileRef = B78B096253C779B4420E9294 /* TabControl.h */; };
+		8FECACF4EB7EAAAAC5C93F44 /* SolidBrush.h in Headers */ = {isa = PBXBuildFile; fileRef = C554485A41C808E20FE25B0D /* SolidBrush.h */; };
+		28B44720AA1794A9BBBD25C2 /* Menu.h in Headers */ = {isa = PBXBuildFile; fileRef = BEB5ED74CD8307BBDC84B2BF /* Menu.h */; };
+		A8763C661322BF25B4A343EF /* Tab.h in Headers */ = {isa = PBXBuildFile; fileRef = 5A46A81E7567FBC6C1D8B611 /* Tab.h */; };
+		67606846F4D3CBF6CACEFFD6 /* ResourceLoader.h in Headers */ = {isa = PBXBuildFile; fileRef = D01AD18E19D4A40159CD9BF3 /* ResourceLoader.h */; };
+		38B534B03BD78CE1F4B074E1 /* Tooltip.h in Headers */ = {isa = PBXBuildFile; fileRef = FD97DABAADE4F66138E595EE /* Tooltip.h */; };
+		86D2F402203FF34481ECF78B /* ScrollBar.h in Headers */ = {isa = PBXBuildFile; fileRef = 5A9726DE58FC68FBCEDE518E /* ScrollBar.h */; };
+		75B9E5E6BBD31ECDA1931AEE /* Graphics.h in Headers */ = {isa = PBXBuildFile; fileRef = 76671273203720867F142065 /* Graphics.h */; };
+		F7AEB248412F25DC6372EA4A /* SpinControl.h in Headers */ = {isa = PBXBuildFile; fileRef = B5458EDF267BEFA606DB567B /* SpinControl.h */; };
+		995963DFB2799AD6FD00BF4F /* Cursor.h in Headers */ = {isa = PBXBuildFile; fileRef = 2BF637768074FB67220A7D9D /* Cursor.h */; };
+		F1D932E2C8152439B13F4090 /* CheckBox.h in Headers */ = {isa = PBXBuildFile; fileRef = 7FFA40CDDE1097D2A50471B0 /* CheckBox.h */; };
+		E5897A12CC06044ED1A98B54 /* Window.h in Headers */ = {isa = PBXBuildFile; fileRef = 9C5C93467ED81B5BAD4659F5 /* Window.h */; };
+		E2344D00D8D86A3844D14BA3 /* CommonControlsEx.h in Headers */ = {isa = PBXBuildFile; fileRef = A4FD4844F4080C12AA9F1F15 /* CommonControlsEx.h */; };
+		E7514280AA95A04E2C157211 /* NotifyIcon.h in Headers */ = {isa = PBXBuildFile; fileRef = 11D558B126411F96569470C1 /* NotifyIcon.h */; };
+		0A390A9BA7C3AC5A5751B115 /* GraphicsObject.h in Headers */ = {isa = PBXBuildFile; fileRef = F13B6EC889DDA2B360750743 /* GraphicsObject.h */; };
+		4E8EF58D4D28639054F8315A /* ImagedButton.h in Headers */ = {isa = PBXBuildFile; fileRef = 7CDA54AA87C2AE3687CF2F38 /* ImagedButton.h */; };
+		C598410C19003599A0357C98 /* Font.h in Headers */ = {isa = PBXBuildFile; fileRef = 24279EC56455376FD58B284D /* Font.h */; };
+		EA21A1106FC1CDD3C0E0678D /* Dialog.h in Headers */ = {isa = PBXBuildFile; fileRef = 5E40ABBC0D8847E84A3FFDA7 /* Dialog.h */; };
+		8ACEE8BBB4B6A66E4ECC9B82 /* Control.h in Headers */ = {isa = PBXBuildFile; fileRef = 1E274D6B5B056BFF9DE76210 /* Control.h */; };
+		C139AA5577EEF8B5ACE22424 /* Brush.h in Headers */ = {isa = PBXBuildFile; fileRef = 8DE2D48F9250B7F94B9B7A1B /* Brush.h */; };
+		E88CABC806D9977EB4418B24 /* StringFilter.h in Headers */ = {isa = PBXBuildFile; fileRef = 5AEAC3DC6BF575D2A93F78BC /* StringFilter.h */; };
+		372914EE67B39EDCBDF6C5DA /* Bitmap.h in Headers */ = {isa = PBXBuildFile; fileRef = 304F05017401763C5D1096A3 /* Bitmap.h */; };
+		E91ACA79E161B59D8B5C04C6 /* ListBox.h in Headers */ = {isa = PBXBuildFile; fileRef = 01B350C4461C24A2CA69F22F /* ListBox.h */; };
+		CD0B64141634B3CA87C859E7 /* Framebuffer.h in Headers */ = {isa = PBXBuildFile; fileRef = C26566D16C7B1C05D6C5E858 /* Framebuffer.h */; };
+		AD349E8F37F6398E443C8DB2 /* DibSection.h in Headers */ = {isa = PBXBuildFile; fileRef = 211CD1C334CB4BEFF0ECF182 /* DibSection.h */; };
+		FAD6DED70F8A2EBFAB85ECF8 /* NotifyIconWindow.h in Headers */ = {isa = PBXBuildFile; fileRef = DF12FCA34BF64729C8BAE5F8 /* NotifyIconWindow.h */; };
+		E19B0389213CED377F75EF71 /* DibFrameBuffer.h in Headers */ = {isa = PBXBuildFile; fileRef = CC2C2C338392A0BFF10F5154 /* DibFrameBuffer.h */; };
+		53DC64672F35A3212AC92A58 /* ImageList.h in Headers */ = {isa = PBXBuildFile; fileRef = F9273E1D0DAD63F318694CEF /* ImageList.h */; };
+		37DFE03773ADBAB4A942998C /* ListView.h in Headers */ = {isa = PBXBuildFile; fileRef = 9525ECB84AE352F09B4E7562 /* ListView.h */; };
+		6C25D0339321A64D6F743A14 /* TextBox.h in Headers */ = {isa = PBXBuildFile; fileRef = D4A9CB151A96A1A8FB23E576 /* TextBox.h */; };
+		D9EE58F1AB9C4F60473B9725 /* SystemMetrics.h in Headers */ = {isa = PBXBuildFile; fileRef = CEC48EA2A9243FBFA19E166F /* SystemMetrics.h */; };
+		7C99EC998314771440AFB24B /* libacme.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = 6F046C22A12642143C5A7472 /* libacme.dylib */; };
+		ECC3DB0B4373A6EC1A366324 /* Path.h in Headers */ = {isa = PBXBuildFile; fileRef = AB0D0A954A41E51DB62A67AA /* Path.h */; };
+		79187120E25CB982F46FB37B /* Path.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9AE6444B5CEDD3312ECBA42 /* Path.cpp */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		5AC9D0FA3328025A467FE09D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F1EB9E384D874F4707077298 /* subsystem_bsd_sockets.xcodeproj */;
+			proxyType = 2;
+			remoteGlobalIDString = AD8084760B18FA3A7F39A2E5;
+			remoteInfo = subsystem_bsd_sockets;
+		};
+		818798EFF836A685D8BCF4F6 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F1EB9E384D874F4707077298 /* subsystem_bsd_sockets.xcodeproj */;
+			proxyType = 1;
+			remoteGlobalIDString = F2250FDA229F34BB9C3D59A5;
+			remoteInfo = subsystem_bsd_sockets;
+		};
+		58B91F07CECC1EC290F02EB5 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 842D0527206486F25CDEF8A0 /* apex.xcodeproj */;
+			proxyType = 1;
+			remoteGlobalIDString = 322D0E62CE15140CD4F7930A;
+			remoteInfo = apex;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		AC38B0CEA573BBC9D95CD362 /* libsubsystem.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; path = libsubsystem.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
+		F1EB9E384D874F4707077298 /* subsystem_bsd_sockets.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; name = subsystem_bsd_sockets.xcodeproj; path = ../subsystem_bsd_sockets/subsystem_bsd_sockets.xcodeproj; sourceTree = SOURCE_ROOT; };
+		597DCE23D06A9FC4E3E0A64E /* _.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = _.h; sourceTree = "<group>"; };
+		ECDBE1CAE2EC0641EFA7D932 /* _.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = _.cpp; sourceTree = "<group>"; };
+		BC53BC20945D4768BAC2AF8C /* _____debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "_____debug.xcconfig"; sourceTree = "<group>"; };
+		90422FB31BC517922651327C /* _____release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "_____release.xcconfig"; sourceTree = "<group>"; };
+		0202B5291486950BFCE95E4D /* _common_header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = _common_header.h; sourceTree = "<group>"; };
+		6DA7026E8E39356DCCD4DF83 /* platform.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = platform.h; sourceTree = "<group>"; };
+		6CBAA09AFCAE7D6E707AE3A3 /* platform.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = platform.cpp; sourceTree = "<group>"; };
+		6AA519AAE619E679B3CBB078 /* _.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = _.h; sourceTree = "<group>"; };
+		304F05017401763C5D1096A3 /* Bitmap.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Bitmap.h; sourceTree = "<group>"; };
+		8DFC72E756CE375F47EB4DC1 /* Bitmap.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Bitmap.cpp; sourceTree = "<group>"; };
+		C1A1FC27834BC05BD0FD5AC6 /* BitmapGraphics.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = BitmapGraphics.h; sourceTree = "<group>"; };
+		82FA19A4E0AB94B25F1294B5 /* BitmapGraphics.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = BitmapGraphics.cpp; sourceTree = "<group>"; };
+		8DE2D48F9250B7F94B9B7A1B /* Brush.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Brush.h; sourceTree = "<group>"; };
+		94ED429CEC3087B267ADBA16 /* Brush.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Brush.cpp; sourceTree = "<group>"; };
+		2BF637768074FB67220A7D9D /* Cursor.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Cursor.h; sourceTree = "<group>"; };
+		4B1D98EE81444FF9E8B5B109 /* Cursor.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Cursor.cpp; sourceTree = "<group>"; };
+		C677B64CBE5D941EFBD487A8 /* DeviceContext.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = DeviceContext.h; sourceTree = "<group>"; };
+		2E79B06C15312EAF8CB67AA9 /* DeviceContext.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = DeviceContext.cpp; sourceTree = "<group>"; };
+		24279EC56455376FD58B284D /* Font.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Font.h; sourceTree = "<group>"; };
+		742B38E62D450F72DF26F666 /* Font.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Font.cpp; sourceTree = "<group>"; };
+		76671273203720867F142065 /* Graphics.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Graphics.h; sourceTree = "<group>"; };
+		6201EC687EA3A58C85D5DFA4 /* Graphics.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Graphics.cpp; sourceTree = "<group>"; };
+		F13B6EC889DDA2B360750743 /* GraphicsObject.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GraphicsObject.h; sourceTree = "<group>"; };
+		E38A41014F7348108DD46440 /* GraphicsObject.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = GraphicsObject.cpp; sourceTree = "<group>"; };
+		78F3E17F3130E1BCC65B5A6F /* Icon.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Icon.h; sourceTree = "<group>"; };
+		D41DE70EC1A06B7E2DA23725 /* Icon.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Icon.cpp; sourceTree = "<group>"; };
+		DA0A884701128FB81100CB0A /* Pen.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Pen.h; sourceTree = "<group>"; };
+		C92F93006F4DACE535F328C6 /* Pen.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Pen.cpp; sourceTree = "<group>"; };
+		C554485A41C808E20FE25B0D /* SolidBrush.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SolidBrush.h; sourceTree = "<group>"; };
+		366F12C5A80F4BAC41FBF6A4 /* SolidBrush.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SolidBrush.cpp; sourceTree = "<group>"; };
+		CC2C2C338392A0BFF10F5154 /* DibFrameBuffer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = DibFrameBuffer.h; sourceTree = "<group>"; };
+		504740C0AC41D90854BAA209 /* DibFrameBuffer.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = DibFrameBuffer.cpp; sourceTree = "<group>"; };
+		211CD1C334CB4BEFF0ECF182 /* DibSection.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = DibSection.h; sourceTree = "<group>"; };
+		E61290289796D59CA09DF839 /* DibSection.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = DibSection.cpp; sourceTree = "<group>"; };
+		C26566D16C7B1C05D6C5E858 /* Framebuffer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Framebuffer.h; sourceTree = "<group>"; };
+		D661D9B54296F25F4FF8DE5A /* Framebuffer.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Framebuffer.cpp; sourceTree = "<group>"; };
+		2FDEB464192380D9D73F74CD /* BalloonTip.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = BalloonTip.h; sourceTree = "<group>"; };
+		E7C8CC8852CF9144028B2771 /* BalloonTip.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = BalloonTip.cpp; sourceTree = "<group>"; };
+		7FFA40CDDE1097D2A50471B0 /* CheckBox.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = CheckBox.h; sourceTree = "<group>"; };
+		E3BD38A6B3CD4D7669375776 /* CheckBox.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = CheckBox.cpp; sourceTree = "<group>"; };
+		2FCB85E4AACF421C1CACD348 /* ComboBox.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ComboBox.h; sourceTree = "<group>"; };
+		9AB394B1661020421723D8C2 /* ComboBox.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ComboBox.cpp; sourceTree = "<group>"; };
+		A4FD4844F4080C12AA9F1F15 /* CommonControlsEx.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = CommonControlsEx.h; sourceTree = "<group>"; };
+		330EDEC25D278DCC9AB4C219 /* CommonControlsEx.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = CommonControlsEx.cpp; sourceTree = "<group>"; };
+		1E274D6B5B056BFF9DE76210 /* Control.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Control.h; sourceTree = "<group>"; };
+		B13010A255B3A59BC8023AD2 /* Control.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Control.cpp; sourceTree = "<group>"; };
+		5E40ABBC0D8847E84A3FFDA7 /* Dialog.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Dialog.h; sourceTree = "<group>"; };
+		BD6E9F73A8023C873D430044 /* Dialog.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Dialog.cpp; sourceTree = "<group>"; };
+		57F6605DD76200F7754B82B3 /* FilteredTextBox.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = FilteredTextBox.h; sourceTree = "<group>"; };
+		EBAC2678E5C1E31BE6677395 /* FilteredTextBox.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = FilteredTextBox.cpp; sourceTree = "<group>"; };
+		7CDA54AA87C2AE3687CF2F38 /* ImagedButton.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ImagedButton.h; sourceTree = "<group>"; };
+		124036BC51B543F5091424FE /* ImagedButton.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ImagedButton.cpp; sourceTree = "<group>"; };
+		F9273E1D0DAD63F318694CEF /* ImageList.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ImageList.h; sourceTree = "<group>"; };
+		2FE64A147576A854794547DC /* ImageList.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ImageList.cpp; sourceTree = "<group>"; };
+		B36B8D8D32E022BDB6E40C8C /* KeyboardLayout.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KeyboardLayout.h; sourceTree = "<group>"; };
+		FCFA352A3CD3E97C32F19735 /* KeyboardLayout.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = KeyboardLayout.cpp; sourceTree = "<group>"; };
+		01B350C4461C24A2CA69F22F /* ListBox.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ListBox.h; sourceTree = "<group>"; };
+		4F674E071707B46AED25F357 /* ListBox.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ListBox.cpp; sourceTree = "<group>"; };
+		9525ECB84AE352F09B4E7562 /* ListView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ListView.h; sourceTree = "<group>"; };
+		D2C873629A2E1CD4DCE5369B /* ListView.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ListView.cpp; sourceTree = "<group>"; };
+		BEB5ED74CD8307BBDC84B2BF /* Menu.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Menu.h; sourceTree = "<group>"; };
+		631E76D2C68474E1BEBA82B5 /* Menu.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Menu.cpp; sourceTree = "<group>"; };
+		8E56D75E72F51A3E3719AA07 /* MessageWindow.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = MessageWindow.h; sourceTree = "<group>"; };
+		9D5CB04C76CB2DB3375FAAD9 /* MessageWindow.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = MessageWindow.cpp; sourceTree = "<group>"; };
+		AD092837E2225B4D561C5363 /* notification_handler.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = notification_handler.h; sourceTree = "<group>"; };
+		CCA4091990A28457E43DFF11 /* notification_handler.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = notification_handler.cpp; sourceTree = "<group>"; };
+		11D558B126411F96569470C1 /* NotifyIcon.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NotifyIcon.h; sourceTree = "<group>"; };
+		B6E92FDD0BF06B01A1BC1648 /* NotifyIcon.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = NotifyIcon.cpp; sourceTree = "<group>"; };
+		DF12FCA34BF64729C8BAE5F8 /* NotifyIconWindow.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = NotifyIconWindow.h; sourceTree = "<group>"; };
+		227D7945C7BB38C5C8C407EF /* NotifyIconWindow.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = NotifyIconWindow.cpp; sourceTree = "<group>"; };
+		FF37BBF93D0073F0901F0848 /* ProgressBar.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ProgressBar.h; sourceTree = "<group>"; };
+		B3A510011C58C1D44CFA5C1C /* ProgressBar.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ProgressBar.cpp; sourceTree = "<group>"; };
+		5A9726DE58FC68FBCEDE518E /* ScrollBar.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ScrollBar.h; sourceTree = "<group>"; };
+		6CC8FA66480AF4063FD3EF0B /* ScrollBar.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ScrollBar.cpp; sourceTree = "<group>"; };
+		B5458EDF267BEFA606DB567B /* SpinControl.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SpinControl.h; sourceTree = "<group>"; };
+		1C231BA4B00C0B4D6D1DEC02 /* SpinControl.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SpinControl.cpp; sourceTree = "<group>"; };
+		5AEAC3DC6BF575D2A93F78BC /* StringFilter.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = StringFilter.h; sourceTree = "<group>"; };
+		12ED1B6211DEBAC4889628EA /* StringFilter.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = StringFilter.cpp; sourceTree = "<group>"; };
+		CEC48EA2A9243FBFA19E166F /* SystemMetrics.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SystemMetrics.h; sourceTree = "<group>"; };
+		62FC33BDA4D11DDB1E27F98B /* SystemMetrics.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SystemMetrics.cpp; sourceTree = "<group>"; };
+		5A46A81E7567FBC6C1D8B611 /* Tab.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Tab.h; sourceTree = "<group>"; };
+		A8CF2DDC4D926334C815995C /* Tab.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Tab.cpp; sourceTree = "<group>"; };
+		117DED61D7FBC23F67E353D5 /* TabContainer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = TabContainer.h; sourceTree = "<group>"; };
+		60E9BF9393EB5D10BEC6FB60 /* TabContainer.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = TabContainer.cpp; sourceTree = "<group>"; };
+		B78B096253C779B4420E9294 /* TabControl.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = TabControl.h; sourceTree = "<group>"; };
+		1772DD15F55C1C19414BA4A9 /* TabControl.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = TabControl.cpp; sourceTree = "<group>"; };
+		D4A9CB151A96A1A8FB23E576 /* TextBox.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = TextBox.h; sourceTree = "<group>"; };
+		61C34E72CB0B48E62AAC502B /* TextBox.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = TextBox.cpp; sourceTree = "<group>"; };
+		7B1656C89E388450519E3189 /* Toolbar.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Toolbar.h; sourceTree = "<group>"; };
+		5464F419BB9C4A2883664CA7 /* Toolbar.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Toolbar.cpp; sourceTree = "<group>"; };
+		FD97DABAADE4F66138E595EE /* Tooltip.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Tooltip.h; sourceTree = "<group>"; };
+		6C7251F1109FD246EFD6D52B /* Tooltip.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Tooltip.cpp; sourceTree = "<group>"; };
+		A2D523B9F43AB54C6F0D4DDA /* Trackbar.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Trackbar.h; sourceTree = "<group>"; };
+		27FF870E41D15149C7052307 /* Trackbar.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Trackbar.cpp; sourceTree = "<group>"; };
+		9C5C93467ED81B5BAD4659F5 /* Window.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Window.h; sourceTree = "<group>"; };
+		86A0FB6E68D4DE6DBE8ABDD8 /* Window.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Window.cpp; sourceTree = "<group>"; };
+		4AAAA41B9551403E94064056 /* WindowFinder.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = WindowFinder.h; sourceTree = "<group>"; };
+		180A90DC141FB730E3ED0856 /* WindowFinder.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = WindowFinder.cpp; sourceTree = "<group>"; };
+		4BE94BA88A906E4531C56B73 /* WindowProcHolder.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = WindowProcHolder.h; sourceTree = "<group>"; };
+		6B11D1757E1AE7427E1DBB5A /* WindowProcHolder.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = WindowProcHolder.cpp; sourceTree = "<group>"; };
+		D01AD18E19D4A40159CD9BF3 /* ResourceLoader.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ResourceLoader.h; sourceTree = "<group>"; };
+		B19C8F942154237540C6C350 /* ResourceLoader.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ResourceLoader.cpp; sourceTree = "<group>"; };
+		45942E655B200350B85D5BBA /* subsystem.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = subsystem.h; sourceTree = "<group>"; };
+		C104603B3A532C9F38B4D4A0 /* subsystem.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = subsystem.cpp; sourceTree = "<group>"; };
+		6F046C22A12642143C5A7472 /* libacme.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; path = libacme.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
+		BDB8A8CEF99E3D79D73FEEA8 /* libinnate_subsystem.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = libinnate_subsystem.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
+		842D0527206486F25CDEF8A0 /* apex.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; name = apex.xcodeproj; path = ../apex/apex.xcodeproj; sourceTree = SOURCE_ROOT; };
+		AB0D0A954A41E51DB62A67AA /* Path.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Path.h; sourceTree = "<group>"; };
+		F9AE6444B5CEDD3312ECBA42 /* Path.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Path.cpp; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		B4383948820421AA21D823B5 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C87612CB3568828AEA535D4E /* libsubsystem.dylib in Frameworks */,
+				317F16D5C48AAEC4B723B6B1 /* libsubsystem_bsd_sockets.dylib in Frameworks */,
+				7C99EC998314771440AFB24B /* libacme.dylib in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		B0D474D6FB305359B653B72F /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				0C8C0791A98295E578853CD7 /* libsubsystem_bsd_sockets.dylib */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		25F640C4CBF454FF87DD6354 /* innate_subsystem */ = {
+			isa = PBXGroup;
+			children = (
+				ED353BFD9BAEE71F02E39224 /* drawing */,
+				36CB158F451CB96C99DD62DA /* framebuffer */,
+				EE29BAEB688B40C8BEAC0E11 /* gui */,
+				AD111899C7A62B65D0558B6D /* platform */,
+				BC53BC20945D4768BAC2AF8C /* _____debug.xcconfig */,
+				90422FB31BC517922651327C /* _____release.xcconfig */,
+				597DCE23D06A9FC4E3E0A64E /* _.h */,
+				ECDBE1CAE2EC0641EFA7D932 /* _.cpp */,
+				0202B5291486950BFCE95E4D /* _common_header.h */,
+				6DA7026E8E39356DCCD4DF83 /* platform.h */,
+				6CBAA09AFCAE7D6E707AE3A3 /* platform.cpp */,
+			);
+			name = innate_subsystem;
+			sourceTree = "<group>";
+		};
+		ED353BFD9BAEE71F02E39224 /* drawing */ = {
+			isa = PBXGroup;
+			children = (
+				6AA519AAE619E679B3CBB078 /* _.h */,
+				304F05017401763C5D1096A3 /* Bitmap.h */,
+				8DFC72E756CE375F47EB4DC1 /* Bitmap.cpp */,
+				C1A1FC27834BC05BD0FD5AC6 /* BitmapGraphics.h */,
+				82FA19A4E0AB94B25F1294B5 /* BitmapGraphics.cpp */,
+				8DE2D48F9250B7F94B9B7A1B /* Brush.h */,
+				94ED429CEC3087B267ADBA16 /* Brush.cpp */,
+				2BF637768074FB67220A7D9D /* Cursor.h */,
+				4B1D98EE81444FF9E8B5B109 /* Cursor.cpp */,
+				C677B64CBE5D941EFBD487A8 /* DeviceContext.h */,
+				2E79B06C15312EAF8CB67AA9 /* DeviceContext.cpp */,
+				24279EC56455376FD58B284D /* Font.h */,
+				742B38E62D450F72DF26F666 /* Font.cpp */,
+				76671273203720867F142065 /* Graphics.h */,
+				6201EC687EA3A58C85D5DFA4 /* Graphics.cpp */,
+				F13B6EC889DDA2B360750743 /* GraphicsObject.h */,
+				E38A41014F7348108DD46440 /* GraphicsObject.cpp */,
+				78F3E17F3130E1BCC65B5A6F /* Icon.h */,
+				D41DE70EC1A06B7E2DA23725 /* Icon.cpp */,
+				AB0D0A954A41E51DB62A67AA /* Path.h */,
+				F9AE6444B5CEDD3312ECBA42 /* Path.cpp */,
+				DA0A884701128FB81100CB0A /* Pen.h */,
+				C92F93006F4DACE535F328C6 /* Pen.cpp */,
+				C554485A41C808E20FE25B0D /* SolidBrush.h */,
+				366F12C5A80F4BAC41FBF6A4 /* SolidBrush.cpp */,
+			);
+			path = drawing;
+			sourceTree = "<group>";
+		};
+		36CB158F451CB96C99DD62DA /* framebuffer */ = {
+			isa = PBXGroup;
+			children = (
+				CC2C2C338392A0BFF10F5154 /* DibFrameBuffer.h */,
+				504740C0AC41D90854BAA209 /* DibFrameBuffer.cpp */,
+				211CD1C334CB4BEFF0ECF182 /* DibSection.h */,
+				E61290289796D59CA09DF839 /* DibSection.cpp */,
+				C26566D16C7B1C05D6C5E858 /* Framebuffer.h */,
+				D661D9B54296F25F4FF8DE5A /* Framebuffer.cpp */,
+			);
+			path = framebuffer;
+			sourceTree = "<group>";
+		};
+		EE29BAEB688B40C8BEAC0E11 /* gui */ = {
+			isa = PBXGroup;
+			children = (
+				2FDEB464192380D9D73F74CD /* BalloonTip.h */,
+				E7C8CC8852CF9144028B2771 /* BalloonTip.cpp */,
+				7FFA40CDDE1097D2A50471B0 /* CheckBox.h */,
+				E3BD38A6B3CD4D7669375776 /* CheckBox.cpp */,
+				2FCB85E4AACF421C1CACD348 /* ComboBox.h */,
+				9AB394B1661020421723D8C2 /* ComboBox.cpp */,
+				A4FD4844F4080C12AA9F1F15 /* CommonControlsEx.h */,
+				330EDEC25D278DCC9AB4C219 /* CommonControlsEx.cpp */,
+				1E274D6B5B056BFF9DE76210 /* Control.h */,
+				B13010A255B3A59BC8023AD2 /* Control.cpp */,
+				5E40ABBC0D8847E84A3FFDA7 /* Dialog.h */,
+				BD6E9F73A8023C873D430044 /* Dialog.cpp */,
+				57F6605DD76200F7754B82B3 /* FilteredTextBox.h */,
+				EBAC2678E5C1E31BE6677395 /* FilteredTextBox.cpp */,
+				7CDA54AA87C2AE3687CF2F38 /* ImagedButton.h */,
+				124036BC51B543F5091424FE /* ImagedButton.cpp */,
+				F9273E1D0DAD63F318694CEF /* ImageList.h */,
+				2FE64A147576A854794547DC /* ImageList.cpp */,
+				B36B8D8D32E022BDB6E40C8C /* KeyboardLayout.h */,
+				FCFA352A3CD3E97C32F19735 /* KeyboardLayout.cpp */,
+				01B350C4461C24A2CA69F22F /* ListBox.h */,
+				4F674E071707B46AED25F357 /* ListBox.cpp */,
+				9525ECB84AE352F09B4E7562 /* ListView.h */,
+				D2C873629A2E1CD4DCE5369B /* ListView.cpp */,
+				BEB5ED74CD8307BBDC84B2BF /* Menu.h */,
+				631E76D2C68474E1BEBA82B5 /* Menu.cpp */,
+				8E56D75E72F51A3E3719AA07 /* MessageWindow.h */,
+				9D5CB04C76CB2DB3375FAAD9 /* MessageWindow.cpp */,
+				AD092837E2225B4D561C5363 /* notification_handler.h */,
+				CCA4091990A28457E43DFF11 /* notification_handler.cpp */,
+				11D558B126411F96569470C1 /* NotifyIcon.h */,
+				B6E92FDD0BF06B01A1BC1648 /* NotifyIcon.cpp */,
+				DF12FCA34BF64729C8BAE5F8 /* NotifyIconWindow.h */,
+				227D7945C7BB38C5C8C407EF /* NotifyIconWindow.cpp */,
+				FF37BBF93D0073F0901F0848 /* ProgressBar.h */,
+				B3A510011C58C1D44CFA5C1C /* ProgressBar.cpp */,
+				5A9726DE58FC68FBCEDE518E /* ScrollBar.h */,
+				6CC8FA66480AF4063FD3EF0B /* ScrollBar.cpp */,
+				B5458EDF267BEFA606DB567B /* SpinControl.h */,
+				1C231BA4B00C0B4D6D1DEC02 /* SpinControl.cpp */,
+				5AEAC3DC6BF575D2A93F78BC /* StringFilter.h */,
+				12ED1B6211DEBAC4889628EA /* StringFilter.cpp */,
+				CEC48EA2A9243FBFA19E166F /* SystemMetrics.h */,
+				62FC33BDA4D11DDB1E27F98B /* SystemMetrics.cpp */,
+				5A46A81E7567FBC6C1D8B611 /* Tab.h */,
+				A8CF2DDC4D926334C815995C /* Tab.cpp */,
+				117DED61D7FBC23F67E353D5 /* TabContainer.h */,
+				60E9BF9393EB5D10BEC6FB60 /* TabContainer.cpp */,
+				B78B096253C779B4420E9294 /* TabControl.h */,
+				1772DD15F55C1C19414BA4A9 /* TabControl.cpp */,
+				D4A9CB151A96A1A8FB23E576 /* TextBox.h */,
+				61C34E72CB0B48E62AAC502B /* TextBox.cpp */,
+				7B1656C89E388450519E3189 /* Toolbar.h */,
+				5464F419BB9C4A2883664CA7 /* Toolbar.cpp */,
+				FD97DABAADE4F66138E595EE /* Tooltip.h */,
+				6C7251F1109FD246EFD6D52B /* Tooltip.cpp */,
+				A2D523B9F43AB54C6F0D4DDA /* Trackbar.h */,
+				27FF870E41D15149C7052307 /* Trackbar.cpp */,
+				9C5C93467ED81B5BAD4659F5 /* Window.h */,
+				86A0FB6E68D4DE6DBE8ABDD8 /* Window.cpp */,
+				4AAAA41B9551403E94064056 /* WindowFinder.h */,
+				180A90DC141FB730E3ED0856 /* WindowFinder.cpp */,
+				4BE94BA88A906E4531C56B73 /* WindowProcHolder.h */,
+				6B11D1757E1AE7427E1DBB5A /* WindowProcHolder.cpp */,
+			);
+			path = gui;
+			sourceTree = "<group>";
+		};
+		AD111899C7A62B65D0558B6D /* platform */ = {
+			isa = PBXGroup;
+			children = (
+				D01AD18E19D4A40159CD9BF3 /* ResourceLoader.h */,
+				B19C8F942154237540C6C350 /* ResourceLoader.cpp */,
+				45942E655B200350B85D5BBA /* subsystem.h */,
+				C104603B3A532C9F38B4D4A0 /* subsystem.cpp */,
+			);
+			path = platform;
+			sourceTree = "<group>";
+		};
+		FD54A5FA7315BAB565EEAB8B /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				AC38B0CEA573BBC9D95CD362 /* libsubsystem.dylib */,
+				6F046C22A12642143C5A7472 /* libacme.dylib */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		77CC181F2CE9472EE1C5D669 = {
+			isa = PBXGroup;
+			children = (
+				842D0527206486F25CDEF8A0 /* apex.xcodeproj */,
+				F1EB9E384D874F4707077298 /* subsystem_bsd_sockets.xcodeproj */,
+				25F640C4CBF454FF87DD6354 /* innate_subsystem */,
+				FD54A5FA7315BAB565EEAB8B /* Frameworks */,
+				D3E7E7A9F7B7408F352D3314 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		D3E7E7A9F7B7408F352D3314 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				BDB8A8CEF99E3D79D73FEEA8 /* libinnate_subsystem.dylib */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		ACB1E471C4FD461905BFE66B /* Products */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXHeadersBuildPhase section */
+		380317C1EA9A4C1EC5B2DAB3 /* Headers */ = {
+			isa = PBXHeadersBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F7F70465B44D1DF0C5BBF764 /* _.h in Headers */,
+				AE8D928EEDD1324973B02BC0 /* subsystem.h in Headers */,
+				53A0FB727C5B214A495D748D /* ComboBox.h in Headers */,
+				13422B1C0B6604D16E78FF97 /* Icon.h in Headers */,
+				EC601DC40A810E1DE536D4A7 /* FilteredTextBox.h in Headers */,
+				ECC3DB0B4373A6EC1A366324 /* Path.h in Headers */,
+				537CDE7CD60980FCCB002F51 /* Trackbar.h in Headers */,
+				371BE616BD02E507ECD8E8E7 /* BitmapGraphics.h in Headers */,
+				CF1EE4FA816A5B580222FA81 /* notification_handler.h in Headers */,
+				C93A308CC13E281536BDF968 /* WindowFinder.h in Headers */,
+				3D181C754117C6685BD38CC9 /* WindowProcHolder.h in Headers */,
+				4DD76A8F6B67F1622F9E17A5 /* MessageWindow.h in Headers */,
+				DFC530FFD5C3286D860A57C8 /* Pen.h in Headers */,
+				BBA3C000E9139ADA0496A62C /* ProgressBar.h in Headers */,
+				C93052126871C2D88FA60AEF /* TabContainer.h in Headers */,
+				0BAEE495355B10CB74DF58AF /* KeyboardLayout.h in Headers */,
+				FC4A8C9AA9C43D42EB779890 /* Toolbar.h in Headers */,
+				DA4674F81EE0D47946D3B64D /* BalloonTip.h in Headers */,
+				6A0CF978D51646BDB97C9A89 /* DeviceContext.h in Headers */,
+				6BCEBD7921C6F1826CD599F5 /* TabControl.h in Headers */,
+				8FECACF4EB7EAAAAC5C93F44 /* SolidBrush.h in Headers */,
+				28B44720AA1794A9BBBD25C2 /* Menu.h in Headers */,
+				A8763C661322BF25B4A343EF /* Tab.h in Headers */,
+				67606846F4D3CBF6CACEFFD6 /* ResourceLoader.h in Headers */,
+				38B534B03BD78CE1F4B074E1 /* Tooltip.h in Headers */,
+				86D2F402203FF34481ECF78B /* ScrollBar.h in Headers */,
+				75B9E5E6BBD31ECDA1931AEE /* Graphics.h in Headers */,
+				F7AEB248412F25DC6372EA4A /* SpinControl.h in Headers */,
+				995963DFB2799AD6FD00BF4F /* Cursor.h in Headers */,
+				F1D932E2C8152439B13F4090 /* CheckBox.h in Headers */,
+				E5897A12CC06044ED1A98B54 /* Window.h in Headers */,
+				E2344D00D8D86A3844D14BA3 /* CommonControlsEx.h in Headers */,
+				E7514280AA95A04E2C157211 /* NotifyIcon.h in Headers */,
+				0A390A9BA7C3AC5A5751B115 /* GraphicsObject.h in Headers */,
+				4E8EF58D4D28639054F8315A /* ImagedButton.h in Headers */,
+				C598410C19003599A0357C98 /* Font.h in Headers */,
+				EA21A1106FC1CDD3C0E0678D /* Dialog.h in Headers */,
+				8ACEE8BBB4B6A66E4ECC9B82 /* Control.h in Headers */,
+				C139AA5577EEF8B5ACE22424 /* Brush.h in Headers */,
+				E88CABC806D9977EB4418B24 /* StringFilter.h in Headers */,
+				372914EE67B39EDCBDF6C5DA /* Bitmap.h in Headers */,
+				E91ACA79E161B59D8B5C04C6 /* ListBox.h in Headers */,
+				CD0B64141634B3CA87C859E7 /* Framebuffer.h in Headers */,
+				AD349E8F37F6398E443C8DB2 /* DibSection.h in Headers */,
+				FAD6DED70F8A2EBFAB85ECF8 /* NotifyIconWindow.h in Headers */,
+				E19B0389213CED377F75EF71 /* DibFrameBuffer.h in Headers */,
+				53DC64672F35A3212AC92A58 /* ImageList.h in Headers */,
+				37DFE03773ADBAB4A942998C /* ListView.h in Headers */,
+				6C25D0339321A64D6F743A14 /* TextBox.h in Headers */,
+				D9EE58F1AB9C4F60473B9725 /* SystemMetrics.h in Headers */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXHeadersBuildPhase section */
+
+/* Begin PBXNativeTarget section */
+		E7095739B7C6EA2E4B61B32D /* innate_subsystem */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2C1B9E9C9B4260C55734BA17 /* Build configuration list for PBXNativeTarget "innate_subsystem" */;
+			buildPhases = (
+				380317C1EA9A4C1EC5B2DAB3 /* Headers */,
+				6B58E831EA4505BDB44555C6 /* Sources */,
+				B4383948820421AA21D823B5 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7C9A8F09244A19F21BD7AECC /* PBXTargetDependency */,
+				153205C891961B9D65A38928 /* PBXTargetDependency */,
+			);
+			name = innate_subsystem;
+			packageProductDependencies = (
+			);
+			productName = innate_subsystem;
+			productReference = BDB8A8CEF99E3D79D73FEEA8 /* libinnate_subsystem.dylib */;
+			productType = "com.apple.product-type.library.dynamic";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		20063B12772BC1517C9CD659 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 2640;
+				TargetAttributes = {
+					E7095739B7C6EA2E4B61B32D = {
+						CreatedOnToolsVersion = 26.4.1;
+					};
+				};
+			};
+			buildConfigurationList = E32B59646A1F1135EE3144C5 /* Build configuration list for PBXProject "innate_subsystem" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 77CC181F2CE9472EE1C5D669;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = D3E7E7A9F7B7408F352D3314 /* Products */;
+			projectDirPath = "";
+			projectReferences = (
+				{
+					ProductGroup = ACB1E471C4FD461905BFE66B /* Products */;
+					ProjectRef = 842D0527206486F25CDEF8A0 /* apex.xcodeproj */;
+				},
+				{
+					ProductGroup = B0D474D6FB305359B653B72F /* Products */;
+					ProjectRef = F1EB9E384D874F4707077298 /* subsystem_bsd_sockets.xcodeproj */;
+				},
+			);
+			projectRoot = "";
+			targets = (
+				E7095739B7C6EA2E4B61B32D /* innate_subsystem */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXReferenceProxy section */
+		0C8C0791A98295E578853CD7 /* libsubsystem_bsd_sockets.dylib */ = {
+			isa = PBXReferenceProxy;
+			fileType = "compiled.mach-o.dylib";
+			path = libsubsystem_bsd_sockets.dylib;
+			remoteRef = 5AC9D0FA3328025A467FE09D /* PBXContainerItemProxy */;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+/* End PBXReferenceProxy section */
+
+/* Begin PBXSourcesBuildPhase section */
+		6B58E831EA4505BDB44555C6 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3AE341A06DAB7FA3AFA311F4 /* platform.cpp in Sources */,
+				B440297DB4913B6E1A42A889 /* _.cpp in Sources */,
+				9967F0F04D87B5A0ABBFCFD1 /* WindowFinder.cpp in Sources */,
+				79187120E25CB982F46FB37B /* Path.cpp in Sources */,
+				F1F19466F3617FC81F3F16C0 /* Font.cpp in Sources */,
+				47807A2F88C53AB308A7EEA5 /* TabContainer.cpp in Sources */,
+				9A4FEEA6935A5C15D1179C92 /* BitmapGraphics.cpp in Sources */,
+				85F05CDC4588F99530BB0054 /* Tooltip.cpp in Sources */,
+				3867AD22FA9D4574228A17EB /* ProgressBar.cpp in Sources */,
+				7CF34E9F32C2129D2B1E4397 /* ListBox.cpp in Sources */,
+				E91C9DE9E8797CDA9B8803FF /* notification_handler.cpp in Sources */,
+				07A2FA49DE5F6EEA07D62E4D /* Control.cpp in Sources */,
+				C756DAE51DE25A758B693331 /* Window.cpp in Sources */,
+				A43F7DDFC261FCAA55DB9FD8 /* ScrollBar.cpp in Sources */,
+				072E28DB153CA66DA749E3E8 /* ListView.cpp in Sources */,
+				41BAF3446EC059E516641472 /* DibSection.cpp in Sources */,
+				D67DEDEC91A24B2F1DAF22DA /* Menu.cpp in Sources */,
+				C016A1B4D7ED8CDB43627B90 /* GraphicsObject.cpp in Sources */,
+				D2912469F199BAAB7A4A7BAB /* ResourceLoader.cpp in Sources */,
+				8D2510337DB23D53EC27DEDC /* SolidBrush.cpp in Sources */,
+				F43369C0AD2186F732A9C177 /* MessageWindow.cpp in Sources */,
+				6E0DC06DF0EEC4B6E5325C9F /* DibFrameBuffer.cpp in Sources */,
+				EBC18808EF9BB1CFC5C482B7 /* CheckBox.cpp in Sources */,
+				D2560D4A41BDC1E55FF6E9C6 /* Framebuffer.cpp in Sources */,
+				78A1C42086CEBC4F6AE3D5CB /* Brush.cpp in Sources */,
+				DEC55650B744F2DD77434D17 /* Toolbar.cpp in Sources */,
+				A56AF29392E294DF42B92F68 /* BalloonTip.cpp in Sources */,
+				9FBFE52E95206701EAAFC483 /* ImagedButton.cpp in Sources */,
+				80E7F151F0BAF12ACD40F774 /* WindowProcHolder.cpp in Sources */,
+				CC1FC4513F75D5410C706DDC /* DeviceContext.cpp in Sources */,
+				963FB611577CF327AD95D40C /* StringFilter.cpp in Sources */,
+				09457815C233BFE5FBBDBCFE /* Dialog.cpp in Sources */,
+				C3AFD517232305E6FB2C2579 /* Trackbar.cpp in Sources */,
+				EC5BD25A9C539E5381697A29 /* NotifyIconWindow.cpp in Sources */,
+				30FF27653BA468FC6538DB21 /* KeyboardLayout.cpp in Sources */,
+				B9E39C19C7EF7E67E9F1AD9A /* TabControl.cpp in Sources */,
+				859309038C1056D4E0A189E2 /* Icon.cpp in Sources */,
+				FB149F1EDADEDAAFACBAD6E6 /* Cursor.cpp in Sources */,
+				E42E3FA3ACCD1214984347D0 /* Bitmap.cpp in Sources */,
+				3CB20C98CF516D990787FE3A /* SpinControl.cpp in Sources */,
+				D26AB446733F692C0B0144E3 /* subsystem.cpp in Sources */,
+				0B52F4AD319535622B677681 /* SystemMetrics.cpp in Sources */,
+				C7E21F2B0D3D43F0AA90D670 /* CommonControlsEx.cpp in Sources */,
+				F9A401E768E1358BFA61F710 /* Tab.cpp in Sources */,
+				945131C5775FB47E6ACED108 /* Pen.cpp in Sources */,
+				6C96F316906BE3D2DC9EAC41 /* TextBox.cpp in Sources */,
+				5269C1F9744C1A7E6654FB46 /* FilteredTextBox.cpp in Sources */,
+				94E7EA42BCCB4C858BF38066 /* Graphics.cpp in Sources */,
+				1EB837C077642D8EECC55395 /* NotifyIcon.cpp in Sources */,
+				9DA697A2D925E69586B5D1F8 /* ComboBox.cpp in Sources */,
+				4E41F1FA5331D1975B5859F5 /* ImageList.cpp in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		7C9A8F09244A19F21BD7AECC /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = subsystem_bsd_sockets;
+			targetProxy = 818798EFF836A685D8BCF4F6 /* PBXContainerItemProxy */;
+		};
+		153205C891961B9D65A38928 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = apex;
+			targetProxy = 58B91F07CECC1EC290F02EB5 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		1997F1256213476E73A8FC23 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = BC53BC20945D4768BAC2AF8C /* _____debug.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				BUILD_LIBRARY_FOR_DISTRIBUTION = YES;
+				CLANG_ANALYZER_GCD = YES;
+				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
+				CLANG_ANALYZER_MEMORY_MANAGEMENT = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "c++20";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_CPP_STATIC_DESTRUCTORS = YES;
+				CLANG_ENABLE_MODULES = NO;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_STATIC_ANALYZER_MODE = deep;
+				CLANG_STATIC_ANALYZER_MODE_ON_ANALYZE_ACTION = deep;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = NO;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = NO;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = NO;
+				CLANG_WARN_ENUM_CONVERSION = NO;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = NO;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_PRAGMA_PACK = NO;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = NO;
+				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEPLOYMENT_POSTPROCESSING = YES;
+				DEVELOPMENT_TEAM = HS8735NRM5;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				EXCLUDED_ARCHS = "";
+				EXECUTABLE_PREFIX = lib;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(DEVELOPER_FRAMEWORKS_DIR)",
+					"$(WorkspaceDir)/../operating_system/storage-$(PLATFORM_MODIFIER)/$(CONFIGURATION)/framework",
+				);
+				GCC_C_LANGUAGE_STANDARD = c11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_ENABLE_CPP_EXCEPTIONS = YES;
+				GCC_ENABLE_CPP_RTTI = YES;
+				GCC_GENERATE_DEBUGGING_SYMBOLS = YES;
+				GCC_INCREASE_PRECOMPILED_HEADER_SHARING = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PRECOMPILE_PREFIX_HEADER = YES;
+				GCC_PREFIX_HEADER = platform.h;
+				GCC_REUSE_STRINGS = YES;
+				GCC_SYMBOLS_PRIVATE_EXTERN = NO;
+				GCC_VERSION = "";
+				GCC_WARN_64_TO_32_BIT_CONVERSION = NO;
+				"GCC_WARN_64_TO_32_BIT_CONVERSION[arch=*64]" = YES;
+				GCC_WARN_ABOUT_DEPRECATED_FUNCTIONS = NO;
+				GCC_WARN_ABOUT_POINTER_SIGNEDNESS = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = NO;
+				GCC_WARN_UNDECLARED_SELECTOR = NO;
+				GCC_WARN_UNINITIALIZED_AUTOS = NO;
+				GCC_WARN_UNUSED_FUNCTION = NO;
+				GCC_WARN_UNUSED_VARIABLE = NO;
+				HEADER_SEARCH_PATHS = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"@executable_path",
+					"@loader_path",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(WorkspaceDir)/operating_system",
+					"$(WorkspaceDir)/../operating_system/storage-$(PLATFORM_MODIFIER)/$(CONFIGURATION)/library",
+				);
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				OTHER_LDFLAGS = "-all_load";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				RUN_CLANG_STATIC_ANALYZER = NO;
+				SKIP_INSTALL = YES;
+				STRINGS_FILE_OUTPUT_ENCODING = "UTF-8";
+				STRIP_INSTALLED_PRODUCT = NO;
+				SYSTEM_HEADER_SEARCH_PATHS = (
+					"$(WorkspaceDir)/operating_system/operating_system-$(PLATFORM_MODIFIER)/include",
+					"$(WorkspaceDir)/operating_system/operating_system-$(PLATFORM_MODIFIER)/configuration",
+					"$(WorkspaceDir)/port/include",
+					"$(WorkspaceDir)/source/app/include",
+				);
+				USER_HEADER_SEARCH_PATHS = (
+					.,
+					"$(WorkspaceDir)/source",
+					"$(WorkspaceDir)/source/app",
+					"$(WorkspaceDir)/source/app/_include",
+					"$(WorkspaceDir)/operating_system",
+					"$(WorkspaceDir)/operating_system/operating_system-$(PLATFORM_MODIFIER)",
+					"$(WorkspaceDir)/operating_system/operating_system-$(PLATFORM_MODIFIER)/configuration_selection/$(CONFIGURATION)",
+					"$(WorkspaceDir)/port/_",
+					"$(PROJECT_DIR)",
+					"$(PROJECT_DIR)/..",
+					"$(PROJECT_DIR)/../..",
+					"$(HOME)/sensitive/sensitive/include",
+				);
+				USE_HEADERMAP = NO;
+				VALIDATE_PRODUCT = YES;
+				WARNING_CFLAGS = "";
+				WorkspaceDir = "$(SRCROOT)/../../..";
+			};
+			name = Debug;
+		};
+		4ECB9477E3DC3AAC53AFF88A /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 90422FB31BC517922651327C /* _____release.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				BUILD_LIBRARY_FOR_DISTRIBUTION = YES;
+				CLANG_ANALYZER_GCD = YES;
+				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
+				CLANG_ANALYZER_MEMORY_MANAGEMENT = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "c++20";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_CPP_STATIC_DESTRUCTORS = YES;
+				CLANG_ENABLE_MODULES = NO;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_STATIC_ANALYZER_MODE = deep;
+				CLANG_STATIC_ANALYZER_MODE_ON_ANALYZE_ACTION = deep;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = NO;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = NO;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = NO;
+				CLANG_WARN_ENUM_CONVERSION = NO;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = NO;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_PRAGMA_PACK = NO;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = NO;
+				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEPLOYMENT_POSTPROCESSING = YES;
+				DEVELOPMENT_TEAM = HS8735NRM5;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				EXCLUDED_ARCHS = "";
+				EXECUTABLE_PREFIX = lib;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(DEVELOPER_FRAMEWORKS_DIR)",
+					"$(WorkspaceDir)/../operating_system/storage-$(PLATFORM_MODIFIER)/$(CONFIGURATION)/framework",
+				);
+				GCC_C_LANGUAGE_STANDARD = c11;
+				GCC_ENABLE_CPP_EXCEPTIONS = YES;
+				GCC_ENABLE_CPP_RTTI = YES;
+				GCC_GENERATE_DEBUGGING_SYMBOLS = YES;
+				GCC_INCREASE_PRECOMPILED_HEADER_SHARING = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PRECOMPILE_PREFIX_HEADER = YES;
+				GCC_PREFIX_HEADER = platform.h;
+				GCC_REUSE_STRINGS = YES;
+				GCC_VERSION = "";
+				GCC_WARN_64_TO_32_BIT_CONVERSION = NO;
+				"GCC_WARN_64_TO_32_BIT_CONVERSION[arch=*64]" = YES;
+				GCC_WARN_ABOUT_DEPRECATED_FUNCTIONS = NO;
+				GCC_WARN_ABOUT_POINTER_SIGNEDNESS = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = NO;
+				GCC_WARN_UNDECLARED_SELECTOR = NO;
+				GCC_WARN_UNINITIALIZED_AUTOS = NO;
+				GCC_WARN_UNUSED_FUNCTION = NO;
+				GCC_WARN_UNUSED_VARIABLE = NO;
+				HEADER_SEARCH_PATHS = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"@executable_path",
+					"@loader_path",
+				);
+				LIBRARY_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(WorkspaceDir)/operating_system",
+					"$(WorkspaceDir)/../operating_system/storage-$(PLATFORM_MODIFIER)/$(CONFIGURATION)/library",
+				);
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				OTHER_LDFLAGS = "-all_load";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				RUN_CLANG_STATIC_ANALYZER = NO;
+				SKIP_INSTALL = YES;
+				STRINGS_FILE_OUTPUT_ENCODING = "UTF-8";
+				STRIP_INSTALLED_PRODUCT = NO;
+				SYSTEM_HEADER_SEARCH_PATHS = (
+					"$(WorkspaceDir)/operating_system/operating_system-$(PLATFORM_MODIFIER)/include",
+					"$(WorkspaceDir)/operating_system/operating_system-$(PLATFORM_MODIFIER)/configuration",
+					"$(WorkspaceDir)/port/include",
+					"$(WorkspaceDir)/source/app/include",
+				);
+				USER_HEADER_SEARCH_PATHS = (
+					.,
+					"$(WorkspaceDir)/source",
+					"$(WorkspaceDir)/source/app",
+					"$(WorkspaceDir)/source/app/_include",
+					"$(WorkspaceDir)/operating_system",
+					"$(WorkspaceDir)/operating_system/operating_system-$(PLATFORM_MODIFIER)",
+					"$(WorkspaceDir)/operating_system/operating_system-$(PLATFORM_MODIFIER)/configuration_selection/$(CONFIGURATION)",
+					"$(WorkspaceDir)/port/_",
+					"$(PROJECT_DIR)",
+					"$(PROJECT_DIR)/..",
+					"$(PROJECT_DIR)/../..",
+					"$(HOME)/sensitive/sensitive/include",
+				);
+				USE_HEADERMAP = NO;
+				VALIDATE_PRODUCT = YES;
+				WARNING_CFLAGS = "";
+				WorkspaceDir = "$(SRCROOT)/../../..";
+			};
+			name = Release;
+		};
+		3910AE761AFAF3BA1FABF9DA /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ENABLE_HARDENED_RUNTIME = YES;
+				EXECUTABLE_EXTENSION = dylib;
+				MACH_O_TYPE = mh_dylib;
+				PLATFORM_MODIFIER = macos;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		B413ACF47ABC69DBCE468F0B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ENABLE_HARDENED_RUNTIME = YES;
+				EXECUTABLE_EXTENSION = dylib;
+				MACH_O_TYPE = mh_dylib;
+				PLATFORM_MODIFIER = macos;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		E32B59646A1F1135EE3144C5 /* Build configuration list for PBXProject "innate_subsystem" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1997F1256213476E73A8FC23 /* Debug */,
+				4ECB9477E3DC3AAC53AFF88A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		2C1B9E9C9B4260C55734BA17 /* Build configuration list for PBXNativeTarget "innate_subsystem" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3910AE761AFAF3BA1FABF9DA /* Debug */,
+				B413ACF47ABC69DBCE468F0B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 20063B12772BC1517C9CD659 /* Project object */;
+}

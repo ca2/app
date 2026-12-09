@@ -1,6 +1,6 @@
 // LimitedStreams.cpp
 // from 7-zip on 2012-12-23, lunch time
-#include "framework.h"
+#include "platform.h"
 
 
 namespace file
@@ -22,7 +22,7 @@ namespace file
                *processedSize = size;
             return;
          }
-         size = (unsigned int)_size;
+         size = (::u32)_size;
       }
       if (_stream)
          _stream->write(data, size, &size);

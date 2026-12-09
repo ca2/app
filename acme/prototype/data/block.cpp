@@ -1,7 +1,7 @@
 //
 // Created by camilo on 2025-08-30 02:11 <3ThomasBorregaardSorensen!!
 //
-#include "framework.h"
+#include "platform.h"
 #include "block.h"
 #include "acme/filesystem/file/byte2_stream.h"
 
@@ -42,7 +42,7 @@ void block::initialize_get_operation(const ::scoped_string & scopedstrPath,
    void block::byte2_exchange(byte2_stream & stream)
    {
 
-      long long llCallback = 0;
+      ::i64 llCallback = 0;
       if(stream.m_estream == ::file::e_stream_output)
       {
 

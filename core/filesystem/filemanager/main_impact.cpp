@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "data.h"
 #include "main_impact.h"
 #include "left_impact.h"
@@ -62,21 +62,21 @@ namespace filemanager
 
 
 
-   void main_impact::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void main_impact::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      //auto pstyle = get_style(pgraphics);
+      //auto pstyle = get_style(pdraw2dgraphics);
 
       //::color::color crBackground = get_color(pstyle, ::e_element_background);
 
       //if ((crBackground & argb(255, 0, 0, 0)) != 0)
       //{
 
-      //   ::int_rectangle rectangleX;
+      //   ::i32_rectangle rectangleX;
 
       //   this->rectangle(rectangleX);
 
-      //   pgraphics->fill_rectangle(rectangleX, argb(255, 255, 255, 255));
+      //   pdraw2dgraphics->fill_rectangle(rectangleX, argb(255, 255, 255, 255));
 
       //}
 

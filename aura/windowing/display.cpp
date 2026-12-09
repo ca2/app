@@ -1,6 +1,6 @@
 // created by Camilo <3CamiloSasukeThomasBorregaardSoerensen
 // recreated by Camilo 2021-01-28 22:20
-#include "framework.h"
+#include "platform.h"
 #include "acme/exception/interface_only.h"
 #include "acme/parallelization/synchronous_lock.h"
 #include "acme/platform/node.h"
@@ -136,7 +136,7 @@ namespace windowing
 
 
 
-   float display::get_dpi()
+   ::f32 display::get_dpi()
    {
 
       return 96.0;
@@ -224,7 +224,7 @@ namespace windowing
    }
 
 
-   ::collection::index display::get_main_monitor(::int_rectangle & rectangle)
+   ::collection::index display::get_main_monitor(::i32_rectangle & rectangle)
    {
 
       ::collection::index iMainMonitor = get_main_monitor_index();
@@ -241,10 +241,10 @@ namespace windowing
    }
 
 
-   ::int_size display::get_main_monitor_size()
+   ::i32_size display::get_main_monitor_size()
    {
 
-      ::int_rectangle rectangle;
+      ::i32_rectangle rectangle;
 
       get_main_monitor(rectangle);
 
@@ -253,7 +253,7 @@ namespace windowing
    }
 
 
-   ::int_size display::get_main_screen_size()
+   ::i32_size display::get_main_screen_size()
    {
    
       return get_main_monitor_size();
@@ -263,10 +263,10 @@ namespace windowing
       
 
 
-   ::int_rectangle display::get_monitor_union_rectangle()
+   ::i32_rectangle display::get_monitor_union_rectangle()
    {
 
-      ::int_rectangle rectangleUnion;
+      ::i32_rectangle rectangleUnion;
 
       rectangleUnion.left = I32_MAXIMUM;
 
@@ -278,32 +278,34 @@ namespace windowing
 
       for(auto & pmonitor : m_monitora)
       {
+         
+         auto rectangle = pmonitor->monitor_rectangle();
 
-         if (pmonitor->m_rectangle.left < rectangleUnion.left)
+         if (rectangle.left < rectangleUnion.left)
          {
 
-            rectangleUnion.left = pmonitor->m_rectangle.left;
+            rectangleUnion.left = rectangle.left;
 
          }
 
-         if (pmonitor->m_rectangle.top < rectangleUnion.top)
+         if (rectangle.top < rectangleUnion.top)
          {
 
-            rectangleUnion.top = pmonitor->m_rectangle.top;
+            rectangleUnion.top = rectangle.top;
 
          }
 
-         if (pmonitor->m_rectangle.right > rectangleUnion.right)
+         if (rectangle.right > rectangleUnion.right)
          {
 
-            rectangleUnion.right = pmonitor->m_rectangle.right;
+            rectangleUnion.right = rectangle.right;
 
          }
 
-         if (pmonitor->m_rectangle.bottom > rectangleUnion.bottom)
+         if (rectangle.bottom > rectangleUnion.bottom)
          {
 
-            rectangleUnion.bottom = pmonitor->m_rectangle.bottom;
+            rectangleUnion.bottom = rectangle.bottom;
 
          }
 
@@ -342,7 +344,7 @@ namespace windowing
    }
 
 
-   bool display::get_monitor_rectangle(::collection::index iMonitor, ::int_rectangle & rectangle)
+   bool display::get_monitor_rectangle(::collection::index iMonitor, ::i32_rectangle & rectangle)
    {
 
       auto pmonitor = get_monitor(iMonitor);
@@ -361,7 +363,7 @@ namespace windowing
    }
 
 
-   bool display::_get_monitor_rectangle(::collection::index iMonitor, ::int_rectangle & rectangle)
+   bool display::_get_monitor_rectangle(::collection::index iMonitor, ::i32_rectangle & rectangle)
    {
       // if(user() && user()->m_pdesktopenvironment)
       // {
@@ -379,12 +381,12 @@ namespace windowing
    }
 
 
-   ::collection::index  display::get_main_monitor_of_rectangle(const ::int_rectangle &rectangle)
+   ::collection::index  display::get_main_monitor_of_rectangle(const ::i32_rectangle &rectangle)
    {
 
-      ::int_rectangle rectangleMonitor;
+      ::i32_rectangle rectangleMonitor;
 
-      int iMaximumArea = -1;
+      ::i32 iMaximumArea = -1;
 
       ::collection::index iMainMonitor = -1;
 
@@ -393,7 +395,7 @@ namespace windowing
 
          get_monitor_rectangle(i, rectangleMonitor);
 
-         ::int_rectangle rectangleIntersection;
+         ::i32_rectangle rectangleIntersection;
 
          if (rectangleIntersection.intersect(rectangleMonitor, rectangle))
          {
@@ -424,7 +426,7 @@ namespace windowing
    }
 
 
-   bool display::get_desk_monitor_rect(::collection::index iMonitor, ::int_rectangle & rectangle)
+   bool display::get_desk_monitor_rect(::collection::index iMonitor, ::i32_rectangle & rectangle)
    {
 
       return get_monitor_rectangle(iMonitor, rectangle);
@@ -433,7 +435,7 @@ namespace windowing
 
 
 
-   ::collection::index display::get_main_workspace(::int_rectangle & rectangle)
+   ::collection::index display::get_main_workspace(::i32_rectangle & rectangle)
    {
 
       ::collection::index iMainWorkspace = get_main_monitor_index();
@@ -458,7 +460,7 @@ namespace windowing
 //   }
 
 
-   bool display::get_zoomed_window_site(::collection::index iWorkspace, ::int_rectangle & rectangle)
+   bool display::get_zoomed_window_site(::collection::index iWorkspace, ::i32_rectangle & rectangle)
    {
    
       return get_workspace_rectangle(iWorkspace, rectangle);
@@ -466,7 +468,7 @@ namespace windowing
    }
 
 
-   int display::get_zoomed_title_bar_height()
+   ::i32 display::get_zoomed_title_bar_height()
    {
     
       return -1;
@@ -474,7 +476,7 @@ namespace windowing
    }
 
 
-   bool display::get_workspace_rectangle(::collection::index iWorkspace, ::int_rectangle & rectangle)
+   bool display::get_workspace_rectangle(::collection::index iWorkspace, ::i32_rectangle & rectangle)
    {
 
       auto pmonitor = get_monitor(iWorkspace);
@@ -493,7 +495,7 @@ namespace windowing
    }
 
 
-   bool display::_get_workspace_rectangle(::collection::index iWorkspace, ::int_rectangle & rectangle)
+   bool display::_get_workspace_rectangle(::collection::index iWorkspace, ::i32_rectangle & rectangle)
    {
 
       // if(user() && user()->m_pdesktopenvironment)
@@ -521,7 +523,7 @@ namespace windowing
 //   }
 
 
-   bool display::get_desk_workspace_rect(::collection::index iWorkspace, ::int_rectangle & rectangle)
+   bool display::get_desk_workspace_rect(::collection::index iWorkspace, ::i32_rectangle & rectangle)
 
    {
 
@@ -560,12 +562,12 @@ namespace windowing
    }
 
 
-   bool display::workspace_to_monitor(::int_rectangle & rectangleToMonitor, ::collection::index iMonitor, ::collection::index iWorkspace)
+   bool display::workspace_to_monitor(::i32_rectangle & rectangleToMonitor, ::collection::index iMonitor, ::collection::index iWorkspace)
    {
 
-      ::int_rectangle rectangle(rectangleToMonitor);
+      ::i32_rectangle rectangle(rectangleToMonitor);
 
-      ::int_rectangle rectangleWorkspace;
+      ::i32_rectangle rectangleWorkspace;
 
       if (!get_workspace_rectangle(iWorkspace, rectangleWorkspace))
       {
@@ -576,7 +578,7 @@ namespace windowing
 
       rectangle -= rectangleWorkspace.top_left();
 
-      ::int_rectangle rectangleMonitor;
+      ::i32_rectangle rectangleMonitor;
 
       if (!get_monitor_rectangle(iMonitor, rectangleMonitor))
       {
@@ -594,7 +596,7 @@ namespace windowing
    }
 
 
-   bool display::workspace_to_monitor(::int_rectangle & rectangle)
+   bool display::workspace_to_monitor(::i32_rectangle & rectangle)
    {
 
       ::collection::index iWorkspace = get_best_workspace(nullptr, rectangle);
@@ -604,7 +606,7 @@ namespace windowing
    }
 
 
-   bool display::monitor_to_workspace(::int_rectangle & rectangle)
+   bool display::monitor_to_workspace(::i32_rectangle & rectangle)
    {
 
       ::collection::index iMonitor = get_best_monitor(nullptr, rectangle);
@@ -614,12 +616,12 @@ namespace windowing
    }
 
 
-   bool display::monitor_to_workspace(::int_rectangle & rectangleToWorkspace, ::collection::index iWorkspace, ::collection::index iMonitor)
+   bool display::monitor_to_workspace(::i32_rectangle & rectangleToWorkspace, ::collection::index iWorkspace, ::collection::index iMonitor)
    {
 
-      ::int_rectangle rectangle(rectangleToWorkspace);
+      ::i32_rectangle rectangle(rectangleToWorkspace);
 
-      ::int_rectangle rectangleMonitor;
+      ::i32_rectangle rectangleMonitor;
 
       if (!get_monitor_rectangle(iMonitor, rectangleMonitor))
       {
@@ -630,7 +632,7 @@ namespace windowing
 
       rectangle -= rectangleMonitor.top_left();
 
-      ::int_rectangle rectangleWorkspace;
+      ::i32_rectangle rectangleWorkspace;
 
       if (!get_workspace_rectangle(iWorkspace, rectangleWorkspace))
       {
@@ -672,7 +674,7 @@ namespace windowing
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      auto & pmonitor = m_monitora.ø(iMonitor);
+      auto & pmonitor = m_monitora.atø(iMonitor);
 
       if(!pmonitor)
       {
@@ -688,9 +690,7 @@ namespace windowing
 
          }
 
-         pmonitor->m_iIndex = iMonitor;
-
-         pmonitor->m_pdisplay = this;
+         pmonitor->initialize_monitor(this, (::i32) iMonitor);
 
       }
 
@@ -699,7 +699,7 @@ namespace windowing
    }
 
 
-   void display::_on_monitor(int iIndex, const ::int_rectangle & rectangle, const ::int_rectangle & rectangleWorkspace)
+   void display::_on_monitor(::i32 iIndex, const ::i32_rectangle & rectangle, const ::i32_rectangle & rectangleWorkspace)
    {
 
       ::acme::windowing::display::_on_monitor(iIndex, rectangle, rectangleWorkspace);
@@ -722,7 +722,7 @@ namespace windowing
    }
 
 
-   ::int_point display::get_mouse_cursor_position()
+   ::i32_point display::get_mouse_cursor_position()
    {
 
       auto point = _get_mouse_cursor_position();
@@ -734,7 +734,7 @@ namespace windowing
    }
 
 
-   ::int_point display::_get_mouse_cursor_position()
+   ::i32_point display::_get_mouse_cursor_position()
    {
 
       throw interface_only();
@@ -744,7 +744,7 @@ namespace windowing
    }
 
 
-   monitor * display::monitor_hit_test(const ::int_point & point)
+   monitor * display::monitor_hit_test(const ::i32_point & point)
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -771,15 +771,15 @@ namespace windowing
 
 
 
-   void display::get_monitor(int_rectangle_array_base & rectaMonitor, int_rectangle_array_base & rectaIntersect, const int_rectangle & rectangleParam)
+   void display::get_monitor(i32_rectangle_array_base & rectaMonitor, i32_rectangle_array_base & rectaIntersect, const i32_rectangle & rectangleParam)
    {
 
       for (::collection::index iMonitor = 0; iMonitor < get_monitor_count(); iMonitor++)
       {
 
-         ::int_rectangle rectangleIntersect;
+         ::i32_rectangle rectangleIntersect;
 
-         ::int_rectangle rectangleMonitor;
+         ::i32_rectangle rectangleMonitor;
 
          if (get_monitor_rectangle(iMonitor, rectangleMonitor))
          {
@@ -807,14 +807,14 @@ namespace windowing
 
 #define ZONEING_COMPARE ::comparison
 
-   long long g_i_get_best_zoneing = 0;
+   ::i64 g_i_get_best_zoneing = 0;
 
-   ::collection::index display::_get_best_zoneing(::e_display * pedisplay, ::int_rectangle * prectangle, const ::int_rectangle & rectangleRequest, bool bPreserveSize)
+   ::collection::index display::_get_best_zoneing(::e_display * pedisplay, ::i32_rectangle * prectangle, const ::i32_rectangle & rectangleRequest, bool bPreserveSize)
    {
 
-      ::int_rectangle rectangle(rectangleRequest);
+      ::i32_rectangle rectangle(rectangleRequest);
 
-      ::int_rectangle rectangleWorkspace;
+      ::i32_rectangle rectangleWorkspace;
 
       ::collection::index iBestWorkspace = get_best_workspace(&rectangleWorkspace, rectangle);
 
@@ -826,7 +826,7 @@ namespace windowing
 
       auto psystem = system();
 
-      double dMargin = psystem->m_dDpi;
+      ::f64 dMargin = psystem->m_dDpi;
 
       if (ZONEING_COMPARE::is_equal(rectangle.top, rectangleWorkspace.top, dMargin, !(edisplayPrevious & e_display_top)))
       {
@@ -1089,16 +1089,16 @@ namespace windowing
    }
 
 
-   ::collection::index display::get_best_monitor(::int_rectangle * prectangle, const int_rectangle & rectangleParam, const ::user::activation & useractivation, ::user::interaction * puserinteractionCursorPosition)
+   ::collection::index display::get_best_monitor(::i32_rectangle * prectangle, const i32_rectangle & rectangleParam, const ::user::activation & useractivation, ::user::interaction * puserinteractionCursorPosition)
    {
 
       ::collection::index iMatchingMonitor = -1;
 
-      long long iBestArea = -1;
+      ::i64 iBestArea = -1;
 
-      ::int_rectangle rectangleMatch;
+      ::i32_rectangle rectangleMatch;
 
-      ::int_rectangle rectangle(rectangleParam);
+      ::i32_rectangle rectangle(rectangleParam);
 
       if (useractivation & ::user::e_activation_under_mouse_cursor || rectangle.is_null())
       {
@@ -1106,9 +1106,9 @@ namespace windowing
          if(has_readily_gettable_absolute_pointer_position())
          {
 
-            ::int_point pointCursor = get_mouse_cursor_position();
+            ::i32_point pointCursor = get_mouse_cursor_position();
 
-            rectangle.set(pointCursor - ::int_size(5, 5), ::int_size(10, 10));
+            rectangle.set(pointCursor - ::i32_size(5, 5), ::i32_size(10, 10));
 
          }
          else
@@ -1124,7 +1124,7 @@ namespace windowing
 
          }
 
-//         ::int_point pointCursor;
+//         ::i32_point pointCursor;
 //
 //         throw ::exception(todo,
 //            "The window may not be visible yet so no mouse position in it."
@@ -1145,16 +1145,16 @@ namespace windowing
 //
 //         }
 
-         //rectangle.set(pointCursor - ::int_size(5, 5), ::int_size(10, 10));
+         //rectangle.set(pointCursor - ::i32_size(5, 5), ::i32_size(10, 10));
 
       }
 
       for (::collection::index iMonitor = 0; iMonitor < get_monitor_count(); iMonitor++)
       {
 
-         ::int_rectangle rectangleIntersect;
+         ::i32_rectangle rectangleIntersect;
 
-         ::int_rectangle rectangleMonitor;
+         ::i32_rectangle rectangleMonitor;
 
          if (get_monitor_rectangle(iMonitor, rectangleMonitor))
          {
@@ -1208,18 +1208,18 @@ namespace windowing
    }
 
 
-   ::collection::index display::get_best_workspace(::int_rectangle * prectangle, const int_rectangle & rectangleParam, const ::user::activation & useractivation, ::user::interaction * puserinteractionCursorPosition)
+   ::collection::index display::get_best_workspace(::i32_rectangle * prectangle, const i32_rectangle & rectangleParam, const ::user::activation & useractivation, ::user::interaction * puserinteractionCursorPosition)
    {
 
       information() << "display::get_best_workspace";
 
       ::collection::index iMatchingWorkspace = -1;
 
-      long long iBestArea = -1;
+      ::i64 iBestArea = -1;
 
-      ::int_rectangle rectangleMatch;
+      ::i32_rectangle rectangleMatch;
 
-      ::int_rectangle rectangle(rectangleParam);
+      ::i32_rectangle rectangle(rectangleParam);
 
       //if (useractivation & ::user::e_activation_under_mouse_cursor || rectangle.is_null())
       if (useractivation & ::user::e_activation_under_mouse_cursor)
@@ -1227,16 +1227,16 @@ namespace windowing
 
          information() << "get_best_workspace ::user::e_activation_under_mouse_cursor";
 
-         //::int_point pointCursor = pwindowCursorPosition->get_cursor_position();
+         //::i32_point pointCursor = pwindowCursorPosition->get_cursor_position();
 
-         //rectangle.set(pointCursor - ::int_size(5, 5), ::int_size(10, 10));
+         //rectangle.set(pointCursor - ::i32_size(5, 5), ::i32_size(10, 10));
 
          if(has_readily_gettable_absolute_pointer_position())
          {
 
-            ::int_point pointCursor = get_mouse_cursor_position();
+            ::i32_point pointCursor = get_mouse_cursor_position();
 
-            rectangle.set(pointCursor - ::int_size(5, 5), ::int_size(10, 10));
+            rectangle.set(pointCursor - ::i32_size(5, 5), ::i32_size(10, 10));
 
          }
          else
@@ -1264,9 +1264,9 @@ namespace windowing
       for (::collection::index iWorkspace = 0; iWorkspace < get_monitor_count(); iWorkspace++)
       {
 
-         ::int_rectangle rectangleIntersect;
+         ::i32_rectangle rectangleIntersect;
 
-         ::int_rectangle rectangleWorkspace;
+         ::i32_rectangle rectangleWorkspace;
 
          if (get_workspace_rectangle(iWorkspace, rectangleWorkspace))
          {
@@ -1321,19 +1321,19 @@ namespace windowing
 
 
 
-   monitor * display::get_best_monitor(const ::int_rectangle & rectangle)
+   monitor * display::get_best_monitor(const ::i32_rectangle & rectangle)
    {
 
       ::collection::index iMatchingMonitor = -1;
 
-      long long iBestArea = -1;
+      ::i64 iBestArea = -1;
 
       for (::collection::index iMonitor = 0; iMonitor < get_monitor_count(); iMonitor++)
       {
 
-         ::int_rectangle rectangleIntersect;
+         ::i32_rectangle rectangleIntersect;
 
-         ::int_rectangle rectangleMonitor;
+         ::i32_rectangle rectangleMonitor;
 
          if (get_monitor_rectangle(iMonitor, rectangleMonitor))
          {
@@ -1376,10 +1376,10 @@ namespace windowing
    }
 
 
-   ::collection::index display::get_good_iconify(::int_rectangle * prectangle, const int_rectangle & rectangleParam)
+   ::collection::index display::get_good_iconify(::i32_rectangle * prectangle, const i32_rectangle & rectangleParam)
    {
 
-      ::int_rectangle rectangleMonitor;
+      ::i32_rectangle rectangleMonitor;
 
       ::collection::index iMatchingMonitor = get_best_monitor(&rectangleMonitor, rectangleParam);
 
@@ -1396,16 +1396,16 @@ namespace windowing
    }
 
 
-   ::collection::index display::initial_frame_position(::int_rectangle * prectangle, const int_rectangle & rectangleParam, bool bMove, ::user::interaction * pinteraction)
+   ::collection::index display::initial_frame_position(::i32_rectangle * prectangle, const i32_rectangle & rectangleParam, bool bMove, ::user::interaction * pinteraction)
    {
 
-      ::int_rectangle rectangleRestore(rectangleParam);
+      ::i32_rectangle rectangleRestore(rectangleParam);
 
-      ::int_rectangle rectangleMonitor;
+      ::i32_rectangle rectangleMonitor;
 
       ::collection::index iMatchingMonitor = get_best_monitor(&rectangleMonitor, rectangleParam);
 
-      ::int_size sizeMin;
+      ::i32_size sizeMin;
 
       if (pinteraction != nullptr)
       {
@@ -1420,14 +1420,14 @@ namespace windowing
 
       }
 
-      ::int_rectangle rectangleIntersect;
+      ::i32_rectangle rectangleIntersect;
 
       if (bMove)
       {
 
-         int_rectangle_array_base rectaMonitor;
+         i32_rectangle_array_base rectaMonitor;
 
-         int_rectangle_array_base rectaIntersect;
+         i32_rectangle_array_base rectaIntersect;
 
          get_monitor(rectaMonitor, rectaIntersect, rectangleParam);
 
@@ -1503,20 +1503,27 @@ namespace windowing
    }
 
 
-   ::collection::index display::get_good_restore(::int_rectangle * prectangle, const int_rectangle & rectangleHintParam, ::user::interaction * pinteraction, ::e_display edisplay)
+   ::collection::index display::get_good_restore(::i32_rectangle * prectangle, const i32_rectangle & rectangleHintParam, ::user::interaction * pinteraction, ::e_display edisplay)
    {
 
-      ::int_rectangle rectangleHint(rectangleHintParam);
+      ::i32_rectangle rectangleHint(rectangleHintParam);
 
-      ::int_rectangle rectangleWorkspace;
+      ::string strRestoreTrace;
+      strRestoreTrace.formatf(
+          "Restore trace: get_good_restore begin mode=%d hint=(%d,%d,%d,%d) interaction=%p",
+         (int)edisplay, rectangleHint.left, rectangleHint.top, rectangleHint.right,
+         rectangleHint.bottom, (void *)pinteraction);
+      information() << strRestoreTrace;
 
-      ::int_size sizeMin;
+      ::i32_rectangle rectangleWorkspace;
 
-      ::int_rectangle rectangleBroad;
+      ::i32_size sizeMin;
 
-      ::int_rectangle rectangleCompact;
+      ::i32_rectangle rectangleBroad;
 
-      ::int_rectangle rectangleNormal;
+      ::i32_rectangle rectangleCompact;
+
+      ::i32_rectangle rectangleNormal;
 
       ::collection::index iMatchingWorkspace;
       
@@ -1529,6 +1536,12 @@ namespace windowing
 
          if (iMonitor >= 0)
          {
+
+            strRestoreTrace.formatf(
+                "Restore trace: preferred result mode=%d monitor=%d result=(%d,%d,%d,%d)",
+               (int)edisplay, (int)iMonitor, prectangle->left, prectangle->top,
+               prectangle->right, prectangle->bottom);
+            information() << strRestoreTrace;
 
             information() << "get_preferred_restore : " << *prectangle;
 
@@ -1553,6 +1566,12 @@ namespace windowing
 
             if (iMatchingWorkspace < 0)
             {
+
+               strRestoreTrace.formatf(
+                   "Restore trace: workspace lookup failed mode=%d hint=(%d,%d,%d,%d)",
+                  (int)edisplay, rectangleHint.left, rectangleHint.top,
+                  rectangleHint.right, rectangleHint.bottom);
+               information() << strRestoreTrace;
 
                information() << "iMatchingWorkspace (2): " << iMatchingWorkspace;
 
@@ -1592,14 +1611,53 @@ namespace windowing
 
          rectangleNormal = pinteraction->get_window_normal_stored_rectangle();
 
-         if(rectangleNormal.size() < sizeMin)
+         auto sizeMaximumRestore = sizeMin.maximum(rectangleWorkspace.size() * 9 / 10);
+
+         if (rectangleNormal.is_empty()
+            || !(rectangleNormal.size() >= sizeMin)
+            || !(rectangleNormal.size() <= sizeMaximumRestore))
          {
 
-            rectangleNormal.set_size(rectangleWorkspace.size() * 3 / 5);
+            rectangleNormal.set_size(sizeMin.maximum(rectangleWorkspace.size() * 3 / 5));
 
-            rectangleNormal.top_left() = rectangleWorkspace.size() * 1 / 10;
+            rectangleNormal.top_left() = rectangleWorkspace.top_left() + rectangleWorkspace.size() / 10;
 
          }
+
+         auto normalize_restore_rectangle = [&](::i32_rectangle & rectangle)
+         {
+
+            if (rectangle.is_empty())
+            {
+
+               return;
+
+            }
+
+            auto width = minimum(rectangle.width(), rectangleWorkspace.width());
+            auto height = minimum(rectangle.height(), rectangleWorkspace.height());
+
+            rectangle.set_size({ width, height });
+            rectangle.move_to({
+               maximum(rectangleWorkspace.left, minimum(rectangle.left, rectangleWorkspace.right - width)),
+               maximum(rectangleWorkspace.top, minimum(rectangle.top, rectangleWorkspace.bottom - height)) });
+
+         };
+
+         normalize_restore_rectangle(rectangleBroad);
+         normalize_restore_rectangle(rectangleCompact);
+         normalize_restore_rectangle(rectangleNormal);
+
+         strRestoreTrace.formatf(
+             "Restore trace: candidates mode=%d monitor=%d workspace=(%d,%d,%d,%d) hint=(%d,%d,%d,%d) normal=(%d,%d,%d,%d) compact=(%d,%d,%d,%d) broad=(%d,%d,%d,%d) minimum=%dx%d",
+            (int)edisplay, (int)iMatchingWorkspace,
+            rectangleWorkspace.left, rectangleWorkspace.top, rectangleWorkspace.right, rectangleWorkspace.bottom,
+            rectangleHint.left, rectangleHint.top, rectangleHint.right, rectangleHint.bottom,
+            rectangleNormal.left, rectangleNormal.top, rectangleNormal.right, rectangleNormal.bottom,
+            rectangleCompact.left, rectangleCompact.top, rectangleCompact.right, rectangleCompact.bottom,
+            rectangleBroad.left, rectangleBroad.top, rectangleBroad.right, rectangleBroad.bottom,
+            sizeMin.cx, sizeMin.cy);
+         information() << strRestoreTrace;
 
       }
       else
@@ -1633,7 +1691,7 @@ namespace windowing
 
       }
 
-      ::int_rectangle rectanglePlacement;
+      ::i32_rectangle rectanglePlacement;
 
       if(edisplay == e_display_broad)
       {
@@ -1656,6 +1714,8 @@ namespace windowing
 
          if (rectangleHint.size() == rectangleBroad.size() 
             || rectangleHint.size() == rectangleCompact.size()
+            || !(rectangleHint.size() >= sizeMin)
+            || !(rectangleHint.size() <= sizeMin.maximum(rectangleWorkspace.size() * 9 / 10))
             || is_like_maximized(rectangleWorkspace, rectangleHint))
          {
 
@@ -1682,7 +1742,7 @@ namespace windowing
 
       //rectangleRestore.move_to(rectangleHint.top_left());
 
-      //::int_rectangle rectangleWorkspaceBitSmaller(rectangleWorkspace);
+      //::i32_rectangle rectangleWorkspaceBitSmaller(rectangleWorkspace);
 
       //rectangleWorkspaceBitSmaller.deflate(5);
 
@@ -1695,6 +1755,21 @@ namespace windowing
          rectanglePlacement.move_to(rectangleNormal.top_left());
 
          information() << "windowing::display get_good_restore fix (2) rectanglePlacement : " << rectanglePlacement;
+
+      }
+
+      // A saved restore rectangle can have coordinates from a previous
+      // monitor or workspace. Clamp the final placement before returning it.
+      if (!rectanglePlacement.is_empty())
+      {
+
+         auto width = minimum(rectanglePlacement.width(), rectangleWorkspace.width());
+         auto height = minimum(rectanglePlacement.height(), rectangleWorkspace.height());
+
+         rectanglePlacement.set_size({ width, height });
+         rectanglePlacement.move_to({
+            maximum(rectangleWorkspace.left, minimum(rectanglePlacement.left, rectangleWorkspace.right - width)),
+            maximum(rectangleWorkspace.top, minimum(rectanglePlacement.top, rectangleWorkspace.bottom - height)) });
 
       }
 
@@ -1732,6 +1807,13 @@ namespace windowing
 
       *prectangle = rectanglePlacement;
 
+      strRestoreTrace.formatf(
+          "Restore trace: get_good_restore result mode=%d monitor=%d workspace=(%d,%d,%d,%d) result=(%d,%d,%d,%d)",
+         (int)edisplay, (int)iMatchingWorkspace,
+         rectangleWorkspace.left, rectangleWorkspace.top, rectangleWorkspace.right, rectangleWorkspace.bottom,
+         rectanglePlacement.left, rectanglePlacement.top, rectanglePlacement.right, rectanglePlacement.bottom);
+      information() << strRestoreTrace;
+
       information() << "windowing::display get_good_restore final rectanglePlacement : " << rectanglePlacement;
 
       return iMatchingWorkspace;
@@ -1739,8 +1821,8 @@ namespace windowing
    }
 
 
-   ::collection::index display::get_good_move(::int_rectangle * prectangle, const int_rectangle & rectangleParam, ::user::interaction * pinteraction)
-   //index display::get_good_move(::int_rectangle * prectangle)
+   ::collection::index display::get_good_move(::i32_rectangle * prectangle, const i32_rectangle & rectangleParam, ::user::interaction * pinteraction)
+   //index display::get_good_move(::i32_rectangle * prectangle)
    {
 
       // currently allow any moves of a window!!
@@ -1753,7 +1835,7 @@ namespace windowing
 
       //index iMatchingMonitor = initial_frame_position(prectangle, rectangleParam, true, pinteraction);
 
-      //if (__memcmp(prectangle, &rectangleParam, sizeof(const int_rectangle &)))
+      //if (__memcmp(prectangle, &rectangleParam, sizeof(const i32_rectangle &)))
       //{
 
       //   return iMatchingMonitor;
@@ -1769,7 +1851,7 @@ namespace windowing
    }
 
 
-   bool display::is_like_maximized(const ::int_rectangle& rectangleWorkspace, const ::int_rectangle& rectangle)
+   bool display::is_like_maximized(const ::i32_rectangle& rectangleWorkspace, const ::i32_rectangle& rectangle)
    {
 
       if (rectangle == rectangleWorkspace)
@@ -1784,7 +1866,7 @@ namespace windowing
    }
 
 
-   bool display::is_like_full_screen(const ::int_rectangle& rectangleMonitor, const ::int_rectangle& rectangle)
+   bool display::is_like_full_screen(const ::i32_rectangle& rectangleMonitor, const ::i32_rectangle& rectangle)
    {
 
       if (rectangle == rectangleMonitor)
@@ -1811,7 +1893,7 @@ namespace windowing
       else
       {
 
-         ::int_rectangle rectangle;
+         ::i32_rectangle rectangle;
 
          rectangle = pinteraction->screen_rectangle(::user::e_layout_lading);
 
@@ -1822,7 +1904,7 @@ namespace windowing
    }
 
 
-   bool display::would_be_docked(const ::int_rectangle & rectangleWouldBeSnapped)
+   bool display::would_be_docked(const ::i32_rectangle & rectangleWouldBeSnapped)
    {
 
       if (rectangleWouldBeSnapped.is_empty())
@@ -1834,9 +1916,9 @@ namespace windowing
 
       ::collection::count iMonitorCount = get_monitor_count();
 
-      ::int_rectangle rectangleMonitor;
+      ::i32_rectangle rectangleMonitor;
 
-      ::int_rectangle rectangleWorkspace;
+      ::i32_rectangle rectangleWorkspace;
 
       for (::collection::index iScreen = 0; iScreen < iMonitorCount; iScreen++)
       {
@@ -1861,7 +1943,7 @@ namespace windowing
    }
 
 
-   bool display::would_be_docked_in_monitor(const ::int_rectangle & rectangleWouldBeSnapped, const ::int_rectangle & rectangleMonitor)
+   bool display::would_be_docked_in_monitor(const ::i32_rectangle & rectangleWouldBeSnapped, const ::i32_rectangle & rectangleMonitor)
    {
 
       if (rectangleWouldBeSnapped.left < rectangleMonitor.left
@@ -1996,7 +2078,7 @@ namespace windowing
 
 
 
-   bool display::would_be_restored(const ::int_rectangle & rectangleWouldBeRestored)
+   bool display::would_be_restored(const ::i32_rectangle & rectangleWouldBeRestored)
    {
 
       if (rectangleWouldBeRestored.is_empty())
@@ -2008,9 +2090,9 @@ namespace windowing
 
       ::collection::count iMonitorCount = get_monitor_count();
 
-      ::int_rectangle rectangleMonitor;
+      ::i32_rectangle rectangleMonitor;
 
-      ::int_rectangle rectangleWorkspace;
+      ::i32_rectangle rectangleWorkspace;
 
       for (::collection::index iScreen = 0; iScreen < iMonitorCount; iScreen++)
       {
@@ -2035,7 +2117,7 @@ namespace windowing
    }
 
 
-   bool display::would_be_restored_in_monitor(const ::int_rectangle & rectangleWouldBeRestored, const ::int_rectangle & rectangleMonitor)
+   bool display::would_be_restored_in_monitor(const ::i32_rectangle & rectangleWouldBeRestored, const ::i32_rectangle & rectangleMonitor)
    {
 
       if (rectangleWouldBeRestored.left < rectangleMonitor.left
@@ -2097,10 +2179,16 @@ namespace windowing
    }
 
 
-void * display::raw_x11_display()
-{
-   return nullptr;
-}
+   void * display::raw_x11_display()
+   {
+      return nullptr;
+   }
+
+
+   void * display::raw_xcb_connection()
+   {
+      return nullptr;
+   }
 } // namespace windowing
 
 

@@ -1,28 +1,38 @@
 // Created by camilo on 2025-06-02 21:35 <3ThomasBorregaardSørensen!!
-#include "framework.h"
+#include "platform.h"
 #include "device.h"
 #include "properties.h"
+#include "apex/gpu/approach.h"
+#include "aura/windowing/window.h"
 
 
 namespace gpu
 {
 
 
-	extern thread_local device* t_pgpudevice;
+	//extern thread_local device* t_pgpudevice;
 
 
-	CLASS_DECL_BRED::gpu::device* thread_gpu_device()
-	{
+	//CLASS_DECL_BRED::gpu::device* thread_gpu_device()
+	//{
 
-		return t_pgpudevice;
+	//	return t_pgpudevice;
 
-	}
+	//}
 
 
-	void properties_reference::_set_matrix4(const ::floating_matrix4 & matrix4)
-	{
+	void properties_reference::_set_matrix4(const ::floating_matrix4 &matrix4)
+   {
 
-		t_pgpudevice->set_matrix4(m_blockWithSamplers.data(), matrix4);
+      ::cast<::gpu::approach> pgpuapproach = system()->m_papplication->get_gpu_approach();
+
+		auto pacmeuserinteractionMain = system()->m_papplication->main_acme_user_interaction();
+
+      ::cast < ::windowing::window > pwindow = pacmeuserinteractionMain->m_pacmewindowingwindow;
+      
+      ::cast<::gpu::device> pgpudevice = pgpuapproach->get_gpu_device(pwindow->draw2d_domain());
+
+		pgpudevice->set_matrix4(m_blockWithSamplers.data(), matrix4);
 
 	}
 		
@@ -43,10 +53,10 @@ namespace gpu
    }
 
    
-   void properties_reference::_set_int(const int& i)
+   void properties_reference::_set_int(const ::i32& i)
 	{
 
-		*((int *)m_blockWithSamplers.data()) = i;
+		*((::i32 *)m_blockWithSamplers.data()) = i;
 
 	}
 

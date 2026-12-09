@@ -1,6 +1,7 @@
-#include "framework.h"
+#include "platform.h"
 #include "frame_011.h"
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "berg/user/experience/frame_window.h"
 #include "berg/user/experience/dock_manager.h"
 #include "berg/user/experience/move_manager.h"
@@ -45,7 +46,7 @@ namespace experience_nanoui
    }
 
 
-   ::experience::enum_frame frame_011::experience_frame_hit_test(const ::int_point & point, ::user::e_zorder ezorder)
+   ::experience::enum_frame frame_011::experience_frame_hit_test(const ::i32_point & point, ::user::e_zorder ezorder)
    {
          
       ::experience::enum_frame etest = ::experience::e_frame_client;
@@ -53,11 +54,11 @@ namespace experience_nanoui
       {
          //      m_pframewindow->screen_to_client()(point);
          auto rectangleEvent = m_pframewindow->raw_rectangle();
-         ::int_rectangle rectangle;
-         ::int_point pointCenter = rectangleEvent.center();
-         enum_grip egrip = m_pframewindow->size_manager()->GetGripMask();
+         ::i32_rectangle rectangle;
+         ::i32_point pointCenter = rectangleEvent.center();
+         auto egrip = m_pframewindow->size_manager()->GetGripMask();
 
-         ::int_point pointHitTest = point;
+         ::i32_point pointHitTest = point;
 
 //                  if(rectangleEvent.left < 0)
 //                     pointHitTest.x -= rectangleEvent.left;
@@ -201,7 +202,7 @@ SizingNone:;
 
 
 
-   void frame_011::draw_border_side(::draw2d::graphics_pointer & pgraphics,const ::int_rectangle & rectangleX,enum_border eside)
+   void frame_011::draw_border_side(::draw2d::graphics_pointer & pdraw2dgraphics,const ::i32_rectangle & rectangleX,enum_border eside)
    {
 
       auto pframewindow = m_pframewindow;
@@ -228,7 +229,7 @@ SizingNone:;
       else
       {
 
-         auto pstyle = pframewindow->get_style(pgraphics);
+         auto pstyle = pframewindow->get_style(pdraw2dgraphics);
 
          crMoveableBorder = pframewindow->get_color(pstyle, ::e_element_button_background);
 
@@ -238,40 +239,40 @@ SizingNone:;
 
       }
 
-      enum_dock edock = m_pframewindow->dock_manager()->get_dock_mask();
+      auto edock = m_pframewindow->dock_manager()->get_dock_mask();
 
-      ::int_rectangle rectangleA(rectangleX);
+      ::i32_rectangle rectangleA(rectangleX);
 
       if(m_pframewindow->m_estyle == ::user::StyleTranslucidWarmGray
             || m_pframewindow->m_estyle == ::user::StyleTranslucidLightBlue
             || m_pframewindow->m_estyle == ::user::StyleTranslucidLightGreen)
       {
 
-         ::int_rectangle rectangle;
+         ::i32_rectangle rectangle;
 
          GetBorderRectangle(rectangleX, &rectangle, eside);
 
-         pgraphics->fill_rectangle(rectangle, crMoveableBorder & 0.5_opacity);
+         pdraw2dgraphics->fill_rectangle(rectangle, crMoveableBorder & 0.5_opacity);
             
       }
       else if(m_pframewindow->m_estyle == ::user::StyleLightBlue)
       {
          rectangleA.deflate(1,1,1,1);
-         //Draw3dRectSide(pgraphics,rectangleA,eside,crMoveableBorder,0);//m_colorMoveableBorderDkShadow);
+         //Draw3dRectSide(pdraw2dgraphics,rectangleA,eside,crMoveableBorder,0);//m_colorMoveableBorderDkShadow);
 
          rectangleA.deflate(1,1,1,1);
-         //Draw3dRectSide(pgraphics,rectangleA,eside,crMoveableBorderHilight,crMoveableBorderShadow);
+         //Draw3dRectSide(pdraw2dgraphics,rectangleA,eside,crMoveableBorderHilight,crMoveableBorderShadow);
 
          rectangleA.deflate(1,1,1,1);
-         //Draw3dRectSide(pgraphics,rectangleA,eside,crMoveableBorder,crMoveableBorder);
+         //Draw3dRectSide(pdraw2dgraphics,rectangleA,eside,crMoveableBorder,crMoveableBorder);
 
          rectangleA.deflate(1,1,1,1);
-         Draw3dRectSide(pgraphics,rectangleA,eside,crMoveableBorder,crMoveableBorder);
+         Draw3dRectSide(pdraw2dgraphics,rectangleA,eside,crMoveableBorder,crMoveableBorder);
 
-         //::int_rectangle rectangle;
+         //::i32_rectangle rectangle;
          //GetBorderRectangle(rectangleX, &rectangle, eside);
          //class imaging & imaging = psystem->imaging();
-         //imaging.color_blend(pgraphics,
+         //imaging.color_blend(pdraw2dgraphics,
          //   rectangle,
          //   crMoveableBorder,
          //   127);
@@ -279,13 +280,13 @@ SizingNone:;
       else
       {
             
-         ::int_rectangle rectangle;
+         ::i32_rectangle rectangle;
             
          GetBorderRectangle(rectangleX, &rectangle, eside);
 
-         pgraphics->fill_rectangle(rectangle, crMoveableBorder & 0.5_opacity);
+         pdraw2dgraphics->fill_rectangle(rectangle, crMoveableBorder & 0.5_opacity);
 
-         ::int_rectangle rectangleXB = rectangleA;
+         ::i32_rectangle rectangleXB = rectangleA;
 
          rectangleXB.bottom--;
          rectangleXB.right--;
@@ -298,7 +299,7 @@ SizingNone:;
          if(edock == e_dock_none)
          {
                
-            Draw3dRectSide(pgraphics,rectangleA,eside,m_colorDkShadow,m_colorDkShadow);
+            Draw3dRectSide(pdraw2dgraphics,rectangleA,eside,m_colorDkShadow,m_colorDkShadow);
                
          }
 
@@ -306,7 +307,7 @@ SizingNone:;
          rectangleA.bottom--;
          rectangleA.left++;
          rectangleA.right--;
-         Draw3dRectSide(pgraphics,rectangleA,eside,m_colorDkShadow,m_colorDkShadow);
+         Draw3dRectSide(pdraw2dgraphics,rectangleA,eside,m_colorDkShadow,m_colorDkShadow);
 
          rectangleA.top++;
          rectangleA.bottom--;
@@ -314,14 +315,14 @@ SizingNone:;
          rectangleA.right--;
          if(edock == e_dock_none)
          {
-            Draw3dRectSide(pgraphics,rectangleA,eside,m_colorDkShadow,m_colorDkShadow);
+            Draw3dRectSide(pdraw2dgraphics,rectangleA,eside,m_colorDkShadow,m_colorDkShadow);
          }
       }
 
    }
 
    
-   void frame_011::on_draw_frame(::draw2d::graphics_pointer & pgraphics)
+   void frame_011::on_draw_frame(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       auto pframewindow = m_pframewindow;
@@ -341,7 +342,7 @@ SizingNone:;
 
       string str;
 
-      ::int_rectangle rectangleNClient;
+      ::i32_rectangle rectangleNClient;
 
       pframewindow->window_rectangle(rectangleNClient);
 
@@ -358,7 +359,7 @@ SizingNone:;
       if(!pframewindow->layout().is_full_screen())
       {
             
-         DrawBorder(pgraphics,rectangleNClient);
+         DrawBorder(pdraw2dgraphics,rectangleNClient);
             
       }
 
@@ -372,25 +373,25 @@ SizingNone:;
 
       if(!bZoomed && !pframewindow->layout().is_full_screen())
       {
-         DrawGripSet(pgraphics,rectangleNClient);
+         DrawGripSet(pdraw2dgraphics,rectangleNClient);
       }
 
-      //            pgraphics->SetBkMode(iOriginalBkMode);
-      //          pgraphics->set_text_color(crOriginalTextColor);
+      //            pdraw2dgraphics->SetBkMode(iOriginalBkMode);
+      //          pdraw2dgraphics->set_solid_color(crOriginalTextColor);
 
    }
 
 
-   void frame_011::DrawBorder(::draw2d::graphics_pointer & pgraphics,const ::int_rectangle & rectangleX)
+   void frame_011::DrawBorder(::draw2d::graphics_pointer & pdraw2dgraphics,const ::i32_rectangle & rectangleX)
    {
 
       auto pmovemanager = m_pframewindow->move_manager();
 
-      enum_border eborder = pmovemanager->GetBorderMask();
+      auto eborder = pmovemanager->GetBorderMask();
 
       if(m_pframewindow->layout().is_zoomed())
       {
-         eborder = (enum_border)
+         eborder = 
                      (eborder &
                      ~(e_border_right
                         | e_border_bottom
@@ -399,34 +400,34 @@ SizingNone:;
 
       if(eborder & e_border_top)
       {
-         draw_border_side(pgraphics,rectangleX,e_border_top);
+         draw_border_side(pdraw2dgraphics,rectangleX,e_border_top);
       }
       if(eborder & e_border_right)
       {
-         draw_border_side(pgraphics,rectangleX,e_border_right);
+         draw_border_side(pdraw2dgraphics,rectangleX,e_border_right);
       }
       if(eborder & e_border_bottom)
       {
-         draw_border_side(pgraphics,rectangleX,e_border_bottom);
+         draw_border_side(pdraw2dgraphics,rectangleX,e_border_bottom);
       }
       if(eborder & e_border_left)
       {
-         draw_border_side(pgraphics,rectangleX,e_border_left);
+         draw_border_side(pdraw2dgraphics,rectangleX,e_border_left);
       }
 
    }
 
 //   void frame_011::GetBorderRectangle(
-//   const ::int_rectangle & rectangleX,
-//   ::int_rectangle * lprect,
+//   const ::i32_rectangle & rectangleX,
+//   ::i32_rectangle * lprect,
 //   enum_border eside)
 //   {
-//      ::int_rectangle rectangleBig(rectangleX);
-//      ::int_rectangle rectangleSmall;
+//      ::i32_rectangle rectangleBig(rectangleX);
+//      ::i32_rectangle rectangleSmall;
 //
 //      rectangleSmall = m_pframewindow->rectangle();
 //
-//      ::int_rectangle rectangle;
+//      ::i32_rectangle rectangle;
 //      if(eside == e_border_top)
 //      {
 //         rectangle.left = rectangleBig.left;
@@ -459,10 +460,10 @@ SizingNone:;
 //   }
 
 
-   void frame_011::_on_style_change(::draw2d::graphics_pointer & pgraphics)
+   void frame_011::_on_style_change(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
-      on_style_change_001_and_002(pgraphics);
+      on_style_change_001_and_002(pdraw2dgraphics);
 
    }
 
@@ -472,20 +473,20 @@ SizingNone:;
 #define GRIP_SMALL 8
 #define GRIP_LARGE 30
 
-   void frame_011::DrawGrip(::draw2d::graphics_pointer & pgraphics,const ::int_rectangle & rectangleXParam,enum_grip egrip)
+   void frame_011::DrawGrip(::draw2d::graphics_pointer & pdraw2dgraphics,const ::i32_rectangle & rectangleXParam,enum_grip egrip)
    {
 
 
 
-      const int size = 16;
+      const ::i32 size = 16;
 
-      ::int_rectangle rectangleX(rectangleXParam);
-      //            ::int_rectangle rectangleXB(rectangleX);
-      ::int_rectangle rectangleA;
-      ::int_point pointA;
-      ::int_point pointB;
-      ::int_point pointC;
-      //            ::int_rectangle rectangle(rectangleX);
+      ::i32_rectangle rectangleX(rectangleXParam);
+      //            ::i32_rectangle rectangleXB(rectangleX);
+      ::i32_rectangle rectangleA;
+      ::i32_point pointA;
+      ::i32_point pointB;
+      ::i32_point pointC;
+      //            ::i32_rectangle rectangle(rectangleX);
       switch(egrip)
       {
       case e_grip_top_left:
@@ -496,12 +497,12 @@ SizingNone:;
          rectangleA.right = 4;
          rectangleA.bottom = size;
 
-         pgraphics->fill_rectangle(rectangleA,rgb(0x60,0x65,0x55));
+         pdraw2dgraphics->fill_rectangle(rectangleA,rgb(0x60,0x65,0x55));
 
          rectangleA.right = size;
          rectangleA.bottom = 4;
 
-         pgraphics->fill_rectangle(rectangleA,rgb(0x60,0x65,0x55));
+         pdraw2dgraphics->fill_rectangle(rectangleA,rgb(0x60,0x65,0x55));
 
       }
       break;
@@ -512,12 +513,12 @@ SizingNone:;
          rectangleA.left = rectangleA.right - 4;
          rectangleA.bottom = size;
 
-         pgraphics->fill_rectangle(rectangleA,rgb(0x60,0x65,0x55));
+         pdraw2dgraphics->fill_rectangle(rectangleA,rgb(0x60,0x65,0x55));
 
          rectangleA.left = rectangleA.right - size;
          rectangleA.bottom = 4;
 
-         pgraphics->fill_rectangle(rectangleA,rgb(0x60,0x65,0x55));
+         pdraw2dgraphics->fill_rectangle(rectangleA,rgb(0x60,0x65,0x55));
       }
       break;
       case e_grip_bottom_left:
@@ -527,12 +528,12 @@ SizingNone:;
          rectangleA.right = 4;
          rectangleA.top = rectangleA.bottom - size;
 
-         pgraphics->fill_rectangle(rectangleA,rgb(0x60,0x65,0x55));
+         pdraw2dgraphics->fill_rectangle(rectangleA,rgb(0x60,0x65,0x55));
 
          rectangleA.right = size;
          rectangleA.top = rectangleA.bottom - 4;
 
-         pgraphics->fill_rectangle(rectangleA,rgb(0x60,0x65,0x55));
+         pdraw2dgraphics->fill_rectangle(rectangleA,rgb(0x60,0x65,0x55));
       }
       break;
       case e_grip_bottom_right:
@@ -542,12 +543,12 @@ SizingNone:;
          rectangleA.left = rectangleA.right - 4;
          rectangleA.top = rectangleA.bottom - size;
 
-         pgraphics->fill_rectangle(rectangleA,rgb(0x60,0x65,0x55));
+         pdraw2dgraphics->fill_rectangle(rectangleA,rgb(0x60,0x65,0x55));
 
          rectangleA.left = rectangleA.right - size;
          rectangleA.top = rectangleA.bottom - 4;
 
-         pgraphics->fill_rectangle(rectangleA,rgb(0x60,0x65,0x55));
+         pdraw2dgraphics->fill_rectangle(rectangleA,rgb(0x60,0x65,0x55));
       }
       break;
       case e_grip_top:
@@ -558,7 +559,7 @@ SizingNone:;
          rectangleA.right = rectangleA.left + size;
          rectangleA.bottom = 4;
 
-         pgraphics->fill_rectangle(rectangleA,rgb(0x60,0x65,0x55));
+         pdraw2dgraphics->fill_rectangle(rectangleA,rgb(0x60,0x65,0x55));
 
       }
       break;
@@ -570,7 +571,7 @@ SizingNone:;
          rectangleA.right = rectangleA.left + size;
          rectangleA.top = rectangleA.bottom - 4;
 
-         pgraphics->fill_rectangle(rectangleA,rgb(0x60,0x65,0x55));
+         pdraw2dgraphics->fill_rectangle(rectangleA,rgb(0x60,0x65,0x55));
       }
       break;
       case e_grip_left:
@@ -581,7 +582,7 @@ SizingNone:;
          rectangleA.top = rectangleA.top + rectangleA.height() / 2 - size / 2;
          rectangleA.bottom = rectangleA.top + size;
 
-         pgraphics->fill_rectangle(rectangleA,rgb(0x60,0x65,0x55));
+         pdraw2dgraphics->fill_rectangle(rectangleA,rgb(0x60,0x65,0x55));
       }
       break;
       case e_grip_right:
@@ -592,7 +593,7 @@ SizingNone:;
          rectangleA.top = rectangleA.top + rectangleA.height() / 2 - size / 2;
          rectangleA.bottom = rectangleA.top + size;
 
-         pgraphics->fill_rectangle(rectangleA,rgb(0x60,0x65,0x55));
+         pdraw2dgraphics->fill_rectangle(rectangleA,rgb(0x60,0x65,0x55));
       }
       break;
       default:
@@ -602,16 +603,16 @@ SizingNone:;
 
    }
 
-   void frame_011::DrawRectGrip(::draw2d::graphics_pointer & pgraphics,const ::int_rectangle & rectangleParam)
+   void frame_011::DrawRectGrip(::draw2d::graphics_pointer & pdraw2dgraphics,const ::i32_rectangle & rectangleParam)
    {
 
       //
 
-      ::int_rectangle rectangle(rectangleParam);
+      ::i32_rectangle rectangle(rectangleParam);
 
       auto pframewindow = m_pframewindow;
 
-      auto pstyle = pframewindow->get_style(pgraphics);
+      auto pstyle = pframewindow->get_style(pdraw2dgraphics);
 
       auto crButtonHilite = pframewindow->get_color(pstyle, ::e_element_button_hilite);
 
@@ -621,63 +622,63 @@ SizingNone:;
 
       auto crButtonShadow = pframewindow->get_color(pstyle, ::e_element_button_shadow);
 
-      pgraphics->draw_inset_3d_rectangle(rectangle,crButtonFace,crButtonDarkShadow, 1.0);
+      pdraw2dgraphics->draw_inset_3d_rectangle(rectangle,crButtonFace,crButtonDarkShadow, 1.0);
 
       rectangle.top++;
       rectangle.bottom--;
       rectangle.left++;
       rectangle.right--;
 
-      pgraphics->draw_inset_3d_rectangle(rectangle,crButtonHilite,crButtonShadow, 1.0);
+      pdraw2dgraphics->draw_inset_3d_rectangle(rectangle,crButtonHilite,crButtonShadow, 1.0);
 
       rectangle.top++;
       rectangle.bottom--;
       rectangle.left++;
       rectangle.right--;
 
-      pgraphics->fill_rectangle(rectangle,crButtonFace);
+      pdraw2dgraphics->fill_rectangle(rectangle,crButtonFace);
 
    }
 
 
-   void frame_011::DrawGripSet(::draw2d::graphics_pointer & pgraphics,const ::int_rectangle & rectangleX)
+   void frame_011::DrawGripSet(::draw2d::graphics_pointer & pdraw2dgraphics,const ::i32_rectangle & rectangleX)
    {
 
       auto psizenager = m_pframewindow->size_manager();
 
-      enum_grip egrip = psizenager->GetGripMask();
+      auto egrip = psizenager->GetGripMask();
 
       if(egrip & e_grip_top)
       {
-         DrawGrip(pgraphics,rectangleX,e_grip_top);
+         DrawGrip(pdraw2dgraphics,rectangleX,e_grip_top);
       }
       if(egrip & e_grip_top_right)
       {
-         DrawGrip(pgraphics,rectangleX,e_grip_top_right);
+         DrawGrip(pdraw2dgraphics,rectangleX,e_grip_top_right);
       }
       if(egrip & e_grip_right)
       {
-         DrawGrip(pgraphics,rectangleX,e_grip_right);
+         DrawGrip(pdraw2dgraphics,rectangleX,e_grip_right);
       }
       if(egrip & e_grip_bottom_right)
       {
-         DrawGrip(pgraphics,rectangleX,e_grip_bottom_right);
+         DrawGrip(pdraw2dgraphics,rectangleX,e_grip_bottom_right);
       }
       if(egrip & e_grip_bottom)
       {
-         DrawGrip(pgraphics,rectangleX,e_grip_bottom);
+         DrawGrip(pdraw2dgraphics,rectangleX,e_grip_bottom);
       }
       if(egrip & e_grip_bottom_left)
       {
-         DrawGrip(pgraphics,rectangleX,e_grip_bottom_left);
+         DrawGrip(pdraw2dgraphics,rectangleX,e_grip_bottom_left);
       }
       if(egrip & e_grip_left)
       {
-         DrawGrip(pgraphics,rectangleX,e_grip_left);
+         DrawGrip(pdraw2dgraphics,rectangleX,e_grip_left);
       }
       if(egrip & e_grip_top_left)
       {
-         DrawGrip(pgraphics,rectangleX,e_grip_top_left);
+         DrawGrip(pdraw2dgraphics,rectangleX,e_grip_top_left);
       }
 
    }

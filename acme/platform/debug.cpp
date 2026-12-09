@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "acme/constant/id.h"
 #include "acme/exception/extended_status.h"
 #ifdef WINDOWS
@@ -7,7 +7,6 @@
 #include <sys/types.h>
 #include <unistd.h>
 #endif
-#include "trace_category.h"
 
 
 void debug_object_event_promisse_predicate()
@@ -174,13 +173,13 @@ string get_status_message(const ::e_status & estatus)
    // if(estatus)
    // {
     
-   //    str.formatf("success status (%" PRId64 ")", (long long) estatus.m_estatus);
+   //    str.formatf("success status (%" PRId64 ")", (::i64) estatus.m_estatus);
       
    // }
    // else
    // {
          
-   //    str.formatf("failure status (%" PRId64 ")", (long long) estatus.m_estatus);
+   //    str.formatf("failure status (%" PRId64 ")", (::i64) estatus.m_estatus);
          
    // }
 

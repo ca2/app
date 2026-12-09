@@ -1,11 +1,11 @@
 // Created by Camilo on 2023-01-31 01:36 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "../networking.h"
 #include "../address.h"
 #include "acme/platform/node.h"
 
 
-#if defined(__BSD__) || defined(MACOS)
+#if defined(__BSD__) || defined(MACOS) || defined(__SUNOS__) || defined(__HAIKU__)
 //
 //void arp_a(void *p, void(*callback)(void *p, void * addr, const_char_pointer ip_address, const_char_pointer host, const_char_pointer status));
 
@@ -26,11 +26,15 @@ namespace networking_bsd
          
          defer_construct_newø(m_pitema);
          
+#if defined(__HAIKU__)
+         throw ::exception(error_not_supported, "Haiku ARP discovery is not implemented" );
+#else
          node()->arp_a(this, &arp_a::callback);
+#endif
          
       }
 
-      static void callback(void *p, unsigned int uIp, const_char_pointer status)
+      static void callback(void *p, ::u32 uIp, const_char_pointer status)
       {
       
          auto parpa = (arp_a *) p;
@@ -40,7 +44,7 @@ namespace networking_bsd
       }
    
       
-      void step(unsigned int uIp, const_char_pointer status)
+      void step(::u32 uIp, const_char_pointer status)
       {
          
          in_addr inaddr;

@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "acme/parallelization/synchronous_lock.h"
 #include "apex/platform/machine_event_data.h"
 #include "apex/platform/machine_event.h"
@@ -11,6 +11,8 @@ machine_event_central::machine_event_central()
 {
 
    m_bInitialized = false;
+
+   m_bMessageThread = false;
 
 }
 

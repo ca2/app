@@ -1,7 +1,7 @@
 //
 // Created by camilo on 2025-08-30 10:31 <3ThomasBorregaardSorensen!!
 //
-#include "framework.h"
+#include "platform.h"
 #include "protocol_file.h"
 #include "acme/platform/node.h"
 
@@ -41,7 +41,7 @@ void protocol_file::open(const ::file::path & path, ::file::e_open eopen, ::poin
 }
 
 
-void protocol_file::close()
+void protocol_file::flush()
 {
 
    if(m_eopen & ::file::e_open_write)
@@ -50,6 +50,15 @@ void protocol_file::close()
       node()->protocol_set_data(m_path, *get_memory());
 
    }
+
+}
+
+
+void protocol_file::close()
+{
+
+
+   flush();
 
 }
 

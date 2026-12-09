@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "aura/graphics/user/control_box_button.h"
 //#include "aura/graphics/draw2d/_component.h"
 #include "acme/prototype/mathematics/mathematics.h"
@@ -57,7 +57,7 @@ namespace app_app
    }
 
 
-   void main_window::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void main_window::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
       
       m_iCloseButtonDraw = 0;
@@ -71,27 +71,27 @@ namespace app_app
 
       }
 
-      pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-      pgraphics->set_smooth_mode(::draw2d::e_smooth_mode_none);
+      pdraw2dgraphics->set_smooth_mode(::draw2d::e_smooth_mode_none);
 
-      pgraphics->fill_rectangle(rectangleX, argb(255, 255, 255, 255));
+      pdraw2dgraphics->fill_rectangle(rectangleX, argb(255, 255, 255, 255));
       
-      auto dMinimumDimension = (double) rectangleX.minimum_signed_absolute_dimension();
+      auto dMinimumDimension = (::f64) rectangleX.minimum_signed_absolute_dimension();
 
-      double dBase = dMinimumDimension / 17.0;
+      ::f64 dBase = dMinimumDimension / 17.0;
 
-      double x = dBase * 3;
+      ::f64 x = dBase * 3;
 
-      double y = dBase * 3;
+      ::f64 y = dBase * 3;
 
-      pgraphics->fill_rectangle(::double_rectangle_dimension(x, y, dBase * 5.0, dBase * 5.0), ::rgba(127, 40, 150, 235));
+      pdraw2dgraphics->fill_rectangle(::f64_rectangle_dimension(x, y, dBase * 5.0, dBase * 5.0), ::rgba(127, 40, 150, 235));
 
-      pgraphics->fill_rectangle(::double_rectangle_dimension(x + dBase * 6.0, y, dBase * 5.0, dBase * 5.0), ::rgba(127, 40, 150, 235));
+      pdraw2dgraphics->fill_rectangle(::f64_rectangle_dimension(x + dBase * 6.0, y, dBase * 5.0, dBase * 5.0), ::rgba(127, 40, 150, 235));
 
-      pgraphics->fill_rectangle(::double_rectangle_dimension(x, y + dBase * 6.0, dBase * 11.0, dBase * 5.0), ::rgba(127, 255, 110, 150));
+      pdraw2dgraphics->fill_rectangle(::f64_rectangle_dimension(x, y + dBase * 6.0, dBase * 11.0, dBase * 5.0), ::rgba(127, 255, 110, 150));
       
-      rectangleX.deflate((int) dBase);
+      rectangleX.deflate((::i32) dBase);
 
       ::color::color colorInset;
 
@@ -108,16 +108,16 @@ namespace app_app
 
       }
 
-      for (int i = 0; i < dBase; i++)
+      for (::i32 i = 0; i < dBase; i++)
       {
 
-         pgraphics->draw_inset_rectangle(rectangleX, colorInset);
+         pdraw2dgraphics->draw_inset_rectangle(rectangleX, colorInset);
 
          rectangleX.deflate(1, 1);
 
       }
 
-      pgraphics->set_smooth_mode(::draw2d::e_smooth_mode_high);
+      pdraw2dgraphics->set_smooth_mode(::draw2d::e_smooth_mode_high);
 
       auto pitemClose = get_user_item(::e_element_close_button);
       auto pitemZoom = get_user_item(::e_element_maximize_button);
@@ -128,7 +128,7 @@ namespace app_app
 
          bool bHover = ::is_element(m_pitemHover, ::e_element_close_button);
 
-         double dSourcePeriod;
+         ::f64 dSourcePeriod;
          
          if (bHover)
          {
@@ -143,19 +143,19 @@ namespace app_app
 
          }
 
-         double time = m_timeStart.elapsed().floating_second().m_d;
+         ::f64 time = m_timeStart.elapsed().floating_second().m_f64;
 
-         double dFrequency = 1.0 / m_dBreathPeriod;
+         ::f64 dFrequency = 1.0 / m_dBreathPeriod;
 
          auto pmathematics = ::mathematics::mathematics();
 
-         double omega = 2.0 * π * dFrequency;
+         ::f64 omega = 2.0 * π * dFrequency;
 
-         double angle = omega * time;
+         ::f64 angle = omega * time;
 
          angle += m_dPhaseShift;
 
-         double dNewPeriod = m_dBreathPeriod;
+         ::f64 dNewPeriod = m_dBreathPeriod;
 
          if (dSourcePeriod < dNewPeriod)
          {
@@ -181,7 +181,7 @@ namespace app_app
 
             omega = 2.0 * π * dFrequency;
 
-            double angleNew = omega * time;
+            ::f64 angleNew = omega * time;
 
             m_dPhaseShift = angle - angleNew;
 
@@ -191,7 +191,7 @@ namespace app_app
 
          }
 
-         int iSize = (int) (::sin(angle) * 20.0 + 64.0);
+         ::i32 iSize = (::i32) (::sin(angle) * 20.0 + 64.0);
 
          this->rectangle(pitemClose->m_rectangle);
 
@@ -242,12 +242,12 @@ namespace app_app
       }
 
 
-      ::user::interaction::_001OnDraw(pgraphics);
+      ::user::interaction::_001OnDraw(pdraw2dgraphics);
 
    }
 
 
-   void main_window::_001DrawItem(::draw2d::graphics_pointer& pgraphics, ::item* pitem, const ::user::e_state & estate)
+   void main_window::_001DrawItem(::draw2d::graphics_pointer& pdraw2dgraphics, ::item* pitem, const ::user::e_state & estate)
    {
 
       if (::is_null(pitem))
@@ -260,7 +260,7 @@ namespace app_app
       if (pitem->m_item.m_eelement == ::e_element_close_button)
       {
 
-         ::user::draw_close_button(pgraphics, this, pitem, estate);
+         ::user::draw_close_button(pdraw2dgraphics, this, pitem, estate);
 
          m_iCloseButtonDraw++;
 
@@ -275,7 +275,7 @@ namespace app_app
 
       }
       
-      ::user::interaction::_001DrawItem(pgraphics, pitem, estate);
+      ::user::interaction::_001DrawItem(pdraw2dgraphics, pitem, estate);
 
    }
 

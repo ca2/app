@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "semaphore.h"
 #include "acme/platform/system.h"
 #include "acme/filesystem/filesystem/directory_system.h"
@@ -13,7 +13,9 @@
 #endif
 
 
-#if defined(LINUX) || defined(__APPLE__) || defined(__BSD__)
+#if defined(__HAIKU__)
+#include <OS.h>
+#elif defined(LINUX) || defined(__APPLE__) || defined(__BSD__) || defined(__SUNOS__)
 #include <sys/ipc.h>
 #include <sys/sem.h>
 #include "acme/operating_system/ansi/_ansi.h"
@@ -27,7 +29,7 @@
 #endif
 
 
-semaphore::semaphore(int lInitialCount, int lMaxCount, const_char_pointer pstrName, security_attributes * psecurityattributes)
+semaphore::semaphore(::i32 lInitialCount, ::i32 lMaxCount, const_char_pointer pstrName, security_attributes * psecurityattributes)
 {
 
    ASSERT(lMaxCount > 0);
@@ -37,6 +39,13 @@ semaphore::semaphore(int lInitialCount, int lMaxCount, const_char_pointer pstrNa
 
    wstring wstrName(pstrName);
 
+#ifdef __REACTOS__
+   m_handleSemaphore = ::CreateSemaphoreW(
+      (LPSECURITY_ATTRIBUTES)(psecurityattributes ? psecurityattributes->get_os_security_attributes() : nullptr),
+      lInitialCount,
+      lMaxCount,
+      pstrName == nullptr ? nullptr : (const wchar_t *) wstrName);
+#else
    m_handleSemaphore = ::CreateSemaphoreExW(
       (LPSECURITY_ATTRIBUTES)(psecurityattributes ? psecurityattributes->get_os_security_attributes() : nullptr),
       lInitialCount,
@@ -44,6 +53,7 @@ semaphore::semaphore(int lInitialCount, int lMaxCount, const_char_pointer pstrNa
       pstrName == nullptr ? nullptr : (const wchar_t *)  wstrName, 
       0,
       SEMAPHORE_MODIFY_STATE | DELETE | SYNCHRONIZE);
+#endif
 
    if (m_handleSemaphore == nullptr)
    {
@@ -51,6 +61,18 @@ semaphore::semaphore(int lInitialCount, int lMaxCount, const_char_pointer pstrNa
       throw ::exception(error_resource);
 
    }
+
+#elif defined(__HAIKU__)
+
+   if (lMaxCount <= 0 || lInitialCount < 0 || lInitialCount > lMaxCount)
+      throw ::exception(error_bad_argument);
+
+   m_lMaxCount = lMaxCount;
+   m_strName = pstrName ? pstrName : "acme semaphore";
+   // Native semaphore names are labels; each instance owns a distinct ID.
+   m_hsync = ::create_sem(lInitialCount, m_strName.c_str());
+   if (m_hsync < B_OK)
+      throw ::exception(error_resource);
 
 #elif defined(__ANDROID__)
 
@@ -138,7 +160,7 @@ semaphore::semaphore(int lInitialCount, int lMaxCount, const_char_pointer pstrNa
 
    semctl_arg.val = lInitialCount;
 
-   semctl(static_cast < int > (m_hsync), 0, SETVAL, semctl_arg);
+   semctl(static_cast < ::i32 > (m_hsync), 0, SETVAL, semctl_arg);
 
 #endif
 
@@ -146,13 +168,17 @@ semaphore::semaphore(int lInitialCount, int lMaxCount, const_char_pointer pstrNa
 
 semaphore::~semaphore()
 {
+#if defined(__HAIKU__)
+   if (m_hsync >= B_OK)
+      ::delete_sem(m_hsync);
+#endif
 }
 
 
 #if defined(__BSD__)
 
-int
-_semtimedop(int semid, struct sembuf *array, size_t nops, struct
+::i32
+_semtimedop(::i32 semid, struct sembuf *array, size_t nops, struct
    timespec *_timeout);
 
 
@@ -166,6 +192,38 @@ bool semaphore::_wait(const class time& timeWait)
 
    return _hsynchronization_wait(m_handleSemaphore, timeWait);
 
+}
+
+#elif defined(__HAIKU__)
+
+bool semaphore::_wait(const class time & timeWait)
+{
+   const bool infinite = timeWait.is_infinite();
+   bigtime_t deadline = B_INFINITE_TIMEOUT;
+   if (!infinite)
+   {
+      const auto now = ::system_time();
+      // Clamp before converting seconds to microseconds to avoid overflow.
+      const auto limit = B_INFINITE_TIMEOUT - now - 1;
+      bigtime_t duration = 0;
+      if (timeWait.m_iSecond >= limit / 1000000)
+         duration = limit;
+      else if (timeWait.m_iSecond >= 0)
+         duration = minimum<bigtime_t>(limit, maximum<bigtime_t>(0,
+            timeWait.m_iSecond * 1000000 + timeWait.m_iNanosecond / 1000));
+      deadline = now + duration;
+   }
+
+   status_t status;
+   do
+   {
+      status = infinite ? ::acquire_sem(m_hsync)
+         : ::acquire_sem_etc(m_hsync, 1, B_ABSOLUTE_TIMEOUT, deadline);
+   } while (status == B_INTERRUPTED);
+
+   if (status == B_OK) return true;
+   if (status == B_TIMED_OUT || status == B_WOULD_BLOCK) return false;
+   throw ::exception(error_failed);
 }
 
 #elif defined(__ANDROID__)
@@ -197,12 +255,12 @@ bool semaphore::_wait(const class time & timeWait)
 
 }
 
-#elif defined(LINUX) || defined(SOLARIS) || defined(__BSD__)
+#elif defined(LINUX) || defined(SOLARIS) || defined(__BSD__) || defined(__SUNOS__) || defined(__HAIKU__)
 
 bool semaphore::_wait(const class time & timeWait)
 {
 
-   int iRet = 0;
+   ::i32 iRet = 0;
    sembuf sb;
 
    sb.sem_num = 0;
@@ -212,7 +270,7 @@ bool semaphore::_wait(const class time & timeWait)
    if(timeWait.is_infinite())
    {
 
-      iRet = semop(static_cast < int > (m_hsync), &sb, 1);
+      iRet = semop(static_cast < ::i32 > (m_hsync), &sb, 1);
 
    }
    else
@@ -222,10 +280,10 @@ bool semaphore::_wait(const class time & timeWait)
 
       timespec += timeWait;
 
-#if defined(__BSD__)
-      iRet = _semtimedop(static_cast < int > (m_hsync), &sb, 1, &timespec);
+#if defined(__BSD__) || defined(__HAIKU__)
+      iRet = _semtimedop(static_cast < ::i32 > (m_hsync), &sb, 1, &timespec);
 #else
-      iRet = semtimedop(static_cast < int > (m_hsync), &sb, 1, &timespec);
+      iRet = semtimedop(static_cast < ::i32 > (m_hsync), &sb, 1, &timespec);
 
 #endif
 
@@ -256,11 +314,11 @@ bool semaphore::_wait(const class time & timeWait)
 
 #elif defined(__APPLE__)
 
-//::pointer< ::mutex > g_pmutexSemaphore = nullptr;
+//::pointer< ::parallelization::mutex > g_pmutexSemaphore = nullptr;
 //
 //comparable_array < pthread_t > * g_pthreadaSemaphore = nullptr;
 //
-//void semaphore_timer_handler (int signum)
+//void semaphore_timer_handler (::i32 signum)
 //{
 //
 //   synchronous_lock synchronouslock(g_pmutexSemaphore, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
@@ -281,7 +339,7 @@ bool semaphore::_wait(const class time & timeWait)
 //
 //}
 
-//void semaphore_user1_handler (int signum)
+//void semaphore_user1_handler (::i32 signum)
 //{
 //
 //}
@@ -309,7 +367,7 @@ bool semaphore::_wait(const class time & timeWait)
       sb.sem_op   = -1;
       sb.sem_flg  = 0;
 
-      int i = semop(static_cast < int > (m_hsync), &sb, 1);
+      ::i32 i = semop(static_cast < ::i32 > (m_hsync), &sb, 1);
       
       if(i != 0)
       {
@@ -335,7 +393,7 @@ bool semaphore::_wait(const class time & timeWait)
    while(true)
    {
 
-      int i = semop(static_cast < int > (m_hsync), &sb, 1);
+      ::i32 i = semop(static_cast < ::i32 > (m_hsync), &sb, 1);
 
       if(i == 0)
       {
@@ -376,16 +434,34 @@ bool semaphore::_wait(const class time & timeWait)
 #endif
 
 
-void semaphore::unlock(int lCount, int * pPrevCount)
+void semaphore::unlock(::i32 lCount, ::i32 * pPrevCount)
 {
 
 #ifdef WINDOWS
 
    /*return */ ::ReleaseSemaphore(m_handleSemaphore, lCount, (LPLONG)pPrevCount) /*  != false */;
 
+#elif defined(__HAIKU__)
+
+   if (lCount <= 0)
+      throw ::exception(error_bad_argument);
+
+   // Serialize releases so concurrent unlocks cannot exceed the maximum.
+   std::lock_guard<std::mutex> lock(m_mutexRelease);
+   int32 count = 0;
+   if (::get_sem_count(m_hsync, &count) != B_OK)
+      throw ::exception(error_failed);
+   // A negative native count represents waiting threads, not available tokens.
+   const auto available = maximum<::i32>(count, 0);
+   if (lCount > m_lMaxCount - available)
+      throw ::exception(error_failed);
+   if (::release_sem_etc(m_hsync, lCount, 0) != B_OK)
+      throw ::exception(error_failed);
+   if (pPrevCount) *pPrevCount = available;
+
 #elif defined(__ANDROID__)
 
-   int val;
+   ::i32 val;
 
    if (sem_getvalue(m_psem, &val) != 0)
    {
@@ -429,7 +505,7 @@ void semaphore::unlock(int lCount, int * pPrevCount)
    sb.sem_op   = 1;
    sb.sem_flg  = 0;
 
-   int i = semop(static_cast < int > (m_hsync), &sb, 1);
+   ::i32 i = semop(static_cast < ::i32 > (m_hsync), &sb, 1);
 
    return i == 0 ? true : false;
 
@@ -437,7 +513,7 @@ void semaphore::unlock(int lCount, int * pPrevCount)
 
    semun semctl_arg;
 
-   semctl(static_cast < int > (m_hsync), 0, GETVAL, semctl_arg);
+   semctl(static_cast < ::i32 > (m_hsync), 0, GETVAL, semctl_arg);
 
    if(pPrevCount !=  nullptr)
 
@@ -457,7 +533,7 @@ void semaphore::unlock(int lCount, int * pPrevCount)
 
    semctl_arg.val += lCount;
 
-   semctl(static_cast < int > (m_hsync), 0, SETVAL, semctl_arg);
+   semctl(static_cast < ::i32 > (m_hsync), 0, SETVAL, semctl_arg);
 
    //return true;
 

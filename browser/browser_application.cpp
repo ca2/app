@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 
 
 namespace browser
@@ -19,7 +19,7 @@ namespace browser
       m_ptemplateHelloBrowserSwitcher = nullptr;
 
       m_strAppId = "app/browser";
-      m_strAppName = "app/browser";
+      m_strAppName = "browser";
       m_strBaseSupportId = "ca2_flag";
       m_bLicense = false;
 
@@ -83,7 +83,7 @@ pdirectorysystem->create(szRelative);  // or SHCreateDirectory(NULL, szCacheDir)
 
       ::aura::session * pcoression = &Session;
 
-      pcoression->will_use_impact_hint(FONTSEL_IMPACT);
+      pcoression->will_use_impact_hint("font_selection_impact");
 
       add_factory_item <::browser::document >();
       add_factory_item <::browser::frame >();
@@ -212,14 +212,14 @@ pdirectorysystem->create(szRelative);  // or SHCreateDirectory(NULL, szCacheDir)
    }
 
 
-   long long application::increment_reference_count()
+   ::i64 application::increment_reference_count()
    {
 
       return ::object::increment_reference_count();
 
    }
 
-   long long application::decrement_reference_count()
+   ::i64 application::decrement_reference_count()
    {
 
       return ::object::decrement_reference_count();

@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "request.h"
 #include "acme/user/user/element.h"
 #include "acme/exception/interface_only.h"
@@ -87,7 +87,7 @@ request::~request()
 
 
 
-long long request::increment_reference_count()
+::i64 request::increment_reference_count()
 {
 
    return ::object::increment_reference_count();
@@ -95,7 +95,7 @@ long long request::increment_reference_count()
 }
 
 
-long long request::decrement_reference_count()
+::i64 request::decrement_reference_count()
 {
 
    return ::object::decrement_reference_count();
@@ -244,7 +244,7 @@ void request::create_common_construct(const ::payload & varOptions, ::user::elem
    m_ecommand                          = e_command_default;
    m_payloadOptions                    = varOptions;
    m_bTransparentBackground            = true;
-   m_bExperienceMainFrame              = false;
+   //m_emainuserinterface                = false;
    m_bOuterPopupAlertLike              = false;
    m_bHold                             = true;
 
@@ -303,17 +303,17 @@ void request::finish_initialization()
 
    //}
 
-   if(get_app())
-   {
-
-      if(get_app()->m_bExperienceMainFrame)
-      {
-
-         m_bExperienceMainFrame = true;
-
-      }
-
-   }
+//   if(get_app())
+//   {
+//
+//      if(get_app()->m_emainuserinterface)
+//      {
+//
+//         m_emainuserinterface = true;
+//
+//      }
+//
+//   }
 
    //return estatus;
 
@@ -563,13 +563,13 @@ void request::ParseParamFlag(const ::scoped_string & scopedstrParam)
    // OLE command switches are case insensitive, while
    // shell command switches are case sensitive
 
-   if (scopedstrParam.case_insensitive_order("int_point") == 0)
+   if (scopedstrParam.case_insensitive_order("i32_point") == 0)
    {
 
       m_ecommand = e_command_file_print_to;
 
    }
-   else if (scopedstrParam.case_insensitive_order("int_point") == 0)
+   else if (scopedstrParam.case_insensitive_order("i32_point") == 0)
    {
 
       m_ecommand = e_command_file_print;

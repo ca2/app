@@ -1,5 +1,5 @@
 // From tree_item_base.cpp on 2025-03-28 22:37 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "tree_item_base.h"
 #include "item.h"
 #include "listener.h"
@@ -576,7 +576,7 @@ namespace data
 
          }
 
-         if (ptreeitem->m_dwUser == (unsigned int)iUserData)
+         if (ptreeitem->m_dwUser == (::u32)iUserData)
          {
 
             return ptreeitem;
@@ -1421,7 +1421,7 @@ namespace data
    ::collection::index tree_item_base::_get_proper_item_index(tree_item_base * pitemParam, ::collection::index * piLevel)
    {
       
-      int iIndex = 0;
+      ::i32 iIndex = 0;
 
       if (piLevel)
       {

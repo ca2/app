@@ -4,7 +4,7 @@
 //
 //  Created by Camilo Sasuke Thomas Borregaard Soerensen on 19/06/18.
 //
-#include "framework.h"
+#include "platform.h"
 #include "system.h"
 #include "interaction.h"
 #include "acme/constant/id.h"
@@ -25,11 +25,11 @@ namespace user
       //#ifdef WINDOWS
       //      //m_createstruct = system.m_createstruct;
       //      //set_class_name(string(system.m_createstruct.lpszClass));
-      //      //set_window_name(string(system.m_createstruct.lpszName));
+      //      //set_window_name(string(system.m_createstruct.pszName));
       //#else
       //      //m_createstruct = system.m_createstruct;
       //      //set_class_name(system.m_createstruct.lpszClass);
-      //      //set_window_name(system.m_createstruct.lpszName);
+      //      //set_window_name(system.m_createstruct.pszName);
       //#endif
       m_procedureFailure = system.m_procedureFailure;
       m_procedureSuccess = system.m_procedureSuccess;
@@ -37,7 +37,7 @@ namespace user
    }
 
 
-   //system::system(unsigned int uiExStyle, const ::scoped_string & scopedstrClassName, const ::scoped_string & scopedstrWindowName, unsigned int uStyle, ::int_rectangle rectangle, ::request * prequest) :
+   //system::system(::u32 uiExStyle, const ::scoped_string & scopedstrClassName, const ::scoped_string & scopedstrWindowName, ::u32 uStyle, ::i32_rectangle rectangle, ::request * prequest) :
    //system(rectangle)
    //{
 
@@ -51,8 +51,8 @@ namespace user
    //}
 
 
-   //system::system(const ::int_rectangle & rectangle, unsigned int uExStyle, unsigned int uStyle, ::request * prequest)
-   //system::system(const ::int_rectangle& rectangle, ::create* pcreate)
+   //system::system(const ::i32_rectangle & rectangle, ::u32 uExStyle, ::u32 uStyle, ::request * prequest)
+   //system::system(const ::i32_rectangle& rectangle, ::create* pcreate)
    system::system(::request * prequest)
    {
 
@@ -140,12 +140,12 @@ namespace user
 
    //   m_strWindowName = pszWindowName;
 
-   //   m_createstruct.lpszName = m_strWindowName;
+   //   m_createstruct.pszName = m_strWindowName;
 
    //}
 
 
-   //void system::set_rect(const ::int_rectangle & rectangle)
+   //void system::set_rect(const ::i32_rectangle & rectangle)
    //{
 
    //   m_createstruct.x = rectangle.left;
@@ -251,7 +251,12 @@ namespace user
 
          pinteraction->m_pusersystem = this;
 
-         pinteraction->id() = atom;
+         if (atom.is_set())
+         {
+
+            pinteraction->id() = atom;
+
+         }
 
          //if (!pinteraction->create_interaction(nullptr, nullptr, WS_VISIBLE | WS_CHILD, puserinteractionParent, atom, pcreate))
          //if (!pinteraction->create_child(puserinteractionParent))
@@ -316,7 +321,7 @@ namespace user
    }
 
 
-   //void system::get_rect(::int_rectangle * lprect)
+   //void system::get_rect(::i32_rectangle * lprect)
    //{
 
    //   lprect->left = m_createstruct.x;

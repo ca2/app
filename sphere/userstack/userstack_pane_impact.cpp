@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 
 
 namespace userstack
@@ -59,7 +59,7 @@ namespace userstack
 
       add_tab("menu", CONTEXT_MENU_IMPACT);
 
-      for(int i = 0; i < papp->m_varTopicQuery["app"].stra().get_count(); i++)
+      for(::i32 i = 0; i < papp->m_varTopicQuery["app"].stra().get_count(); i++)
       {
 
          string strId = papp->m_varTopicQuery["app"].stra()[i];
@@ -73,7 +73,7 @@ namespace userstack
 
       }
 
-      for (int i = 0; i < papp->m_varTopicQuery["app/sphere/userstack"]["tab"].stra().get_count(); i++)
+      for (::i32 i = 0; i < papp->m_varTopicQuery["app/sphere/userstack"]["tab"].stra().get_count(); i++)
       {
 
          set_current_tab_by_id("app:" + papp->m_varTopicQuery["app/sphere/userstack"]["tab"].stra()[i]);
@@ -226,7 +226,7 @@ namespace userstack
          if(Sess(pappCurrent).file()->exists(strIcon))
          {
 
-/*            ppane->m_pimage->create(this);
+/*            ppane->m_pimage->create_as_descriptor(this);
 
 /*            ppane->m_pimage = load_image(strIcon);
 
@@ -238,7 +238,7 @@ namespace userstack
 
          }
 
-         on_layout(pgraphics);
+         on_layout(pdraw2dgraphics);
 
       }
 
@@ -273,7 +273,7 @@ namespace userstack
    {
       if(itema.get_size() > 0)
       {
-         int i = (int) ::ShellExecuteW(
+         ::i32 i = (::i32) ::ShellExecuteW(
             get_top_level()->get_handle(),
             nullptr,
             L"\"" + utf8_to_unicode(itema[0].m_strPath) + L"\"",
@@ -297,7 +297,7 @@ namespace userstack
 
       straPath.rls(directory()->commonprograms());
 
-      for(int i = 0; i < straPath.get_size(); i++)
+      for(::i32 i = 0; i < straPath.get_size(); i++)
       {
 
          ::file::path str = psz/straPath[i].relative();
@@ -312,7 +312,7 @@ namespace userstack
 
       straPath.rls(directory()->userprograms(nullptr));
 
-      for(int i = 0; i < straPath.get_size(); i++)
+      for(::i32 i = 0; i < straPath.get_size(); i++)
 
       {
          ::file::path str = psz / straPath[i].relative();
@@ -365,7 +365,7 @@ namespace userstack
             string_array_base straRelative;
             straPath.erase_all();
             directory()->rls(directory()->userquicklaunch(), &straPath, nullptr, &straRelative);
-            for(int i = 0; i < straPath.get_size(); i++)
+            for(::i32 i = 0; i < straPath.get_size(); i++)
             {
                string str = directory()->path(scopedstr, straRelative[i]);
                directory()->create(directory()->name(str));
@@ -393,7 +393,7 @@ namespace userstack
 //         if(wcslen(buf) > 0)
 //         {
 //            listing.rls(buf);
-//            for(int i = 0; i < listing.get_size(); i++)
+//            for(::i32 i = 0; i < listing.get_size(); i++)
 //            {
 //
 //               ::file::path str = psz / listing[i].relative();
@@ -417,7 +417,7 @@ namespace userstack
 //         {
 //            listing.clear_results();
 //            listing.rls(buf);
-//            for(int i = 0; i < listing.get_size(); i++)
+//            for(::i32 i = 0; i < listing.get_size(); i++)
 //            {
 //               ::file::path str = psz / listing[i].relative();
 //               directory()->create(listing[i].folder());
@@ -431,7 +431,7 @@ namespace userstack
    }
 
 
-   void pane_impact::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void pane_impact::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       if(m_iNewArea != m_iArea)
@@ -459,25 +459,25 @@ namespace userstack
                }
                FIBITMAP * pfi;
 
-               ::draw2d::memory_graphics pgraphics(this);
+               ::draw2d::memory_graphics pdraw2dgraphics(this);
 
                pfi = psystem->imaging().LoadImageFile(strWallpaper);
 
-/*               m_pimage->From((HDC)pgraphics->get_os_data(), pfi, true);
+/*               m_pimage->From((HDC)pdraw2dgraphics->get_os_data(), pfi, true);
 
                */
          //set_need_redraw();
       }
 
-      //m_pimage->to(pgraphics, 0, 0, rectangleX->right, rectangleX->bottom);
+      //m_pimage->to(pdraw2dgraphics, 0, 0, rectangleX->right, rectangleX->bottom);
 
-      ::userex::pane_tab_impact::_001OnDraw(pgraphics);
+      ::userex::pane_tab_impact::_001OnDraw(pdraw2dgraphics);
 
    }
 
 
 
-   void pane_impact::set_display(int iDisplay)
+   void pane_impact::set_display(::i32 iDisplay)
    {
       m_iDisplay = iDisplay;
    }

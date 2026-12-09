@@ -1,6 +1,7 @@
-#include "framework.h" // previously aura/user/user.h
+#include "platform.h" // previously aura/user/user.h
 
 #include "aura/graphics/draw2d/graphics.h"
+#include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/user/user/interaction.h"
 
 
@@ -31,14 +32,22 @@ namespace aura
    }
 
 
-   void draw_context::_001OnCustomDraw(::draw2d::graphics_pointer& pgraphics, ::user::interaction * puserinteraction)
+   ::draw2d::graphics * draw_context::draw2d_graphics()
    {
 
-      pgraphics->chain(this);
+      return nullptr;
 
-      puserinteraction->_000OnDraw(pgraphics);
+   }
 
-      pgraphics->unchain(this);
+
+   void draw_context::_001OnCustomDraw(::draw2d::graphics_pointer& pdraw2dgraphics, ::user::interaction * puserinteraction)
+   {
+
+      pdraw2dgraphics->chain(this);
+
+      puserinteraction->_000OnDraw(pdraw2dgraphics);
+
+      pdraw2dgraphics->unchain(this);
 
    }
 

@@ -192,9 +192,14 @@ namespace image
 
       //}
 
+      image_drawer();
+      image_drawer(const image_drawer & imagedrawer);
+      ~image_drawer() override;
 
-      virtual ::int_size get_image_drawer_size() const = 0;
 
+      virtual ::f64_rectangle get_image_drawer_rectangle() const = 0;
+
+      virtual ::acme::user::interaction * affinity_acme_user_interaction();
 
       virtual void draw(const ::image::image_drawing & imagedrawing);
 
@@ -207,8 +212,8 @@ namespace image
       virtual void _draw_raw(const ::image::image_drawing & imagedrawing);
 
 
-      virtual void _draw_raw(const ::double_rectangle & rectangleTarget, ::image::image *pimage, const ::image::image_drawing_options & imagedrawingoptions, const ::double_point & pointSrc);
-      virtual void _stretch_raw(const ::double_rectangle & rectangleTarget, ::image::image *pimage, const ::image::image_drawing_options & imagedrawingoptions, const ::double_rectangle & rectangleSource);
+      virtual void _draw_raw(const ::f64_rectangle & rectangleTarget, ::image::image *pimage, const ::image::image_drawing_options & imagedrawingoptions, const ::f64_point & pointSrc);
+      virtual void _stretch_raw(const ::f64_rectangle & rectangleTarget, ::image::image *pimage, const ::image::image_drawing_options & imagedrawingoptions, const ::f64_rectangle & rectangleSource);
 
 
    };

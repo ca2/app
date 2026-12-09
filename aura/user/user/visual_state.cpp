@@ -1,5 +1,5 @@
 // From layout_state.cpp by camilo on 2022-08-27 12:23 <3ThomasBorregaardSorensen!! ThomasIsMyPriest!!
-#include "framework.h"
+#include "platform.h"
 #include "visual_state.h"
 
 
@@ -15,7 +15,7 @@ namespace user
    }
 
 
-   visual_state & visual_state::operator = (const enum_appearance & eappearance)
+   visual_state & visual_state::operator = (const e_appearance & eappearance)
    {
 
       m_eappearance = eappearance;
@@ -25,7 +25,7 @@ namespace user
    }
 
 
-   visual_state & visual_state::operator |= (const enum_appearance & eappearance)
+   visual_state & visual_state::operator |= (const e_appearance & eappearance)
    {
 
       m_eappearance |= eappearance;
@@ -35,7 +35,7 @@ namespace user
    }
 
 
-   visual_state & visual_state::operator -= (const enum_appearance & eappearance)
+   visual_state & visual_state::operator -= (const e_appearance & eappearance)
    {
 
       m_eappearance -= eappearance;
@@ -45,7 +45,7 @@ namespace user
    }
 
 
-   visual_state & visual_state::operator ^= (const enum_appearance & eappearance)
+   visual_state & visual_state::operator ^= (const e_appearance & eappearance)
    {
 
       m_eappearance ^= eappearance;

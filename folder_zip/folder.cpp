@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "folder.h"
 #include "file.h"
 #include "file_function_definitions.h"
@@ -10,6 +10,9 @@
 #include "acme/prototype/prototype/memory.h"
 
 #include "acme/_operating_system.h"
+#ifdef WINDOWS
+#include "acme/operating_system/windows/time.h"
+#endif
 
 //#ifdef POSIX_PLATFORM
 
@@ -70,9 +73,6 @@ BOOL WINAPI DosDateTimeToFileTime(WORD fatdate, WORD fattime, LPFILETIME ft) {
 
 namespace folder_zip
 {
-
-
-   file_function_definitions g_filefunctiondefinitions;
 
 
    folder::folder() :
@@ -145,12 +145,14 @@ namespace folder_zip
 
       auto zipfile = zipOpen2("pad", APPEND_STATUS_CREATE, nullptr, (zlib_filefunc_def*)&g_filefunctiondefinitions, pfile.m_p);
 
+      if (!zipfile)
+         throw ::exception(error_failed, "Cannot open ZIP archive for writing");
       m_zipfile = zipfile;
 
    }
 
 
-   void folder::open_for_reading(::file_pointer pfile, int iBufferLevel)
+   void folder::open_for_reading(::file_pointer pfile, ::i32 iBufferLevel)
    {
 
       auto unzip_file = unzip_Open2("pad", (zlib_filefunc_def*)&g_filefunctiondefinitions, pfile.m_p);
@@ -195,7 +197,31 @@ namespace folder_zip
 
 #endif
 
-      zipOpenNewFileInZip(m_zipfile, pathRelative, &zipfi, nullptr, 0, nullptr, 0, nullptr, Z_DEFLATED, Z_DEFAULT_COMPRESSION);
+      auto check_zip_result = [&](int iResult, const char * pszOperation)
+      {
+         if (iResult != ZIP_OK)
+         {
+            ::string strMessage;
+            strMessage.formatf("ZIP %s failed for '%s' (code %d)", pszOperation, pathRelative.c_str(), iResult);
+            throw ::exception(error_failed, strMessage);
+         }
+      };
+      if (!m_zipfile)
+         throw ::exception(error_failed, "ZIP archive is not open for writing");
+      ::string strEntryName(pathRelative);
+      strEntryName.replace_with("/", "\\");
+      if (pathRelative.is_folder())
+      {
+         if (!strEntryName.ends("/"))
+         {
+            strEntryName += "/";
+         }
+         zipfi.external_fa = 0x10;
+      }
+      auto iResult = zipOpenNewFileInZip(m_zipfile, strEntryName, &zipfi, nullptr, 0, nullptr, 0, nullptr, Z_DEFLATED, Z_DEFAULT_COMPRESSION);
+      check_zip_result(iResult, "open entry");
+      auto iTotal = pfile->size();
+      filesize iProcessed = 0;
 
       memory mem;
 
@@ -206,11 +232,14 @@ namespace folder_zip
       while ((uRead = pfile->read(mem)) > 0)
       {
 
-         zipWriteInFileInZip(m_zipfile, mem.begin(), (unsigned int)uRead);
+         check_zip_result(zipWriteInFileInZip(m_zipfile, mem.begin(), (::u32)uRead), "write entry");
+         iProcessed += uRead;
+         if (m_functionAddFileProgress)
+            m_functionAddFileProgress(pathRelative, iProcessed, iTotal);
 
       }
 
-      zipCloseFileInZip(m_zipfile);
+      check_zip_result(zipCloseFileInZip(m_zipfile), "close entry");
 
    }
 
@@ -250,7 +279,7 @@ namespace folder_zip
 
       strPrefix.replace_with("/", "\\");
 
-      int err = unzip_GoToFirstFile(pf);
+      ::i32 err = unzip_GoToFirstFile(pf);
 
       ::file::path path;
 
@@ -259,7 +288,7 @@ namespace folder_zip
       while (err == UNZ_OK)
       {
 
-         char szTitle[_MAX_PATH];
+         ::i8 szTitle[_MAX_PATH];
 
          unzip_GetCurrentFileInfo(
             pf,
@@ -420,7 +449,8 @@ namespace folder_zip
 
       ::LocalFileTimeToFileTime(&filetimeLocal, &filetime);
 
-      time = class ::time(as_file_time(filetime));
+      using time_type = class ::time;
+      time = time_type(as_file_time(filetime));
 
 #else
 
@@ -454,6 +484,48 @@ namespace folder_zip
 #endif
 
       return time;
+
+   }
+
+
+   static bool is_safe_archive_relative_path(const ::scoped_string & scopedstrRelative)
+   {
+
+      ::string strPath(scopedstrRelative);
+
+      if (strPath.is_empty())
+      {
+
+         return false;
+
+      }
+
+      if (strPath[0] == '/' || strPath[0] == '\\' || strPath.contains(':') || strPath.contains('\0'))
+      {
+
+         return false;
+
+      }
+
+      strPath.find_replace("\\", "/");
+
+      string_array_base straParts;
+
+      straParts.explode("/", strPath);
+
+      for (auto & strPart : straParts)
+      {
+
+         if (strPart == "..")
+         {
+
+            return false;
+
+         }
+
+      }
+
+      return true;
 
    }
 
@@ -501,6 +573,13 @@ namespace folder_zip
 
             if (memory.is_set())
             {
+
+               if (!is_safe_archive_relative_path(range))
+               {
+
+                  throw ::exception(error_failed, "Refusing to extract unsafe archive path: " + ::string(range));
+
+               }
 
                auto pathTarget = pathTargetFolder / range;
 
@@ -550,6 +629,13 @@ namespace folder_zip
             }
 
             {
+
+               if (!is_safe_archive_relative_path(path))
+               {
+
+                  throw ::exception(error_failed, "Refusing to extract unsafe archive path: " + ::string(path));
+
+               }
 
                auto pathTarget = pathTargetFolder / path;
 
@@ -639,16 +725,16 @@ namespace folder_zip
 
       }
 
-      int err = unzip_GoToFirstFile(pf);
+      ::i32 err = unzip_GoToFirstFile(pf);
 
       unzip__file_info unzip_fileinfo;
 
-      int i = 0;
+      ::i32 i = 0;
 
       while (err == UNZ_OK)
       {
 
-         char szItem[_MAX_PATH];
+         ::i8 szItem[_MAX_PATH];
 
          unzip_GetCurrentFileInfo(
             pf,
@@ -675,7 +761,7 @@ namespace folder_zip
          //
          //            const_ansi_range rangeBlock(szItem);
          //
-         //            auto equality = ::comparison::comparison < char >();
+         //            auto equality = ::comparison::comparison < ::i8 >();
          //
          //            while (range.begin() < range.end())
          //            {

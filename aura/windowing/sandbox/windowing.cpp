@@ -1,7 +1,7 @@
 // created by Camilo <3CamiloSasukeThomasBorregaardSoerensen
 // recreated by Camilo 2021-01-28 22:35 <3TBS, Mummi and bilbo!!
 // Adapted by Camilo for android 2022-01-05 04:36 <3TBS (Thomas likes number 5), Mummi and bilbo!!
-#include "framework.h"
+#include "platform.h"
 #include "windowing.h"
 #include "host_interaction.h"
 #include "acme/parallelization/synchronous_lock.h"
@@ -168,7 +168,7 @@ auto      pwindow = ::windowing::windowing::get_new_window();
    }
 
 
-::particle * windowing::defer_initialize_host_window(const ::int_rectangle* lpcrect)
+::particle * windowing::defer_initialize_host_window(const ::i32_rectangle* lpcrect)
    {
 
 //      if (::is_set(m_phostinteraction))
@@ -214,7 +214,7 @@ auto      pwindow = ::windowing::windowing::get_new_window();
    
       ::cast < ::sandbox_windowing::host_interaction > phostinteraction = m_phostinteraction;
       
-      phostinteraction->create_window();
+      phostinteraction->create_window(::e_parallelization_asynchronous);
       
       phostinteraction->add_graphical_output_purpose(this, ::graphics::e_output_purpose_screen);
 
@@ -413,7 +413,7 @@ auto      pwindow = ::windowing::windowing::get_new_window();
 
       //}
 
-      //int iCursor = 0;
+      //::i32 iCursor = 0;
 
       //if (ecursor == e_cursor_size_top_left)
       //{

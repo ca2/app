@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "file_properties_form.h"
 #include "acme/constant/id.h"
 #include "acme/handler/topic.h"
@@ -44,11 +44,6 @@ namespace filemanager
       //}
 
       // m_ptemplatePane = 
-      user()->add_impact_system("system/auth", __initialize_new ::user::single_document_template(
-         "system/auth",
-         ::type<::user::document>(),
-         ::type<simple_frame_window>(),
-         ::type<::userex::pane_tab_impact>()));
 
       //return estatus;
 
@@ -149,7 +144,7 @@ namespace filemanager
    void file_properties_form::on_create_impact(::user::impact_data * pimpactdata)
    {
 
-      switch(pimpactdata->id().as_int())
+      switch(pimpactdata->id().as_i32())
       {
       case 1:
       {
@@ -193,7 +188,7 @@ namespace filemanager
    void file_properties_form::on_change_cur_sel()
    {
 
-      switch(get_impact_id().as_int())
+      switch(get_impact_id().as_i32())
       {
       case 1:
       {

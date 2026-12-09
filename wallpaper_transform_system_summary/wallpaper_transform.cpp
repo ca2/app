@@ -1,5 +1,5 @@
 // Created by camilo on 2025-03-08 23:59 <3ThomasBorregaardSorensen!!
-#include "framework.h"
+#include "platform.h"
 #include "wallpaper_transform.h"
 #include "acme/operating_system/summary.h"
 #include "acme/platform/node.h"
@@ -48,15 +48,17 @@ namespace wallpaper_transform_system_summary
       r.top = r.bottom - 150;
       r.left += 40;
 
-      pimage->g()->set(m_pfont);
+      auto pdraw2dgraphicsImage = pimage->acquire_graphics();
 
-      pimage->g()->set_text_color(::color::white);
+      pdraw2dgraphicsImage->set(m_pfont);
 
-      pimage->g()->draw_text(psummary->m_strSystem, r);
+      pdraw2dgraphicsImage->set_solid_color(::color::white);
+
+      pdraw2dgraphicsImage->draw_text(psummary->m_strSystem, r);
 
       r.top = r.bottom - 200;
 
-      pimage->g()->draw_text(node()->get_host_name(), r);
+      pdraw2dgraphicsImage->draw_text(node()->get_host_name(), r);
 
    }
 

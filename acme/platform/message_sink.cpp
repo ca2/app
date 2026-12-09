@@ -1,7 +1,7 @@
 //
 // Created by camilo on 2025-09-02 04:02 <3ThomasBorregaardSorensen!!
 //
-#include "framework.h"
+#include "platform.h"
 #include "message.h"
 #include "message_sink.h"
 #include "acme/filesystem/file/byte2_stream.h"
@@ -33,7 +33,7 @@ void message_sink::on_initialize_particle()
 }
 
 
-::pointer < ::platform::message > message_sink::create_message(::enum_message emessage, long long llWparam, long long llLparam)
+::pointer < ::platform::message > message_sink::create_message(::enum_message emessage, ::i64 llWparam, ::i64 llLparam)
 {
 
    auto pmessage = allocateø ::platform::message();
@@ -57,6 +57,7 @@ void message_sink::post_simple_message(enum_message emessage)
    post_message(pmessage);
 
 }
+
 
 void message_sink::post_message(::platform::message * pmessage)
 {

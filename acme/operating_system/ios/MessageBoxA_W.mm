@@ -5,14 +5,14 @@
 //  Created by Camilo Sasuke Tsumanuma on 09/07/15.
 //
 //
-#include "framework.h"
+#include "platform.h"
 //#include "acme/prototype/prototype/function.h"
 #import <UIKit/UIKit.h>
 
 void ns_main_post(dispatch_block_t block);
 
 
-int _ui_MessageBoxA(const char * pszMessageParam, const char * pszHeaderParam, unsigned int uType, const char * pszDetails, ::function < void (enum_dialog_result) > function)
+int _ui_MessageBoxA(const char * pszMessageParam, const char * pszHeaderParam, ::u32 uType, const char * pszDetails, ::function < void (enum_dialog_result) > function)
 {
    
    NSString * strMessage = [NSString stringWithUTF8String:pszMessageParam];

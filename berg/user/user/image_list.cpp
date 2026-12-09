@@ -1,4 +1,4 @@
-#include "framework.h"
+#include "platform.h"
 #include "image_list.h"
 #include "acme/constant/id.h"
 #include "acme/constant/user_message.h"
@@ -7,6 +7,8 @@
 #include "acme/handler/topic.h"
 #include "acme/prototype/collection/_array.h"
 #include "acme/user/user/content.h"
+#include "acme/user/user/keyboard_state.h"
+#include "aura/graphics/draw2d/graphics_lease.h"
 #include "aura/graphics/image/context.h"
 #include "aura/graphics/image/drawing.h"
 #include "aura/graphics/image/image.h"
@@ -223,25 +225,25 @@ namespace user
 
    //      }
 
-   //      int pad = m_iPad;
+   //      ::i32 pad = m_iPad;
 
-   //      int text_height = m_bNoName ? 0 : m_iTextHeight;
+   //      ::i32 text_height = m_bNoName ? 0 : m_iTextHeight;
 
-   //      int xpad = m_iPad;
+   //      ::i32 xpad = m_iPad;
 
    //      auto rectangleX = this->rectangle();
 
-   //      int cx = rectangleX.width();
+   //      ::i32 cx = rectangleX.width();
 
-   //      int w = m_size.cx;
+   //      ::i32 w = m_size.cx;
 
-   //      int h = m_size.cy;
+   //      ::i32 h = m_size.cy;
 
-   //      int iColCount = (cx - xpad) / (w + xpad);
+   //      ::i32 iColCount = (cx - xpad) / (w + xpad);
 
-   //      int cxInternal = iColCount * (w + xpad) - xpad;
+   //      ::i32 cxInternal = iColCount * (w + xpad) - xpad;
 
-   //      int xLeft;
+   //      ::i32 xLeft;
 
    //      if (m_ealign & e_align_horizontal_center)
    //      {
@@ -256,9 +258,9 @@ namespace user
 
    //      }
 
-   //      int x = xLeft;
+   //      ::i32 x = xLeft;
 
-   //      int y = pad;
+   //      ::i32 y = pad;
 
    //      for (index pos = 0; pos < item.m_iItem; pos++)
    //      {
@@ -351,7 +353,7 @@ namespace user
    //}
 
 
-   ::item_pointer image_list::on_hit_test(const ::int_point & point, ::user::e_zorder ezorder)
+   ::item_pointer image_list::on_hit_test(const ::i32_point & point, ::user::e_zorder ezorder)
    {
 
       return ::user::scroll_base::on_hit_test(point, ezorder);
@@ -387,49 +389,49 @@ namespace user
    }
 
 
-   void image_list::_001OnNcDraw(::draw2d::graphics_pointer & pgraphics)
+   void image_list::_001OnNcDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      auto pstyle = get_style(pgraphics);
+      auto pstyle = get_style(pdraw2dgraphics);
 
       auto rectangle = this->raw_rectangle();
 
-      pgraphics->set(get_font(pstyle));
+      pdraw2dgraphics->set(get_font(pstyle));
 
       auto pointContextOffset = get_context_offset();
 
       rectangle.offset(pointContextOffset);
 
-      pgraphics->fill_rectangle(rectangle, get_color(pstyle, e_element_background));
+      pdraw2dgraphics->fill_rectangle(rectangle, get_color(pstyle, e_element_background));
 
-      pgraphics->draw_inset_rectangle(rectangle, argb(255, 192, 192, 192), 1.0);
+      pdraw2dgraphics->draw_inset_rectangle(rectangle, argb(255, 192, 192, 192), 1.0);
 
-      pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
 
    }
 
 
-   void image_list::_001OnDraw(::draw2d::graphics_pointer & pgraphics)
+   void image_list::_001OnDraw(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      auto pstyle = get_style(pgraphics);
+      auto pstyle = get_style(pdraw2dgraphics);
 
       auto rectangleClient = this->client2_rectangle();
 
-      //pgraphics->set(get_font(pstyle));
+      //pdraw2dgraphics->set(get_font(pstyle));
 
       //rectangleX.offset(m_pointScroll);
 
-      //pgraphics->fill_rectangle(rectangleX, get_color(pstyle, e_element_background));
+      //pdraw2dgraphics->fill_rectangle(rectangleX, get_color(pstyle, e_element_background));
 
-      //pgraphics->draw_inset_rectangle(rectangleX, argb(255, 192, 192, 192), 1.0);
+      //pdraw2dgraphics->draw_inset_rectangle(rectangleX, argb(255, 192, 192, 192), 1.0);
 
-      pgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
+      pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
       ::collection::count cCount = m_pimagea->image_count();
 
@@ -438,8 +440,8 @@ namespace user
 
          //::item itemText;
 
-         ::int_rectangle rectangleSel;
-         ::int_rectangle rectangleText;
+         ::i32_rectangle rectangleSel;
+         ::i32_rectangle rectangleText;
 
          //itemText = e_element_text;
 
@@ -482,7 +484,7 @@ namespace user
 
          }
 
-         ::int_rectangle rectangleForImage(rectangle1);
+         ::i32_rectangle rectangleForImage(rectangle1);
 
          if (m_bLabel)
          {
@@ -524,42 +526,42 @@ namespace user
                if (pimage->area() <= 0)
                {
 
-                  ::int_rectangle rectangleImage;
+                  ::i32_rectangle rectangleImage;
 
-                  double dW = (double)rectangleForImage.width() / (double)pimageSrc->width();
+                  ::f64 dW = (::f64)rectangleForImage.width() / (::f64)pimageSrc->width();
 
-                  double dH = (double)rectangleForImage.height() / (double)pimageSrc->height();
+                  ::f64 dH = (::f64)rectangleForImage.height() / (::f64)pimageSrc->height();
 
-                  double dMin = minimum(dW, dH);
+                  ::f64 dMin = minimum(dW, dH);
 
                   auto sizeSrc = pimageSrc->get_size();
 
-                  ::int_size szNew =  sizeSrc * dMin;
+                  ::i32_size szNew =  sizeSrc * dMin;
 
                   if (!szNew.is_empty())
                   {
 
-                     pimage = image()->create_image(szNew);
+                     pimage = image()->create_image(szNew, pdraw2dgraphics->draw2d_domain());
 
-                     auto pgraphics = pimage->g();
+                     auto pdraw2dgraphicsImage = pimage->acquire_graphics();
 
-                     pgraphics->set_interpolation_mode(::draw2d::e_interpolation_mode_high_quality_bicubic);
+                     pdraw2dgraphicsImage->set_interpolation_mode(::draw2d::e_interpolation_mode_high_quality_bicubic);
 
                      ::image::image_source imagesource(pimageSrc);
 
-                     double_rectangle rectangleImageNew(szNew);
+                     ::f64_rectangle rectangleImageNew(szNew);
 
                      ::image::image_drawing_options imagedrawingoptions(rectangleImageNew);
 
                      ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-                     pgraphics->draw(imagedrawing);
+                     pdraw2dgraphics->draw(imagedrawing);
 
                   }
 
                }
 
-               ::int_rectangle rectangleImage;
+               ::i32_rectangle rectangleImage;
 
                rectangleImage.left = rectangleForImage.left + (rectangleForImage.width() - pimage->width()) / 2;
 
@@ -648,7 +650,7 @@ namespace user
                if (bSel || bHover)
                {
 
-                  pgraphics->fill_rectangle(rectangleSel, crSel);
+                  pdraw2dgraphics->fill_rectangle(rectangleSel, crSel);
 
                }
 
@@ -658,7 +660,7 @@ namespace user
 
                ::image::image_drawing imagedrawing(imagedrawingoptions, imagesource);
 
-               pgraphics->draw(imagedrawing);
+               pdraw2dgraphics->draw(imagedrawing);
 
                if (bSel)
                {
@@ -666,11 +668,11 @@ namespace user
 
                   rectangleImage.inflate(1, 1);
 
-                  pgraphics->draw_inset_rectangle(rectangleSel, crBorder, 1.0);
+                  pdraw2dgraphics->draw_inset_rectangle(rectangleSel, crBorder, 1.0);
 
                   rectangleImage.inflate(1, 1);
 
-                  pgraphics->draw_inset_rectangle(rectangleSel, crBorder, 1.0);
+                  pdraw2dgraphics->draw_inset_rectangle(rectangleSel, crBorder, 1.0);
 
                }
 
@@ -686,9 +688,9 @@ namespace user
             if (_001GetItemText(str, iImage))
             {
 
-               pgraphics->set_text_color(get_color(pstyle, e_element_text));
+               pdraw2dgraphics->set_solid_color(get_color(pstyle, e_element_text));
 
-               pgraphics->draw_text(str, rectangleText, e_align_center);
+               pdraw2dgraphics->draw_text(str, rectangleText, e_align_center);
 
             }
 
@@ -707,7 +709,7 @@ namespace user
    }
 
 
-   void image_list::on_layout(::draw2d::graphics_pointer & pgraphics)
+   void image_list::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    {
 
       auto rectangleX = this->rectangle();
@@ -721,15 +723,15 @@ namespace user
 
       synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      int left = m_iMargin;
+      ::i32 left = m_iMargin;
 
-      int top = m_iMargin;
+      ::i32 top = m_iMargin;
 
-      int x = left;
+      ::i32 x = left;
 
-      int y = top;
+      ::i32 y = top;
 
-      ::int_rectangle rectangleTotal;
+      ::i32_rectangle rectangleTotal;
 
       defer_construct_newø(main_content().m_pitema);
 
@@ -790,7 +792,7 @@ namespace user
 
       //   m_sizeImage = sizeImage;
 
-      //   //m_iWheelDeltaScroll = (short) (sizeImage.cy / 3);
+      //   //m_iWheelDeltaScroll = (::i16) (sizeImage.cy / 3);
 
       //   m_pimageaThumb->m_imagea.erase_all();
 
@@ -806,7 +808,7 @@ namespace user
 
       //m_pscrollstateVertical->m_iPage = rectangleX.height();
 
-      ::user::scroll_base::on_layout(pgraphics);
+      ::user::scroll_base::on_layout(pdraw2dgraphics);
 
       //on_change_scroll_state(::user::e_layout_design);
 
@@ -869,10 +871,10 @@ namespace user
    }
 
 
-   //void image_list_impact::on_layout(::draw2d::graphics_pointer & pgraphics)
+   //void image_list_impact::on_layout(::draw2d::graphics_pointer & pdraw2dgraphics)
    //{
 
-   //   ::user::image::image_list::on_layout(pgraphics);
+   //   ::user::image::image_list::on_layout(pdraw2dgraphics);
 
    //   auto rectangleX = this->rectangle();
 
@@ -885,7 +887,7 @@ namespace user
 
    //   m_sizeTotal = m_rectangleTotal.size();
 
-   //   on_change_impact_size(pgraphics);
+   //   on_change_impact_size(pdraw2dgraphics);
 
    //}
 

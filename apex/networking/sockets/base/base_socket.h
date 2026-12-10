@@ -193,6 +193,7 @@ namespace sockets
 
       virtual void SetSocketHandler(base_socket_handler* phandler);
 
+      virtual ::platform::type socket_thread_type() const;
       virtual ::pointer < ::sockets::socket_thread > create_socket_thread();
       virtual void DetachSocket();
 

@@ -2683,6 +2683,9 @@
     <ClCompile Include="networking\application\application_incoming_socket.cpp" />
     <ClCompile Include="networking\application\application_socket.cpp" />
     <ClCompile Include="networking\application\application_incoming_socket_thread.cpp" />
+    <ClCompile Include="networking\application\localhost_incoming_socket.cpp" />
+    <ClCompile Include="networking\application\localhost_socket.cpp" />
+    <ClCompile Include="networking\application\localhost_thread.cpp" />
     <ClCompile Include="networking\http\listener.cpp" />
     <ClCompile Include="networking\http\pac.cpp" />
     <ClCompile Include="networking\http\proxy.cpp" />
@@ -2709,6 +2712,7 @@
     <ClCompile Include="networking\sockets.cpp" />
     <ClCompile Include="networking\sockets\base\base_socket.cpp" />
     <ClCompile Include="networking\sockets\base\base_socket_handler.cpp" />
+    <ClCompile Include="networking\sockets\base\pooled_socket_thread.cpp" />
     <ClCompile Include="networking\sockets\base\socket_thread.cpp" />
     <ClCompile Include="networking\sockets\basic\listen_socket.cpp" />
     <ClCompile Include="networking\sockets\basic\listen_socket_impl.cpp" />
@@ -2895,6 +2899,9 @@
     <ClInclude Include="networking\application\application_incoming_socket.h" />
     <ClInclude Include="networking\application\application_socket.h" />
     <ClInclude Include="networking\application\application_incoming_socket_thread.h" />
+    <ClInclude Include="networking\application\localhost_incoming_socket.h" />
+    <ClInclude Include="networking\application\localhost_socket.h" />
+    <ClInclude Include="networking\application\localhost_thread.h" />
     <ClInclude Include="networking\http\context.h" />
     <ClInclude Include="networking\http\cookie.h" />
     <ClInclude Include="networking\http\form.h" />
@@ -2924,6 +2931,7 @@
     <ClInclude Include="networking\port_forward.h" />
     <ClInclude Include="networking\sockets\base\base_socket.h" />
     <ClInclude Include="networking\sockets\base\base_socket_handler.h" />
+    <ClInclude Include="networking\sockets\base\pooled_socket_thread.h" />
     <ClInclude Include="networking\sockets\base\socket_thread.h" />
     <ClInclude Include="networking\sockets\basic\listen_socket.h" />
     <ClInclude Include="networking\sockets\basic\listen_socket_impl.h" />

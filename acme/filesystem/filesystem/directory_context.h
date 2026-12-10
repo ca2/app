@@ -184,6 +184,8 @@
       virtual ::file::path image();
 
       virtual ::file::path cloud_app(const ::scoped_string & scopedstrAppId);
+      virtual ::file::path cloud_image();
+      virtual ::file::path cloud_userconfig();
 
       //virtual ::file::path dropbox();
       virtual ::file::path onedrive();

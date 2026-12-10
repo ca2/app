@@ -6,6 +6,8 @@
 #include "acme/prototype/string/str.h"
 #include "apex/networking/sockets/basic/listen_socket.h"
 #include "apex/networking/sockets/base/socket_thread.h"
+#include "apex/networking/sockets/base/pooled_socket_thread.h"
+#include "acme/parallelization/synchronous_lock.h"
 #include "apex/platform/node.h"
 #include "acme/exception/interface_only.h"
 
@@ -65,6 +67,8 @@ namespace networking
    networking::~networking()
    {
 
+      shutdown_pooled_socket_threads();
+
    }
 
 
@@ -86,6 +90,13 @@ namespace networking
       {
 
          factory()->add_factory_item<::sockets::socket_thread>();
+
+      }
+
+      if (!factory()->has_factory_item<::sockets::pooled_socket_thread>())
+      {
+
+         factory()->add_factory_item<::sockets::pooled_socket_thread>();
 
       }
 
@@ -236,6 +247,53 @@ namespace networking
 
 
 
+   ::sockets::socket_thread_pool_registry * networking::socket_thread_pool_registry()
+   {
+
+      if (!m_psocketthreadpoolregistry)
+      {
+
+         _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+         if (!m_psocketthreadpoolregistry)
+         {
+
+            m_psocketthreadpoolregistry = allocateø ::sockets::socket_thread_pool_registry();
+
+         }
+
+      }
+
+      return m_psocketthreadpoolregistry;
+
+   }
+
+
+   void networking::shutdown_pooled_socket_threads()
+   {
+
+      ::pointer < ::sockets::socket_thread_pool_registry > pregistry;
+
+      {
+
+         _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+         pregistry = ::transfer(m_psocketthreadpoolregistry);
+
+      }
+
+      if (pregistry)
+      {
+
+         pregistry->shutdown();
+
+         pregistry.defer_destroy_and_release();
+
+      }
+
+   }
+
+
    void networking::on_socket_thread_start()
    {
 
@@ -273,6 +331,8 @@ namespace networking
 
    void networking::destroy()
    {
+
+      shutdown_pooled_socket_threads();
 
       ::object::destroy();
 

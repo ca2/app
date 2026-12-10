@@ -2576,17 +2576,38 @@ namespace user
       if (get_parent() == nullptr)
       {
 
-         ::i32_rectangle rectangleMonitor;
+         ::i32_rectangle rectangleWorkspace;
 
          auto rectangleMonitorHint = rectangleScreenHint;
 
-         auto iMonitor = get_best_monitor(&rectangleMonitor, rectangleMonitorHint);
+         if (rectangleMonitorHint.is_empty())
+         {
+
+            rectangleMonitorHint.set_square_with_center(pointCursorHint, 8);
+
+         }
+
+         auto iWorkspace = get_best_workspace(&rectangleWorkspace, rectangleMonitorHint);
+
+         if (iWorkspace < 0 || rectangleWorkspace.is_empty())
+         {
+
+            iWorkspace = get_best_monitor(&rectangleWorkspace, rectangleMonitorHint);
+
+         }
+
+         ::i32_rectangle rectangleBounds = rectangleWorkspace;
+
+         if (iWorkspace >= 0 && rectangleBounds.width() > 32 && rectangleBounds.height() > 32)
+         {
+
+            rectangleBounds.deflate(8, 8);
+
+         }
 
          ::i32_rectangle rectangleWindow;
 
          rectangleWindow.left = pointCursorHint.x;
-
-         //rectangleWindow.top = rectangleScreenHint.bottom;
 
          if (m_etrackpopup & ::menu::e_track_popup_outside_target)
          {
@@ -2614,47 +2635,132 @@ namespace user
          else
          {
 
-            bool bUp = false;
+            // Keep a small exclusion zone around the click point so the menu
+            // opens close to the cursor without covering the clicked area.
+            ::i32_rectangle rectangleAvoid;
 
-            if (rectangleScreenHint.center_y() > rectangleMonitor.y_rate(0.75))
+            if (!rectangleScreenHint.is_empty() && rectangleScreenHint.contains(pointCursorHint))
             {
 
-               bUp = true;
-
-            }
-
-            bool bLeft = false;
-
-            if (rectangleScreenHint.center_x() > rectangleMonitor.x_rate(0.75))
-            {
-
-               bLeft = true;
-
-            }
-
-            if (bUp)
-            {
-
-               rectangleWindow.top = pointCursorHint.y - 4 - m_size.cy;
+               rectangleAvoid = rectangleScreenHint;
 
             }
             else
             {
 
-               rectangleWindow.top = pointCursorHint.y + 4;
+               rectangleAvoid.set_square_with_center(pointCursorHint, 8);
 
             }
 
-            if (bLeft)
+            rectangleAvoid.inflate(4, 4);
+
+            bool bPreferUp = pointCursorHint.y > rectangleBounds.y_rate(0.75);
+            bool bFitsBelow = (rectangleAvoid.bottom + m_size.cy) <= rectangleBounds.bottom;
+            bool bFitsAbove = (rectangleAvoid.top - m_size.cy) >= rectangleBounds.top;
+
+            if (bPreferUp)
             {
 
-               rectangleWindow.left = pointCursorHint.x - 4 - m_size.cx;
+               if (bFitsAbove)
+               {
+
+                  rectangleWindow.top = rectangleAvoid.top - m_size.cy;
+
+               }
+               else if (bFitsBelow)
+               {
+
+                  rectangleWindow.top = rectangleAvoid.bottom;
+
+               }
+               else
+               {
+
+                  ::i32 iSpaceAbove = rectangleAvoid.top - rectangleBounds.top;
+                  ::i32 iSpaceBelow = rectangleBounds.bottom - rectangleAvoid.bottom;
+                  rectangleWindow.top = (iSpaceAbove >= iSpaceBelow)
+                     ? (rectangleAvoid.top - m_size.cy)
+                     : rectangleAvoid.bottom;
+
+               }
 
             }
             else
             {
 
-               rectangleWindow.left = pointCursorHint.x + 4;
+               if (bFitsBelow)
+               {
+
+                  rectangleWindow.top = rectangleAvoid.bottom;
+
+               }
+               else if (bFitsAbove)
+               {
+
+                  rectangleWindow.top = rectangleAvoid.top - m_size.cy;
+
+               }
+               else
+               {
+
+                  ::i32 iSpaceAbove = rectangleAvoid.top - rectangleBounds.top;
+                  ::i32 iSpaceBelow = rectangleBounds.bottom - rectangleAvoid.bottom;
+                  rectangleWindow.top = (iSpaceBelow >= iSpaceAbove)
+                     ? rectangleAvoid.bottom
+                     : (rectangleAvoid.top - m_size.cy);
+
+               }
+
+            }
+
+            bool bPreferLeft = pointCursorHint.x > rectangleBounds.x_rate(0.75);
+            bool bFitsRight = (pointCursorHint.x + m_size.cx) <= rectangleBounds.right;
+            bool bFitsLeft = (pointCursorHint.x - m_size.cx) >= rectangleBounds.left;
+
+            if (bPreferLeft)
+            {
+
+               if (bFitsLeft)
+               {
+
+                  rectangleWindow.left = pointCursorHint.x - m_size.cx;
+
+               }
+               else if (bFitsRight)
+               {
+
+                  rectangleWindow.left = pointCursorHint.x;
+
+               }
+               else
+               {
+
+                  rectangleWindow.left = rectangleBounds.right - m_size.cx;
+
+               }
+
+            }
+            else
+            {
+
+               if (bFitsRight)
+               {
+
+                  rectangleWindow.left = pointCursorHint.x;
+
+               }
+               else if (bFitsLeft)
+               {
+
+                  rectangleWindow.left = pointCursorHint.x - m_size.cx;
+
+               }
+               else
+               {
+
+                  rectangleWindow.left = rectangleBounds.left;
+
+               }
 
             }
 
@@ -2663,36 +2769,34 @@ namespace user
          rectangleWindow.right = rectangleWindow.left + m_size.cx;
          rectangleWindow.bottom = rectangleWindow.top + m_size.cy;
 
-         iMonitor = get_best_monitor(&rectangleMonitor, rectangleWindow);
-
-         if (iMonitor >= 0)
+         if (iWorkspace >= 0 && !rectangleBounds.is_empty())
          {
 
-            rectangleMonitor.deflate(16, 16);
-
-            if (rectangleWindow.left < rectangleMonitor.left)
+            if (rectangleWindow.right > rectangleBounds.right)
             {
 
-               rectangleWindow.offset(rectangleMonitor.left - rectangleWindow.left, 0);
-
-            }
-            else if (rectangleWindow.right > rectangleMonitor.right)
-            {
-
-               rectangleWindow.offset(rectangleMonitor.right - rectangleWindow.right, 0);
+               rectangleWindow.offset(rectangleBounds.right - rectangleWindow.right, 0);
 
             }
 
-            if (rectangleWindow.top < rectangleMonitor.top)
+            if (rectangleWindow.left < rectangleBounds.left)
             {
 
-               rectangleWindow.offset(0, rectangleMonitor.top - rectangleWindow.top);
+               rectangleWindow.offset(rectangleBounds.left - rectangleWindow.left, 0);
 
             }
-            else if (rectangleWindow.bottom > rectangleMonitor.bottom)
+
+            if (rectangleWindow.bottom > rectangleBounds.bottom)
             {
 
-               rectangleWindow.offset(0, rectangleMonitor.bottom - rectangleWindow.bottom);
+               rectangleWindow.offset(0, rectangleBounds.bottom - rectangleWindow.bottom);
+
+            }
+
+            if (rectangleWindow.top < rectangleBounds.top)
+            {
+
+               rectangleWindow.offset(0, rectangleBounds.top - rectangleWindow.top);
 
             }
 

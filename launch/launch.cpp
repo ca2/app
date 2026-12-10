@@ -629,12 +629,27 @@ namespace launch
 
       //system(szDownloadCommand);
 
-      nano()->compress()->unzip(m_pathBinaryFolder, pathZipName);
-#if defined(__REACTOS__)
-      information() << "Archive extraction finished: " << pathZipName;
-#else
-      information() << "Archive extraction requested: " << pathZipName;
-#endif
+      try
+      {
+         nano()->compress()->unzip(m_pathBinaryFolder, pathZipName);
+         information() << "Archive extraction verified: " << pathZipName;
+      }
+      catch (const ::exception& exception)
+      {
+         m_iExitCode = 1;
+         auto diagnostic = exception.m_strMessage.has_character()
+            ? exception.m_strMessage : exception.get_message();
+         diagnostic += "\nArchive: " + pathZipName + "\nInstallation folder: " + m_pathBinaryFolder;
+         if (exception.m_strDetails.has_character()) diagnostic += "\n" + exception.m_strDetails;
+         bool saved = false;
+         try { file_system()->put_contents(m_pathLog, diagnostic); saved = true; } catch (...) {}
+         on_main_status("Installation failed while extracting the updated files.");
+         if (saved) on_detail_status("Diagnostic log: " + m_pathLog);
+         else on_detail_status("The diagnostic log could not be saved.");
+         on_error_status(diagnostic);
+         error() << diagnostic;
+         return; // Never launch an older executable after a failed update.
+      }
 
 #if !defined(WINDOWS)
       {

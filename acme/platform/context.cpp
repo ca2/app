@@ -830,6 +830,64 @@ namespace platform
 
       }
 
+      // cloud-image:// addresses the cloud photos/images folder (e.g. dropbox://Photos).
+      if (path.case_insensitive_begins("cloud-image://")
+         || path.case_insensitive_begins("cloud-image:/"))
+      {
+         auto pathCloudImageOriginal = path;
+         if (!path.case_insensitive_begins_eat("cloud-image://"))
+         {
+            path.case_insensitive_begins_eat("cloud-image:/");
+         }
+         auto flags = path.flags();
+
+         while (path.begins("/") || path.begins("\\"))
+         {
+            path = path.substr(1);
+         }
+
+         auto pathCloudImage = directory()->cloud_image();
+
+         if (pathCloudImage.is_empty())
+         {
+            return pathCloudImageOriginal;
+         }
+
+         pathCloudImage /= path;
+         pathCloudImage.flags() = flags;
+         path = pathCloudImage;
+
+      }
+
+      // cloud-userconfig:// addresses cloud://application/_user/.
+      if (path.case_insensitive_begins("cloud-userconfig://")
+         || path.case_insensitive_begins("cloud-userconfig:/"))
+      {
+         auto pathCloudUserConfigOriginal = path;
+         if (!path.case_insensitive_begins_eat("cloud-userconfig://"))
+         {
+            path.case_insensitive_begins_eat("cloud-userconfig:/");
+         }
+         auto flags = path.flags();
+
+         while (path.begins("/") || path.begins("\\"))
+         {
+            path = path.substr(1);
+         }
+
+         auto pathCloudUserConfig = directory()->cloud_userconfig();
+
+         if (pathCloudUserConfig.is_empty())
+         {
+            return pathCloudUserConfigOriginal;
+         }
+
+         pathCloudUserConfig /= path;
+         pathCloudUserConfig.flags() = flags;
+         path = pathCloudUserConfig;
+
+      }
+
       // cloud:// is the portable cloud-storage root. The configured provider
       // comes from directory_system and may be overridden in roaming/user/cloud.txt.
       if (path.case_insensitive_begins("cloud://")

@@ -761,6 +761,15 @@ namespace sockets
    void http_socket::SendResponseBody()
    {
 
+      if (m_pfileResponseStream)
+      {
+
+         m_pfileResponseStream.release();
+
+         SetTransferLimit(0);
+
+      }
+
       if (response().m_strFile.has_character())
       {
 
@@ -769,9 +778,6 @@ namespace sockets
          response().m_strFile.empty();
 
          file_pointer spfile(e_create, this);
-
-         //try
-         //{
 
          if (strFile.case_insensitive_ends("Bamboo Weathered Standard.jpg"))
          {
@@ -786,22 +792,11 @@ namespace sockets
 
          }
 
-         //   if (spfile->open(strFile, ::file::e_open_binary | ::file::e_open_read | ::file::e_open_share_deny_none).failed())
-         //   {
+         m_pfileResponseStream = spfile;
 
-         //      throw ::exception(::error_io, "http_socket::SendResponseBody(1) file=" + strFile + "\n");
+         SetTransferLimit(1_MiB);
 
-         //   }
-
-         //}
-         //catch (...)
-         //{
-
-         //   throw ::exception(::error_io, "http_socket::SendResponseBody(2) file=" + strFile + "\n");
-
-         //}
-
-         __transfer_to_writable(this, spfile, 1_MiB);
+         stream_response_file_chunks();
 
       }
       else if (response().file()->size() > 0)
@@ -810,6 +805,89 @@ namespace sockets
          response().file()->seek_to_begin();
 
          __transfer_to_writable(this, response().file());
+
+      }
+
+   }
+
+
+   void http_socket::stream_response_file_chunks()
+   {
+
+      if (!m_pfileResponseStream)
+      {
+
+         return;
+
+      }
+
+      if (Lost() || IsCloseAndDelete())
+      {
+
+         m_pfileResponseStream.release();
+
+         SetTransferLimit(0);
+
+         return;
+
+      }
+
+      constexpr memsize iHighWater = 4_MiB;
+      constexpr memsize iChunkSize = 512 * 1024;
+
+      memory buf;
+
+      buf.set_size(iChunkSize);
+
+      while (m_pfileResponseStream && GetOutputLength() < iHighWater)
+      {
+
+         if (Lost() || IsCloseAndDelete())
+         {
+
+            m_pfileResponseStream.release();
+
+            SetTransferLimit(0);
+
+            return;
+
+         }
+
+         memsize uRead = m_pfileResponseStream->read(buf);
+
+         if (uRead <= 0)
+         {
+
+            m_pfileResponseStream.release();
+
+            SetTransferLimit(0);
+
+            break;
+
+         }
+
+         write(buf.data(), uRead);
+
+      }
+
+   }
+
+
+   void http_socket::OnTransferLimit()
+   {
+
+      stream_response_file_chunks();
+
+   }
+
+
+   void http_socket::OnWriteComplete()
+   {
+
+      if (m_pfileResponseStream)
+      {
+
+         stream_response_file_chunks();
 
       }
 

@@ -419,6 +419,14 @@ namespace launch
    }
 
 
+   void launch::on_progress_status(const ::scoped_string& scopedstr)
+   {
+
+      m_plaunchapplication->on_launch_progress_status(scopedstr);
+
+   }
+
+
    void launch::on_error_status(const ::scoped_string& scopedstr)
    {
 
@@ -429,6 +437,8 @@ namespace launch
 
    void launch::do_launch()
    {
+
+      auto timeLaunchStart = ::time::now();
 
       on_main_status("Starting app/launch for \"" + m_strLaunchAppId + "\".");
 
@@ -602,9 +612,131 @@ namespace launch
 
       set["http_status_function"] = httpStatus;
 
+      auto timeDownloadStart = ::time::now();
+
+      auto timeLastDownloadProgress = timeDownloadStart;
+
+      ::filesize iLastReportedDone = -1;
+
+      ::string strDownloadApp = m_strAppRoot + "/" + m_strAppName;
+
+      set["transfer_progress_function"] = ::transfer_progress_function(
+         [this, timeDownloadStart, timeLastDownloadProgress, iLastReportedDone, strDownloadApp](
+            ::f64 dRate, ::filesize iDone, ::filesize iTotal) mutable
+         {
+
+            bool bComplete = (iTotal > 0 && iDone >= iTotal);
+
+            if (!bComplete && iLastReportedDone >= 0 && timeLastDownloadProgress.elapsed() < 1_s)
+            {
+
+               return;
+
+            }
+
+            if (bComplete && iLastReportedDone == iDone)
+            {
+
+               return;
+
+            }
+
+            timeLastDownloadProgress = ::time::now();
+
+            iLastReportedDone = iDone;
+
+            ::f64 dElapsed = timeDownloadStart.elapsed().floating_second();
+
+            ::f64 dMiBPerSec = (dElapsed > 0.05 && iDone > 0)
+               ? ((::f64)iDone / 1048576.0 / dElapsed)
+               : 0.0;
+
+            ::string strProgress;
+
+            if (iTotal > 0)
+            {
+
+               strProgress.formatf(
+                  "Downloading %s: %.1f%% (%.2f / %.2f MiB, %.2f MiB/s, %.1fs)",
+                  strDownloadApp.c_str(),
+                  dRate * 100.0,
+                  (::f64)iDone / 1048576.0,
+                  (::f64)iTotal / 1048576.0,
+                  dMiBPerSec,
+                  dElapsed);
+
+            }
+            else
+            {
+
+               strProgress.formatf(
+                  "Downloading %s: %.2f MiB received (%.2f MiB/s, %.1fs)",
+                  strDownloadApp.c_str(),
+                  (::f64)iDone / 1048576.0,
+                  dMiBPerSec,
+                  dElapsed);
+
+            }
+
+            on_progress_status(strProgress);
+
+            if (bComplete)
+            {
+
+               m_plaunchapplication->end_inline_progress();
+
+            }
+
+         });
+
       m_papplication->get_http_user_agent(set);
 
-      nano()->http()->download(pathZipName, strDownloadUrl, set);
+      try
+      {
+
+         nano()->http()->download(pathZipName, strDownloadUrl, set);
+
+      }
+      catch (const ::exception & exception)
+      {
+
+         m_iExitCode = -1;
+
+         ::string strErr = exception.get_message();
+
+         if (strErr.is_empty())
+         {
+
+            strErr.formatf("Failed to download %s from %s.", strDownloadApp.c_str(), strDownloadUrl.c_str());
+
+         }
+
+         on_error_status(strErr);
+
+         return;
+
+      }
+
+      {
+
+         ::f64 dDownloadSeconds = timeDownloadStart.elapsed().floating_second();
+
+         ::filesize iZipSize = file_system()->exists(pathZipName) ? file_system()->size(pathZipName) : 0;
+
+         ::f64 dAvgMiBPerSec = (dDownloadSeconds > 0.05 && iZipSize > 0)
+            ? ((::f64)iZipSize / 1048576.0 / dDownloadSeconds)
+            : 0.0;
+
+         strMessage.formatf(
+            "Downloaded %s (%.2f MiB in %.1fs, %.2f MiB/s).",
+            strDownloadApp.c_str(),
+            (::f64)iZipSize / 1048576.0,
+            dDownloadSeconds,
+            dAvgMiBPerSec);
+
+         on_detail_status(strMessage);
+
+      }
       // if (!strcasecmp(m_pszDistro, "freebsd")) {
       //
       // strcpy(szDownloadCommand, "curl ");
@@ -629,7 +761,45 @@ namespace launch
 
       //system(szDownloadCommand);
 
-      nano()->compress()->unzip(m_pathBinaryFolder, pathZipName);
+      auto timeUnzipStart = ::time::now();
+
+      try
+      {
+
+         nano()->compress()->unzip(m_pathBinaryFolder, pathZipName);
+
+      }
+      catch (const ::exception & exception)
+      {
+
+         m_iExitCode = -1;
+
+         ::string strErr = exception.get_message();
+
+         if (strErr.is_empty())
+         {
+
+            strErr.formatf("Failed to uncompress %s/%s (%s).",
+               m_strAppRoot.c_str(), m_strAppName.c_str(), pathZipName.c_str());
+
+         }
+
+         on_error_status(strErr);
+
+         return;
+
+      }
+
+      {
+
+         ::f64 dUnzipSeconds = timeUnzipStart.elapsed().floating_second();
+
+         strMessage.formatf("Uncompressed %s/%s in %.1fs.",
+            m_strAppRoot.c_str(), m_strAppName.c_str(), dUnzipSeconds);
+
+         on_detail_status(strMessage);
+
+      }
 #if defined(__REACTOS__)
       information() << "Archive extraction finished: " << pathZipName;
 #else
@@ -714,7 +884,13 @@ namespace launch
 
       node()->detached_command(strCommand, m_pathLog);
 
-      information() << "Launch request completed: " << pathExecutable;
+      ::string strTotal;
+
+      strTotal.formatf("Launch request completed in %.1fs: %s",
+         timeLaunchStart.elapsed().floating_second(),
+         pathExecutable.c_str());
+
+      information() << strTotal;
 
       m_plaunchapplication->on_launched();
 

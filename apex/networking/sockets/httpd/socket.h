@@ -65,6 +65,7 @@ namespace httpd
       ~socket() override;
 
 
+      ::platform::type socket_thread_type() const override;
       ::pointer < ::sockets::socket_thread > create_socket_thread() override;
 
       //virtual bool read_file(const ::file::path & path,pointer_array < ::i32_array_base > * prangea = nullptr,const ::scoped_string & scopedstrContentType = nullptr);

@@ -66,10 +66,12 @@ namespace programming
          
       }
 
-      m_pintegrationcontext->m_pathProjectFolder = pathProjectDir;
+      m_pintegrationcontext->m_pathProjectRoot = pathProjectDir;
 
 
-      m_pintegrationcontext->m_pathBuildFolder = directory_system()->module() - 3;
+      //m_pintegrationcontext->m_pathProjectRoot = directory_system()->module() - 3;
+
+      //m_pintegrationcontext->m_pathProjectRoot = pathProjectDir / "netnode";
 
 
 //
@@ -81,7 +83,7 @@ namespace programming
 //
 //         path = __FILE__;
 //
-//         m_pintegrationcontext->m_pathProjectFolder = path.folder();
+//         m_pintegrationcontext->m_pathProjectRoot = path.folder();
 //
 //      }
 
@@ -107,7 +109,7 @@ namespace programming
 
 #endif
 
-      m_strDynamicSourceStageFolder = m_pintegrationcontext->m_pathBuildFolder / m_strDynamicSourceStage;
+      m_strDynamicSourceStageFolder = m_pintegrationcontext->m_pathProjectRoot / m_strDynamicSourceStage;
 
       //return estatus;
 
@@ -198,7 +200,7 @@ namespace programming
 //
 //#endif
 //
-//      m_strTime = m_pintegrationcontext->m_pathBuildFolder / ("time-" OPERATING_SYSTEM_NAME);
+//      m_strTime = m_pintegrationcontext->m_pathProjectRoot / ("time-" OPERATING_SYSTEM_NAME);
 //
 //#ifdef WINDOWS_DESKTOP
 //
@@ -275,17 +277,17 @@ namespace programming
 
       m_pintegrationcontext->prepare_compile_and_link_environment();
 
-      directory()->create(m_pintegrationcontext->m_pathBuildFolder / m_strDynamicSourceStage / "front");
+      directory()->create(m_pintegrationcontext->m_pathProjectRoot / m_strDynamicSourceStage / "front");
 
       string str;
 
       string strItem;
 
-      strItem = m_pintegrationcontext->m_pathBuildFolder / m_strDynamicSourceStage / m_pintegrationcontext->m_strStagePlatform;
+      strItem = m_pintegrationcontext->m_pathProjectRoot / m_strDynamicSourceStage / m_pintegrationcontext->m_strStagePlatform;
 
       str = str + strItem + ";";
 
-      strItem = m_pintegrationcontext->m_pathBuildFolder / m_strDynamicSourceStage / m_pintegrationcontext->m_strStagePlatform / "dynamic_source\\library";
+      strItem = m_pintegrationcontext->m_pathProjectRoot / m_strDynamicSourceStage / m_pintegrationcontext->m_strStagePlatform / "dynamic_source\\library";
 
       str = str + strItem + ";";
 
@@ -389,14 +391,14 @@ namespace programming
 //#endif
 
       //   ::file::path strFolder;
-      //   strFolder = m_pintegrationcontext->m_pathBuildFolder;
+      //   strFolder = m_pintegrationcontext->m_pathProjectRoot;
       //   if (!string_ends(strFolder, "/") && !string_ends(strFolder, "\\"))
       //      strFolder += "/";
       //   string strTemplate;
       //   string strSource = "platform/time-" OPERATING_SYSTEM_NAME"/dynamic_source/";
       //   strSource += lpcszSource;
       //
-      ::file::path pathN = m_pintegrationcontext->m_pathProjectFolder;
+      ::file::path pathN = m_pintegrationcontext->m_pathProjectRoot;
       pathN -= 3;
       string strN = pathN;
       strN.find_replace("\\", "/");
@@ -419,12 +421,12 @@ namespace programming
       //   str.replace("%VS_VARS%", m_strEnv);
       //   str.replace("%VS_VARS_PLAT2%", m_strPlat2);
       //
-      //   string strV(m_pintegrationcontext->m_pathBuildFolder);
+      //   string strV(m_pintegrationcontext->m_pathProjectRoot);
       //   strV.replace("\\", "/");
       //   if (!string_ends(strV, "/") && !string_ends(strV, "\\"))
       //      strV += "/";
       //   str.replace("%CA2_ROOT%", strV);
-      //   str.replace("%PROJECT_DIR%", m_pathProjectFolder);
+      //   str.replace("%PROJECT_ROOT%", m_pathProjectRoot);
       //   str.replace("%NETNODE_ROOT%", strN);
       //   str.replace("%SDK1%", m_strSdk1);
       //   string strDest = m_strDynamicSourceStage / "front" / lpcszDest;
@@ -578,7 +580,7 @@ namespace programming
    //pdirectorysystem->system() / "env.txt");
 
       ::file::path strFolder;
-      strFolder = m_pintegrationcontext->m_pathBuildFolder;
+      strFolder = m_pintegrationcontext->m_pathProjectRoot;
       if (!string_ends(strFolder, "/") && !string_ends(strFolder, "\\"))
          strFolder += "/";
       string strTemplate;
@@ -601,7 +603,7 @@ namespace programming
       file()->path().eat_end_level(strVars, 2, "/");
       strVars += "vc/bin/vcvars32.bat";*/
 
-      string strV(m_pintegrationcontext->m_pathBuildFolder);
+      string strV(m_pintegrationcontext->m_pathProjectRoot);
       strV.find_replace("\\", "/");
       if (!string_ends(strV, "/") && !string_ends(strV, "\\"))
          strV += "/";

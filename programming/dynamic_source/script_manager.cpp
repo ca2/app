@@ -146,19 +146,20 @@ namespace dynamic_source
 //#ifdef LINUX
 //
 //      //m_pathNetnodePath = "/netnodenet/";
-//      //m_pathNetseedPath = "/netnodenet/net/";
-//      //m_pathNetseedDsCa2Path = "/netnodenet/net/";
+//      //m_pathNetnodenetNet = "/netnodenet/net/";
+//      //m_pathNetnodenetNet = "/netnodenet/net/";
 //
 //#else
 
-      m_pathBase = directory_system()->module() - 4;
+      m_pathBase = directory_system()->home() / "netnode";
 
 
 //#endif
 
-      m_pathNetnodePath = path_system()->logical_path(m_pathBase / "netnodenet");
-      m_pathNetseedPath = path_system()->logical_path(m_pathBase / "netnodenet/net");
-      m_pathNetseedDsCa2Path = path_system()->logical_path(m_pathBase / "netnodenet/net");
+      m_pathNetnodeBase = path_system()->logical_path(m_pathBase / "netnode");
+      m_pathNetnodenet = path_system()->logical_path(m_pathBase / "netnodenet");
+      m_pathNetnodenetNet = path_system()->logical_path(m_pathBase / "netnodenet/net");
+      //m_pathNetnodenetNet = path_system()->logical_path(m_pathBase / "netnodenet/net");
 
       m_pmutexShouldBuild = node()->create_mutex();
       m_pmutexBrowserPreparation = node()->create_mutex();
@@ -344,7 +345,7 @@ namespace dynamic_source
 
    string script_manager::browser_build_command()
    {
-      auto pathRoot = m_pathNetnodePath / "net";
+      auto pathRoot = m_pathNetnodenet / "net";
       auto pathBuilder = pathRoot / "tools/front-end/build.py";
       if (!file()->exists(pathBuilder))
          throw ::parsing_exception("Browser builder missing: tools/front-end/build.py");
@@ -366,7 +367,7 @@ namespace dynamic_source
       try
       {
          ::operating_system::process_pointer process(e_create, this);
-         if (!process->create_child_process(browser_build_command() + " --watch", true, m_pathNetnodePath / "net"))
+         if (!process->create_child_process(browser_build_command() + " --watch", true, m_pathNetnodenet / "net"))
             throw ::parsing_exception("Unable to start automatic browser preparation; configure NETNODE_BROWSER_PYTHON");
          {
             synchronous_lock lock(m_pmutexBrowserPreparation);
@@ -412,7 +413,7 @@ namespace dynamic_source
       }
 
       ::operating_system::process_pointer process(e_create, this);
-      if (!process->create_child_process(command + " \"" + pathPage + "\"", true, m_pathNetnodePath / "net"))
+      if (!process->create_child_process(command + " \"" + pathPage + "\"", true, m_pathNetnodenet / "net"))
          throw browser_build_error("Unable to start the browser compiler. Check the Python configuration.");
 
       string diagnostics;
@@ -488,7 +489,7 @@ namespace dynamic_source
 
          //}
 
-         file_watcher()->add_watch(m_pathNetseedDsCa2Path, m_pcompiler, true);
+         file_watcher()->add_watch(m_pathNetnodenetNet, m_pcompiler, true);
 
       }
 
@@ -504,7 +505,7 @@ namespace dynamic_source
 
          // auto pcontext = get_context();
 
-         file_watcher()->add_watch(m_pathNetseedDsCa2Path, pwatcher, true);
+         file_watcher()->add_watch(m_pathNetnodenetNet, pwatcher, true);
 
       }
 
@@ -512,7 +513,7 @@ namespace dynamic_source
 
       auto papp = get_app();
 
-      listing.set_listing(m_pathNetnodePath);
+      listing.set_listing(m_pathNetnodenet);
 
       directory()->enumerate(listing);
 
@@ -1030,7 +1031,7 @@ namespace dynamic_source
 
                   ::string strName = pfilesystemcacheitem->path();
 
-                  if (strName.begins_eat(m_pathNetnodePath))
+                  if (strName.begins_eat(m_pathNetnodenet))
                   {
 
                      strName.begins_eat("/net/");
@@ -1251,14 +1252,10 @@ namespace dynamic_source
 
 
       ::file::path str;
-      str = directory()->module();
-      str.ascend(2);
-      str = str / "stage\\basis";
+      str = m_pathNetnodeBase / "stage\\basis";
       str = ";" + str;
       ::file::path str2;
-      str2 = directory()->module();
-      str2.ascend(2);
-      str2 = str2 / "netnode\\library\\include";
+      str2 = m_pathNetnodeBase / "netnode\\library\\include";
       str2 = ";" + str2;
       str = str + str2;
 
@@ -1456,7 +1453,7 @@ namespace dynamic_source
       //      }
       //      else
       //      {
-      //         return real_path(m_pathNetseedDsCa2Path, str);
+      //         return real_path(m_pathNetnodenetNet, str);
       //      }
       //#else
 
@@ -1476,7 +1473,7 @@ namespace dynamic_source
 
       }
 
-      auto pathLogical = m_pathNetseedDsCa2Path / scopedstrName;
+      auto pathLogical = m_pathNetnodenetNet / scopedstrName;
 
       path = path_system()->real_path(pathLogical);
 
@@ -2021,15 +2018,15 @@ namespace dynamic_source
 
       //// auto pcontext = get_context();
 
-      auto pathBuildFolder = path_system()->logical_path(m_pcompiler->m_pintegrationcontext->m_pathBuildFolder);
+      auto pathProjectRoot = path_system()->logical_path(m_pcompiler->m_pintegrationcontext->m_pathProjectRoot);
 
 #ifdef WINDOWS
 
-      return pathBuildFolder / m_pcompiler->m_strDynamicSourceStage / m_pcompiler->m_pintegrationcontext->m_strPlatform / m_pcompiler->m_strDynamicSourceConfiguration / "dynamic_source" / strTransformName.folder() / strScript + scopedstrModifier + ".dll";
+      return pathProjectRoot / m_pcompiler->m_strDynamicSourceStage / m_pcompiler->m_pintegrationcontext->m_strPlatform / m_pcompiler->m_strDynamicSourceConfiguration / "dynamic_source" / strTransformName.folder() / strScript + scopedstrModifier + ".dll";
 
 #else
 
-      return pathBuildFolder / m_pcompiler->m_strDynamicSourceStage / m_pcompiler->m_pintegrationcontext->m_strStagePlatform / m_pcompiler->m_strDynamicSourceConfiguration / "dynamic_source" / strTransformName.folder() / strScript + scopedstrModifier + ".so";
+      return pathProjectRoot / m_pcompiler->m_strDynamicSourceStage / m_pcompiler->m_pintegrationcontext->m_strStagePlatform / m_pcompiler->m_strDynamicSourceConfiguration / "dynamic_source" / strTransformName.folder() / strScript + scopedstrModifier + ".so";
 
 #endif
 

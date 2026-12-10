@@ -223,9 +223,9 @@ namespace dynamic_source
       if (!pscript)
       {
 
-         auto pathNetnode = m_pmanager->m_pathNetnodePath;
+         auto pathNetnodenet = m_pmanager->m_pathNetnodenet;
 
-         if (itemN40585.m_strPath.case_insensitive_begins_eat(pathNetnode))
+         if (itemN40585.m_strPath.case_insensitive_begins_eat(pathNetnodenet))
          {
 
             itemN40585.m_strPath.case_insensitive_begins_eat("/net/");
@@ -363,21 +363,21 @@ namespace dynamic_source
 
       itemN40585.m_strPath = pfilesystemcacheitem.m_strName2;
 
-      auto pathNetnode = m_pmanager->m_pathNetnodePath;
+      auto pathNetnodenet = m_pmanager->m_pathNetnodenet;
 
-      if (itemN40585.m_strPath.case_insensitive_begins_eat(pathNetnode))
+      if (itemN40585.m_strPath.case_insensitive_begins_eat(pathNetnodenet))
       {
 
          itemN40585.m_strPath.case_insensitive_begins_eat("/net/");
 
       }
 
-      if (itemN40585.m_strPath.case_insensitive_contains("monitor"))
-      {
+      //if (itemN40585.m_strPath.case_insensitive_contains("monitor"))
+      //{
 
-         information() << "monitor";
+      //   information() << "monitor";
 
-      }
+      //}
 
       if (!pscript)
       {
@@ -496,13 +496,14 @@ namespace dynamic_source
          try
          {
 
-            if (pfilesystemcacheitem.m_strName2.case_insensitive_contains("monitor"))
-            {
+            //if (pfilesystemcacheitem.m_strName2.case_insensitive_contains("monitor"))
+            //{
 
-               information() << "monitor";
+            //   information() << "monitor";
 
-            }
-            else if (pfilesystemcacheitem.m_strName2.case_insensitive_contains("cc/ca2"))
+            //}
+            //else
+            if (pfilesystemcacheitem.m_strName2.case_insensitive_contains("cc/ca2"))
             {
 
                information() << "cc/ca2";

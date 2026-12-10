@@ -63,78 +63,39 @@ void api_client::defer_api()
       return;
    }
 
-   if (!m_papi || !m_papi->m_bAuthenticated)
+   if (m_papi && m_papi->m_bAuthenticated)
    {
-      
-      if(m_papi && m_papi->m_bAuthenticating)
+      return;
+   }
+
+   ::pointer < ::api > papi;
+   {
+      _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      if (m_papi && m_papi->m_bAuthenticated)
       {
-      
-         m_papi->m_happeningResponse.wait();
-      
+         return;
       }
-      else
+      if (!m_papi)
       {
-
-         if(!m_papi)
-         {
-
-            m_papi = create_api(m_strImplementation, m_strService);
-
-         }
-         
-         //::file::path pathProfile;
-
-         //pathProfile = directory()->appdata() / "api" / scopedstrImplementation / (m_strProfileStore + ".network_payload");
-
-         if (m_pathProfileFolder.is_empty())
-         {
-
-            auto pathAppData = directory()->appdata();
-
-            m_pathProfileFolder = pathAppData / "api" / m_strImplementation;
-
-         }
-
-         try
-         {
-            
-            m_papi->initialize_api(m_pparticleContext, m_pathProfileFolder, m_strBrowserAccount);
-
-         }
-         catch (...)
-         {
-
-            m_papi.release();
-
-            throw ::exception(error_failed);
-
-         }
-
-
-         if (!m_papi->m_bAuthenticated)
-         {
-
-            try
-            {
-
-               //m_papi->api_login(m_strApiClientConfig, m_strBrowserProfile);
-
-               m_papi->api_login();
-
-            }
-            catch (...)
-            {
-
-               m_papi.release();
-
-               return;
-
-            }
-
-         }
-         
+         m_papi = create_api(m_strImplementation, m_strService);
       }
+      if (m_pathProfileFolder.is_empty())
+      {
+         auto pathAppData = directory()->appdata();
+         m_pathProfileFolder = pathAppData / "api" / m_strImplementation;
+      }
+      papi = m_papi;
+      if (!papi->m_bAuthenticated && !papi->m_bAuthenticating && papi->m_pathProfileFolder.is_empty())
+      {
+         papi->initialize_api(m_pparticleContext, m_pathProfileFolder, m_strBrowserAccount);
+      }
+   }
 
+   if (!papi->m_bAuthenticated)
+   {
+      // Keep the same API instance on failure so in-flight callers never dangle
+      // and provider-configured scopes (such as Drive read/write) are preserved.
+      papi->api_login();
    }
 
 }

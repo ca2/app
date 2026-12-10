@@ -1424,6 +1424,14 @@ m_ibuf(isize)
 
    void tcp_socket::OnWriteComplete()
    {
+
+      if (m_ptcpsocketInterface)
+      {
+
+         m_ptcpsocketInterface->OnWriteComplete();
+
+      }
+
    }
 
 
@@ -1495,6 +1503,10 @@ m_ibuf(isize)
          if (!it)
          {
 
+            m_obuf_top.release();
+
+            m_iSelectWrite = 0;
+
             return;
 
          }
@@ -1515,10 +1527,19 @@ m_ibuf(isize)
             if (!left)
             {
 
+               if (poutput == m_obuf_top)
+               {
+
+                  m_obuf_top.release();
+
+               }
+
                m_obuf.erase(it);
 
                if (!m_obuf.get_size())
                {
+
+                  m_obuf_top.release();
 
                   OnWriteComplete();
 
@@ -1531,12 +1552,18 @@ m_ibuf(isize)
                }
 
             }
+            else
+            {
+
+               repeat = true;
+
+            }
 
          }
 
       } while (repeat);
 
-      if (m_transfer_limit && sz > m_transfer_limit && GetOutputLength() < m_transfer_limit)
+      if (m_transfer_limit && GetOutputLength() < m_transfer_limit && !Lost() && !IsCloseAndDelete())
       {
 
          OnTransferLimit();
@@ -1544,7 +1571,7 @@ m_ibuf(isize)
       }
 
       // check output buffer set, set/reset m_wfds accordingly
-      if (m_obuf.get_size())
+      if (m_obuf.get_size() && !Lost())
       {
 
          m_iSelectWrite = 1;
@@ -1676,7 +1703,7 @@ m_ibuf(isize)
 #ifdef _WIN32
             if (iError != WSAEWOULDBLOCK) // 10035L
 #else
-            if (iError != EWOULDBLOCK)
+            if (iError != EWOULDBLOCK && iError != EAGAIN)
 #endif
             {
 
@@ -1734,6 +1761,13 @@ m_ibuf(isize)
    void tcp_socket::buffer(const void* pdata, ::i32 len)
    {
 
+      if (len <= 0)
+      {
+
+         return;
+
+      }
+
       const_char_pointer pszBuffer = (const_char_pointer )pdata;
 
       memsize ptr = 0;
@@ -1763,14 +1797,9 @@ m_ibuf(isize)
          else
          {
 
-            if (m_obuf_top)
-            {
-
-               m_obuf.add_tail(m_obuf_top);
-
-            }
-
             m_obuf_top = allocateø output(TCP_OUTPUT_CAPACITY);
+
+            m_obuf.add_tail(m_obuf_top);
 
          }
 
@@ -1847,6 +1876,13 @@ m_ibuf(isize)
          
       }
       
+      if (s <= 0)
+      {
+
+         return;
+
+      }
+
       if (!IsConnected())
       {
 
@@ -1863,8 +1899,6 @@ m_ibuf(isize)
 
          buffer(buf, (::i32)s);
 
-         return;
-
       }
       else
       {
@@ -1875,6 +1909,12 @@ m_ibuf(isize)
          {
 
             buffer(buf + n, (::i32)(s - n));
+
+         }
+         else if (n < 0 && !Lost() && !IsCloseAndDelete())
+         {
+
+            buffer(buf, (::i32)s);
 
          }
 
@@ -1889,7 +1929,7 @@ m_ibuf(isize)
 
       // check output buffer set, set/reset m_wfds accordingly
 
-      if (m_obuf.get_size())
+      if (m_obuf.get_size() && !Lost())
       {
 
          m_iSelectWrite = 1;
@@ -2939,7 +2979,12 @@ meth = SSLv23_server_method();
       }
 
       //m_psslcontext->m_pclientcontext->m_psslcontext = SSL_CTX_new(m_psslcontext->m_pclientcontext->m_psslmethod);
-      SSL_CTX_set_mode(m_psslcontext->m_pclientcontext->m_psslcontext, SSL_MODE_AUTO_RETRY | SSL_MODE_RELEASE_BUFFERS);
+      SSL_CTX_set_mode(
+         m_psslcontext->m_pclientcontext->m_psslcontext,
+         SSL_MODE_AUTO_RETRY
+         | SSL_MODE_RELEASE_BUFFERS
+         | SSL_MODE_ENABLE_PARTIAL_WRITE
+         | SSL_MODE_ACCEPT_MOVING_WRITE_BUFFER);
       SSL_CTX_set_options(m_psslcontext->m_pclientcontext->m_psslcontext, SSL_OP_NO_COMPRESSION | SSL_CTX_get_options(m_psslcontext->m_pclientcontext->m_psslcontext));
       // session atom
       //::i32 iSetSessionResult = -1;
@@ -3118,7 +3163,12 @@ meth = SSLv23_client_method();
       /* create our context*/
       m_psslcontext->m_pclientcontext->m_psslmethod = meth;
       m_psslcontext->m_pclientcontext->m_psslcontext = SSL_CTX_new(m_psslcontext->m_pclientcontext->m_psslmethod);
-      SSL_CTX_set_mode(m_psslcontext->m_pclientcontext->m_psslcontext, SSL_MODE_AUTO_RETRY | SSL_MODE_RELEASE_BUFFERS);
+      SSL_CTX_set_mode(
+         m_psslcontext->m_pclientcontext->m_psslcontext,
+         SSL_MODE_AUTO_RETRY
+         | SSL_MODE_RELEASE_BUFFERS
+         | SSL_MODE_ENABLE_PARTIAL_WRITE
+         | SSL_MODE_ACCEPT_MOVING_WRITE_BUFFER);
       SSL_CTX_set_options(m_psslcontext->m_pclientcontext->m_psslcontext, SSL_OP_NO_COMPRESSION | SSL_CTX_get_options(m_psslcontext->m_pclientcontext->m_psslcontext));
       // session atom
       if (context.length())
@@ -3369,6 +3419,14 @@ meth = SSLv23_client_method();
       _SetSoReuseaddr(s, true);
       _SetSoKeepalive(s, true);
 
+#ifdef _WIN32
+      {
+         int iBufSize = 2 * 1024 * 1024;
+         ::setsockopt(s, SOL_SOCKET, SO_SNDBUF, (const char *)&iBufSize, sizeof(iBufSize));
+         ::setsockopt(s, SOL_SOCKET, SO_RCVBUF, (const char *)&iBufSize, sizeof(iBufSize));
+      }
+#endif
+
    }
 
 
@@ -3548,9 +3606,7 @@ meth = SSLv23_client_method();
    void tcp_socket::SetTransferLimit(memsize sz)
    {
 
-      //m_transfer_limit = sz;
-
-      m_ptcpsocketInterface->SetTransferLimit(sz);
+      m_transfer_limit = sz;
 
    }
 

@@ -1930,9 +1930,15 @@ REFDBG_POINTER(plist);
 
       if (patha.is_empty() || !pcopydesk->set_filea(patha, ::user::copydesk::e_op_copy))
       {
-         auto message = create_newø<::user_interface::message_box>();
-         message->initialize_message_box(patha.is_empty() ? "Select files to copy." : "Could not put the selected files on the clipboard.", "Copy files");
-         message->display(e_display_normal, {});
+         ::string strMessage = patha.is_empty() ? "Select files to copy." : "Could not put the selected files on the clipboard.";
+         ::pointer<file_list> plist = this;
+         user_post([plist, strMessage]()
+         {
+            REFDBG_POINTER(plist);
+            auto message = plist->create_newø<::user_interface::message_box>();
+            message->initialize_message_box(strMessage, "Copy files");
+            message->display(e_display_normal, {});
+         });
       }
 
       pmessage->m_bRet = true;
@@ -1961,15 +1967,80 @@ REFDBG_POINTER(plist);
 
       __UNREFERENCED_PARAMETER(pmessage);
 
+      pmessage->m_bRet = true;
+
       auto patha = get_selected_final_path();
 
-      // auto pcontext = get_context();
+      if (patha.is_empty())
+      {
 
-      file()->trash_that_is_not_trash(patha);
+         return;
 
-      _001Refresh();
+      }
 
-      pmessage->m_bRet = true;
+      ::pointer<file_list> plist = this;
+
+      ::pointer<::filemanager::document> pdocument = filemanager_document();
+
+      if (!pdocument)
+      {
+
+         return;
+
+      }
+
+      pdocument->fork([plist, pdocument, patha]() mutable
+      {
+
+         ::string strError;
+
+         try
+         {
+
+            plist->file()->move_to_trash(patha);
+
+         }
+         catch (const ::exception & exception)
+         {
+
+            strError = exception.get_message();
+
+            if (strError.is_empty())
+            {
+
+               strError = "Could not move the selected item(s) to trash.";
+
+            }
+
+         }
+         catch (...)
+         {
+
+            strError = "Could not move the selected item(s) to trash.";
+
+         }
+
+         plist->user_post([plist, pdocument, strError]()
+         {
+
+            if (strError.has_character())
+            {
+
+               REFDBG_POINTER(plist);
+
+               auto pmsg = plist->create_newø<::user_interface::message_box>();
+
+               pmsg->initialize_message_box(strError, "Delete");
+
+               pmsg->display(e_display_normal, {});
+
+            }
+
+            pdocument->_001Refresh();
+
+         });
+
+      });
 
    }
 

@@ -284,6 +284,8 @@ graphics/early_configuration.h
    networking/sockets/base/base_socket.h
    networking/sockets/base/base_socket_handler.cpp
    networking/sockets/base/base_socket_handler.h
+   networking/sockets/base/pooled_socket_thread.cpp
+   networking/sockets/base/pooled_socket_thread.h
    networking/sockets/base/socket_thread.cpp
    networking/sockets/base/socket_thread.h
    networking/sockets/basic/_.h

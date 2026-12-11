@@ -38,6 +38,7 @@ namespace acme
                bool                                      m_bStartCentered : 1;
                bool                                      m_bArbitraryPositioning : 1;
                bool                                      m_bTopMost : 1;
+               bool                                      m_bTranslucent : 1;
 
 
             };

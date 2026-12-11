@@ -194,6 +194,16 @@ namespace nano
          return {};
 
       }
+
+
+      ::f64_rectangle context::get_text_ink_bounds(const ::scoped_string & scopedstr)
+      {
+
+         auto size = get_text_extents(scopedstr);
+
+         return { 0.0, 0.0, size.cx, size.cy };
+
+      }
    
    ::pointer < ::nano::graphics::image > context::create_bitmap_context(void * pdata,
                                                               const ::i32_size & size, int iBytesPerRow)
@@ -302,6 +312,17 @@ namespace nano
 
          throw ::interface_only();
 
+      }
+
+
+      void context::intersect_clip(const ::f64_rectangle & rectangle)
+      {
+         (void)rectangle;
+      }
+
+
+      void context::reset_clip()
+      {
       }
 
 

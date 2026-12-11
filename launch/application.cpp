@@ -2,6 +2,7 @@
 #include "platform.h"
 #include "application.h"
 #include "launch.h"
+#include <stdio.h>
 
 
 IMPLEMENT_APPLICATION_FACTORY(launch);
@@ -20,6 +21,27 @@ namespace launch
 
    application::~application()
    {
+
+      end_inline_progress();
+
+   }
+
+
+   void application::end_inline_progress()
+   {
+
+      if (m_bInlineProgressActive)
+      {
+
+         ::fputc('\n', stdout);
+
+         ::fflush(stdout);
+
+         m_bInlineProgressActive = false;
+
+         m_iLastInlineProgressLength = 0;
+
+      }
 
    }
 
@@ -41,6 +63,8 @@ namespace launch
    void application::on_launch_main_status(const ::scoped_string& scopedstrMain)
    {
 
+      end_inline_progress();
+
       print_line(scopedstrMain);
 
    }
@@ -49,6 +73,34 @@ namespace launch
    void application::on_launch_detail_status(const ::scoped_string& scopedstrDetail)
    {
 
+      end_inline_progress();
+
+      information() << scopedstrDetail;
+
+   }
+
+
+   void application::on_launch_progress_status(const ::scoped_string& scopedstrProgress)
+   {
+
+      ::string str(scopedstrProgress);
+
+      ::collection::count iLen = str.length();
+
+      ::printf("\r%s", str.c_str());
+
+      for (::collection::count i = iLen; i < m_iLastInlineProgressLength; i++)
+      {
+
+         ::fputc(' ', stdout);
+
+      }
+
+      ::fflush(stdout);
+
+      m_bInlineProgressActive = true;
+
+      m_iLastInlineProgressLength = iLen;
 
    }
 
@@ -56,6 +108,9 @@ namespace launch
    void application::on_launch_error_status(const ::scoped_string& scopedstrDetail)
    {
 
+      end_inline_progress();
+
+      error() << scopedstrDetail;
 
    }
 

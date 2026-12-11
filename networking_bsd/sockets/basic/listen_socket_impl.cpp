@@ -399,6 +399,32 @@ namespace sockets_bsd
          return -1;
 
       }
+
+      if (m_iBindPort == 0)
+      {
+
+         struct sockaddr_storage saBound{};
+         socklen_t lenBound = sizeof(saBound);
+
+         if (::getsockname(s, (struct sockaddr *)&saBound, &lenBound) == 0)
+         {
+
+            if (saBound.ss_family == AF_INET)
+            {
+
+               m_iBindPort = ntohs(((struct sockaddr_in *)&saBound)->sin_port);
+
+            }
+            else if (saBound.ss_family == AF_INET6)
+            {
+
+               m_iBindPort = ntohs(((struct sockaddr_in6 *)&saBound)->sin6_port);
+
+            }
+
+         }
+
+      }
       
       ::string strAddress;
       
@@ -409,7 +435,7 @@ namespace sockets_bsd
       information() << "bind() succeeded for address "
                     << strAddress
                     << " and port "
-                    << ::as_string(paddress2->get_service_number())
+                    << ::as_string(m_iBindPort)
                     << " with socket "
                     << s;
 
@@ -444,10 +470,10 @@ namespace sockets_bsd
 
 
    /** Return assigned port number. */
-   //         ::networking::port_t GetPort()
-   //       {
-   //        return GetSockPort();
-   //   }
+   ::networking::port_t listen_socket_impl::GetPort()
+   {
+      return (::networking::port_t)m_iBindPort;
+   }
 
    /** Return listen queue depth. */
    ::i32 listen_socket_impl::GetDepth()

@@ -940,8 +940,6 @@ namespace sockets
    ::networking::port_t base_socket::GetPort()
    {
 
-      warning() <<"GetPort only implemented for listen_socket";
-
       return base_socket_impl()->GetPort();
 
    }

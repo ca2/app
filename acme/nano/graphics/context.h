@@ -71,6 +71,7 @@ namespace nano
          virtual void _draw_text(const ::scoped_string & scopedstr, const ::f64_rectangle & rectangleText, const ::e_draw_text & edrawtext, const ::e_align & ealign);
 
          virtual ::f64_size get_text_extents(const ::scoped_string & scopedstr);
+         virtual ::f64_rectangle get_text_ink_bounds(const ::scoped_string & scopedstr);
          
    
          virtual void rectangle(const ::f64_rectangle & rectangle);
@@ -87,6 +88,9 @@ namespace nano
          //void set_antialias(bool bAntialiasOn);
          
          virtual void translate(::f64 x, ::f64 y);
+
+         virtual void intersect_clip(const ::f64_rectangle & rectangle);
+         virtual void reset_clip();
 
          virtual void do_path(::nano::graphics::path * pnanographicspath);
 

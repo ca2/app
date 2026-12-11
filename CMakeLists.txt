@@ -41,14 +41,14 @@ add_subdirectory(regular_expression_pcre2)
 #add_subdirectory(store)
 
 
-if(INCLUDE_DRAW2D_CAIRO)
+if(${INCLUDE_DRAW2D_CAIRO})
 
     add_subdirectory(draw2d_cairo)
 
 endif()
 
 
-if(INCLUDE_IMAGING_FREEIMAGE)
+if(${INCLUDE_IMAGING_FREEIMAGE})
 
     add_subdirectory(imaging_freeimage)
 

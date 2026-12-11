@@ -26,7 +26,7 @@ add_library(${PROJECT_NAME} SHARED ${library_source})
 add_library(static_${PROJECT_NAME} STATIC ${library_source})
 
 
-if (NOT ${NO_PRECOMPILED_HEADER})
+if (${USE_PRECOMPILED_HEADER})
 
     target_precompile_headers(${PROJECT_NAME} PRIVATE platform.h)
     target_precompile_headers(static_${PROJECT_NAME} PRIVATE platform.h)
@@ -73,7 +73,7 @@ if(${WIN32})
 elseif (${LINUX} OR ${__BSD__} OR ${__ANDROID__} OR ${__SUNOS__} OR ${__HAIKU__})
 
    if (${USE_PKGCONFIG})
-      pkg_check_modules(${PROJECT_NAME}_PKGCONFIG libidn)
+      pkg_check_modules(${PROJECT_NAME}_PKGCONFIG REQUIRED libidn)
    else()
       list(APPEND library_references idn)
    endif()

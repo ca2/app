@@ -1471,6 +1471,36 @@ fi
 
       auto pathCodeOperatingSystemTool = get_repository_path(e_repository_tool_os);
 
+      if (pathCodeOperatingSystemTool.is_empty())
+      {
+
+         printf_line("code/operating_system/tool is (empty)");
+
+         return false;
+
+      }
+       // else
+       // {
+       //
+       //     print_line("-");
+       //
+       // }
+
+      if (!directory()->is(pathCodeOperatingSystemTool))
+      {
+
+         printf_line("\"%s\" isn't a directory", pathCodeOperatingSystemTool.c_str());
+
+         return false;
+
+      }
+      // else
+      // {
+      //
+      //     print_line("-");
+      //
+      // }
+
       ::file::path pathCodeOperatingSystemToolBin;
 
       pathCodeOperatingSystemToolBin = pathCodeOperatingSystemTool / "bin";
@@ -1481,7 +1511,167 @@ fi
 
       bool bInstalled2 = directory()->is(pathGit) || file()->exists(pathGit);
 
-      return bInstalled1 && bInstalled2;
+      if (!bInstalled1)
+      {
+
+          printf_line("\"%s\" isn't a directory", pathCodeOperatingSystemToolBin.c_str());
+
+          return false;
+
+      }
+      // else
+      // {
+      //
+      //     print_line("-");
+      //
+      // }
+
+      if (!bInstalled2)
+      {
+
+           printf_line("\"%s\" isn't a file/directory", pathGit.c_str());
+
+         return false;
+
+      }
+      // else
+      // {
+      //
+      //     print_line("-");
+      //
+      // }
+
+      ::string strShowPrefixCommand;
+
+      strShowPrefixCommand.format("git -C \"{}\" rev-parse --show-prefix", pathCodeOperatingSystemTool);
+
+      ::string strShowPrefix;
+
+      ::string strShowPrefixError;
+
+      ::i32 iShowPrefixExitCode = -1;
+
+      try
+      {
+
+         iShowPrefixExitCode = node()->get_command_output(strShowPrefix, strShowPrefixError, strShowPrefixCommand);
+
+      }
+      catch (...)
+      {
+
+          printf_line("Error running command: \"%s\"\n%s\n%s", strShowPrefixCommand.c_str(), strShowPrefixError.c_str(), strShowPrefix.c_str());
+
+         return false;
+
+      }
+
+      strShowPrefix.trim();
+
+      if (iShowPrefixExitCode != 0 || strShowPrefix.has_character())
+      {
+
+          printf_line("Command: \"%s\"\nExitCode: %d\n%s\n%s", strShowPrefixCommand.c_str(), iShowPrefixExitCode, strShowPrefixError.c_str(), strShowPrefix.c_str());
+
+         return false;
+
+      }
+
+      ::string strOriginCommand;
+
+      strOriginCommand.format("git -C \"{}\" remote get-url origin", pathCodeOperatingSystemTool);
+
+      ::string strOrigin;
+
+      ::string strOriginError;
+
+      ::i32 iOriginExitCode = -1;
+
+      try
+      {
+
+         iOriginExitCode = node()->get_command_output(strOrigin, strOriginError, strOriginCommand);
+
+      }
+      catch (...)
+      {
+
+          printf_line("Error running command: \"%s\"\n%s\n%s", strOriginCommand.c_str(), strOriginError.c_str(), strOrigin.c_str());
+
+         return false;
+
+      }
+
+      if (iOriginExitCode != 0)
+      {
+
+          printf_line("Command: \"%s\"\nExitCode: %d\n%s\n%s", strOriginCommand.c_str(), iOriginExitCode, strOriginError.c_str(), strOrigin.c_str());
+
+         return false;
+
+      }
+
+      strOrigin.trim();
+
+      ::string strRepository = strOrigin;
+
+      bool bGithubOrigin =
+         strRepository.case_insensitive_begins_eat("git@github.com:ca2/") ||
+         strRepository.case_insensitive_begins_eat("ssh://git@github.com/ca2/") ||
+         strRepository.case_insensitive_begins_eat("https://github.com/ca2/");
+
+      if (!bGithubOrigin)
+      {
+
+          printf_line("Wrong origin in \"%s\"", strRepository.c_str());
+
+          return false;
+
+      }
+
+      strRepository.ends_eat("/");
+
+      strRepository.case_insensitive_ends_eat(".git");
+
+      if (strRepository.is_empty() ||
+          strRepository.contains('/') ||
+          strRepository.contains('\\') ||
+          strRepository.contains(' ') ||
+          strRepository.contains('\t') ||
+          strRepository.contains('\r') ||
+          strRepository.contains('\n'))
+      {
+
+
+          printf_line("Wrong character in \"%s\"", strRepository.c_str());
+
+         return false;
+
+      }
+
+      ::string strOperatingSystemName = OPERATING_SYSTEM_NAME;
+
+      if (!strRepository.case_insensitive_begins_eat(strOperatingSystemName))
+      {
+
+          printf_line("Wrong operating system in \"%s\" (expected %s)", strRepository.c_str(), strOperatingSystemName.c_str());
+
+         return false;
+
+      }
+
+       ::string strSuffix = "-tool";
+
+      if (!strRepository.case_insensitive_equals(strSuffix))
+      {
+
+          printf_line("Wrong suffix in \"%s\" (expected %s)", strRepository.c_str(), strSuffix.c_str());
+
+         return false;
+
+      }
+
+      return true;
 
    }
 
@@ -1503,7 +1693,7 @@ fi
 
       auto pathCodeOperatingSystemTool = get_repository_path(e_repository_tool_os);
 
-      ::string strGitRepository = "git@github.com:ca2/tool-linux";
+      ::string strGitRepository = "git@github.com:ca2/" OPERATING_SYSTEM_NAME "-tool";
 
       ::string strCommandLine;
 
@@ -2031,7 +2221,7 @@ fi
    bool application::__does_mkcred_seem_installed()
    {
 
-      auto pathMkcredSeemsInstalled = directory_system()->home() /".mkcred";
+      auto pathMkcredSeemsInstalled = directory_system()->userconfig() /"mkcred.txt";
 
       bool bInstalled = file()->exists(pathMkcredSeemsInstalled);
 
@@ -2047,7 +2237,7 @@ fi
 
       install_from_running_command_line_as_root(m_pathMkcredInstaller);
 
-      auto pathMkcredSeemsInstalled = directory_system()->home() /".mkcred";
+      auto pathMkcredSeemsInstalled = directory_system()->userconfig() /"mkcred.txt";
 
       file()->put_text(pathMkcredSeemsInstalled, "");
 
@@ -2092,7 +2282,7 @@ fi
    bool application::__does_fsc_seem_installed()
    {
 
-      auto pathFscSeemsInstalled = directory_system()->home() /".fsc";
+      auto pathFscSeemsInstalled = directory_system()->userconfig() / "fsc.txt";
 
       bool bInstalled = file()->exists(pathFscSeemsInstalled);
 
@@ -2151,7 +2341,7 @@ fi
 
       }
 
-      auto pathFscSeemsInstalled = directory_system()->home() /".fsc";
+      auto pathFscSeemsInstalled = directory_system()->userconfig() / "fsc.txt";
 
       file()->put_text(pathFscSeemsInstalled, "");
 
@@ -2195,7 +2385,7 @@ fi
    bool application::__does_user_fonts_seem_installed()
    {
 
-      auto pathUserFontsInstalled = directory_system()->home() /".config/.user_fonts";
+      auto pathUserFontsInstalled = directory_system()->userconfig() / "user_fonts.txt";
 
       bool bInstalled = file()->exists(pathUserFontsInstalled);
 
@@ -2302,7 +2492,7 @@ fi
 
       }
 
-      auto pathUserFontsInstalled = directory_system()->home() /".config/.user_fonts";
+      auto pathUserFontsInstalled = directory_system()->userconfig() / "user_fonts.txt";
 
       file()->put_text(pathUserFontsInstalled, "");
 
@@ -2563,70 +2753,76 @@ fi
       {
 
       case e_repository_tool_os:
-#ifdef LINUX
-      {
-         if (m_pathInstallationTool.has_character())
-         {
+//#ifdef LINUX
+      //{
 
-            return m_pathInstallationTool;
+         //if (m_pathInstallationTool.is_empty())
+         //{
 
-         }
+             //auto pathTool =
+             //
+             return directory_system()->home() / "code/operating_system/tool";
 
-         for (auto pathFolder : {directory_system()->current(), get_module_path().folder()})
-         {
+             //m_pathInstallationTool = pathTool;
 
-            while (pathFolder.has_character())
-            {
+         //}
 
-               auto pathTool = pathFolder / "operating_system/operating_system-linux/tool";
+         //return m_pathInstallationTool;
 
-               if (directory()->is(pathTool / "bin"))
-               {
-
-                  return pathTool;
-
-               }
-
-               auto pathParent = pathFolder.folder();
-
-               if (pathParent == pathFolder)
-               {
-
-                  break;
-
-               }
-
-               pathFolder = pathParent;
-
-            }
-
-         }
-
-#ifdef CODING_WORKSPACE_ROOT
-         return ::file::path(CODING_WORKSPACE_ROOT) / "operating_system/operating_system-linux/tool";
-#else
-         throw ::exception(error_failed, "Could not locate operating_system/operating_system-linux/tool in the project checkout.");
-#endif
-      }
-#else
-         if (m_pathInstallationTool.has_character())
-         {
-
-            return m_pathInstallationTool;
-
-         }
-
-         return directory_system()->home() / "code/operating_system/tool";
-#endif
+//          for (auto pathFolder : {directory_system()->current(), get_module_path().folder()})
+//          {
+//
+//             while (pathFolder.has_character())
+//             {
+//
+//                auto pathTool = pathFolder / "operating_system/operating_system-linux/tool";
+//
+//                if (directory()->is(pathTool / "bin"))
+//                {
+//
+//                   return pathTool;
+//
+//                }
+//
+//                auto pathParent = pathFolder.folder();
+//
+//                if (pathParent == pathFolder)
+//                {
+//
+//                   break;
+//
+//                }
+//
+//                pathFolder = pathParent;
+//
+//             }
+//
+//          }
+//
+// #ifdef CODING_WORKSPACE_ROOT
+//          return ::file::path(CODING_WORKSPACE_ROOT) / "operating_system/operating_system-linux/tool";
+// #else
+// #endif
+//       }
+// #else
+//          if (m_pathInstallationTool.has_character())
+//          {
+//
+//             return m_pathInstallationTool;
+//
+//          }
+//
+//          return directory_system()->home() / "code/operating_system/tool";
+//#endif
       case e_repository_simple:
-#ifdef WINDOWS
-         return "C:/simple";
-#else
+//#ifdef WINDOWS
+//         return "C:/simple";
+//#else
          return directory_system()->home() / "code" / "simple";
-#endif
-         case e_repository_lemon:
-            return directory_system()->home() / "code/operating_system/lemon";
-         default:
+//#endif
+      case e_repository_lemon:
+         return directory_system()->home() / "code/operating_system/lemon";
+      default:
          throw ::exception(error_failed);
 
       }

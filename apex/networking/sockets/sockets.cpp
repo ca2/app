@@ -2,6 +2,7 @@
 #include "sockets.h"
 #include "acme/parallelization/task_flag.h"
 #include "apex/networking/sockets/base/socket_thread.h"
+#include "apex/networking/sockets/base/pooled_socket_thread.h"
 
 
 #ifdef PARALLELIZATION_PTHREAD
@@ -55,6 +56,7 @@ namespace sockets
 
 
       factory()->add_factory_item < ::sockets::socket_thread >();
+      factory()->add_factory_item < ::sockets::pooled_socket_thread >();
       //if (!estatus)
       //{
 

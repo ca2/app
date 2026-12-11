@@ -201,6 +201,10 @@ git clone https://github.com/ca2/tool-windows $HOME/operating_system/tool-window
 git clone https://github.com/ca2/windows-simple-solution $HOME/simple --recurse-submodules
 ```
 
+## External-Build Ports (`external_build.txt`)
+
+Submodules in `cpp-port` containing `external_build.txt` (such as `graphics3d/ktx` and `graphics3d/assimp`) hold build formulas modeled on `port/multimedia/ffmpeg` and `port/common/openssl` rather than nested upstream source submodules. By default their prebuilt outputs are downloaded and merged into `storage-<operating_system>/<architecture>/<configuration>/{include,library,binary}`; when `build_storage_<operating_system>.txt` is present in `<project_root>/../operating_system`, they download, build, and stage outputs locally. See [docs/external_build_ports.md](docs/external_build_ports.md) for the full folder and output layout.
+
 <!-- Contact -->
 ## Contact
 

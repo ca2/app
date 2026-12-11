@@ -43,6 +43,9 @@
 #include "windowing/display.h"
 #include "acme/parallelization/mutex.h"
 CLASS_DECL_ACME ::string friendly_byte_count(::u64 ul, const_char_pointer pszFormat = nullptr);
+#ifdef WINDOWS
+::string windows_font_name(enum_font efont);
+#endif
 
 #ifdef WINDOWS_DESKTOP
 
@@ -1808,6 +1811,18 @@ namespace platform
       {
 
          return FONT_MONO;
+
+      }
+      else if(efont == e_font_monospace_ui
+         || efont == e_font_monospace_ex
+         || efont == e_font_monospace_fx)
+      {
+
+#ifdef WINDOWS
+         return ::windows_font_name(efont);
+#else
+         return FONT_MONO;
+#endif
 
       }
 
@@ -3819,9 +3834,37 @@ bool node::_is_smart_git_installed()
 
 bool node::is_application_running_good_effort(const ::scoped_string & scopedstrRepos, const ::scoped_string & scopedstrApp)
 {
-   
+
+   auto currentPid = this->current_process_identifier();
+
+   for (bool bSingleExecutable : { false, true })
+   {
+
+      auto pathExe = get_executable_path_by_app_id(scopedstrRepos, scopedstrApp, bSingleExecutable);
+
+      if (pathExe.has_character())
+      {
+
+         auto pida = module_path_processes_identifiers(pathExe, false);
+
+         for (auto pid : pida)
+         {
+
+            if (pid != currentPid)
+            {
+
+               return true;
+
+            }
+
+         }
+
+      }
+
+   }
+
    return are_framework_shared_libraries_busy(scopedstrRepos, scopedstrApp);
-   
+
 }
 
 

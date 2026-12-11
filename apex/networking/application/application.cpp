@@ -3,6 +3,9 @@
 #include "application_incoming_socket_thread.h"
 #include "application_incoming_socket.h"
 #include "application_socket.h"
+#include "localhost_thread.h"
+#include "localhost_incoming_socket.h"
+#include "localhost_socket.h"
 #include "application.h"
 ////#include "acme/exception/exception.h"
 #include "acme/prototype/prototype/url.h"
@@ -56,12 +59,14 @@ namespace networking
 
       factory()->add_factory_item < ::networking::application_socket>();
       factory()->add_factory_item < ::networking::application_incoming_socket>();
+      factory()->add_factory_item < ::networking::localhost_socket>();
+      factory()->add_factory_item < ::networking::localhost_incoming_socket>();
 
-      m_psocketthread = create_newø< ::networking::application_incoming_socket_thread >();
+      m_psocketthread = create_newø< ::networking::localhost_thread >();
 
       m_psocketthread->m_pnetworkingapplication = this;
 
-      m_psocketthread->m_typeIncomingSocket = ::type<::networking::application_incoming_socket>();
+      m_psocketthread->m_typeIncomingSocket = ::type<::networking::localhost_incoming_socket>();
 
       m_psocketthread->m_strIp = "127.0.0.1";
 

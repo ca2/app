@@ -845,7 +845,7 @@ add_library(${PROJECT_NAME} SHARED ${library_source})
 add_library(static_${PROJECT_NAME} STATIC ${library_source})
 
 
-if (NOT ${NO_PRECOMPILED_HEADER})
+if (${USE_PRECOMPILED_HEADER})
 
    target_precompile_headers(${PROJECT_NAME} PRIVATE platform.h)
    target_precompile_headers(static_${PROJECT_NAME} PRIVATE platform.h)
@@ -1055,4 +1055,14 @@ if(BUILD_TESTING)
         target_compile_options(clipboard_file_probe_test PRIVATE /bigobj)
     endif()
     add_test(NAME clipboard_file_probe_test COMMAND clipboard_file_probe_test)
+endif()
+
+if(BUILD_TESTING)
+    add_executable(filemanager_paste_conflict_test test/filemanager_paste_conflict.cpp)
+    target_compile_features(filemanager_paste_conflict_test PRIVATE cxx_std_20)
+    target_include_directories(filemanager_paste_conflict_test PRIVATE ${library_include_directories})
+    if(MSVC)
+        target_compile_options(filemanager_paste_conflict_test PRIVATE /bigobj)
+    endif()
+    add_test(NAME filemanager_paste_conflict_test COMMAND filemanager_paste_conflict_test)
 endif()

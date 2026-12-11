@@ -208,7 +208,17 @@ namespace folder_zip
       };
       if (!m_zipfile)
          throw ::exception(error_failed, "ZIP archive is not open for writing");
-      auto iResult = zipOpenNewFileInZip(m_zipfile, pathRelative, &zipfi, nullptr, 0, nullptr, 0, nullptr, Z_DEFLATED, Z_DEFAULT_COMPRESSION);
+      ::string strEntryName(pathRelative);
+      strEntryName.replace_with("/", "\\");
+      if (pathRelative.is_folder())
+      {
+         if (!strEntryName.ends("/"))
+         {
+            strEntryName += "/";
+         }
+         zipfi.external_fa = 0x10;
+      }
+      auto iResult = zipOpenNewFileInZip(m_zipfile, strEntryName, &zipfi, nullptr, 0, nullptr, 0, nullptr, Z_DEFLATED, Z_DEFAULT_COMPRESSION);
       check_zip_result(iResult, "open entry");
       auto iTotal = pfile->size();
       filesize iProcessed = 0;

@@ -9,9 +9,20 @@
 #include <fcntl.h>
 #include <errno.h>
 #include <cstdint>
+#include <atomic>
+
+namespace
+{
+   std::atomic<bool> g_bTerminationSignalsInstalled{false};
+}
 
 bool termination_handler::initialize()
 {
+   if (m_pipe[0] >= 0 && m_pipe[1] >= 0)
+   {
+      return true;
+   }
+
    if (::pipe(m_pipe) != 0)
    {
       return false;
@@ -35,19 +46,35 @@ bool termination_handler::initialize()
       }
    }
 
-   struct sigaction action{};
-   action.sa_handler = &termination_handler::signal_handler;
-   sigemptyset(&action.sa_mask);
-
-   // Usually omit SA_RESTART if you want blocking calls to wake up.
-   action.sa_flags = 0;
-
-   return ::sigaction(SIGTERM, &action, nullptr) == 0 &&
-          ::sigaction(SIGINT,  &action, nullptr) == 0;
+   // Do not intercept SIGINT/SIGTERM until an event loop explicitly requests
+   // notification_fd(); otherwise console tools silently swallow Ctrl+C/SIGTERM.
+   return true;
 }
 
 int termination_handler::notification_fd()
 {
+   if (m_pipe[0] < 0 && !initialize())
+   {
+      return -1;
+   }
+
+   if (!g_bTerminationSignalsInstalled.exchange(true))
+   {
+      struct sigaction action{};
+      action.sa_handler = &termination_handler::signal_handler;
+      sigemptyset(&action.sa_mask);
+
+      // Usually omit SA_RESTART if you want blocking calls to wake up.
+      action.sa_flags = 0;
+
+      if (::sigaction(SIGTERM, &action, nullptr) != 0 ||
+          ::sigaction(SIGINT,  &action, nullptr) != 0)
+      {
+         g_bTerminationSignalsInstalled.store(false);
+         return -1;
+      }
+   }
+
    return m_pipe[0];
 }
 

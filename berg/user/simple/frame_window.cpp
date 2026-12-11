@@ -3687,12 +3687,8 @@ void simple_frame_window::handle(::topic * ptopic, ::handler_context * phandlerc
          //OnNotifyIconContextMenu(ptopic->user_interaction_id());
 
          auto pointCursor = windowing()->display()->get_mouse_cursor_position();
-         
+
          auto squareHint = i32_rectangle::square_with_center_and_apothem(pointCursor, 8);
-
-         pointCursor -= squareHint.top_left();
-
-         pointCursor += ::i32_size(16, 16);
 
          auto pmenu = m_pnotifyicon->menu();
 

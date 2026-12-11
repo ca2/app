@@ -25,11 +25,25 @@ namespace api_ca2
       ::earth::time                    m_timeYoutubeTinyQuotaOkAgain;
       bool                             m_bYoutubeTinyQuotaExceeded;
       string                           m_strRedirectUri;
+      string                           m_strScriptLogin;
+      string                           m_strScriptAuthStatus;
+      string                           m_strScriptAuthClosed;
       string                           m_strScriptNotifyOnPreLoginScreen;
       class ::time                     m_timeLastNotifyOnPreLoginScreen;
+      class ::time                     m_timeLastLandingHeartbeat;
+      class ::time                     m_timeLastActivity;
+      class ::time                     m_timeLastProviderProbe;
       ::u64                            m_uAuthenticationAttempt;
       class ::time                     m_timeAuthenticationStarted;
       string                           m_strAppLogin;
+      string                           m_strAccountFallbackUrl;
+      string                           m_strProvidersState;
+      string                           m_strProvidersMessage;
+      ::payload                        m_payloadProviders;
+      bool                             m_bProbingProviders;
+      bool                             m_bLandingTabOpen;
+      bool                             m_bLandingNavigatedToProvider;
+      bool                             m_bLandingTabClosed;
       ::pointer < ::hyperlink >        m_phyperlinkPreLoginScreen;
 
 
@@ -61,6 +75,9 @@ namespace api_ca2
       virtual bool check_authenticated(const ::scoped_string & scopedstrAppState, const ::scoped_string & scopedstrAppCode);
       
       virtual string get_app_login();
+
+      virtual void start_provider_probe(::u64 uAttempt);
+      virtual void probe_providers_once(::u64 uAttempt);
 
 
    };

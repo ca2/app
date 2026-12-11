@@ -62,6 +62,7 @@ namespace acme
          //m_ebias = e_bias_unknown;
          m_bRepositioningWindowFromCenter = false;
          m_bResizingWindowFromBottomRight = false;
+         m_bTranslucent = false;
          //m_bCustomPaint = true;
          //}
          //{
@@ -109,6 +110,47 @@ namespace acme
 
          m_pacmeuserinteraction = pacmeuserinteraction;
          
+      }
+
+
+      bool window::is_translucent() const
+      {
+
+         if (m_bTranslucent)
+         {
+
+            return true;
+
+         }
+
+         ::cast < ::acme::user::frame_interaction > pframeinteraction = m_pacmeuserinteraction;
+
+         if (pframeinteraction && pframeinteraction->m_bTranslucent)
+         {
+
+            return true;
+
+         }
+
+         return false;
+
+      }
+
+
+      void window::set_translucent(bool bTranslucent)
+      {
+
+         m_bTranslucent = bTranslucent;
+
+         ::cast < ::acme::user::frame_interaction > pframeinteraction = m_pacmeuserinteraction;
+
+         if (pframeinteraction)
+         {
+
+            pframeinteraction->m_bTranslucent = bTranslucent;
+
+         }
+
       }
    
       

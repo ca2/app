@@ -3448,7 +3448,7 @@ add_library(static_${PROJECT_NAME} STATIC ${library_source}
         operating_system/posix/_null_nano_dynamic_library_dl.cpp)
 
 
-if (NOT ${NO_PRECOMPILED_HEADER})
+if (${USE_PRECOMPILED_HEADER})
 
     target_precompile_headers(${PROJECT_NAME} PRIVATE platform.h)
     target_precompile_headers(static_${PROJECT_NAME} PRIVATE platform.h)
@@ -3516,9 +3516,8 @@ elseif (${LINUX} OR ${__BSD__} OR ${__ANDROID__} OR ${__SUNOS__} OR ${__HAIKU__}
 
     if (${OPENBSD})
 #        message(SEND_ERROR "test is really openbsd?! Yey! It seems to be working. This is a OpenBSD system.")
-        #list(APPEND this_system_libraries z pthread iconv execinfo kvm c)
-        list(APPEND this_system_libraries z pthread iconv kvm c)
-        list(APPEND static_this_system_libraries z pthread iconv kvm c)
+        list(APPEND this_system_libraries z pthread iconv execinfo kvm c)
+        list(APPEND static_this_system_libraries z pthread iconv execinfo kvm c)
         message(STATUS "OPENBSD acme this_system_libraries ${this_system_libraries}")
     elseif (${FREEBSD})
         message(STATUS "test is really freebsd?!")

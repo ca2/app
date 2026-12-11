@@ -1466,12 +1466,62 @@ void object::destroy_tasks()
 
    set_finish();
 
+   auto ptaskThis = dynamic_cast<::task *>(this);
+
    while (should_run())
    {
 
       set_child_tasks_to_finish();
 
-      task_run(100_ms);
+      if (ptaskThis && (ptaskThis->is_current_task() || !ptaskThis->is_task_set2()))
+      {
+
+         while (auto procedure = ptaskThis->pick_next_posted_procedure())
+         {
+
+            try
+            {
+
+               procedure();
+
+            }
+            catch (...)
+            {
+
+            }
+
+            {
+
+               _synchronous_lock synchronouslock(ptaskThis->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+               if (procedure == ptaskThis->m_procedureHandling)
+               {
+
+                  ptaskThis->m_procedureHandling.release();
+
+               }
+
+            }
+
+         }
+
+      }
+
+      if (!should_run())
+      {
+
+         break;
+
+      }
+
+      auto ptaskCurrent = ::get_task();
+
+      if (!ptaskCurrent || !ptaskCurrent->task_run(100_ms))
+      {
+
+         preempt(10_ms);
+
+      }
 
    }
 

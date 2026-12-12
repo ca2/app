@@ -1,2 +1,2 @@
 app/aqua
-third/libcrypto
+port/common/openssl/libcrypto

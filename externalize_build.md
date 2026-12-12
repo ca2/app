@@ -161,9 +161,25 @@ command also records the package in `install_database.txt` and in
 `windows-release` and the `xp-*` presets are defined but have not been
 executed yet. ReactOS/XP runtime compatibility is unverified.
 
-Remaining: `port/base/{openddlparser, iconv, id3lib}`,
-`port/graphics3d/{ktx, assimp, glad}`, `port/graphics/*`, `port/imaging/*`,
-`port/audio/fluidsynth`, `port/user-generation1/redshift`.
+### Graphics and OpenDDL Parser batch (2026-12-11)
+
+| Port | Upstream | Notes |
+| --- | --- | --- |
+| `port/base/openddlparser` | OpenDDL Parser 0.5.2 | Upstream shared CMake target with demos and tests disabled |
+| `port/graphics/clipper` | Clipper 6.4.2 | Generated driver, preserving the Clipper 6.x API and `include/clipper/clipper.hpp` |
+| `port/graphics/poly2tri` | Poly2Tri commit `4732e46da88086c6b7b3935a5b4f6f87360062c3` | Upstream has no release tags. Stage the headers under `include/poly2tri/`. |
+
+All three built with MSVC x64 and MSVCRT-based MinGW Win32, in Debug and
+Release. Debug SDK smoke tests linked and ran on recent Windows. The Win32
+DLLs import KERNEL32 and MSVCRT. Execution on XP or ReactOS remains unverified.
+The helper built and packaged all three into an isolated x64 Debug store.
+
+Remaining compiled ports include `port/base/{iconv,id3lib,idn,zip,zstd}`,
+`port/database/libmysql`, `port/graphics3d/glad`,
+`port/graphics/{cairo,freetype,pixman}`, the compiled `port/imaging/` ports (including TinyEXR),
+`port/audio/fluidsynth` and `port/user-generation1/{imgui,redshift}`.
+The legacy MySQL project directly references the legacy Zstandard project.
+`port/graphics3d/{ktx,assimp}` already have formula markers.
 
 ### Archive relink verification (2026-12-09)
 

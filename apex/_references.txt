@@ -1,3 +1,2 @@
 app/acme
-third/libcrypto
-third/libssl
+port/common/openssl/libssl

@@ -39,6 +39,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #define TCP_BUFSIZE_READ (16400)
 #define TCP_OUTPUT_CAPACITY 1024000
 
+namespace networking_bsd { class address; }
+
 namespace sockets_bsd
 {
 
@@ -120,6 +122,30 @@ namespace sockets_bsd
 
       string m_strConnectHost;
       ::networking::port_t m_iConnectPort;
+
+      struct hostname_connect_attempt
+      {
+         ::pointer<::networking_bsd::address> m_paddress;
+         SOCKET m_socket = INVALID_SOCKET;
+         bool m_bPending = false;
+         bool m_bConnected = false;
+      };
+
+      ::array<hostname_connect_attempt> m_hostnameconnecta;
+      ::collection::index m_iHostnameConnectNext = 0;
+      bool m_bHostnameConnecting = false;
+      ::string m_strHostnameConnect;
+      class ::time m_timeHostnameConnectStart;
+      class ::time m_timeHostnameConnectNext;
+
+      // Called only by the owning socket handler, before normal I/O/TLS callbacks.
+      void prepare_hostname_connect(fd_set & writefds, fd_set & errorfds,
+         SOCKET & maxsocket, ::i32 & countWrite, ::i32 & countError, timeval & timeout);
+      void process_hostname_connect(fd_set & writefds, fd_set & errorfds);
+      bool open_hostname_legacy(const ::scoped_string & host, ::networking::port_t port);
+      void start_next_hostname_connect();
+      void finish_hostname_connect(::collection::index winner);
+      void cancel_hostname_connect();
 
       ::i32 m_resolver_id; ///< Resolver atom (if any) for current open call
 

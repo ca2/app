@@ -20,6 +20,10 @@ namespace launch
 
       bool m_bRunAsLaunch = true;
 
+      bool m_bInlineProgressActive = false;
+
+      ::collection::count m_iLastInlineProgressLength = 0;
+
      
       application();
       ~application() override;
@@ -29,9 +33,12 @@ namespace launch
 
       void run() override;
 
+      void end_inline_progress();
+
 
       virtual void on_launch_main_status(const ::scoped_string& scopedstr);
       virtual void on_launch_detail_status(const ::scoped_string& scopedstr);
+      virtual void on_launch_progress_status(const ::scoped_string& scopedstr);
       virtual void on_launch_error_status(const ::scoped_string& scopedstr);
       virtual void on_going_to_launch();
       virtual void on_launched();

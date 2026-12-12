@@ -396,7 +396,29 @@ public:
 
       return *this;
 
+
    }
+
+
+   enumeration& operator |=(const enumeration& eenum)
+   {
+
+      m_eenum = (ENUM)((ENUM_INT)m_eenum | (ENUM_INT)eenum.m_eenum);
+
+      return *this;
+
+   }
+
+   enumeration& operator &=(const enumeration& eenum)
+   {
+
+      m_eenum = (ENUM)((ENUM_INT)m_eenum & (ENUM_INT)eenum.m_eenum);
+
+      return *this;
+
+   }
+
+
 
    enumeration& modulus(const enumeration & eenumMin, const enumeration & eenumMax)
    {

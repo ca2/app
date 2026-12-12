@@ -5,7 +5,9 @@
 #ifdef WINDOWS
 
 
+#if !defined(CUBE)
 #pragma comment(lib, "zlib.lib")
+#endif
 
 
 #endif

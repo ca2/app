@@ -389,7 +389,7 @@ enum enum_trace_level
 constexpr ::i8 trace_level_letter(enum_trace_level etracelevel)
 {
 
-   return etracelevel < 0|| etracelevel >= e_trace_level_count? ' ': " IWEF"[(::i32)etracelevel];
+   return etracelevel < 0|| etracelevel >= e_trace_level_count? ' ': " FEWMI"[(::i32)etracelevel];
 
 }
 

@@ -538,6 +538,7 @@ void filemanager_impact_base::_001OnEditPaste(::message::message * pmessage)
       ::pointer<filemanager_impact_base> impact = this;
       user_post([impact]()
       {
+            REFDBG_POINTER(impact);
          auto message = impact->create_newø<::user_interface::message_box>();
          message->initialize_message_box("The clipboard contains no files to paste. Select files and use Copy first.", "Paste files");
          message->display(e_display_normal, {});

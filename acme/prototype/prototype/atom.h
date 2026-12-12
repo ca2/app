@@ -683,6 +683,7 @@ public:
    //inline operator ::user::enum_message () const { return as_emessage(); }
    
    inline ::i64 as_i64() const;
+   inline ::u64 as_u64() const { return (::u64)as_i64(); }
    inline ::iptr as_iptr() const;
    inline ::i32 as_i32() const { return (::i32) as_i64(); }
    inline ::u32 as_u32() const { return (::u32) as_i64(); }

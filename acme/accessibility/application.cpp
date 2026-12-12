@@ -127,6 +127,18 @@ void application::open_by_module_path(const ::scoped_string & scopedstr)
    }
 
 
+   ::pointer <::accessibility::main_window> application::get_main_window()
+   {
+
+      auto pmainwindow = createø < ::accessibility::main_window>();
+
+      pmainwindow->from_application(this);
+
+      return pmainwindow;
+
+   }
+
+
    ::file::path application::module_path()
    {
    

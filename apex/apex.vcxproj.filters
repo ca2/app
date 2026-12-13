@@ -737,6 +737,9 @@
     <ClInclude Include="networking\sockets\base\base_socket_handler.h">
       <Filter>Header Files\networking\sockets\base</Filter>
     </ClInclude>
+    <ClInclude Include="networking\sockets\base\pooled_socket_thread.h">
+      <Filter>Header Files\networking\sockets\base</Filter>
+    </ClInclude>
     <ClInclude Include="networking\sockets\base\socket_thread.h">
       <Filter>Header Files\networking\sockets\base</Filter>
     </ClInclude>
@@ -1302,6 +1305,9 @@
     </ClCompile>
     <ClCompile Include="networking\sockets\http\http_socket.cpp">
       <Filter>Source Files\networking\sockets\http</Filter>
+    </ClCompile>
+    <ClCompile Include="networking\sockets\base\pooled_socket_thread.cpp">
+      <Filter>Source Files\networking\sockets\base</Filter>
     </ClCompile>
     <ClCompile Include="networking\sockets\base\socket_thread.cpp">
       <Filter>Source Files\networking\sockets\base</Filter>

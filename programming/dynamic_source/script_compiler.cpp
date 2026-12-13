@@ -323,12 +323,12 @@ namespace dynamic_source
 
       information("Compiling script {}", pscript->m_pfilesystemcacheitem->path());
 
-      if (pscript->m_pfilesystemcacheitem->path().case_insensitive_contains("monitor"))
-      {
+      //if (pscript->m_pfilesystemcacheitem->path().case_insensitive_contains("monitor"))
+      //{
 
-         information() << "monitor";
+      //   information() << "monitor";
 
-      }
+      //}
 
       auto& ostreamError = pscript->m_textstreamError;
 

@@ -311,6 +311,7 @@ enum enum_draw_text
    e_draw_text_end_ellipsis = 8,
    e_draw_text_single_line = 16,
    e_draw_text_expand_tabs = 32,
+   e_draw_text_ink_align = 64,
 
 };
 

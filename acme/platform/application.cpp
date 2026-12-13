@@ -1174,80 +1174,45 @@ namespace platform
    void application::post_request(::request * prequest)
    {
 
-      STARTUP_DELAY_TRACE_SCOPE_IF("platform::application::post_request",
-         prequest && prequest->m_strAppId == "app/app");
+      STARTUP_DELAY_TRACE_SCOPE_IF("platform::application::post_request", prequest && prequest->m_strAppId == "app/app");
 
-      if (prequest)
+      if (!m_bPostedApplicationFirstRequest)
       {
 
-         if (m_bPostedApplicationStartRequest)
+         m_bPostedApplicationFirstRequest = true;
+
          {
 
-            _post_request(prequest);
+            auto prequestStartApplication = create_newø<::request>();
 
-            return;
+            prequestStartApplication->m_ecommand = e_command_start_application;
+
+            prequestStartApplication->m_strAppId = m_strAppId;
+
+            m_psystem->_post_request(prequestStartApplication);
 
          }
-
-      }
-
-      if (!m_bPostedApplicationStartRequest)
-      {
-
-         m_bPostedApplicationStartRequest = true;
 
          defer_process_command_line();
-
-         if (!m_prequestCommandLine)
-         {
-
-            if (prequest)
-            {
-
-               m_prequestCommandLine = prequest;
-
-               prequest = nullptr;
-
-            }
-
-         }
-
-         on_application_activate();
 
          if (m_prequestCommandLine)
          {
 
-            m_psystem->_post_request(m_prequestCommandLine);
-
-            if (prequest)
-            {
-
-               m_psystem->_post_request(prequest);
-
-            }
-
-         }
-         else
-         {
-
-            auto prequestDefaultStart = create_newø<::request>();
-
-            prequestDefaultStart->m_ecommand = e_command_default_start;
-
-            prequestDefaultStart->m_strAppId = m_strAppId;
-
-            m_psystem->_post_request(prequestDefaultStart);
+             m_psystem->_post_request(m_prequestCommandLine);
 
          }
 
-         //    if (!prequest->m_payloadFile.is_empty())
+         // //on_application_activate();
+         //
+         // if (m_prequestCommandLine)
+         // {
+         //
+         //    m_psystem->_post_request(m_prequestCommandLine);
+         //
+         //    if (prequest)
          //    {
          //
-         //       prequest->m_ecommand = e_command_file_open;
-         //
-         //       property_set().merge(prequest->property_set());
-         //
-         //       post_request(prequest);
+         //       m_psystem->_post_request(prequest);
          //
          //    }
          //
@@ -1255,15 +1220,41 @@ namespace platform
          // else
          // {
          //
-         //    auto prequestDefaultStart = create_newø<::request>();
-         //
-         //    prequestDefaultStart->m_ecommand = e_command_default_start;
-         //
-         //    post_request(prequestDefaultStart);
          //
          // }
          //
+         // //    if (!prequest->m_payloadFile.is_empty())
+         // //    {
+         // //
+         // //       prequest->m_ecommand = e_command_file_open;
+         // //
+         // //       property_set().merge(prequest->property_set());
+         // //
+         // //       post_request(prequest);
+         // //
+         // //    }
+         // //
+         // // }
+         // // else
+         // // {
+         // //
+         // //    auto prequestDefaultStart = create_newø<::request>();
+         // //
+         // //    prequestDefaultStart->m_ecommand = e_command_default_start;
+         // //
+         // //    post_request(prequestDefaultStart);
+         // //
+         // // }
+         // //
       }
+
+      if (prequest)
+      {
+
+         _post_request(prequest);
+
+      }
+
 
    }
 

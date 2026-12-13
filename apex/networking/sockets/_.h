@@ -8,6 +8,9 @@ namespace sockets
 {
 
    class socket_thread;
+   class pooled_socket_thread;
+   class socket_thread_pool;
+   class socket_thread_pool_registry;
 
    class base_socket;
 

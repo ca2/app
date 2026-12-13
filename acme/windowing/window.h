@@ -89,6 +89,7 @@ namespace acme
          bool                                                        m_bPerformingEntireResizingProcess;
          bool                                                        m_bRepositioningWindowFromCenter;
          bool                                                        m_bResizingWindowFromBottomRight;
+         bool                                                        m_bTranslucent;
          //::i32_point                                               m_pointDesignRequest;
          //::i32_size                                                m_sizeDesignRequest;
          ::i32_point                                                 m_pointWindow;
@@ -147,6 +148,9 @@ namespace acme
          //virtual void * __win32_HWND();
          //virtual ::i64 __CGWindowID() const;
          
+         virtual bool is_translucent() const;
+         virtual void set_translucent(bool bTranslucent);
+
          virtual bool should_avoid_default_swap_chain_present();
          
          virtual ::operating_system::window operating_system_window() const;

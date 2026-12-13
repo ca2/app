@@ -1,20 +1,6 @@
 #pragma once
 
-
-//#include "acme/regular_expression/_regular_expression.h"
-
-
-
-//#ifdef __APPLE__
-//#include <pcre/pcre2.h>
-//#else
-// apt install libpcre2-dev
-#ifdef __APPLE__
-#include "port/pcre2.h"
-#else
-#include <pcre2.h>
-#endif
-//#endif
+#include "_.h"
 
 
 namespace regular_expression_pcre2

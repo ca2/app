@@ -275,7 +275,12 @@ meth = SSLv23_client_method();
       if (m_psslcontext)
       {
 
-         SSL_CTX_set_mode(m_psslcontext, SSL_MODE_AUTO_RETRY | SSL_MODE_RELEASE_BUFFERS);
+         SSL_CTX_set_mode(
+            m_psslcontext,
+            SSL_MODE_AUTO_RETRY
+            | SSL_MODE_RELEASE_BUFFERS
+            | SSL_MODE_ENABLE_PARTIAL_WRITE
+            | SSL_MODE_ACCEPT_MOVING_WRITE_BUFFER);
 
          SSL_CTX_set_options(m_psslcontext, SSL_OP_NO_COMPRESSION | SSL_CTX_get_options(m_psslcontext));
 

@@ -235,6 +235,12 @@ graphics/early_configuration.h
    networking/application/application_incoming_socket.h
    networking/application/application_incoming_socket_thread.cpp
    networking/application/application_incoming_socket_thread.h
+   networking/application/localhost_incoming_socket.cpp
+   networking/application/localhost_incoming_socket.h
+   networking/application/localhost_socket.cpp
+   networking/application/localhost_socket.h
+   networking/application/localhost_thread.cpp
+   networking/application/localhost_thread.h
    #networking/http/_.cpp
    networking/http/_.h
    networking/http/context.cpp
@@ -278,6 +284,8 @@ graphics/early_configuration.h
    networking/sockets/base/base_socket.h
    networking/sockets/base/base_socket_handler.cpp
    networking/sockets/base/base_socket_handler.h
+   networking/sockets/base/pooled_socket_thread.cpp
+   networking/sockets/base/pooled_socket_thread.h
    networking/sockets/base/socket_thread.cpp
    networking/sockets/base/socket_thread.h
    networking/sockets/basic/_.h

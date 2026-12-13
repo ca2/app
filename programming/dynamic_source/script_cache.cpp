@@ -372,12 +372,12 @@ namespace dynamic_source
 
       }
 
-      if (itemN40585.m_strPath.case_insensitive_contains("monitor"))
-      {
+      //if (itemN40585.m_strPath.case_insensitive_contains("monitor"))
+      //{
 
-         information() << "monitor";
+      //   information() << "monitor";
 
-      }
+      //}
 
       if (!pscript)
       {
@@ -496,13 +496,14 @@ namespace dynamic_source
          try
          {
 
-            if (pfilesystemcacheitem.m_strName2.case_insensitive_contains("monitor"))
-            {
+            //if (pfilesystemcacheitem.m_strName2.case_insensitive_contains("monitor"))
+            //{
 
-               information() << "monitor";
+            //   information() << "monitor";
 
-            }
-            else if (pfilesystemcacheitem.m_strName2.case_insensitive_contains("cc/ca2"))
+            //}
+            //else
+            if (pfilesystemcacheitem.m_strName2.case_insensitive_contains("cc/ca2"))
             {
 
                information() << "cc/ca2";

@@ -3,6 +3,7 @@
 #include "networking_bsd/address.h"
 #include "networking_bsd/networking.h"
 #include "socket_handler.h"
+#include "acme/platform/scoped_restore.h"
 #include "acme/operating_system/networking.h"
 #include "acme/operating_system/shared_posix/c_errno.h"
 #include "acme/parallelization/synchronous_lock.h"
@@ -28,6 +29,10 @@ CLASS_DECL_ACME::string _017Time(class ::time& time);
 #include <unistd.h>
 #include <sys/types.h>
 #include <sys/socket.h>
+#endif
+
+#ifndef _WIN32
+#include <netdb.h>
 #endif
 
 #include <fcntl.h>
@@ -506,6 +511,8 @@ m_ibuf(isize)
    tcp_socket::~tcp_socket()
    {
 
+      cancel_hostname_connect();
+
       if (m_socketid != INVALID_SOCKET) // this could happen
       {
 
@@ -808,7 +815,272 @@ m_ibuf(isize)
    }
 
 
-   bool tcp_socket::open(const ::scoped_string & scopedstrHost, ::networking::port_t port)
+   bool tcp_socket::open(const ::scoped_string & host, ::networking::port_t port)
+   {
+#if defined(NO_GETADDRINFO)
+      return open_hostname_legacy(host, port);
+#else
+      auto pnetworking = system()->networking();
+      // Address overloads, numeric literals, explicitly IPv6 sockets and SOCKS
+      // retain their existing semantics. Preferences alone do not force a family.
+      if (IsIpv6() || pnetworking->is_ip4(host) || pnetworking->is_ip6(host)
+         || (GetSocks4Host().has_character() && GetSocks4Port()))
+      {
+         return open_hostname_legacy(host, port);
+      }
+
+      cancel_hostname_connect();
+      addrinfo hints{};
+      hints.ai_family = AF_UNSPEC;
+      hints.ai_socktype = SOCK_STREAM;
+      hints.ai_protocol = IPPROTO_TCP;
+      addrinfo * results = nullptr;
+      ::string hostname(host);
+      ::string service = ::as_string(port);
+      auto error = ::getaddrinfo(hostname, service, &hints, &results);
+      if (error != 0)
+      {
+         warning() << "hostname connect DNS failed host=" << hostname << " error=" << error;
+         SetCloseAndDelete();
+         return false;
+      }
+      at_end_of_scope { ::freeaddrinfo(results); };
+
+      ::pointer_array<::networking_bsd::address> ipv6, ipv4;
+      for (auto entry = results; entry; entry = entry->ai_next)
+      {
+         if (entry->ai_family != AF_INET6 && entry->ai_family != AF_INET) continue;
+         auto address = allocateø::networking_bsd::address();
+         address->set_address(*entry->ai_addr, (::i32)entry->ai_addrlen);
+         auto & addresses = entry->ai_family == AF_INET6 ? ipv6 : ipv4;
+         bool duplicate = false;
+         for (auto & existing : addresses)
+            if (existing->is_equal(address)) { duplicate = true; break; }
+         if (!duplicate) addresses.add(address);
+      }
+      // Alternate families so a black-holed first address cannot hide IPv4.
+      bool prefer4 = preferred_address_type() == ::networking::e_address_type_ipv4;
+      auto & first = prefer4 ? ipv4 : ipv6;
+      auto & second = prefer4 ? ipv6 : ipv4;
+      for (::collection::index i = 0; i < maximum(first.size(), second.size()); ++i)
+      {
+         if (i < first.size()) { hostname_connect_attempt attempt; attempt.m_paddress = first[i]; m_hostnameconnecta.add(attempt); }
+         if (i < second.size()) { hostname_connect_attempt attempt; attempt.m_paddress = second[i]; m_hostnameconnecta.add(attempt); }
+      }
+      if (m_hostnameconnecta.is_empty()) { SetCloseAndDelete(); return false; }
+
+      m_strHostnameConnect = hostname;
+      m_timeHostnameConnectStart = ::time::now();
+      m_timeHostnameConnectNext = m_timeHostnameConnectStart;
+      m_iHostnameConnectNext = 0;
+      m_bHostnameConnecting = true;
+      SetCloseAndDelete(false);
+      SetIsClient();
+      set_connecting(true);
+      start_next_hostname_connect();
+      if (GetSocketId() == INVALID_SOCKET)
+      {
+         cancel_hostname_connect();
+         SetCloseAndDelete();
+         return false;
+      }
+      return true;
+#endif
+   }
+
+
+   void tcp_socket::cancel_hostname_connect()
+   {
+      // The registered descriptor is closed by the normal socket lifecycle.
+      for (auto & attempt : m_hostnameconnecta)
+      {
+         if (attempt.m_socket != INVALID_SOCKET && attempt.m_socket != GetSocketId())
+            ::_close_socket(attempt.m_socket);
+         attempt.m_socket = INVALID_SOCKET;
+      }
+      m_hostnameconnecta.erase_all();
+      m_bHostnameConnecting = false;
+      m_iHostnameConnectNext = 0;
+   }
+
+
+   void tcp_socket::start_next_hostname_connect()
+   {
+      while (m_iHostnameConnectNext < m_hostnameconnecta.size())
+      {
+         auto & attempt = m_hostnameconnecta[m_iHostnameConnectNext++];
+         try
+         {
+            attempt.m_socket = CreateSocket(attempt.m_paddress->get_family(), SOCK_STREAM, "tcp");
+         }
+         catch (const ::exception & e)
+         {
+            warning() << "hostname connect socket creation failed host=" << m_strHostnameConnect << " reason=" << e.m_strMessage;
+            SetCloseAndDelete(false);
+            continue;
+         }
+         if (attempt.m_socket == INVALID_SOCKET) continue;
+         // Keep one descriptor registered until a winner is chosen, including
+         // when that first attempt fails. This prevents descriptor reuse in maps.
+         if (GetSocketId() == INVALID_SOCKET) attach(attempt.m_socket);
+         if (!SetNonblocking(true, attempt.m_socket))
+         {
+            if (attempt.m_socket != GetSocketId()) ::_close_socket(attempt.m_socket);
+            attempt.m_socket = INVALID_SOCKET;
+            continue;
+         }
+         information() << "hostname connect attempt host=" << m_strHostnameConnect
+            << " address=" << attempt.m_paddress->get_display_number()
+            << " elapsed_ms=" << (::time::now() - m_timeHostnameConnectStart).integral_millisecond();
+         auto result = ::connect(attempt.m_socket, attempt.m_paddress->sa(), attempt.m_paddress->sa_len());
+         auto error = result == 0 ? 0 : networking_last_error();
+#ifdef WINDOWS
+         bool pending = error == WSAEWOULDBLOCK || error == WSAEINPROGRESS || error == WSAEALREADY;
+#else
+         bool pending = error == EINPROGRESS || error == EWOULDBLOCK || error == EALREADY;
+#endif
+         if (result == 0 || pending)
+         {
+            attempt.m_bConnected = result == 0;
+            attempt.m_bPending = pending;
+            m_timeHostnameConnectNext = ::time::now() + 250_ms;
+            return;
+         }
+         warning() << "hostname connect failed host=" << m_strHostnameConnect
+            << " address=" << attempt.m_paddress->get_display_number()
+            << " error=" << error << " " << bsd_socket_error(error);
+         if (attempt.m_socket != GetSocketId()) ::_close_socket(attempt.m_socket);
+         attempt.m_socket = INVALID_SOCKET;
+         // An immediate failure does not consume the alternate family's delay.
+      }
+   }
+
+
+   void tcp_socket::prepare_hostname_connect(fd_set & writefds, fd_set & errorfds,
+      SOCKET & maxsocket, ::i32 & countWrite, ::i32 & countError, timeval & timeout)
+   {
+      for (auto & attempt : m_hostnameconnecta)
+      {
+         if (!attempt.m_bPending) continue;
+#ifndef WINDOWS
+         if (attempt.m_socket >= FD_SETSIZE)
+#else
+         if (countWrite >= FD_SETSIZE || countError >= FD_SETSIZE)
+#endif
+         {
+            warning() << "hostname connect descriptor limit host=" << m_strHostnameConnect;
+            attempt.m_bPending = false;
+            if (attempt.m_socket != GetSocketId()) ::_close_socket(attempt.m_socket);
+            attempt.m_socket = INVALID_SOCKET;
+            m_timeHostnameConnectNext = ::time::now();
+            continue;
+         }
+         FD_SET(attempt.m_socket, &writefds);
+         FD_SET(attempt.m_socket, &errorfds);
+         ++countWrite;
+         ++countError;
+         maxsocket = maximum(maxsocket, attempt.m_socket);
+      }
+      // Also wake for staggered attempts when the network silently drops SYNs.
+      auto wait = 250_ms;
+      if (m_iHostnameConnectNext < m_hostnameconnecta.size())
+         wait = minimum(wait, maximum(0_ms, m_timeHostnameConnectNext - ::time::now()));
+      for (auto & attempt : m_hostnameconnecta)
+         if (attempt.m_bConnected) wait = 0_ms;
+      if (m_timeConnectionMaximum > 0_s)
+         wait = minimum(wait, maximum(0_ms, m_timeHostnameConnectStart + m_timeConnectionMaximum - ::time::now()));
+      auto microseconds = wait.integral_microsecond();
+      if (timeout.tv_sec > 0 || timeout.tv_usec > microseconds)
+      {
+         timeout.tv_sec = 0;
+         timeout.tv_usec = (long)microseconds;
+      }
+   }
+
+
+   void tcp_socket::finish_hostname_connect(::collection::index winner)
+   {
+      auto socket = m_hostnameconnecta[winner].m_socket;
+      auto address = m_hostnameconnecta[winner].m_paddress;
+      auto oldsocket = GetSocketId();
+      ::pointer<::sockets_bsd::socket_handler> handler = socket_handler();
+      if (socket != oldsocket && handler)
+         handler->replace_hostname_connect_socket(oldsocket, socket);
+      for (auto & attempt : m_hostnameconnecta)
+      {
+         if (attempt.m_socket != INVALID_SOCKET && attempt.m_socket != socket && attempt.m_socket != oldsocket)
+            ::_close_socket(attempt.m_socket);
+         attempt.m_socket = INVALID_SOCKET;
+      }
+      if (oldsocket != INVALID_SOCKET && oldsocket != socket) ::_close_socket(oldsocket);
+      attach(socket);
+      m_iFamily = address->get_family();
+      SetClientRemoteAddress(address);
+      SetRemoteHostname(address);
+      m_bHostnameConnecting = false;
+      m_hostnameconnecta.erase_all();
+      m_estatus = ::success;
+      set_connecting(false);
+      information() << "hostname connect winner host=" << m_strHostnameConnect
+         << " address=" << address->get_display_number()
+         << " elapsed_ms=" << (::time::now() - m_timeHostnameConnectStart).integral_millisecond();
+      set_call_on_connect();
+   }
+
+
+   void tcp_socket::process_hostname_connect(fd_set & writefds, fd_set & errorfds)
+   {
+      if (!m_bHostnameConnecting) return;
+      if (IsCloseAndDelete()) { cancel_hostname_connect(); return; }
+      ::collection::index winner = -1;
+      bool failed = false;
+      for (::collection::index i = 0; i < m_hostnameconnecta.size(); ++i)
+      {
+         auto & attempt = m_hostnameconnecta[i];
+         bool ready = attempt.m_bPending && (FD_ISSET(attempt.m_socket, &writefds) || FD_ISSET(attempt.m_socket, &errorfds));
+         if (attempt.m_socket != INVALID_SOCKET)
+         {
+            FD_CLR(attempt.m_socket, &writefds);
+            FD_CLR(attempt.m_socket, &errorfds);
+         }
+         if (attempt.m_bConnected) { if (winner < 0) winner = i; continue; }
+         if (!ready) continue;
+         int error = 0;
+         socklen_t size = sizeof(error);
+         if (::getsockopt(attempt.m_socket, SOL_SOCKET, SO_ERROR, (char *)&error, &size) != 0)
+            error = networking_last_error();
+         attempt.m_bPending = false;
+         if (error == 0) { if (winner < 0) winner = i; continue; }
+         failed = true;
+         warning() << "hostname connect failed host=" << m_strHostnameConnect
+            << " address=" << attempt.m_paddress->get_display_number()
+            << " error=" << error << " " << bsd_socket_error(error)
+            << " elapsed_ms=" << (::time::now() - m_timeHostnameConnectStart).integral_millisecond();
+         if (attempt.m_socket != GetSocketId()) ::_close_socket(attempt.m_socket);
+         attempt.m_socket = INVALID_SOCKET;
+      }
+      if (winner >= 0) { finish_hostname_connect(winner); return; }
+      bool timedout = m_timeConnectionMaximum > 0_s
+         && ::time::now() - m_timeHostnameConnectStart >= m_timeConnectionMaximum;
+      if (!timedout && m_iHostnameConnectNext < m_hostnameconnecta.size()
+         && (failed || ::time::now() >= m_timeHostnameConnectNext))
+         start_next_hostname_connect();
+      bool pending = false;
+      for (auto & attempt : m_hostnameconnecta)
+         if (attempt.m_bPending || attempt.m_bConnected) pending = true;
+      if (timedout || (!pending && m_iHostnameConnectNext >= m_hostnameconnecta.size()))
+      {
+         warning() << "hostname connect exhausted host=" << m_strHostnameConnect << " timeout=" << timedout;
+         cancel_hostname_connect();
+         set_connecting(false);
+         m_estatus = timedout ? error_connection_timed_out : error_failed;
+         SetCloseAndDelete();
+         OnConnectFailed();
+      }
+   }
+
+
+   bool tcp_socket::open_hostname_legacy(const ::scoped_string & scopedstrHost, ::networking::port_t port)
    {
 
       auto pnetworking = system()->networking();
@@ -1439,6 +1711,14 @@ m_ibuf(isize)
 
    void tcp_socket::OnWriteComplete()
    {
+
+      if (m_ptcpsocketInterface)
+      {
+
+         m_ptcpsocketInterface->OnWriteComplete();
+
+      }
+
    }
 
 
@@ -1510,6 +1790,10 @@ m_ibuf(isize)
          if (!it)
          {
 
+            m_obuf_top.release();
+
+            m_iSelectWrite = 0;
+
             return;
 
          }
@@ -1530,10 +1814,19 @@ m_ibuf(isize)
             if (!left)
             {
 
+               if (poutput == m_obuf_top)
+               {
+
+                  m_obuf_top.release();
+
+               }
+
                m_obuf.erase(it);
 
                if (!m_obuf.get_size())
                {
+
+                  m_obuf_top.release();
 
                   OnWriteComplete();
 
@@ -1546,12 +1839,18 @@ m_ibuf(isize)
                }
 
             }
+            else
+            {
+
+               repeat = true;
+
+            }
 
          }
 
       } while (repeat);
 
-      if (m_transfer_limit && sz > m_transfer_limit && GetOutputLength() < m_transfer_limit)
+      if (m_transfer_limit && GetOutputLength() < m_transfer_limit && !Lost() && !IsCloseAndDelete())
       {
 
          OnTransferLimit();
@@ -1559,7 +1858,7 @@ m_ibuf(isize)
       }
 
       // check output buffer set, set/reset m_wfds accordingly
-      if (m_obuf.get_size())
+      if (m_obuf.get_size() && !Lost())
       {
 
          m_iSelectWrite = 1;
@@ -1691,7 +1990,7 @@ m_ibuf(isize)
 #ifdef _WIN32
             if (iError != WSAEWOULDBLOCK) // 10035L
 #else
-            if (iError != EWOULDBLOCK)
+            if (iError != EWOULDBLOCK && iError != EAGAIN)
 #endif
             {
 
@@ -1749,6 +2048,13 @@ m_ibuf(isize)
    void tcp_socket::buffer(const void* pdata, ::i32 len)
    {
 
+      if (len <= 0)
+      {
+
+         return;
+
+      }
+
       const_char_pointer pszBuffer = (const_char_pointer )pdata;
 
       memsize ptr = 0;
@@ -1778,14 +2084,9 @@ m_ibuf(isize)
          else
          {
 
-            if (m_obuf_top)
-            {
-
-               m_obuf.add_tail(m_obuf_top);
-
-            }
-
             m_obuf_top = allocateø output(TCP_OUTPUT_CAPACITY);
+
+            m_obuf.add_tail(m_obuf_top);
 
          }
 
@@ -1862,6 +2163,13 @@ m_ibuf(isize)
          
       }
       
+      if (s <= 0)
+      {
+
+         return;
+
+      }
+
       if (!IsConnected())
       {
 
@@ -1878,8 +2186,6 @@ m_ibuf(isize)
 
          buffer(buf, (::i32)s);
 
-         return;
-
       }
       else
       {
@@ -1890,6 +2196,12 @@ m_ibuf(isize)
          {
 
             buffer(buf + n, (::i32)(s - n));
+
+         }
+         else if (n < 0 && !Lost() && !IsCloseAndDelete())
+         {
+
+            buffer(buf, (::i32)s);
 
          }
 
@@ -1904,7 +2216,7 @@ m_ibuf(isize)
 
       // check output buffer set, set/reset m_wfds accordingly
 
-      if (m_obuf.get_size())
+      if (m_obuf.get_size() && !Lost())
       {
 
          m_iSelectWrite = 1;
@@ -2954,7 +3266,12 @@ meth = SSLv23_server_method();
       }
 
       //m_psslcontext->m_pclientcontext->m_psslcontext = SSL_CTX_new(m_psslcontext->m_pclientcontext->m_psslmethod);
-      SSL_CTX_set_mode(m_psslcontext->m_pclientcontext->m_psslcontext, SSL_MODE_AUTO_RETRY | SSL_MODE_RELEASE_BUFFERS);
+      SSL_CTX_set_mode(
+         m_psslcontext->m_pclientcontext->m_psslcontext,
+         SSL_MODE_AUTO_RETRY
+         | SSL_MODE_RELEASE_BUFFERS
+         | SSL_MODE_ENABLE_PARTIAL_WRITE
+         | SSL_MODE_ACCEPT_MOVING_WRITE_BUFFER);
       SSL_CTX_set_options(m_psslcontext->m_pclientcontext->m_psslcontext, SSL_OP_NO_COMPRESSION | SSL_CTX_get_options(m_psslcontext->m_pclientcontext->m_psslcontext));
       // session atom
       //::i32 iSetSessionResult = -1;
@@ -3133,7 +3450,12 @@ meth = SSLv23_client_method();
       /* create our context*/
       m_psslcontext->m_pclientcontext->m_psslmethod = meth;
       m_psslcontext->m_pclientcontext->m_psslcontext = SSL_CTX_new(m_psslcontext->m_pclientcontext->m_psslmethod);
-      SSL_CTX_set_mode(m_psslcontext->m_pclientcontext->m_psslcontext, SSL_MODE_AUTO_RETRY | SSL_MODE_RELEASE_BUFFERS);
+      SSL_CTX_set_mode(
+         m_psslcontext->m_pclientcontext->m_psslcontext,
+         SSL_MODE_AUTO_RETRY
+         | SSL_MODE_RELEASE_BUFFERS
+         | SSL_MODE_ENABLE_PARTIAL_WRITE
+         | SSL_MODE_ACCEPT_MOVING_WRITE_BUFFER);
       SSL_CTX_set_options(m_psslcontext->m_pclientcontext->m_psslcontext, SSL_OP_NO_COMPRESSION | SSL_CTX_get_options(m_psslcontext->m_pclientcontext->m_psslcontext));
       // session atom
       if (context.length())
@@ -3186,6 +3508,8 @@ meth = SSLv23_client_method();
 
    void tcp_socket::close()
    {
+
+      cancel_hostname_connect();
 
       if (GetSocketId() == INVALID_SOCKET) // this could happen
       {
@@ -3384,6 +3708,14 @@ meth = SSLv23_client_method();
       _SetSoReuseaddr(s, true);
       _SetSoKeepalive(s, true);
 
+#ifdef _WIN32
+      {
+         int iBufSize = 2 * 1024 * 1024;
+         ::setsockopt(s, SOL_SOCKET, SO_SNDBUF, (const char *)&iBufSize, sizeof(iBufSize));
+         ::setsockopt(s, SOL_SOCKET, SO_RCVBUF, (const char *)&iBufSize, sizeof(iBufSize));
+      }
+#endif
+
    }
 
 
@@ -3563,9 +3895,7 @@ meth = SSLv23_client_method();
    void tcp_socket::SetTransferLimit(memsize sz)
    {
 
-      //m_transfer_limit = sz;
-
-      m_ptcpsocketInterface->SetTransferLimit(sz);
+      m_transfer_limit = sz;
 
    }
 

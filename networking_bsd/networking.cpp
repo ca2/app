@@ -265,7 +265,7 @@ namespace networking_bsd
    void networking::destroy()
    {
 
-      ::object::destroy();
+      ::networking::networking::destroy();
 
       if (m_bInitialized)
       {

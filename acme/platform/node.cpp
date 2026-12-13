@@ -43,6 +43,9 @@
 #include "windowing/display.h"
 #include "acme/parallelization/mutex.h"
 CLASS_DECL_ACME ::string friendly_byte_count(::u64 ul, const_char_pointer pszFormat = nullptr);
+#ifdef WINDOWS
+::string windows_font_name(enum_font efont);
+#endif
 
 #ifdef WINDOWS_DESKTOP
 
@@ -1808,6 +1811,18 @@ namespace platform
       {
 
          return FONT_MONO;
+
+      }
+      else if(efont == e_font_monospace_ui
+         || efont == e_font_monospace_ex
+         || efont == e_font_monospace_fx)
+      {
+
+#ifdef WINDOWS
+         return ::windows_font_name(efont);
+#else
+         return FONT_MONO;
+#endif
 
       }
 

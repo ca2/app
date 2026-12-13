@@ -89,6 +89,14 @@ namespace httpd
 
 
 
+   ::platform::type socket::socket_thread_type() const
+   {
+
+      return m_typeSocketThread;
+
+   }
+
+
    ::pointer < ::sockets::socket_thread > socket::create_socket_thread()
    {
 

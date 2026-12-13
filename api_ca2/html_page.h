@@ -51,6 +51,15 @@ namespace api_ca2
          const ::scoped_string & scopedstrAppName = {},
          const ::scoped_string & scopedstrIcon = {});
 
+      static string landing_page(
+         const ::scoped_string & scopedstrAppId,
+         const ::scoped_string & scopedstrAppName,
+         const ::scoped_string & scopedstrIcon,
+         const ::scoped_string & scopedstrAppState,
+         const ::scoped_string & scopedstrStatusPath,
+         const ::scoped_string & scopedstrClosedPath,
+         const ::scoped_string & scopedstrFallbackUrl);
+
 
    };
 

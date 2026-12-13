@@ -267,7 +267,7 @@ namespace sockets
 
       SendResponse();
 
-      if(top_output_buffer() == nullptr)
+      if (!m_pfileResponseStream && top_output_buffer() == nullptr)
       {
 
          OnWriteComplete();
@@ -281,7 +281,21 @@ namespace sockets
 
    void http_base_socket::OnWriteComplete()
    {
-      
+
+      if (m_pfileResponseStream)
+      {
+
+         stream_response_file_chunks();
+
+         if (m_pfileResponseStream || GetOutputLength() > 0)
+         {
+
+            return;
+
+         }
+
+      }
+
       //Debug deb("http_base_socket::OnTransferLimit");
       //informationf("");
       //informationf("http_base_socket::OnTransferLimit");

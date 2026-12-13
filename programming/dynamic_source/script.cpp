@@ -775,12 +775,12 @@ namespace dynamic_source
 
          }
 
-         if (m_strSourcePath.case_insensitive_contains("monitor"))
-         {
+         //if (m_strSourcePath.case_insensitive_contains("monitor"))
+         //{
 
-            information() << "monitor";
+         //   information() << "monitor";
 
-         }
+         //}
 
          m_pscriptmanager1->m_pcompiler->compile(this);
 

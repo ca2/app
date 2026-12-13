@@ -350,14 +350,28 @@ void api::_api_get(::string & strNetworkPayload, const ::scoped_string & scopeds
 
       }
 
-      clear_profile();
+      auto iHttpStatusCode = set["http_status_code"].as_i32();
+
+      bool bAuthError = iHttpStatusCode >= 400 && iHttpStatusCode <= 499;
+
+      if (bAuthError)
+      {
+
+         clear_profile();
+
+      }
 
       if (iTry >= 3)
       {
 
-         m_bAuthenticated = false;
+         if (bAuthError)
+         {
 
-         m_bAuthenticating = false;
+            m_bAuthenticated = false;
+
+            m_bAuthenticating = false;
+
+         }
 
          throw exception(error_failed);
 

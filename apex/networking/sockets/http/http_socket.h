@@ -79,6 +79,8 @@ namespace sockets
       ::pointer < ::sockets::websocket > m_pwebsocket;
       ::pointer < ::sockets::http_callback > m_phttpcallback;
 
+      ::file_pointer m_pfileResponseStream;
+
       bool m_bWebSocketEnabled;
 
       
@@ -127,6 +129,12 @@ namespace sockets
       void SendRequest();
 
       void SendResponseBody();
+
+      virtual void stream_response_file_chunks();
+
+      void OnTransferLimit() override;
+
+      void OnWriteComplete() override;
 
       /** Implement this to return your own User-agent string. */
       virtual string MyUseragent();

@@ -354,6 +354,39 @@ namespace sockets_bsd
    }
 
 
+   void socket_handler::replace_hostname_connect_socket(SOCKET oldsocket, SOCKET newsocket)
+   {
+      // Only called between select() and dispatch, never while iterating maps.
+      // The winning descriptor takes over the registration of the placeholder
+      // descriptor in place, so CallOnConnect/TLS dispatch in this same pass
+      // finds it in m_socketmap (re-queueing it through m_socketmapAdd would
+      // leave it unregistered until the next select()).
+      socket_pointer owner;
+      bool bRegistered = m_socketmap.find(oldsocket, owner);
+      if (!bRegistered) m_socketmapAdd.find(oldsocket, owner);
+      if (!owner) throw ::exception(error_wrong_state, "Hostname connection socket is not registered");
+      bool bListed = m_socketlist.contains(oldsocket);
+      m_socketmap.erase(oldsocket);
+      m_socketmapAdd.erase(oldsocket);
+      m_socketlist.erase(oldsocket);
+      m_socketlistErase.erase(oldsocket);
+      m_socketlistCallOnConnect.erase(oldsocket);
+      m_socketlistDetach.erase(oldsocket);
+      m_socketlistTimeout.erase(oldsocket);
+      m_socketlistRetryClientConnect.erase(oldsocket);
+      m_socketlistClose.erase(oldsocket);
+      if (bRegistered)
+      {
+         m_socketmap[newsocket] = owner;
+         if (bListed) m_socketlist.add_tail(newsocket);
+      }
+      else
+      {
+         m_socketmapAdd[newsocket] = owner;
+      }
+   }
+
+
    void socket_handler::restart_socket(SOCKET socket)
    {
 
@@ -666,7 +699,9 @@ namespace sockets_bsd
 
                warning() <<"socket_handler " << (::i32)socket << " Did not find expected socket using file descriptor(4)";
 
-               m_socketlistCallOnConnect.erase(psocket->GetSocketId());
+               m_socketlistCallOnConnect.erase(socket);
+
+               continue;
 
             }
 
@@ -766,6 +801,10 @@ namespace sockets_bsd
 
    ::i32 socket_handler::_select(struct timeval *tsel)
    {
+      timeval hostnameTimeout = tsel ? *tsel : timeval{1, 0};
+      tsel = &hostnameTimeout;
+      ::array<::pointer<tcp_socket>> hostnameConnections;
+
 
       bool bOnlyListeningSockets = false;
 
@@ -927,6 +966,13 @@ end_processing_adding:
 
          if (psocketImpl)
          {
+            ::pointer<tcp_socket> tcp = psocketImpl;
+            if (tcp && tcp->m_bHostnameConnecting)
+            {
+               hostnameConnections.add(tcp);
+               ++iNonListeningCount;
+               continue;
+            }
 
             auto bListeningSocket = psocketImpl->is_listening_socket();
 
@@ -1101,6 +1147,9 @@ end_processing_adding:
          }
 
       }
+
+      for (auto & tcp : hostnameConnections)
+         tcp->prepare_hostname_connect(wfds, efds, maxsock, countW, countE, *tsel);
 
       if (iListeningCount > 0 && iNonListeningCount <= 0)
       {
@@ -1312,6 +1361,12 @@ end_processing_adding:
 
          }
 
+      }
+
+      if (n >= 0)
+      {
+         for (auto & tcp : hostnameConnections)
+            tcp->process_hostname_connect(wfds, efds);
       }
 
       tick2 = ::time::now();

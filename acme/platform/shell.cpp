@@ -571,6 +571,23 @@ namespace acme
 
       }
 #endif
+      else if (str.case_insensitive_begins_eat("tool-shell://"))
+      {
+
+#if defined(WINDOWS_DESKTOP)
+
+         eposixshell = e_posix_shell_git_bash_with_tool_shell;
+
+#else
+
+         eposixshell = e_posix_shell_system_with_tool_shell;
+
+#endif
+
+         return true;
+
+      }
+
       return false;
 
    }

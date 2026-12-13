@@ -237,7 +237,7 @@ namespace platform
 
       //bool m_bPostedCommandLineFileOpen;
       bool m_bCommandLineProcessed = false;
-      bool m_bPostedApplicationStartRequest = false;
+      bool m_bPostedApplicationFirstRequest = false;
       ::pointer<::request> m_prequestCommandLine;
       //::payload_array m_payloadFilesToOpenOnApplicationStart;
 

@@ -1997,7 +1997,7 @@ REFDBG_POINTER(plist);
          try
          {
 
-      file()->move_to_trash(patha);
+            plist->file()->move_to_trash(patha);
 
          }
          catch (const ::exception & exception)

@@ -1,3 +1,42 @@
+#pragma once
+
+#include "_.h"
+#include "acme/nano/speech/speech.h"
+
+#include <memory>
+
+
+namespace libspeechd::nano::speech
+{
+
+   class CLASS_DECL_NANO_SPEECH_LIBSPEECHD speech :
+      virtual public ::nano::speech::speech
+   {
+   public:
+
+      speech();
+
+      ~speech() override;
+
+      void speak(const ::scoped_string & text, const ::scoped_string & language = "en-us", enum_gender gender = e_gender_none) override;
+
+      void speak_text(const ::scoped_string & text, const ::scoped_string & language, enum_gender gender, bool synchronous);
+
+      bool is_speaking(const ::scoped_string & language);
+
+      void stop(const ::scoped_string & language);
+
+   private:
+
+      struct implementation;
+
+      std::unique_ptr<implementation> m_implementation;
+
+   };
+
+} // namespace libspeechd::nano::speech
+
+#if 0 // Original SAPI source for reference.
 // From acme_windows audio_mmsystem/out.h to
 // nano_speech_sapi nano speech component implementation by
 // by camilo on 2024-05-15 02:02 <3ThomasBorregaardSorensen!
@@ -97,6 +136,4 @@ namespace sapi
 
 
 } // namespace sapi
-
-
-
+#endif

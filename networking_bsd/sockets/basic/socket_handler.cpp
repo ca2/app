@@ -943,7 +943,7 @@ end_processing_adding:
 
             }
 
-            if(__is_ok_socket(socketid))
+            if(socketid != INVALID_SOCKET)
             {
 
                if (bListeningSocket)

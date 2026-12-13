@@ -10,7 +10,6 @@
 		A05810F11A2F9F76E8710756 /* libaqua.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = C724F5D5E5E91D2629A78D51 /* libaqua.dylib */; };
 		BCD10974D9D3A81472D405DE /* _.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 63CB198336794F09E1B9D08D /* _.cpp */; };
 		627A85945DD71E62F5DD36CA /* application.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0F5EA50A4A682C294FDE0CE0 /* application.cpp */; };
-		CD0DFB5C6308B6D2F1129EDD /* render.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E1E576B77E65B875AE7F1350 /* render.cpp */; };
 		5F5FF0EA5717F3CEA1A1263C /* main_window.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 78D21BAFA4D98BF6C38928C7 /* main_window.cpp */; };
 		FF1057E2289D0BBB7C30A96F /* libbred.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = EC27DCAC412FF49BC77FDAFE /* libbred.dylib */; };
 		42AF53DDFF035ED714C7CA97 /* libaura.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = 251EAA5823EAF09AA1B37ECF /* libaura.dylib */; };
@@ -247,7 +246,7 @@
 			outputFileListPaths = (
 			);
 			outputPaths = (
-				"$(WorkspaceDir)/time-$(PLATFORM_MODIFIER)/output-$(CONFIIGURATION)/$(EXECUTABLE_NAME)",
+				"$(WorkspaceDir)/build/$(PLATFORM_MODIFIER)/$(CONFIIGURATION)/$(EXECUTABLE_NAME)",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -261,7 +260,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				5F5FF0EA5717F3CEA1A1263C /* main_window.cpp in Sources */,
-				CD0DFB5C6308B6D2F1129EDD /* render.cpp in Sources */,
 				627A85945DD71E62F5DD36CA /* application.cpp in Sources */,
 				BCD10974D9D3A81472D405DE /* _.cpp in Sources */,
 			);

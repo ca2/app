@@ -37,6 +37,10 @@
 		04968672F8761FE1DCBDA56E /* libacme_windowing_kit.dylib in Embed Libraries */ = {isa = PBXBuildFile; fileRef = 92D8D58745612E9AAAAA25FC /* libacme_windowing_kit.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		37D5BAAD148ED56F1EB98EC5 /* libnano_graphics_quartz2d.dylib in Embed Libraries */ = {isa = PBXBuildFile; fileRef = 2929D362ECCFF0C69A469DB8 /* libnano_graphics_quartz2d.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		44FFFC17C39A420354FEDBE8 /* libinnate_ui_appkit.dylib in Embed Libraries */ = {isa = PBXBuildFile; fileRef = 31A72E53C6ACD67814681C97 /* libinnate_ui_appkit.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		8F1BBC7ACB374BA9BB74BA0A /* libapp_just_aqua_message_box.dylib in Embed Libraries */ = {isa = PBXBuildFile; fileRef = C6F65F69E9E14A7FB7AD197C /* libapp_just_aqua_message_box.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		36B5FD005514468095D1AA5A /* libappkit.dylib in Embed Libraries */ = {isa = PBXBuildFile; fileRef = AEF7C7870587482FAF84C03C /* libappkit.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		C4FB6928820A4183A5D59C2A /* libcore_foundation.dylib in Embed Libraries */ = {isa = PBXBuildFile; fileRef = D739EB6C0D6A4493A81EE9BD /* libcore_foundation.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		8455D72A9D1E422788A35E6F /* libcore_graphics.dylib in Embed Libraries */ = {isa = PBXBuildFile; fileRef = 9DB7C3F4B11047F1AC2C823A /* libcore_graphics.dylib */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -133,6 +137,10 @@
 			dstPath = "";
 			dstSubfolderSpec = 6;
 			files = (
+				8F1BBC7ACB374BA9BB74BA0A /* libapp_just_aqua_message_box.dylib in Embed Libraries */,
+				36B5FD005514468095D1AA5A /* libappkit.dylib in Embed Libraries */,
+				C4FB6928820A4183A5D59C2A /* libcore_foundation.dylib in Embed Libraries */,
+				8455D72A9D1E422788A35E6F /* libcore_graphics.dylib in Embed Libraries */,
 				103E8AAE953B74B1CE4719D5 /* libacme_windowing_appkit.dylib in Embed Libraries */,
 				DE9BBC795D1D72AFE7F5885D /* libacme_posix.dylib in Embed Libraries */,
 				95F10C89DD583677408543C7 /* libarchive.dylib in Embed Libraries */,
@@ -213,6 +221,10 @@
 		92224972CBAF90C2FD31717A /* libacme_windowing_appkit.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; path = libacme_windowing_appkit.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
 		92D8D58745612E9AAAAA25FC /* libacme_windowing_kit.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; path = libacme_windowing_kit.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
 		2929D362ECCFF0C69A469DB8 /* libnano_graphics_quartz2d.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; path = libnano_graphics_quartz2d.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
+		C6F65F69E9E14A7FB7AD197C /* libapp_just_aqua_message_box.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; path = libapp_just_aqua_message_box.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
+		AEF7C7870587482FAF84C03C /* libappkit.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; path = libappkit.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
+		D739EB6C0D6A4493A81EE9BD /* libcore_foundation.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; path = libcore_foundation.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
+		9DB7C3F4B11047F1AC2C823A /* libcore_graphics.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; path = libcore_graphics.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -241,6 +253,10 @@
 		94BCD5F548E5FACA10279F60 = {
 			isa = PBXGroup;
 			children = (
+				C6F65F69E9E14A7FB7AD197C /* libapp_just_aqua_message_box.dylib */,
+				AEF7C7870587482FAF84C03C /* libappkit.dylib */,
+				D739EB6C0D6A4493A81EE9BD /* libcore_foundation.dylib */,
+				9DB7C3F4B11047F1AC2C823A /* libcore_graphics.dylib */,
 				30080F424B560FF6578EBA48 /* apex_macos.xcodeproj */,
 				B9AA33FB7918F12BF6F5067A /* app_just_aqua_message_box.xcodeproj */,
 				3DAB48B486C929329ED0D157 /* folder_zip.xcodeproj */,
@@ -393,7 +409,7 @@
 				3B420C1A36AD9111BE700F51 /* Frameworks */,
 				A2B011E738C731033A08A4C1 /* Resources */,
 				693ACD82F382305AEFFE6944 /* Embed Libraries */,
-				D348C6F96D377372292EAF5A /* _on_after_build_executable */,
+				D348C6F96D377372292EAF5A /* Stage Xcode Payload */,
 			);
 			buildRules = (
 			);
@@ -564,30 +580,22 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		D348C6F96D377372292EAF5A /* _on_after_build_executable */ = {
+		D348C6F96D377372292EAF5A /* Stage Xcode Payload */ = {
 			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
+			files = ();
 			inputPaths = (
-				"$(BUILT_PRODUCTS_DIR)/$(EXECUTABLE_FOLDER_PATH)/$(EXECUTABLE_NAME)",
-				"$(WorkspaceDir)/output_copy.txt",
-				"$(SRCROOT)/input.xcfilelist",
-				$HOME/code/operating_system/tool/bin/application_build_helper,
-				$HOME/code/operating_system/tool/bin/_on_after_build_executable,
+				"$(WorkspaceDir)/../operating_system/tool/bin/application_build_helper",
+				"$(TARGET_BUILD_DIR)/$(EXECUTABLE_FOLDER_PATH)",
 			);
-			name = _on_after_build_executable;
-			outputFileListPaths = (
-				"$(SRCROOT)/output.xcfilelist",
-			);
+			name = "Stage Xcode Payload";
 			outputPaths = (
-				"$(WorkspaceDir)/time-$(PLATFORM_MODIFIER)/output-$(CONFIIGURATION)/$(EXECUTABLE_NAME)",
+				"$(BUILT_PRODUCTS_DIR)/app/just_aqua_message_box/binary",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "$HOME/code/operating_system/tool/bin/_on_after_build_executable\n";
+			shellScript = "\"$SCRIPT_INPUT_FILE_0\" --copy-application-output app/just_aqua_message_box __implement \"$CONFIGURATION\"\n";
 		};
 		EFD6CF05DFFB038371453FFA /* _on_before_build_executable */ = {
 			isa = PBXShellScriptBuildPhase;

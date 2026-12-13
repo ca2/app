@@ -73,7 +73,7 @@
 		6BCEA3F83664A7BA334D471C /* _.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = _.h; sourceTree = "<group>"; };
 		7D5BDE8B8D24352A2E58E93C /* apex.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; name = apex.xcodeproj; path = ../apex/apex.xcodeproj; sourceTree = SOURCE_ROOT; };
 		8F0EB4C9C41282E88EE0D864 /* platform.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = platform.h; sourceTree = "<group>"; };
-		9A24F0FA30C070320008BD56 /* libstatic_fs_raw_folder_protocol_dropbox copy.a */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = "libstatic_fs_raw_folder_protocol_dropbox copy.a"; sourceTree = BUILT_PRODUCTS_DIR; };
+		9A24F0FA30C070320008BD56 /* libstatic_fs_raw_folder_protocol_dropbox.a */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = libstatic_fs_raw_folder_protocol_dropbox.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		AAAE88ED2E940FE0B7961017 /* fs_raw_folder_protocol.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = fs_raw_folder_protocol.h; sourceTree = "<group>"; };
 		B02F5DF4A45CBB265DC54F9B /* fs_raw_folder_protocol_other.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = fs_raw_folder_protocol_other.cpp; sourceTree = "<group>"; };
 		BF1F1984682BA5679EA8BCEF /* libfs_raw_folder_protocol_dropbox.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = libfs_raw_folder_protocol_dropbox.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -125,7 +125,7 @@
 			isa = PBXGroup;
 			children = (
 				BF1F1984682BA5679EA8BCEF /* libfs_raw_folder_protocol_dropbox.dylib */,
-				9A24F0FA30C070320008BD56 /* libstatic_fs_raw_folder_protocol_dropbox copy.a */,
+				9A24F0FA30C070320008BD56 /* libstatic_fs_raw_folder_protocol_dropbox.a */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -197,9 +197,9 @@
 			productReference = BF1F1984682BA5679EA8BCEF /* libfs_raw_folder_protocol_dropbox.dylib */;
 			productType = "com.apple.product-type.library.dynamic";
 		};
-		9A24F0E930C070320008BD56 /* static_fs_raw_folder_protocol_dropbox copy */ = {
+		9A24F0E930C070320008BD56 /* static_fs_raw_folder_protocol_dropbox */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 9A24F0F730C070320008BD56 /* Build configuration list for PBXNativeTarget "static_fs_raw_folder_protocol_dropbox copy" */;
+			buildConfigurationList = 9A24F0F730C070320008BD56 /* Build configuration list for PBXNativeTarget "static_fs_raw_folder_protocol_dropbox" */;
 			buildPhases = (
 				9A24F0EC30C070320008BD56 /* Headers */,
 				9A24F0ED30C070320008BD56 /* Sources */,
@@ -211,9 +211,9 @@
 			dependencies = (
 				9A24F0EA30C070320008BD56 /* PBXTargetDependency */,
 			);
-			name = "static_fs_raw_folder_protocol_dropbox copy";
+			name = static_fs_raw_folder_protocol_dropbox;
 			productName = fs_raw_folder_protocol_dropbox;
-			productReference = 9A24F0FA30C070320008BD56 /* libstatic_fs_raw_folder_protocol_dropbox copy.a */;
+			productReference = 9A24F0FA30C070320008BD56 /* libstatic_fs_raw_folder_protocol_dropbox.a */;
 			productType = "com.apple.product-type.library.dynamic";
 		};
 /* End PBXNativeTarget section */
@@ -251,7 +251,7 @@
 			projectRoot = "";
 			targets = (
 				29467C3C1064EDFE2A429C46 /* fs_raw_folder_protocol_dropbox */,
-				9A24F0E930C070320008BD56 /* static_fs_raw_folder_protocol_dropbox copy */,
+				9A24F0E930C070320008BD56 /* static_fs_raw_folder_protocol_dropbox */,
 			);
 		};
 /* End PBXProject section */
@@ -620,7 +620,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		9A24F0F730C070320008BD56 /* Build configuration list for PBXNativeTarget "static_fs_raw_folder_protocol_dropbox copy" */ = {
+		9A24F0F730C070320008BD56 /* Build configuration list for PBXNativeTarget "static_fs_raw_folder_protocol_dropbox" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				9A24F0F830C070320008BD56 /* Debug */,

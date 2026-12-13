@@ -1046,8 +1046,8 @@ enum enum_command
    //e_command_application_started,
 
    /// target system and session, but not application itself
+   //e_command_start_application,
    e_command_start_application,
-   e_command_default_start,
    e_command_file_new,
    e_command_file_open,
    e_command_file_print,
@@ -1055,7 +1055,8 @@ enum enum_command
    e_command_file_dde,
    e_command_app_unregister,
    e_command_request_exit,
-   e_command_protocol
+   e_command_protocol,
+   e_command_activate_application,
 
 };
 

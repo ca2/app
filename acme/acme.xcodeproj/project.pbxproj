@@ -5518,7 +5518,7 @@
 			isa = PBXContainerItemProxy;
 			containerPortal = 6A33094DBF7DF6F93352E386 /* archive.xcodeproj */;
 			proxyType = 2;
-			remoteGlobalIDString = 9A1DD78429A98DE000C9C80E;
+			remoteGlobalIDString = 9AAF8C4E2B4C8C6000E120B2;
 			remoteInfo = archive;
 		};
 		54BBDFE0EE2A2651A4888F0A /* PBXContainerItemProxy */ = {
@@ -14616,7 +14616,7 @@
 			outputFileListPaths = (
 			);
 			outputPaths = (
-				"$(WorkspaceDir)/time-$(PLATFORM_MODIFIER)/output-$(CONFIIGURATION)/$(EXECUTABLE_NAME)",
+				"$(WorkspaceDir)/build/$(PLATFORM_MODIFIER)/$(CONFIIGURATION)/$(EXECUTABLE_NAME)",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;

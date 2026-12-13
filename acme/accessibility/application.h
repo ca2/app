@@ -46,6 +46,8 @@ namespace accessibility
       virtual ::file::path module_path();
       
       virtual ::collection::count window_count() const;
+
+      virtual ::pointer <::accessibility::main_window> get_main_window();
       
       inline bool has_window() const { return this->window_count(); }
       

@@ -1,2 +1,4 @@
-graphics3d/assimp
-graphics3d/ktx
+# zlib is required before configuring the Assimp formula.
+externalize_build base/zlib
+externalize_build graphics3d/assimp
+externalize_build graphics3d/ktx

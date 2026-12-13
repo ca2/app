@@ -109,6 +109,132 @@ its `LIBRARY`/`DESCRIPTION` lines. Otherwise the import library keeps
 pointing at the upstream DLL name (for example `LIBBZ2.dll`) instead of
 `<name>.dll`.
 
+### Maintain the Windows and macOS recipes together
+
+Use one formula repository per package. Keep the upstream version, source URL,
+and SHA-256 in the top-level `CMakeLists.txt` so both platforms build the same
+release. When the old project lives in a separate `collection-<package>`
+repository, use it to check the public headers, ABI, and features expected by
+existing consumers.
+
+Keep the Windows and ReactOS presets, import-library names, runtime flags,
+and storage layout. Share source and build logic where the upstream CMake
+targets work across platforms. Use a platform branch for details such as
+DLL exports, PDBs, macOS SDK dependencies, and dylib install names. Branch on
+the CMake target system so the recipe can still support cross-compilation.
+
+For the macOS helper, a formula with `external_build.txt` and `macos.cmake`
+uses the regular CMake configure, build, and install workflow. Declare its
+payload with `install()` rules relative to `CMAKE_INSTALL_PREFIX`:
+
+- `include/` contains the public headers.
+- `library/` contains the linkable `lib<name>.dylib`.
+- `binary/` contains the runtime dylib. Use an install name of
+  `@rpath/lib<name>.dylib`.
+
+The helper installs to a private SDK directory first, then reads CMake's
+`install_manifest.txt` to copy that package's files to the final profile.
+The base ports can reuse `port/base/cmake/ExternalPort.cmake` for verified
+source extraction and shared-library install rules. Keep host dependencies
+explicit. For example, the macOS formulas for minizip and unac link against
+the macOS SDK's zlib and iconv.
+
+### Wrap an externalized macOS dylib in Xcode
+
+Use `port/base/archive/archive.xcodeproj` as the template for a single-dylib
+port. The wrapper is a native Dynamic Library target with a product named
+`lib<package>.dylib` in **Products**. Its only build phase runs the shared
+`port/base/xcode/provision-dylib.sh` with
+`port/base/xcode/ExternalLibrary.xcconfig`. The target has no Sources phase.
+The helper builds or installs the actual dylib, and the script checks the
+requested slices before placing it at
+`$(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)` for Xcode to track as a product.
+
+1. Keep the previous `.xcodeproj` path, target name, product name, and macOS
+   target and product IDs where an existing consumer has cross-project
+   references. Find the IDs in the old `collection-<package>` project or in
+   the consumer’s `PBXContainerItemProxy` entries. Confirm that target
+   proxies refer to the target ID and product proxies refer to the product ID.
+2. Point both Debug and Release at the shared `.xcconfig`. The default
+   settings derive `port/base/<package>` from the native target name and use
+   Xcode’s selected configuration and architectures. Keep the phase’s
+   product output declaration and disable eager linking so the consumers
+   wait for the real dylib. The helper checks the
+   `build-storage-macos.txt` marker each build and provisions universal
+   products as one package.
+3. Add the wrapper as an explicit target dependency at the first ca2
+   library that links to it. Use the wrapper’s product reference in **Link
+   Binary With Libraries** and add the configuration profile’s `include`
+   directory for that library’s headers. After that point the dependent
+   targets get the wrapper through the existing build graph. For example,
+   `acme` links `libarchive.dylib`, `axis` links `libunac.dylib`,
+   `regular_expression_pcre2` links `libpcre.dylib`, and
+   `audio_decode_libmpg123` links `libmpg123.dylib`.
+4. Keep the final `__implement` app’s **Embed Libraries** entry pointed
+   at the product in `BUILT_PRODUCTS_DIR`. A post-build copy phase can
+   stage the already embedded payload from
+   `$(TARGET_BUILD_DIR)/$(EXECUTABLE_FOLDER_PATH)`. Use a declared output
+   next to the app in the Xcode products directory, as Box does with
+   `_on_after_build_executable --xcode-products`. This works with
+   DerivedData and custom Xcode build locations.
+5. Test a real consumer. Verify the dependency graph shows the wrapper
+   under the first ca2 library. Check that library’s load commands with
+   `otool -L`, then compare the app’s embedded dylib and any staged copy.
+   Use `lipo -archs` to verify a universal product.
+
+Compile against the upstream SDK’s public header names. For example, the
+8-bit PCRE2 consumer sets `PCRE2_CODE_UNIT_WIDTH` to `8` and includes
+`<pcre2.h>` from the staged SDK. It can keep the existing Xcode dylib
+product name for app embedding. When the helper generates a header needed by
+a precompiled header, declare the staged header as an output of the wrapper.
+Give the consumer an explicit input for it before Sources, as
+`regular_expression_pcre2` does with **Verify PCRE2 SDK**. Test once with the
+staged header absent to catch ordering errors hidden by a warm cache.
+
+For a package with multiple dylibs, put each native wrapper in the
+physical library’s component directory. For example, OpenSSL has
+`port/common/openssl/libcrypto/libcrypto.xcodeproj` and
+`port/common/openssl/libssl/libssl.xcodeproj`. FFmpeg has one wrapper per
+library under its `avcodec`, `avformat`, `avutil`, `swresample`, and
+`swscale` directories. Each package has one root SDK provisioning target.
+It invokes the shared script in `provision` mode. The native component
+targets invoke the script in `copy` mode and declare their own dylib
+products so Xcode can track them.
+
+Give the consumer explicit target dependencies on the highest components it
+needs. For example, `crypto_openssl` includes `openssl/libcrypto`, while
+`networking_bsd` includes only `openssl/libssl`, whose target pulls in
+`libcrypto`. An app that needs FFmpeg decoding and scaling can include
+`avformat` and `swscale`. The component dependency graph also builds
+`avcodec`, `swresample`, and `avutil`.
+
+Keep an explicit linker input for every library whose symbols the consumer
+calls. If that library’s target is already reached through a component
+dependency, use a file reference in `BUILT_PRODUCTS_DIR` for the linker
+input. This avoids adding redundant project and target dependencies. The
+SDK is built once even when a consumer needs several components. Keep any SDK that ships a
+framework, resources, or app helpers on its own packaging path.
+
+### Select applications for a target operating system
+
+Place `_operating_system.txt` in the application source directory, beside
+`__implement`. List the allowed target operating systems, one lowercase name
+per line. When collecting applications for a build or packaging run, check the
+annotation before selecting a project. Include an annotated application only
+when the target operating system appears in its list. If the file is absent,
+use the build's usual application selection.
+
+NFS Desktop declares Windows-only support in
+`source/app-simple/nfs_desktop/_operating_system.txt`:
+
+```text
+windows
+```
+
+Skip NFS Desktop in macOS build and staging audits even if its Xcode project is
+still present. A project-file search alone can find that project, so apply the
+annotation to the search results before building.
+
 ## 5. Workspace and storage layout
 
 ```text
@@ -119,6 +245,13 @@ pointing at the upstream DLL name (for example `LIBBZ2.dll`) instead of
 <project_root>/../operating_system/storage-windows/<arch>/<config>/
   include/   library/   binary/                         staged outputs
 ```
+
+For macOS, use the same `external_build` download, source, and build layout.
+The final profile is `<project_root>/../operating_system/<configuration>/`,
+with `include/`, `library/`, `binary/`, `install_database.txt`, and the
+per-package `.installed/port/<group>/<name>.installation`. The configuration
+directory is shared across architectures. Use `arm64-x86_64` when both slices
+must be installed together.
 
 ## 6. Verify
 
@@ -144,6 +277,20 @@ The same build can be run through
 command also records the package in `install_database.txt` and in
 `.installed/port/<group>/<name>.installation`.
 
+On macOS with Xcode and CMake installed, run from the workspace root:
+
+```sh
+../operating_system/tool/bin/application_build_helper --build port/base/pcre \
+  arm64 Release --operating-system=macos \
+  "--store-root=$PWD/../operating_system/external_build/.store"
+```
+
+Check the staged dylib's architecture and install name with `lipo -archs`
+and `otool -D`. Link a small consumer against the installed public headers
+and dylib. Then verify both Windows configurations with the Windows steps
+above. Cross-platform changes should retain the same package identifier
+and compatible public interfaces on each supported platform.
+
 ## Status (Windows x64 Debug verified with MSVC)
 
 | Port | Upstream | Notes |
@@ -161,9 +308,25 @@ command also records the package in `install_database.txt` and in
 `windows-release` and the `xp-*` presets are defined but have not been
 executed yet. ReactOS/XP runtime compatibility is unverified.
 
-Remaining: `port/base/{openddlparser, iconv, id3lib}`,
-`port/graphics3d/{ktx, assimp, glad}`, `port/graphics/*`, `port/imaging/*`,
-`port/audio/fluidsynth`, `port/user-generation1/redshift`.
+### Graphics and OpenDDL Parser batch (2026-12-11)
+
+| Port | Upstream | Notes |
+| --- | --- | --- |
+| `port/base/openddlparser` | OpenDDL Parser 0.5.2 | Upstream shared CMake target with demos and tests disabled |
+| `port/graphics/clipper` | Clipper 6.4.2 | Generated driver, preserving the Clipper 6.x API and `include/clipper/clipper.hpp` |
+| `port/graphics/poly2tri` | Poly2Tri commit `4732e46da88086c6b7b3935a5b4f6f87360062c3` | Upstream has no release tags. Stage the headers under `include/poly2tri/`. |
+
+All three built with MSVC x64 and MSVCRT-based MinGW Win32, in Debug and
+Release. Debug SDK smoke tests linked and ran on recent Windows. The Win32
+DLLs import KERNEL32 and MSVCRT. Execution on XP or ReactOS remains unverified.
+The helper built and packaged all three into an isolated x64 Debug store.
+
+Remaining compiled ports include `port/base/{iconv,id3lib,idn,zip,zstd}`,
+`port/database/libmysql`, `port/graphics3d/glad`,
+`port/graphics/{cairo,freetype,pixman}`, the compiled `port/imaging/` ports (including TinyEXR),
+`port/audio/fluidsynth` and `port/user-generation1/{imgui,redshift}`.
+The legacy MySQL project directly references the legacy Zstandard project.
+`port/graphics3d/{ktx,assimp}` already have formula markers.
 
 ### Archive relink verification (2026-12-09)
 

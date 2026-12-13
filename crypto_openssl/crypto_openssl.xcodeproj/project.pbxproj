@@ -24,7 +24,6 @@
 		44661F8E0FF59CE42212D1B2 /* _factory.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4470373B5930A9E7B2D04C94 /* _factory.cpp */; };
 		4787A0401FF4384C964FBD29 /* crypto.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E798323FE6C628A3F3984169 /* crypto.cpp */; };
 		49F7CFB547789C7D1F3F95B0 /* hasher.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3B3F2D4B41A43184E3BC1FE5 /* hasher.cpp */; };
-		4C13F49B1B53B9FB780FDBC5 /* libssl.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = 971BA26C22796DF9A12C477F /* libssl.dylib */; };
 		4C5D03B9DEAA573C03F31D61 /* libcrypto.dylib in Frameworks */ = {isa = PBXBuildFile; fileRef = 74F8D383A4B4CFF83DA783AA /* libcrypto.dylib */; };
 		4DD4584DB0D49D04B9F3D6C2 /* platform.h in Headers */ = {isa = PBXBuildFile; fileRef = 7FD2D67C9FF1E6017DED562F /* platform.h */; };
 		4F9EFD7DB7FC3E435798581C /* hasher_algorithm.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A4FBFCAC7E3406D20B47C56B /* hasher_algorithm.cpp */; };
@@ -61,6 +60,20 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		82F4C930C87ED20C8597F9C1 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 3F62A30089A5E156BA65FF64 /* libcrypto.xcodeproj */;
+			proxyType = 2;
+			remoteGlobalIDString = 1587E8234284D4DDD3FF1008;
+			remoteInfo = crypto;
+		};
+		34CC9F007AEA91793B7E482F /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 3F62A30089A5E156BA65FF64 /* libcrypto.xcodeproj */;
+			proxyType = 1;
+			remoteGlobalIDString = 35D0AF071421E460D3BB6A5F;
+			remoteInfo = crypto;
+		};
 		0937004AA7169C58F5AE0360 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = EC4264A13042339C0E8CD6A0 /* apex.xcodeproj */;
@@ -106,6 +119,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		3F62A30089A5E156BA65FF64 /* libcrypto.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; name = libcrypto.xcodeproj; path = ../../../port/common/openssl/libcrypto/libcrypto.xcodeproj; sourceTree = SOURCE_ROOT; };
 		007599CAAABCB1C1BE567A76 /* libios_crypto_openssl.a */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = libios_crypto_openssl.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		05F6B639A4C58F3D6CE7A033 /* libcrypto_openssl.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = libcrypto_openssl.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
 		16E7202D1C5B61E22DBCEFE9 /* libios_acme.a */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; path = libios_acme.a; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -118,11 +132,9 @@
 		4A338564EC59DDA47ED098DB /* _____debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; path = "_____debug.xcconfig"; sourceTree = "<group>"; };
 		51130FAD0DEFC89350E2A414 /* hasher_algorithm.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = hasher_algorithm.h; sourceTree = "<group>"; };
 		6C2D58D8BB1920F7B23CE517 /* _____release.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; path = "_____release.xcconfig"; sourceTree = "<group>"; };
-		74F8D383A4B4CFF83DA783AA /* libcrypto.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libcrypto.dylib; path = "../../../../operating_system/storage-macos/Debug/library/libcrypto.dylib"; sourceTree = "<group>"; };
 		7FD2D67C9FF1E6017DED562F /* platform.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = platform.h; sourceTree = "<group>"; };
 		8AA72CDD6314868108A9C229 /* crypto.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = crypto.h; sourceTree = "<group>"; };
 		8EB15CD8A2E238785F455403 /* libstatic_crypto_openssl.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; includeInIndex = 0; path = libstatic_crypto_openssl.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
-		971BA26C22796DF9A12C477F /* libssl.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libssl.dylib; path = "../../../../operating_system/storage-macos/Debug/library/libssl.dylib"; sourceTree = "<group>"; };
 		9A4F6784DF3039D7DE5E76D4 /* OpenSSL-ssl.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = "OpenSSL-ssl.xcframework"; path = "../../../../operating_system/storage-ios/framework/OpenSSL-ssl.xcframework"; sourceTree = "<group>"; };
 		A4FBFCAC7E3406D20B47C56B /* hasher_algorithm.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = hasher_algorithm.cpp; sourceTree = "<group>"; };
 		B5C35AB62975156DE572B894 /* initializer.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = initializer.h; sourceTree = "<group>"; };
@@ -152,7 +164,6 @@
 			files = (
 				19125A5F504DE0E1CDA9D1DC /* libapex.dylib in Frameworks */,
 				8D0D126BF7F5062F4D89690E /* libacme.dylib in Frameworks */,
-				4C13F49B1B53B9FB780FDBC5 /* libssl.dylib in Frameworks */,
 				4C5D03B9DEAA573C03F31D61 /* libcrypto.dylib in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -160,14 +171,20 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		C3D0257F0EDBA3F8FA962DBA /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				74F8D383A4B4CFF83DA783AA /* libcrypto.dylib */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
 		002E0BB933895E7E4CFBE8F8 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
 				E85861D8DD3CD50CDB120BB4 /* OpenSSL-crypto.xcframework */,
 				9A4F6784DF3039D7DE5E76D4 /* OpenSSL-ssl.xcframework */,
 				16E7202D1C5B61E22DBCEFE9 /* libios_acme.a */,
-				74F8D383A4B4CFF83DA783AA /* libcrypto.dylib */,
-				971BA26C22796DF9A12C477F /* libssl.dylib */,
 				C1A0360FDFAF17F537FF352D /* libacme.dylib */,
 				FDF77FD5FB67D5E8751EB949 /* libacme.dylib */,
 			);
@@ -221,6 +238,7 @@
 		BEB1386EFDBBD5AF8A85AFA8 = {
 			isa = PBXGroup;
 			children = (
+				3F62A30089A5E156BA65FF64 /* libcrypto.xcodeproj */,
 				EC4264A13042339C0E8CD6A0 /* apex.xcodeproj */,
 				07EB360C93FB5EDC6340C10A /* crypto_openssl */,
 				36CC9044AF9C88259EC398F1 /* Products */,
@@ -323,6 +341,7 @@
 			buildRules = (
 			);
 			dependencies = (
+				F5374532B0E502EE9D904E1A /* PBXTargetDependency */,
 				C1D29EC981BCB3A661329B74 /* PBXTargetDependency */,
 			);
 			name = crypto_openssl;
@@ -358,6 +377,10 @@
 			projectDirPath = "";
 			projectReferences = (
 				{
+					ProductGroup = C3D0257F0EDBA3F8FA962DBA /* Products */;
+					ProjectRef = 3F62A30089A5E156BA65FF64 /* libcrypto.xcodeproj */;
+				},
+				{
 					ProductGroup = 9A1FD153D225DEA74219BBAE /* Products */;
 					ProjectRef = EC4264A13042339C0E8CD6A0 /* apex.xcodeproj */;
 				},
@@ -372,6 +395,13 @@
 /* End PBXProject section */
 
 /* Begin PBXReferenceProxy section */
+		74F8D383A4B4CFF83DA783AA /* libcrypto.dylib */ = {
+			isa = PBXReferenceProxy;
+			fileType = "compiled.mach-o.dylib";
+			path = libcrypto.dylib;
+			remoteRef = 82F4C930C87ED20C8597F9C1 /* PBXContainerItemProxy */;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
 		9420D8A156921BBA731BEC6D /* libstatic_apex.a */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.dylib";
@@ -410,7 +440,7 @@
 			outputFileListPaths = (
 			);
 			outputPaths = (
-				"$(WorkspaceDir)/time-$(PLATFORM_MODIFIER)/output-$(CONFIIGURATION)/$(EXECUTABLE_NAME)",
+				"$(WorkspaceDir)/build/$(PLATFORM_MODIFIER)/$(CONFIIGURATION)/$(EXECUTABLE_NAME)",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -467,6 +497,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		F5374532B0E502EE9D904E1A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = crypto;
+			targetProxy = 34CC9F007AEA91793B7E482F /* PBXContainerItemProxy */;
+		};
 		3FF7E1FBB6DCB52E8D8BF6A4 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = static_apex;
@@ -613,6 +648,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = NO;
 				GCC_WARN_UNUSED_FUNCTION = NO;
 				GCC_WARN_UNUSED_VARIABLE = NO;
+				"HEADER_SEARCH_PATHS[sdk=macosx*]" = "$(WorkspaceDir)/../operating_system/$(CONFIGURATION)/include";
 				HEADER_SEARCH_PATHS = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"@executable_path",
@@ -748,6 +784,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = NO;
 				GCC_WARN_UNUSED_FUNCTION = NO;
 				GCC_WARN_UNUSED_VARIABLE = NO;
+				"HEADER_SEARCH_PATHS[sdk=macosx*]" = "$(WorkspaceDir)/../operating_system/$(CONFIGURATION)/include";
 				HEADER_SEARCH_PATHS = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"@executable_path",

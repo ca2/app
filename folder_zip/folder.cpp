@@ -355,13 +355,6 @@ namespace folder_zip
       if (pathFile.has_character())
       {
 
-         if (pathFile.contains("-256.png"))
-         {
-
-            informationf("-256.png");
-
-         }
-
          if (!locate_file(pathFile))
          {
 
@@ -533,65 +526,154 @@ namespace folder_zip
    void folder::e_extract_all(const ::file::path& pathTargetDir, ::file::path_array_base* ppatha, string_array_base* pstraFilter, bool_array* pbaBeginsFilterEat, ::function<bool(const::scoped_string& scopedstr) > functionCallback)
    {
 
-      ::file::listing_base listing;
+      _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      listing.m_bRecursive = true;
+      unzip_File pf = m_unzip_file;
 
-      enumerate(listing);
-
-      ::file::path pathTargetFolder;
-
-      pathTargetFolder = pathTargetDir;
-
-      for (auto& pathItem : listing)
+      if (pf == nullptr)
       {
-         
-         auto range = pathItem.get_count_parts_from_beginning(m_iConsumeFromPathBeginningWhenExtracting);
-         
-         if(::is_null(range.m_begin))
+
+         throw ::exception(error_failed, "ZIP archive is not open for reading");
+
+      }
+
+      ::file::path pathTargetFolder = pathTargetDir;
+
+      ::memory memBuffer;
+
+      memBuffer.set_size(256_KiB);
+
+      ::i32 err = unzip_GoToFirstFile(pf);
+
+      while (err == UNZ_OK)
+      {
+
+         ::i8 szTitle[_MAX_PATH];
+
+         unzip__file_info unzip_fileinfo{};
+
+         if (unzip_GetCurrentFileInfo(
+            pf,
+            &unzip_fileinfo,
+            szTitle,
+            _MAX_PATH,
+            nullptr,
+            0,
+            nullptr,
+            0) != UNZ_OK)
          {
-            
-            continue;
-            
+
+            throw ::exception(error_failed, "Failed to read ZIP entry metadata");
+
          }
-      
-         ::memory memory;
 
-         bool bExtract = true;
+         ::string strTitle(szTitle);
 
-         if (functionCallback)
+         if (strTitle.has_character() && !strTitle.ends("/") && !strTitle.ends("\\"))
          {
 
-            bExtract = functionCallback(pathItem);
+            ::file::path pathItem(strTitle);
 
-         }
+            auto range = pathItem.get_count_parts_from_beginning(m_iConsumeFromPathBeginningWhenExtracting);
 
-         if (bExtract)
-         {
-
-            extract(memory, pathItem);
-
-            if (memory.is_set())
+            if (::is_set(range.m_begin) && range.has_character())
             {
 
-               if (!is_safe_archive_relative_path(range))
+               bool bExtract = true;
+
+               if (functionCallback)
                {
 
-                  throw ::exception(error_failed, "Refusing to extract unsafe archive path: " + ::string(range));
+                  bExtract = functionCallback(pathItem);
 
                }
 
-               auto pathTarget = pathTargetFolder / range;
+               if (bExtract)
+               {
 
-               file_system()->put_block(pathTarget, memory);
+                  if (!is_safe_archive_relative_path(range))
+                  {
 
-               auto time = get_modification_time();
+                     throw ::exception(error_failed, "Refusing to extract unsafe archive path: " + ::string(range));
 
-               file_system()->set_modification_time(pathTarget, time);
+                  }
+
+                  m_unzip_fileinfo = unzip_fileinfo;
+
+                  if (unzip_OpenCurrentFile(pf) != UNZ_OK)
+                  {
+
+                     throw ::exception(error_failed, "Failed to open ZIP entry: " + strTitle);
+
+                  }
+
+                  struct current_file_closer
+                  {
+                     unzip_File m_pf;
+                     ~current_file_closer() { unzip_CloseCurrentFile(m_pf); }
+                  } closer{pf};
+
+                  auto pathTarget = pathTargetFolder / range;
+
+                  {
+
+                     auto pfileOut = file_system()->get_writer(
+                        pathTarget,
+                        ::file::e_open_create
+                        | ::file::e_open_truncate
+                        | ::file::e_open_binary
+                        | ::file::e_open_defer_create_directory);
+
+                     if (!pfileOut)
+                     {
+
+                        throw ::exception(error_failed, "Failed to create output file: " + pathTarget);
+
+                     }
+
+                     while (true)
+                     {
+
+                        ::i32 iRead = unzip_ReadCurrentFile(pf, memBuffer.data(), (::u32)memBuffer.size());
+
+                        if (iRead < 0)
+                        {
+
+                           throw ::exception(error_failed, "Failed to decompress ZIP entry: " + strTitle);
+
+                        }
+
+                        if (iRead == 0)
+                        {
+
+                           break;
+
+                        }
+
+                        pfileOut->write(memBuffer.data(), (memsize)iRead);
+
+                     }
+
+                  }
+
+                  auto time = get_modification_time();
+
+                  file_system()->set_modification_time(pathTarget, time);
+
+               }
 
             }
 
          }
+
+         err = unzip_GoToNextFile(pf);
+
+      }
+
+      if (err != UNZ_END_OF_LIST_OF_FILE)
+      {
+
+         throw ::exception(error_failed, "Failed while iterating ZIP entries");
 
       }
 

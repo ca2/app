@@ -3156,6 +3156,15 @@ void node::open_internet_link(const ::scoped_string & scopedstrUrl, const ::scop
    ::string node::default_component_implementation(const ::scoped_string & scopedstrComponentName)
    {
 
+#ifdef CA2_HAS_LIBSPEECHD
+      if (scopedstrComponentName == "nano_speech")
+      {
+
+         return "libspeechd";
+
+      }
+#endif
+
       if(scopedstrComponentName == "nano_archive")
       {
 

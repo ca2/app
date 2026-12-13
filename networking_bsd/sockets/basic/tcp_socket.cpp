@@ -31,6 +31,10 @@ CLASS_DECL_ACME::string _017Time(class ::time& time);
 #include <sys/socket.h>
 #endif
 
+#ifndef _WIN32
+#include <netdb.h>
+#endif
+
 #include <fcntl.h>
 //#include <assert.h>
 
@@ -1633,20 +1637,35 @@ m_ibuf(isize)
 
       ::i32 n = 0;
 
-      try
+      do
       {
 
-         n = read(buf, TCP_BUFSIZE_READ);
+         try
+         {
+
+            n = read(buf, TCP_BUFSIZE_READ);
+
+         }
+         catch (...)
+         {
+
+            return;
+
+         }
+
+         on_read(buf, n);
 
       }
-      catch (...)
-      {
-
-         return;
-
-      }
-
-      on_read(buf, n);
+#ifdef HAVE_OPENSSL
+      while (n > 0
+         && IsSSL()
+         && !IsCloseAndDelete()
+         && m_psslcontext.is_set()
+         && m_psslcontext->m_ssl != nullptr
+         && SSL_pending(m_psslcontext->m_ssl) > 0);
+#else
+      while (false);
+#endif
 
    }
 

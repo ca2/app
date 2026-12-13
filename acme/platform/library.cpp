@@ -964,7 +964,10 @@ namespace acme
 
       string strName = m_strName;
 
-      debug() << "library::create_factory \"" + strName + "\": starting...";
+      auto psystem = ::system();
+      const bool traceFactory = psystem && psystem->get_trace_level() >= e_trace_level_debug;
+      if (traceFactory)
+         debug() << "library::create_factory \"" + strName + "\": starting...";
 
       //auto pfactory = factory(strName);
 
@@ -1011,7 +1014,8 @@ namespace acme
 
          m_pfnFactory = pfnFactory;
 
-         debug() << "library::create_factory got : \"" << strFactoryFunction << "\".";
+         if (traceFactory)
+            debug() << "library::create_factory got : \"" << strFactoryFunction << "\".";
 
       }
 
@@ -1019,7 +1023,8 @@ namespace acme
 
       m_pfnFactory(m_pfactory);
 
-      debugf("Factory has succeeded for library : \"%s\"", strName.c_str());
+      if (traceFactory)
+         debugf("Factory has succeeded for library : \"%s\"", strName.c_str());
 
    }
 

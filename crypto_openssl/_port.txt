@@ -1,1 +1,1 @@
-externalize_build common/openssl
+externalize_build common/openssl/libcrypto

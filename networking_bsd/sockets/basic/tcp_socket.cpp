@@ -31,6 +31,10 @@ CLASS_DECL_ACME::string _017Time(class ::time& time);
 #include <sys/socket.h>
 #endif
 
+#ifndef _WIN32
+#include <netdb.h>
+#endif
+
 #include <fcntl.h>
 //#include <assert.h>
 

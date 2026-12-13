@@ -224,7 +224,7 @@ namespace api_ca2
          "function poll(forceRetry){\n"
          "  if(stopped)return;\n"
          "  var url=statusUrl+'?appstate='+encodeURIComponent(appState)+(forceRetry?'&retry=1':'');\n"
-         "  fetch(url,{cache:'no-store'}).then(function(r){\n"
+         "  fetch(url,{mode:'same-origin',cache:'no-store'}).then(function(r){\n"
          "    if(!r.ok)throw new Error('HTTP '+r.status);\n"
          "    return r.json();\n"
          "  }).then(function(data){\n"

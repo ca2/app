@@ -430,7 +430,7 @@
 				AED65A229CC83AE78EE20CA6 /* Frameworks */,
 				18CCD06BC22355DA5A46CDB0 /* Resources */,
 				549FDAB02052EABB05D3FD06 /* Embed Libraries */,
-				CC1F778CF74828F9C15ACF47 /* _on_after_build_executable */,
+				CC1F778CF74828F9C15ACF47 /* Stage Xcode Payload */,
 			);
 			buildRules = (
 			);
@@ -618,30 +618,22 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		CC1F778CF74828F9C15ACF47 /* _on_after_build_executable */ = {
+		CC1F778CF74828F9C15ACF47 /* Stage Xcode Payload */ = {
 			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
-			files = (
-			);
-			inputFileListPaths = (
-			);
+			files = ();
 			inputPaths = (
-				"$(BUILT_PRODUCTS_DIR)/$(EXECUTABLE_FOLDER_PATH)/$(EXECUTABLE_NAME)",
-				"$(WorkspaceDir)/output_copy.txt",
-				"$(SRCROOT)/input.xcfilelist",
-				$HOME/code/operating_system/tool/bin/application_build_helper,
-				$HOME/code/operating_system/tool/bin/_on_after_build_executable,
+				"$(WorkspaceDir)/../operating_system/tool/bin/application_build_helper",
+				"$(TARGET_BUILD_DIR)/$(EXECUTABLE_FOLDER_PATH)",
 			);
-			name = _on_after_build_executable;
-			outputFileListPaths = (
-				"$(SRCROOT)/output.xcfilelist",
-			);
+			name = "Stage Xcode Payload";
 			outputPaths = (
-				"$(WorkspaceDir)/time-$(PLATFORM_MODIFIER)/output-$(CONFIIGURATION)/$(EXECUTABLE_NAME)",
+				"$(BUILT_PRODUCTS_DIR)/app/just_acme_message_box/binary",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "$HOME/code/operating_system/tool/bin/_on_after_build_executable\n";
+			shellScript = "\"$SCRIPT_INPUT_FILE_0\" --copy-application-output app/just_acme_message_box __implement \"$CONFIGURATION\"\n";
 		};
 		1628906A6BD59F1D7E6D2CB5 /* _on_before_build_executable */ = {
 			isa = PBXShellScriptBuildPhase;

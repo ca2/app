@@ -1,2 +1,2 @@
 app/apex
-third/libcrypto
+port/common/openssl/libssl

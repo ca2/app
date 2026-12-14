@@ -5,10 +5,6 @@
       <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
       <Extensions>cpp;c;cc;cxx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
     </Filter>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
-      <Extensions>h;hpp;hxx;hm;inl;inc;xsd</Extensions>
-    </Filter>
     <Filter Include="Source Files\Source">
       <UniqueIdentifier>{1f2487b8-9e33-4d9f-9933-436d9c0ee0fe}</UniqueIdentifier>
     </Filter>
@@ -23,12 +19,6 @@
     </Filter>
     <Filter Include="Source Files\Source\LibPNG">
       <UniqueIdentifier>{78d28e58-c657-4596-8681-14a147d56232}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\Source">
-      <UniqueIdentifier>{531da344-00a9-4395-b806-b46552d56abd}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\Source\LibPNG">
-      <UniqueIdentifier>{0d315b47-d8c9-4800-a35b-170caa9df7a1}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -91,25 +81,25 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Source\LibPNG\pngstruct.h">
-      <Filter>Header Files\Source\LibPNG</Filter>
+      <Filter>Source Files\Source\LibPNG</Filter>
     </ClInclude>
     <ClInclude Include="Source\LibPNG\pngpriv.h">
-      <Filter>Header Files\Source\LibPNG</Filter>
+      <Filter>Source Files\Source\LibPNG</Filter>
     </ClInclude>
     <ClInclude Include="Source\LibPNG\pnglibconf.h">
-      <Filter>Header Files\Source\LibPNG</Filter>
+      <Filter>Source Files\Source\LibPNG</Filter>
     </ClInclude>
     <ClInclude Include="Source\LibPNG\pnginfo.h">
-      <Filter>Header Files\Source\LibPNG</Filter>
+      <Filter>Source Files\Source\LibPNG</Filter>
     </ClInclude>
     <ClInclude Include="Source\LibPNG\pngdebug.h">
-      <Filter>Header Files\Source\LibPNG</Filter>
+      <Filter>Source Files\Source\LibPNG</Filter>
     </ClInclude>
     <ClInclude Include="Source\LibPNG\pngconf.h">
-      <Filter>Header Files\Source\LibPNG</Filter>
+      <Filter>Source Files\Source\LibPNG</Filter>
     </ClInclude>
     <ClInclude Include="Source\LibPNG\png.h">
-      <Filter>Header Files\Source\LibPNG</Filter>
+      <Filter>Source Files\Source\LibPNG</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

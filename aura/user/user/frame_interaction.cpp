@@ -339,7 +339,7 @@ namespace user
       if (pwindow)
       {
 
-         _synchronous_lock synchronouslock(pwindow ? pwindow->m_pparticleChildrenSynchronization : nullptr);
+         _synchronous_lock synchronouslock(pwindow ? pwindow->m_pmutexChildren : nullptr);
 
          if (m_pacmeuserinteractionaChildren) m_pacmeuserinteractionaChildren->destroy();
 
@@ -391,7 +391,7 @@ namespace user
       if (pwindow2)
       {
 
-         _synchronous_lock synchronouslock(pwindow2 ? pwindow2->m_pparticleChildrenSynchronization : nullptr);
+         _synchronous_lock synchronouslock(pwindow2 ? pwindow2->m_pmutexChildren : nullptr);
 
          m_pacmeuserinteractionaChildren.release();
 

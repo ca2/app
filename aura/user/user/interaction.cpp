@@ -1877,7 +1877,7 @@ namespace user
 
       auto pwindow = window();
 
-      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pparticleChildrenSynchronization : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pmutexChildren : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       auto pacmeuserinteractionaChildren = m_pacmeuserinteractionaChildren;
 
@@ -4750,7 +4750,7 @@ namespace user
 
    //   auto pwindowThis = window();
 
-   //   _synchronous_lock synchronouslock(pwindowThis ? pwindowThis->m_pparticleChildrenSynchronization : nullptr);
+   //   _synchronous_lock synchronouslock(pwindowThis ? pwindowThis->m_pmutexChildren : nullptr);
 
    //   if (!m_puserinteractionpointeraChild)
    //   {
@@ -4775,7 +4775,7 @@ namespace user
 
          auto pwindow = this->window();
 
-         _synchronous_lock synchronouslock(pwindow ? pwindow->m_pparticleChildrenSynchronization : nullptr);
+         _synchronous_lock synchronouslock(pwindow ? pwindow->m_pmutexChildren : nullptr);
 
          if (m_pacmeuserinteractionaChildren)
          {
@@ -4827,7 +4827,7 @@ namespace user
       //
       // {
       //
-      //    _synchronous_lock synchronouslock(window()->m_pparticleChildrenSynchronization, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      //    _synchronous_lock synchronouslock(window()->m_pmutexChildren, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
       //
       //    if (!m_pacmeuserinteractionaChildren)
       //    {
@@ -7127,7 +7127,7 @@ namespace user
 
       //auto pwindowThis = window();
 
-      //_synchronous_lock synchronouslock(pwindowThis ? pwindowThis->m_pparticleChildrenSynchronization : nullptr);
+      //_synchronous_lock synchronouslock(pwindowThis ? pwindowThis->m_pmutexChildren : nullptr);
 
       ::pointer_array<::user::interaction> userinteractionaChild;
 
@@ -7135,7 +7135,7 @@ namespace user
 
          auto pwindowThis = window();
 
-         _synchronous_lock synchronouslock(pwindowThis ? pwindowThis->m_pparticleChildrenSynchronization : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+         _synchronous_lock synchronouslock(pwindowThis ? pwindowThis->m_pmutexChildren : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
          if (m_pacmeuserinteractionaChildren)
          {
@@ -10395,7 +10395,7 @@ if(get_parent())
 
       auto pwindow = this->window();
 
-      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pparticleChildrenSynchronization : nullptr);
+      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pmutexChildren : nullptr);
 
       auto pacmeuserinteractionaChildren = m_pacmeuserinteractionaChildren;
 
@@ -10507,7 +10507,7 @@ if(get_parent())
 
          puserinteractionParent->parent_to_client()(pointClient);
 
-         _synchronous_lock synchronouslock(puserinteractionParent->window()->m_pparticleChildrenSynchronization, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+         _synchronous_lock synchronouslock(puserinteractionParent->window()->m_pmutexChildren, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
          auto pacmeuserinteractionaChildren = puserinteractionParent->m_pacmeuserinteractionaChildren;
 
@@ -10573,7 +10573,7 @@ if(get_parent())
 
       auto pwindow = window();
 
-      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pparticleChildrenSynchronization : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pmutexChildren : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       //auto puserinteractionpointeraChild = m_puserinteractionpointeraChild.m_p;
 
@@ -12169,7 +12169,7 @@ if(get_parent())
 
       auto pwindow = window();
 
-      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pparticleChildrenSynchronization : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pmutexChildren : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       auto pacmeuserinteractionaChildren = m_pacmeuserinteractionaChildren;
 
@@ -12199,7 +12199,7 @@ if(get_parent())
 
       }
 
-      _synchronous_lock synchronouslock(pparent->window()->m_pparticleChildrenSynchronization, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      _synchronous_lock synchronouslock(pparent->window()->m_pmutexChildren, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       auto pacmeuserinteractionaChildren = pparent->m_pacmeuserinteractionaChildren;
 
@@ -12226,7 +12226,7 @@ if(get_parent())
 
          auto pwindow = window();
 
-      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pparticleChildrenSynchronization : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pmutexChildren : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
          if (!bIgnoreChildren)
          {
@@ -12271,7 +12271,7 @@ if(get_parent())
 
          }
 
-         _synchronous_lock synchronouslockParent(puserinteractionParent->window()->m_pparticleChildrenSynchronization, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+         _synchronous_lock synchronouslockParent(puserinteractionParent->window()->m_pmutexChildren, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
          auto pacmeuserinteractionaChildren = puserinteractionParent->m_pacmeuserinteractionaChildren;
 
@@ -12921,7 +12921,7 @@ if(get_parent())
 
          auto pwindow = this->window();
 
-         _synchronous_lock synchronouslockChildren(pwindow ? pwindow->m_pparticleChildrenSynchronization : nullptr);
+         _synchronous_lock synchronouslockChildren(pwindow ? pwindow->m_pmutexChildren : nullptr);
 
          auto pacmeuserinteractionParent = m_pacmeuserinteractionParent;
 
@@ -13168,7 +13168,7 @@ if(get_parent())
 
       //{
 
-      //   _synchronous_lock synchronouslock(m_pwindow ? m_pwindow->m_pparticleChildrenSynchronization : nullptr);
+      //   _synchronous_lock synchronouslock(m_pwindow ? m_pwindow->m_pmutexChildren : nullptr);
 
       //   m_puserinteractionpointeraChild.release();
 
@@ -14043,7 +14043,7 @@ if(get_parent())
 
       auto pwindow = window();
 
-      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pparticleChildrenSynchronization : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pmutexChildren : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       if (!m_pacmeuserinteractionaChildren)
       {
@@ -14071,7 +14071,7 @@ if(get_parent())
 
       auto pwindow = window();
 
-      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pparticleChildrenSynchronization : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pmutexChildren : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       if (m_pacmeuserinteractionaChildren)
       {
@@ -14091,7 +14091,7 @@ if(get_parent())
                //if (strType.case_insensitive_contains("place_holder"))
                //{
 
-               //   _synchronous_lock synchronouslockChild(pchild->window()->m_pparticleChildrenSynchronization, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+               //   _synchronous_lock synchronouslockChild(pchild->window()->m_pmutexChildren, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
                //   if (pchild->m_puserinteractionpointeraChild
                //      && pchild->m_puserinteractionpointeraChild->has_interaction())
@@ -14569,7 +14569,7 @@ if(get_parent())
 
       auto pwindow = window();
 
-      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pparticleChildrenSynchronization : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pmutexChildren : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       //auto preferenceitemaA1 = m_pacmeuserinteractionaChildren->m_preferenceitema;
 
@@ -14896,7 +14896,7 @@ if(get_parent())
 
          auto pwindow = window();
 
-      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pparticleChildrenSynchronization : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pmutexChildren : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
          auto pacmeuserinteractionaChildren = m_pacmeuserinteractionaChildren;
 
@@ -15869,7 +15869,7 @@ if(get_parent())
 
       auto pwindow = window();
 
-      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pparticleChildrenSynchronization : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pmutexChildren : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       if (::is_null(m_pacmeuserinteractionaChildren))
       {
@@ -16165,7 +16165,7 @@ if(get_parent())
 
          auto pwindow = window();
 
-         _synchronous_lock synchronouslock(pwindow ? pwindow->m_pparticleChildrenSynchronization : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+         _synchronous_lock synchronouslock(pwindow ? pwindow->m_pmutexChildren : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
          if (m_pacmeuserinteractionaChildren)
          {
@@ -19033,7 +19033,7 @@ if(get_parent())
             information() << "";
 
 
-            _synchronous_lock synchronouslock(m_puserinteractionParent->window()->m_pparticleChildrenSynchronization, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+            _synchronous_lock synchronouslock(m_puserinteractionParent->window()->m_pmutexChildren, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
             //auto puiptraChildNew = allocateø(
 //                    ::user::interaction_array(*m_puserinteractionParent->m_puserinteractionpointeraChild));
             m_puserinteractionParent->m_pacmeuserinteractionaChildren->erase(this);
@@ -19107,7 +19107,7 @@ if(get_parent())
       //information() << "interaction::on_add_child start\n";
       auto pwindow = window();
 
-      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pparticleChildrenSynchronization : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pmutexChildren : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
       
 
 
@@ -19862,7 +19862,7 @@ if(get_parent())
 
       auto pwindow = window();
 
-      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pparticleChildrenSynchronization : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pmutexChildren : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       auto pacmeuserinteractionaChildren = m_pacmeuserinteractionaChildren;
 
@@ -20360,7 +20360,7 @@ if(get_parent())
 
       auto pwindowThis = window();
 
-      return ::is_set(pwindowThis) ? pwindowThis->m_pparticleChildrenSynchronization : nullptr;
+      return ::is_set(pwindowThis) ? pwindowThis->m_pmutexChildren : nullptr;
 
    }
 
@@ -20377,7 +20377,7 @@ if(get_parent())
          
       }
 
-      _synchronous_lock synchronouslock(pwindow->m_pparticleChildrenSynchronization, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      _synchronous_lock synchronouslock(pwindow->m_pmutexChildren, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       try
       {
@@ -20427,7 +20427,7 @@ if(get_parent())
 
       auto pwindow = window();
 
-      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pparticleChildrenSynchronization : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pmutexChildren : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       try
       {
@@ -20574,7 +20574,7 @@ if(get_parent())
 
       auto pwindow = window();
 
-      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pparticleChildrenSynchronization : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pmutexChildren : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       auto pacmeuserinteractionaChildren = m_pacmeuserinteractionaChildren;
 
@@ -24625,7 +24625,7 @@ void interaction::place_set_need_redraw(const ::i32_rectangle & rectangleAfter, 
    // bool interaction::get_child(::pointer<::user::interaction> & pinteraction)
    // {
    //
-   //    _synchronous_lock synchronouslock(window()->m_pparticleChildrenSynchronization, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+   //    _synchronous_lock synchronouslock(window()->m_pmutexChildren, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
    //
    //    auto pacmeuserinteractionaChildren = m_pacmeuserinteractionaChildren;
    //
@@ -24644,7 +24644,7 @@ void interaction::place_set_need_redraw(const ::i32_rectangle & rectangleAfter, 
    // bool interaction::rget_child(::pointer<::user::interaction> & pinteraction)
    // {
    //
-   //    _synchronous_lock synchronouslock(window()->m_pparticleChildrenSynchronization, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+   //    _synchronous_lock synchronouslock(window()->m_pmutexChildren, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
    //
    //    auto puserinteractionpointeraChild = m_puserinteractionpointeraChild;
    //
@@ -30574,7 +30574,7 @@ void interaction::on_keyboard_layout_change(const_char_pointer pszKeyboardLayout
 
       auto pwindow = window();
 
-      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pparticleChildrenSynchronization : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      _synchronous_lock synchronouslock(pwindow ? pwindow->m_pmutexChildren : nullptr, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       if (::is_null(m_pacmeuserinteractionaChildren))
       {

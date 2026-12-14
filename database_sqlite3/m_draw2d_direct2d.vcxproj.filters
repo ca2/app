@@ -1,17 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{e7eb1a13-f7b0-40da-a7a2-f6a9e83353ba}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files">
       <UniqueIdentifier>{17817791-616d-41a9-a3fe-30c324045daf}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\framework">
       <UniqueIdentifier>{e4c55c67-d0d1-481c-80e5-bd9ffdbb1c4a}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\framework">
-      <UniqueIdentifier>{2b548693-8594-4efa-b409-566cf51f9e79}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -66,46 +60,46 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="draw2d_direct2d.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="draw2d_direct2d_bitmap.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="draw2d_direct2d_brush.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="draw2d_direct2d_dib.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="draw2d_direct2d_factory.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="draw2d_direct2d_font.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="draw2d_direct2d_graphics.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="draw2d_direct2d_palette.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="draw2d_direct2d_pen.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="draw2d_direct2d_printer.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="draw2d_direct2d_region.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="draw2d_direct2d_object.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="draw2d_direct2d_path.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="framework\platform.h">
-      <Filter>Header Files\framework</Filter>
+      <Filter>Source Files\framework</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

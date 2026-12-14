@@ -1,5 +1,6 @@
 // Created by camilo on 2026-07-29 08:48 <3ThomasBorregaardSørensen!! Mummi!! Bilbo!!
 #include "platform.h"
+#include "acme/platform/system.h"
 
 
 CLASS_DECL_ACME self_test* main_self_test()
@@ -49,7 +50,9 @@ void self_test::run()
 
    }
 
-   ::debug("test group \"{}\" took {} ms", m_pszName, m_timeStart.elapsed().floating_millisecond());
+   auto psystem = ::system();
+   if (psystem && psystem->get_trace_level() >= e_trace_level_debug)
+      ::debug("test group \"{}\" took {} ms", m_pszName, m_timeStart.elapsed().floating_millisecond());
 
 }
 

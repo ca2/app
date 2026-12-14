@@ -64,6 +64,8 @@ namespace http
 
       virtual bool download(::pointer<::sockets::http_session>& psession, const ::scoped_string & scopedstrRequest, ::payload payloadFile, ::property_set & set) override;
       virtual bool download(const ::url::url & url, ::payload payloadFile, ::property_set & set) override;
+      virtual void download(const ::payload & payloadFile, const ::url::url & url, const class ::time & timeTimeout = 5_h) override;
+      virtual void download(const ::payload & payloadFile, const ::url::url & url, ::property_set & set, const class ::time & timeTimeout = 5_h) override;
 
       virtual bool put(const ::url::url & url, memory_base & memory, ::property_set & set) override;
       virtual bool put(const ::url::url & url, file_pointer  pfile, ::property_set & set) override;

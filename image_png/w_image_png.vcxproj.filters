@@ -7,9 +7,6 @@
     <Filter Include="Source Files\Plugins">
       <UniqueIdentifier>{b431b429-3d4a-4934-9b74-ff1b01884ab1}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{ced609c0-dd6b-4a79-994b-b4fb0c095c79}</UniqueIdentifier>
-    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Source\FreeImage\PluginPNG.cpp">

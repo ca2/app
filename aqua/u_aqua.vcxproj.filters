@@ -1,9 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{72a25395-b36d-49a4-8df1-67e555fe47de}</UniqueIdentifier>
+    <Filter Include="Source Files\multimedia\audio">
+      <UniqueIdentifier>{a5207424-0820-54d8-973a-710f887d7244}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source Files\const">
+      <UniqueIdentifier>{a29062d4-8617-5669-afc4-2597c2346837}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\inline">
+      <UniqueIdentifier>{dae099fe-d027-5039-a448-f70856716a9c}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
     <Filter Include="Source Files">
       <UniqueIdentifier>{13665303-bc65-43a3-97fe-26627c579084}</UniqueIdentifier>
     </Filter>
@@ -16,35 +24,14 @@
     <Filter Include="Source Files\include">
       <UniqueIdentifier>{8584dd80-6870-4951-93cd-96bc489a1858}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\include">
-      <UniqueIdentifier>{14764e21-9153-4469-99c1-f6d1dd25dd3c}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\inline">
-      <UniqueIdentifier>{c8ba3a9f-1e0a-40e8-af36-cfa0ad20c11c}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\platform">
-      <UniqueIdentifier>{345abc8e-2d96-479a-b631-cfcf366a8138}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\multimedia">
-      <UniqueIdentifier>{b536e52f-1576-46e9-913e-679333cc9bdc}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\multimedia\audio">
-      <UniqueIdentifier>{fa1b66df-224c-4306-ab49-152b1ef849f2}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\multimedia">
       <UniqueIdentifier>{c2a37f76-1266-40db-8d91-3c7e386d3e8b}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\user">
       <UniqueIdentifier>{235739c5-73d1-40be-8038-bb569441238d}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\user">
-      <UniqueIdentifier>{352f184a-ba43-4ba3-b781-cf15b343e893}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\game">
       <UniqueIdentifier>{1c96d7ab-4bef-46d0-9dd0-e7409f70700b}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\game">
-      <UniqueIdentifier>{831b97b3-345f-4253-bd5c-ad9d4846927d}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\node">
       <UniqueIdentifier>{8c219d43-301a-4c7f-b462-6f6090651385}</UniqueIdentifier>
@@ -64,14 +51,8 @@
     <Filter Include="Source Files\constant">
       <UniqueIdentifier>{c8e5fab9-4774-4bfd-89ab-5975b4e50c93}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\constant">
-      <UniqueIdentifier>{a0220a7b-0cf5-4e31-8fe5-f4854de6f9dc}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\audio">
       <UniqueIdentifier>{9dc7c11c-3a4e-480f-a0aa-7d358a43417e}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\audio">
-      <UniqueIdentifier>{ca0cde81-00fc-464d-bb48-cb70d174adff}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -213,160 +194,160 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="platform\system.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\session.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\application.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\_platform.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="multimedia\audio\speaker.h">
-      <Filter>Header Files\multimedia\audio</Filter>
+      <Filter>Source Files\multimedia\audio</Filter>
     </ClInclude>
     <ClInclude Include="multimedia\audio\sound_track_player.h">
-      <Filter>Header Files\multimedia\audio</Filter>
+      <Filter>Source Files\multimedia\audio</Filter>
     </ClInclude>
     <ClInclude Include="multimedia\audio\out.h">
-      <Filter>Header Files\multimedia\audio</Filter>
+      <Filter>Source Files\multimedia\audio</Filter>
     </ClInclude>
     <ClInclude Include="multimedia\audio\audio_c.h">
-      <Filter>Header Files\multimedia\audio</Filter>
+      <Filter>Source Files\multimedia\audio</Filter>
     </ClInclude>
     <ClInclude Include="multimedia\audio\_.h">
-      <Filter>Header Files\multimedia\audio</Filter>
+      <Filter>Source Files\multimedia\audio</Filter>
     </ClInclude>
     <ClInclude Include="multimedia\multimedia.h">
-      <Filter>Header Files\multimedia</Filter>
+      <Filter>Source Files\multimedia</Filter>
     </ClInclude>
     <ClInclude Include="multimedia\file_application.h">
-      <Filter>Header Files\multimedia</Filter>
+      <Filter>Source Files\multimedia</Filter>
     </ClInclude>
     <ClInclude Include="multimedia\exception.h">
-      <Filter>Header Files\multimedia</Filter>
+      <Filter>Source Files\multimedia</Filter>
     </ClInclude>
     <ClInclude Include="multimedia\decoder_plugin.h">
-      <Filter>Header Files\multimedia</Filter>
+      <Filter>Source Files\multimedia</Filter>
     </ClInclude>
     <ClInclude Include="multimedia\decoder.h">
-      <Filter>Header Files\multimedia</Filter>
+      <Filter>Source Files\multimedia</Filter>
     </ClInclude>
     <ClInclude Include="multimedia\audio.h">
-      <Filter>Header Files\multimedia</Filter>
+      <Filter>Source Files\multimedia</Filter>
     </ClInclude>
     <ClInclude Include="multimedia\_c.h">
-      <Filter>Header Files\multimedia</Filter>
+      <Filter>Source Files\multimedia</Filter>
     </ClInclude>
     <ClInclude Include="multimedia\_.h">
-      <Filter>Header Files\multimedia</Filter>
+      <Filter>Source Files\multimedia</Filter>
     </ClInclude>
     <ClInclude Include="platform.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="user\controller.h">
-      <Filter>Header Files\user</Filter>
+      <Filter>Source Files\user</Filter>
     </ClInclude>
     <ClInclude Include="const\idpool.h">
-      <Filter>Header Files\constant</Filter>
+      <Filter>Source Files\const</Filter>
     </ClInclude>
     <ClInclude Include="game\game.h">
-      <Filter>Header Files\game</Filter>
+      <Filter>Source Files\game</Filter>
     </ClInclude>
     <ClInclude Include="game\estamira.h">
-      <Filter>Header Files\game</Filter>
+      <Filter>Source Files\game</Filter>
     </ClInclude>
     <ClInclude Include="game\_game.h">
-      <Filter>Header Files\game</Filter>
+      <Filter>Source Files\game</Filter>
     </ClInclude>
     <ClInclude Include="game\_.h">
-      <Filter>Header Files\game</Filter>
+      <Filter>Source Files\game</Filter>
     </ClInclude>
     <ClInclude Include="platform\layer.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="include\_.h">
-      <Filter>Header Files\include</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="inline\library.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\console_common.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\console.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\application_common.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\application.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\_new_impl.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\_draw2d_impl.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\_console_old.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\_application.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\_app_impl1.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\_acid_app_impl.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\__debug_box_set_impl.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\__debug_box_clear_impl.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="multimedia\audio\text_to_speech_client.h">
-      <Filter>Header Files\multimedia\audio</Filter>
+      <Filter>Source Files\multimedia\audio</Filter>
     </ClInclude>
     <ClInclude Include="audio\text_to_speech_client.h">
-      <Filter>Header Files\audio</Filter>
+      <Filter>Source Files\audio</Filter>
     </ClInclude>
     <ClInclude Include="audio\speaker.h">
-      <Filter>Header Files\audio</Filter>
+      <Filter>Source Files\audio</Filter>
     </ClInclude>
     <ClInclude Include="audio\sound_track_player.h">
-      <Filter>Header Files\audio</Filter>
+      <Filter>Source Files\audio</Filter>
     </ClInclude>
     <ClInclude Include="audio\out.h">
-      <Filter>Header Files\audio</Filter>
+      <Filter>Source Files\audio</Filter>
     </ClInclude>
     <ClInclude Include="audio\audio_mixer_user.h">
-      <Filter>Header Files\audio</Filter>
+      <Filter>Source Files\audio</Filter>
     </ClInclude>
     <ClInclude Include="audio\audio_mixer.h">
-      <Filter>Header Files\audio</Filter>
+      <Filter>Source Files\audio</Filter>
     </ClInclude>
     <ClInclude Include="audio\audio.h">
-      <Filter>Header Files\audio</Filter>
+      <Filter>Source Files\audio</Filter>
     </ClInclude>
     <ClInclude Include="audio\_c.h">
-      <Filter>Header Files\audio</Filter>
+      <Filter>Source Files\audio</Filter>
     </ClInclude>
     <ClInclude Include="audio\_.h">
-      <Filter>Header Files\audio</Filter>
+      <Filter>Source Files\audio</Filter>
     </ClInclude>
     <ClInclude Include="platform\hwid.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\sha256.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\tinyexpr.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

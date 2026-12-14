@@ -1,6 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
+    <Filter Include="Source Files\net">
+      <UniqueIdentifier>{2f9569c7-e64b-5299-a42d-70d450851af7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\net\sockets">
+      <UniqueIdentifier>{c29ae4b4-93ea-55f2-be2e-27ab7a6ec078}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\net\sockets\bsd">
+      <UniqueIdentifier>{9e685cb9-dd90-58de-a744-bc7a0dbb50ea}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\net\sockets\bsd\basic">
+      <UniqueIdentifier>{53bf78ab-6874-5270-bfba-277b3f3f8392}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\net\sockets\base">
+      <UniqueIdentifier>{1d46b5b8-2ef4-58c7-9f19-2a1e0de88fb3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\include">
+      <UniqueIdentifier>{75121278-ba9b-5ed8-93dc-1d930238fa9d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\inline">
+      <UniqueIdentifier>{36d48021-7908-5a33-a9cb-476676a33617}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\template">
+      <UniqueIdentifier>{b6898975-3ab2-5b2f-a1b5-0b6bc049a7dc}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
     <Filter Include="Source Files">
       <UniqueIdentifier>{8dc7ea77-5777-4177-a62e-aebfa0b3f269}</UniqueIdentifier>
     </Filter>
@@ -67,960 +93,876 @@
     <Filter Include="Source Files\platform">
       <UniqueIdentifier>{3cdf2f94-1bab-4045-bf41-8cafa2d081fa}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{fbcbdec3-69f8-4451-a80b-7412a2a6ba19}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\user">
-      <UniqueIdentifier>{fe19d842-6966-4fed-a6b9-b90282732268}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\user\appearance">
-      <UniqueIdentifier>{8b5ef6df-4258-4341-9569-a366513427fd}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\user\menu">
-      <UniqueIdentifier>{8e2c3c3c-d4b6-43f9-b794-5e4c32179e2d}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\user\user">
-      <UniqueIdentifier>{0c4b54df-97a2-4779-8f5a-8c0523138f1d}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\filesystem">
-      <UniqueIdentifier>{11acacb4-934d-4dcd-bac0-5bcd4c558da7}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\filesystem\filemanager">
-      <UniqueIdentifier>{96eb97df-2894-4831-be2b-3c3665999643}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\graphics">
-      <UniqueIdentifier>{35f5e63e-9e18-4c22-9c42-2db6cc9cc8b5}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\graphics\draw2d">
-      <UniqueIdentifier>{4b9e67bb-bf7f-4358-8d0d-bd2a83d61e05}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\graphics\graphics">
-      <UniqueIdentifier>{024e3ab1-3f76-485f-92ff-c4eae4630e25}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\graphics\draw3d">
-      <UniqueIdentifier>{48500543-0c64-4f00-98da-ebee4577bdd6}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\graphics\write_text">
-      <UniqueIdentifier>{434ffefb-81d7-41ed-b740-c27636ff245b}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\graphics\image">
-      <UniqueIdentifier>{c01d91fd-711c-49a7-92e2-e771fdec825a}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\net">
-      <UniqueIdentifier>{e5a008d6-0aae-4ddf-a8f8-9a3aaae71ed7}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\net\sockets">
-      <UniqueIdentifier>{5c7e7ea5-a067-4eb9-abb3-7cd453930c34}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\net\sockets\bsd">
-      <UniqueIdentifier>{7c271a6a-7053-4bf0-a6c5-0939eccd8fb2}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\net\sockets\bsd\basic">
-      <UniqueIdentifier>{19aa36e2-df19-409e-b6cf-95aaf37a28a2}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\net\sockets\base">
-      <UniqueIdentifier>{a7ef6052-93dc-42c0-b8ed-b63e71f70f75}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\platform">
-      <UniqueIdentifier>{36de485f-31f1-40de-9588-e58ef6c8d00a}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\message">
-      <UniqueIdentifier>{76a54bda-71f0-439f-aef3-3587972519c2}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\include">
-      <UniqueIdentifier>{a327a67c-2ea2-4544-be5b-ec806577b2b3}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\inline">
-      <UniqueIdentifier>{1052cb4e-bae1-4d65-abbb-8f3a64d7ddad}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\template">
-      <UniqueIdentifier>{ebc060f4-4117-480c-b9ec-09d9e4f1a8ba}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\windowing">
-      <UniqueIdentifier>{6c4bf7cc-5025-4a6a-9f85-3f1c2f844b3f}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\windowing\sandbox">
-      <UniqueIdentifier>{a5180dfc-089d-4317-be61-0e59d451a951}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\constant">
-      <UniqueIdentifier>{bf6bd182-ae84-4c17-8ae1-9ad49aa7b6a4}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\hardware">
-      <UniqueIdentifier>{1deb9b5c-6ef1-4ab9-a26f-e1220f47065a}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\graphics\gpu">
       <UniqueIdentifier>{d3a3434d-d011-4373-998b-306354fb9b77}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\graphics\gpu">
-      <UniqueIdentifier>{24b7a4e5-49f7-4a5e-a6a2-49645c341ad0}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="graphics\graphics.h">
-      <Filter>Header Files\graphics</Filter>
+      <Filter>Source Files\graphics</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\draw2d.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="net\net.h">
-      <Filter>Header Files\net</Filter>
+      <Filter>Source Files\net</Filter>
     </ClInclude>
     <ClInclude Include="net\net_url.h">
-      <Filter>Header Files\net</Filter>
+      <Filter>Source Files\net</Filter>
     </ClInclude>
     <ClInclude Include="platform.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="framework_c.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="net\sockets\bsd\basic\sockets_listen_socket.h">
-      <Filter>Header Files\net\sockets\bsd\basic</Filter>
+      <Filter>Source Files\net\sockets\bsd\basic</Filter>
     </ClInclude>
     <ClInclude Include="net\sockets\bsd\basic\sockets_net.h">
-      <Filter>Header Files\net\sockets\bsd\basic</Filter>
+      <Filter>Source Files\net\sockets\bsd\basic</Filter>
     </ClInclude>
     <ClInclude Include="net\sockets\bsd\basic\sockets_sctp_socket.h">
-      <Filter>Header Files\net\sockets\bsd\basic</Filter>
+      <Filter>Source Files\net\sockets\bsd\basic</Filter>
     </ClInclude>
     <ClInclude Include="net\sockets\bsd\basic\sockets_socket.h">
-      <Filter>Header Files\net\sockets\bsd\basic</Filter>
+      <Filter>Source Files\net\sockets\bsd\basic</Filter>
     </ClInclude>
     <ClInclude Include="net\sockets\bsd\basic\sockets_socket_handler.h">
-      <Filter>Header Files\net\sockets\bsd\basic</Filter>
+      <Filter>Source Files\net\sockets\bsd\basic</Filter>
     </ClInclude>
     <ClInclude Include="net\sockets\bsd\basic\sockets_ssl_client_context.h">
-      <Filter>Header Files\net\sockets\bsd\basic</Filter>
+      <Filter>Source Files\net\sockets\bsd\basic</Filter>
     </ClInclude>
     <ClInclude Include="net\sockets\bsd\basic\sockets_ssl_client_context_map.h">
-      <Filter>Header Files\net\sockets\bsd\basic</Filter>
+      <Filter>Source Files\net\sockets\bsd\basic</Filter>
     </ClInclude>
     <ClInclude Include="net\sockets\bsd\basic\sockets_stream_socket.h">
-      <Filter>Header Files\net\sockets\bsd\basic</Filter>
+      <Filter>Source Files\net\sockets\bsd\basic</Filter>
     </ClInclude>
     <ClInclude Include="net\sockets\bsd\basic\sockets_sync_socket_handler.h">
-      <Filter>Header Files\net\sockets\bsd\basic</Filter>
+      <Filter>Source Files\net\sockets\bsd\basic</Filter>
     </ClInclude>
     <ClInclude Include="net\sockets\bsd\basic\sockets_tcp_socket.h">
-      <Filter>Header Files\net\sockets\bsd\basic</Filter>
+      <Filter>Source Files\net\sockets\bsd\basic</Filter>
     </ClInclude>
     <ClInclude Include="net\sockets\bsd\basic\sockets_tls_socket.h">
-      <Filter>Header Files\net\sockets\bsd\basic</Filter>
+      <Filter>Source Files\net\sockets\bsd\basic</Filter>
     </ClInclude>
     <ClInclude Include="net\sockets\bsd\basic\sockets_udp_socket.h">
-      <Filter>Header Files\net\sockets\bsd\basic</Filter>
+      <Filter>Source Files\net\sockets\bsd\basic</Filter>
     </ClInclude>
     <ClInclude Include="net\sockets\base\sockets_base_socket.h">
-      <Filter>Header Files\net\sockets\base</Filter>
+      <Filter>Source Files\net\sockets\base</Filter>
     </ClInclude>
     <ClInclude Include="net\sockets\base\sockets_base_socket_handler.h">
-      <Filter>Header Files\net\sockets\base</Filter>
+      <Filter>Source Files\net\sockets\base</Filter>
     </ClInclude>
     <ClInclude Include="graphics\graphics\buffer.h">
-      <Filter>Header Files\graphics\graphics</Filter>
+      <Filter>Source Files\graphics\graphics</Filter>
     </ClInclude>
     <ClInclude Include="graphics\graphics\console.h">
-      <Filter>Header Files\graphics\graphics</Filter>
+      <Filter>Source Files\graphics\graphics</Filter>
     </ClInclude>
     <ClInclude Include="graphics\graphics\device_context.h">
-      <Filter>Header Files\graphics\graphics</Filter>
+      <Filter>Source Files\graphics\graphics</Filter>
     </ClInclude>
     <ClInclude Include="graphics\graphics\double_buffer.h">
-      <Filter>Header Files\graphics\graphics</Filter>
+      <Filter>Source Files\graphics\graphics</Filter>
     </ClInclude>
     <ClInclude Include="graphics\graphics\double_pass_scale.h">
-      <Filter>Header Files\graphics\graphics</Filter>
+      <Filter>Source Files\graphics\graphics</Filter>
     </ClInclude>
     <ClInclude Include="graphics\graphics\filters.h">
-      <Filter>Header Files\graphics\graphics</Filter>
+      <Filter>Source Files\graphics\graphics</Filter>
     </ClInclude>
     <ClInclude Include="graphics\graphics\graphics.h">
-      <Filter>Header Files\graphics\graphics</Filter>
+      <Filter>Source Files\graphics\graphics</Filter>
     </ClInclude>
     <ClInclude Include="graphics\graphics\image_console.h">
-      <Filter>Header Files\graphics\graphics</Filter>
+      <Filter>Source Files\graphics\graphics</Filter>
     </ClInclude>
     <ClInclude Include="graphics\graphics\ipc_buffer.h">
-      <Filter>Header Files\graphics\graphics</Filter>
+      <Filter>Source Files\graphics\graphics</Filter>
     </ClInclude>
     <ClInclude Include="graphics\graphics\multiple_buffer.h">
-      <Filter>Header Files\graphics\graphics</Filter>
+      <Filter>Source Files\graphics\graphics</Filter>
     </ClInclude>
     <ClInclude Include="graphics\graphics\window.h">
-      <Filter>Header Files\graphics\graphics</Filter>
+      <Filter>Source Files\graphics\graphics</Filter>
     </ClInclude>
     <ClInclude Include="graphics\graphics\window_buffer.h">
-      <Filter>Header Files\graphics\graphics</Filter>
+      <Filter>Source Files\graphics\graphics</Filter>
     </ClInclude>
     <ClInclude Include="graphics\graphics\window_dc.h">
-      <Filter>Header Files\graphics\graphics</Filter>
+      <Filter>Source Files\graphics\graphics</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw3d\_draw3d.h">
-      <Filter>Header Files\graphics\draw3d</Filter>
+      <Filter>Source Files\graphics\draw3d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw3d\ortho.h">
-      <Filter>Header Files\graphics\draw3d</Filter>
+      <Filter>Source Files\graphics\draw3d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\graphics\aaa_wat_to_remove_window_graphics.h">
-      <Filter>Header Files\graphics\graphics</Filter>
+      <Filter>Source Files\graphics\graphics</Filter>
     </ClInclude>
     <ClInclude Include="platform\_features.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\_impl.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\_platform.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\application.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\context.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\draw_context2.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\drawable.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\session.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\static_start.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\system.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\theme.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="message\_.h">
-      <Filter>Header Files\message</Filter>
+      <Filter>Source Files\message</Filter>
     </ClInclude>
     <ClInclude Include="message\_impl.h">
-      <Filter>Header Files\message</Filter>
+      <Filter>Source Files\message</Filter>
     </ClInclude>
     <ClInclude Include="message\_message.h">
-      <Filter>Header Files\message</Filter>
+      <Filter>Source Files\message</Filter>
     </ClInclude>
     <ClInclude Include="message\timer.h">
-      <Filter>Header Files\message</Filter>
+      <Filter>Source Files\message</Filter>
     </ClInclude>
     <ClInclude Include="message\user.h">
-      <Filter>Header Files\message</Filter>
+      <Filter>Source Files\message</Filter>
     </ClInclude>
     <ClInclude Include="application.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="library.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="_.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="include\_.h">
-      <Filter>Header Files\include</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\_c.h">
-      <Filter>Header Files\include</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\_c_bridge.h">
-      <Filter>Header Files\include</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\_include.h">
-      <Filter>Header Files\include</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\_no_templates.h">
-      <Filter>Header Files\include</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\_setup.h">
-      <Filter>Header Files\include</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\objc.h">
-      <Filter>Header Files\include</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\objcpp.h">
-      <Filter>Header Files\include</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\winrt.h">
-      <Filter>Header Files\include</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="inline\__debug_box_clear_impl.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\__debug_box_set_impl.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\_acid_app_impl.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\_app_impl1.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\_application.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\_console.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\_draw2d_impl.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\_new_impl.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\application.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\application_common.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\library.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="template\list.h">
-      <Filter>Header Files\template</Filter>
+      <Filter>Source Files\template</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\_.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\_const.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\_impl.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\_visual_impl.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\api.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\bitmap.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\brush.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\buffered_graphics.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\color.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\color_matrix.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\colorref_array.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\common.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\cursor_set.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\fastblur.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\font.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\font_department.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\font_enumeration.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\font_list.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\fwd.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\glyph.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\glyph_set.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\graphics.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\graphics_extension.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\matrix.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\object.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\palette.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\path.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\pen.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\pixmap.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\printer.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\region.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\text_box.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\thread_tool.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\water_routine.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="procedure.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\image_context.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="platform\shell_open.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\graphics_call.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\_.h">
-      <Filter>Header Files\graphics</Filter>
+      <Filter>Source Files\graphics</Filter>
     </ClInclude>
     <ClInclude Include="graphics\write_text\_.h">
-      <Filter>Header Files\graphics\write_text</Filter>
+      <Filter>Source Files\graphics\write_text</Filter>
     </ClInclude>
     <ClInclude Include="graphics\write_text\bounding_rect.h">
-      <Filter>Header Files\graphics\write_text</Filter>
+      <Filter>Source Files\graphics\write_text</Filter>
     </ClInclude>
     <ClInclude Include="graphics\write_text\contains.h">
-      <Filter>Header Files\graphics\write_text</Filter>
+      <Filter>Source Files\graphics\write_text</Filter>
     </ClInclude>
     <ClInclude Include="graphics\write_text\draw_text.h">
-      <Filter>Header Files\graphics\write_text</Filter>
+      <Filter>Source Files\graphics\write_text</Filter>
     </ClInclude>
     <ClInclude Include="graphics\write_text\drawer.h">
-      <Filter>Header Files\graphics\write_text</Filter>
+      <Filter>Source Files\graphics\write_text</Filter>
     </ClInclude>
     <ClInclude Include="graphics\write_text\font.h">
-      <Filter>Header Files\graphics\write_text</Filter>
+      <Filter>Source Files\graphics\write_text</Filter>
     </ClInclude>
     <ClInclude Include="graphics\write_text\font_enumeration.h">
-      <Filter>Header Files\graphics\write_text</Filter>
+      <Filter>Source Files\graphics\write_text</Filter>
     </ClInclude>
     <ClInclude Include="graphics\write_text\font_list.h">
-      <Filter>Header Files\graphics\write_text</Filter>
+      <Filter>Source Files\graphics\write_text</Filter>
     </ClInclude>
     <ClInclude Include="graphics\write_text\font_list_data.h">
-      <Filter>Header Files\graphics\write_text</Filter>
+      <Filter>Source Files\graphics\write_text</Filter>
     </ClInclude>
     <ClInclude Include="graphics\write_text\font_list_item.h">
-      <Filter>Header Files\graphics\write_text</Filter>
+      <Filter>Source Files\graphics\write_text</Filter>
     </ClInclude>
     <ClInclude Include="graphics\write_text\fonts.h">
-      <Filter>Header Files\graphics\write_text</Filter>
+      <Filter>Source Files\graphics\write_text</Filter>
     </ClInclude>
     <ClInclude Include="graphics\write_text\text.h">
-      <Filter>Header Files\graphics\write_text</Filter>
+      <Filter>Source Files\graphics\write_text</Filter>
     </ClInclude>
     <ClInclude Include="graphics\write_text\text_box.h">
-      <Filter>Header Files\graphics\write_text</Filter>
+      <Filter>Source Files\graphics\write_text</Filter>
     </ClInclude>
     <ClInclude Include="graphics\write_text\text_out.h">
-      <Filter>Header Files\graphics\write_text</Filter>
+      <Filter>Source Files\graphics\write_text</Filter>
     </ClInclude>
     <ClInclude Include="graphics\write_text\text_out_array.h">
-      <Filter>Header Files\graphics\write_text</Filter>
+      <Filter>Source Files\graphics\write_text</Filter>
     </ClInclude>
     <ClInclude Include="graphics\write_text\write_text.h">
-      <Filter>Header Files\graphics\write_text</Filter>
+      <Filter>Source Files\graphics\write_text</Filter>
     </ClInclude>
     <ClInclude Include="main.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="inline\main.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\main_common.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\lock.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="windowing\_.h">
-      <Filter>Header Files\windowing</Filter>
+      <Filter>Source Files\windowing</Filter>
     </ClInclude>
     <ClInclude Include="windowing\_impl.h">
-      <Filter>Header Files\windowing</Filter>
+      <Filter>Source Files\windowing</Filter>
     </ClInclude>
     <ClInclude Include="windowing\_windowing.h">
-      <Filter>Header Files\windowing</Filter>
+      <Filter>Source Files\windowing</Filter>
     </ClInclude>
     <ClInclude Include="windowing\buffer.h">
-      <Filter>Header Files\windowing</Filter>
+      <Filter>Source Files\windowing</Filter>
     </ClInclude>
     <ClInclude Include="windowing\button.h">
-      <Filter>Header Files\windowing</Filter>
+      <Filter>Source Files\windowing</Filter>
     </ClInclude>
     <ClInclude Include="windowing\cursor.h">
-      <Filter>Header Files\windowing</Filter>
+      <Filter>Source Files\windowing</Filter>
     </ClInclude>
     <ClInclude Include="windowing\cursor_manager.h">
-      <Filter>Header Files\windowing</Filter>
+      <Filter>Source Files\windowing</Filter>
     </ClInclude>
     <ClInclude Include="windowing\display.h">
-      <Filter>Header Files\windowing</Filter>
+      <Filter>Source Files\windowing</Filter>
     </ClInclude>
     <ClInclude Include="windowing\event.h">
-      <Filter>Header Files\windowing</Filter>
+      <Filter>Source Files\windowing</Filter>
     </ClInclude>
     <ClInclude Include="windowing\exception.h">
-      <Filter>Header Files\windowing</Filter>
+      <Filter>Source Files\windowing</Filter>
     </ClInclude>
     <ClInclude Include="windowing\graphics_lock.h">
-      <Filter>Header Files\windowing</Filter>
+      <Filter>Source Files\windowing</Filter>
     </ClInclude>
     <ClInclude Include="windowing\hook.h">
-      <Filter>Header Files\windowing</Filter>
+      <Filter>Source Files\windowing</Filter>
     </ClInclude>
     <ClInclude Include="windowing\icon.h">
-      <Filter>Header Files\windowing</Filter>
+      <Filter>Source Files\windowing</Filter>
     </ClInclude>
     <ClInclude Include="windowing\keyboard.h">
-      <Filter>Header Files\windowing</Filter>
+      <Filter>Source Files\windowing</Filter>
     </ClInclude>
     <ClInclude Include="windowing\menu.h">
-      <Filter>Header Files\windowing</Filter>
+      <Filter>Source Files\windowing</Filter>
     </ClInclude>
     <ClInclude Include="windowing\menu_command.h">
-      <Filter>Header Files\windowing</Filter>
+      <Filter>Source Files\windowing</Filter>
     </ClInclude>
     <ClInclude Include="windowing\menu_item.h">
-      <Filter>Header Files\windowing</Filter>
+      <Filter>Source Files\windowing</Filter>
     </ClInclude>
     <ClInclude Include="windowing\message_box.h">
-      <Filter>Header Files\windowing</Filter>
+      <Filter>Source Files\windowing</Filter>
     </ClInclude>
     <ClInclude Include="windowing\monitor.h">
-      <Filter>Header Files\windowing</Filter>
+      <Filter>Source Files\windowing</Filter>
     </ClInclude>
     <ClInclude Include="windowing\simple_ui_display.h">
-      <Filter>Header Files\windowing</Filter>
+      <Filter>Source Files\windowing</Filter>
     </ClInclude>
     <ClInclude Include="windowing\window.h">
-      <Filter>Header Files\windowing</Filter>
+      <Filter>Source Files\windowing</Filter>
     </ClInclude>
     <ClInclude Include="windowing\windowing.h">
-      <Filter>Header Files\windowing</Filter>
+      <Filter>Source Files\windowing</Filter>
     </ClInclude>
     <ClInclude Include="graphics\graphics\_.h">
-      <Filter>Header Files\graphics\graphics</Filter>
+      <Filter>Source Files\graphics\graphics</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\device_lock.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="platform\node.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="graphics\write_text\font_enumeration_item.h">
-      <Filter>Header Files\graphics\write_text</Filter>
+      <Filter>Source Files\graphics\write_text</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\callback.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\item_action.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="constant\idpool.h">
-      <Filter>Header Files\constant</Filter>
+      <Filter>Source Files\constant</Filter>
     </ClInclude>
     <ClInclude Include="graphics\image\array.h">
-      <Filter>Header Files\graphics\image</Filter>
+      <Filter>Source Files\graphics\image</Filter>
     </ClInclude>
     <ClInclude Include="graphics\image\drawer.h">
-      <Filter>Header Files\graphics\image</Filter>
+      <Filter>Source Files\graphics\image</Filter>
     </ClInclude>
     <ClInclude Include="graphics\image\drawing.h">
-      <Filter>Header Files\graphics\image</Filter>
+      <Filter>Source Files\graphics\image</Filter>
     </ClInclude>
     <ClInclude Include="graphics\image\dynamic.h">
-      <Filter>Header Files\graphics\image</Filter>
+      <Filter>Source Files\graphics\image</Filter>
     </ClInclude>
     <ClInclude Include="graphics\image\extension.h">
-      <Filter>Header Files\graphics\image</Filter>
+      <Filter>Source Files\graphics\image</Filter>
     </ClInclude>
     <ClInclude Include="graphics\image\frame.h">
-      <Filter>Header Files\graphics\image</Filter>
+      <Filter>Source Files\graphics\image</Filter>
     </ClInclude>
     <ClInclude Include="graphics\image\frame_array.h">
-      <Filter>Header Files\graphics\image</Filter>
+      <Filter>Source Files\graphics\image</Filter>
     </ClInclude>
     <ClInclude Include="graphics\image\header.h">
-      <Filter>Header Files\graphics\image</Filter>
+      <Filter>Source Files\graphics\image</Filter>
     </ClInclude>
     <ClInclude Include="graphics\image\image.h">
-      <Filter>Header Files\graphics\image</Filter>
+      <Filter>Source Files\graphics\image</Filter>
     </ClInclude>
     <ClInclude Include="graphics\image\imaging.h">
-      <Filter>Header Files\graphics\image</Filter>
+      <Filter>Source Files\graphics\image</Filter>
     </ClInclude>
     <ClInclude Include="graphics\image\list.h">
-      <Filter>Header Files\graphics\image</Filter>
+      <Filter>Source Files\graphics\image</Filter>
     </ClInclude>
     <ClInclude Include="graphics\image\map.h">
-      <Filter>Header Files\graphics\image</Filter>
+      <Filter>Source Files\graphics\image</Filter>
     </ClInclude>
     <ClInclude Include="graphics\image\map_ex1.h">
-      <Filter>Header Files\graphics\image</Filter>
+      <Filter>Source Files\graphics\image</Filter>
     </ClInclude>
     <ClInclude Include="graphics\image\meta.h">
-      <Filter>Header Files\graphics\image</Filter>
+      <Filter>Source Files\graphics\image</Filter>
     </ClInclude>
     <ClInclude Include="graphics\image\palette.h">
-      <Filter>Header Files\graphics\image</Filter>
+      <Filter>Source Files\graphics\image</Filter>
     </ClInclude>
     <ClInclude Include="graphics\image\source.h">
-      <Filter>Header Files\graphics\image</Filter>
+      <Filter>Source Files\graphics\image</Filter>
     </ClInclude>
     <ClInclude Include="graphics\image\_image.h">
-      <Filter>Header Files\graphics\image</Filter>
+      <Filter>Source Files\graphics\image</Filter>
     </ClInclude>
     <ClInclude Include="graphics\image\_image_impl.h">
-      <Filter>Header Files\graphics\image</Filter>
+      <Filter>Source Files\graphics\image</Filter>
     </ClInclude>
     <ClInclude Include="graphics\image\pixmap.h">
-      <Filter>Header Files\graphics\image</Filter>
+      <Filter>Source Files\graphics\image</Filter>
     </ClInclude>
     <ClInclude Include="graphics\image\image_context.h">
-      <Filter>Header Files\graphics\image</Filter>
+      <Filter>Source Files\graphics\image</Filter>
     </ClInclude>
     <ClInclude Include="graphics\image\load_image.h">
-      <Filter>Header Files\graphics\image</Filter>
+      <Filter>Source Files\graphics\image</Filter>
     </ClInclude>
     <ClInclude Include="graphics\image\cursor.h">
-      <Filter>Header Files\graphics\image</Filter>
+      <Filter>Source Files\graphics\image</Filter>
     </ClInclude>
     <ClInclude Include="graphics\image\cursor_set.h">
-      <Filter>Header Files\graphics\image</Filter>
+      <Filter>Source Files\graphics\image</Filter>
     </ClInclude>
     <ClInclude Include="graphics\image\icon.h">
-      <Filter>Header Files\graphics\image</Filter>
+      <Filter>Source Files\graphics\image</Filter>
     </ClInclude>
     <ClInclude Include="graphics\image\fastblur.h">
-      <Filter>Header Files\graphics\image</Filter>
+      <Filter>Source Files\graphics\image</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\_draw2d.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\image\_.h">
-      <Filter>Header Files\graphics\image</Filter>
+      <Filter>Source Files\graphics\image</Filter>
     </ClInclude>
     <ClInclude Include="graphics\image\save_image.h">
-      <Filter>Header Files\graphics\image</Filter>
+      <Filter>Source Files\graphics\image</Filter>
     </ClInclude>
     <ClInclude Include="graphics\write_text\true_type_font_utilities.h">
-      <Filter>Header Files\graphics\write_text</Filter>
+      <Filter>Source Files\graphics\write_text</Filter>
     </ClInclude>
     <ClInclude Include="user\user\_.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\_constant.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\_data.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\_experience_const.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\_impl.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\_interaction_impl.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\_prelude.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\_user.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\aaa_create.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\aaa_interaction_draw2d.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\aaaa_plain_edit_style.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\box.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\button.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\call_message_handler_task.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\check_box.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\control_descriptor.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\control_event_listener.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\copydesk.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\form.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\form_callback.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\frame.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\graphics_call.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\interaction.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\interaction_child.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\interaction_impl.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\interaction_layout.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\interaction_graphics_thread.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\interaction_scaler.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\interaction_thread.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\keyboard.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\main_window.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\message_box.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\notify_icon.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\notify_icon_listener.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\notify_icon_mm.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\plain_edit.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\plain_text_data.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\prototype_impl.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\fps_interest.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\progress.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\range.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\scroll.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\scroll_bar.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\shell.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\still.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\style.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\system.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\tool_window.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\user.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\wait_cursor.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\windowing.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\menu\_menu.h">
-      <Filter>Header Files\user\menu</Filter>
+      <Filter>Source Files\user\menu</Filter>
     </ClInclude>
     <ClInclude Include="user\menu\menu_command.h">
-      <Filter>Header Files\user\menu</Filter>
+      <Filter>Source Files\user\menu</Filter>
     </ClInclude>
     <ClInclude Include="user\appearance\still.h">
-      <Filter>Header Files\user\appearance</Filter>
+      <Filter>Source Files\user\appearance</Filter>
     </ClInclude>
     <ClInclude Include="user\appearance\button.h">
-      <Filter>Header Files\user\appearance</Filter>
+      <Filter>Source Files\user\appearance</Filter>
     </ClInclude>
     <ClInclude Include="user\appearance\appearance.h">
-      <Filter>Header Files\user\appearance</Filter>
+      <Filter>Source Files\user\appearance</Filter>
     </ClInclude>
     <ClInclude Include="user\appearance\_appearance.h">
-      <Filter>Header Files\user\appearance</Filter>
+      <Filter>Source Files\user\appearance</Filter>
     </ClInclude>
     <ClInclude Include="user\appearance\_.h">
-      <Filter>Header Files\user\appearance</Filter>
+      <Filter>Source Files\user\appearance</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\host.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="hardware\devices.h">
-      <Filter>Header Files\hardware</Filter>
+      <Filter>Source Files\hardware</Filter>
     </ClInclude>
     <ClInclude Include="hardware\device_listener.h">
-      <Filter>Header Files\hardware</Filter>
+      <Filter>Source Files\hardware</Filter>
     </ClInclude>
     <ClInclude Include="windowing\text_editor_interface.h">
-      <Filter>Header Files\windowing</Filter>
+      <Filter>Source Files\windowing</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\holder.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\holdee.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\write_text\_shape.h">
-      <Filter>Header Files\graphics\write_text</Filter>
+      <Filter>Source Files\graphics\write_text</Filter>
     </ClInclude>
     <ClInclude Include="graphics\write_text\text_metric.h">
-      <Filter>Header Files\graphics\write_text</Filter>
+      <Filter>Source Files\graphics\write_text</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\region_shape.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\path_shape.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\path_simple_optimization.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="windowing\sandbox\window.h">
-      <Filter>Header Files\windowing\sandbox</Filter>
+      <Filter>Source Files\windowing\sandbox</Filter>
     </ClInclude>
     <ClInclude Include="aaa_library.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="graphics\draw2d\path_optimization.h">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </ClInclude>
     <ClInclude Include="graphics\gpu\shader.h">
-      <Filter>Header Files\graphics\gpu</Filter>
+      <Filter>Source Files\graphics\gpu</Filter>
     </ClInclude>
     <ClInclude Include="graphics\gpu\render.h">
-      <Filter>Header Files\graphics\gpu</Filter>
+      <Filter>Source Files\graphics\gpu</Filter>
     </ClInclude>
     <ClInclude Include="graphics\gpu\program.h">
-      <Filter>Header Files\graphics\gpu</Filter>
+      <Filter>Source Files\graphics\gpu</Filter>
     </ClInclude>
     <ClInclude Include="graphics\gpu\object.h">
-      <Filter>Header Files\graphics\gpu</Filter>
+      <Filter>Source Files\graphics\gpu</Filter>
     </ClInclude>
     <ClInclude Include="graphics\gpu\context.h">
-      <Filter>Header Files\graphics\gpu</Filter>
+      <Filter>Source Files\graphics\gpu</Filter>
     </ClInclude>
     <ClInclude Include="graphics\gpu\buffer.h">
-      <Filter>Header Files\graphics\gpu</Filter>
+      <Filter>Source Files\graphics\gpu</Filter>
     </ClInclude>
     <ClInclude Include="graphics\gpu\approach.h">
-      <Filter>Header Files\graphics\gpu</Filter>
+      <Filter>Source Files\graphics\gpu</Filter>
     </ClInclude>
     <ClInclude Include="graphics\gpu\aaaa_gpu.h">
-      <Filter>Header Files\graphics\gpu</Filter>
+      <Filter>Source Files\graphics\gpu</Filter>
     </ClInclude>
     <ClInclude Include="graphics\gpu\_constant.h">
-      <Filter>Header Files\graphics\gpu</Filter>
+      <Filter>Source Files\graphics\gpu</Filter>
     </ClInclude>
     <ClInclude Include="graphics\gpu\_.h">
-      <Filter>Header Files\graphics\gpu</Filter>
+      <Filter>Source Files\graphics\gpu</Filter>
     </ClInclude>
     <ClInclude Include="user\user\form_handler.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="windowing\sandbox\windowing.h">
-      <Filter>Header Files\windowing\sandbox</Filter>
+      <Filter>Source Files\windowing\sandbox</Filter>
     </ClInclude>
     <ClInclude Include="user\user\scroll_base.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\scroll_base_x.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\scroll_base_y.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\scroll_state.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="hardware\device_group.h">
-      <Filter>Header Files\hardware</Filter>
+      <Filter>Source Files\hardware</Filter>
     </ClInclude>
     <ClInclude Include="user\menu\_.h">
-      <Filter>Header Files\user\menu</Filter>
+      <Filter>Source Files\user\menu</Filter>
     </ClInclude>
     <ClInclude Include="user\menu\command.h">
-      <Filter>Header Files\user\menu</Filter>
+      <Filter>Source Files\user\menu</Filter>
     </ClInclude>
     <ClInclude Include="user\menu\track_popup.h">
-      <Filter>Header Files\user\menu</Filter>
+      <Filter>Source Files\user\menu</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="graphics\draw2d\draw2d.inl">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </None>
     <None Include="graphics\draw2d\visual.inl">
-      <Filter>Header Files\graphics\draw2d</Filter>
+      <Filter>Source Files\graphics\draw2d</Filter>
     </None>
     <None Include="inline\aaa_want_to_remove_app_prelude.inl">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </None>
     <None Include="w_aura.def">
       <Filter>Source Files</Filter>

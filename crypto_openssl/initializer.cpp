@@ -62,7 +62,7 @@ namespace crypto_openssl
 
       g_pmapMutex = system()->create_newø< ::map < ::i32, ::pointer < ::parallelization::mutex > > >();
 
-      g_pmutexMap = system()->node()->create_mutex();
+      g_pmutexMap = system()->create_newø<::parallelization::mutex>();
 
       OpenSSL_add_all_digests();
 
@@ -164,7 +164,7 @@ extern "C" void crypto_initializer_locking_function(::i32 mode, ::i32 n, const_c
    if (::crypto_openssl::g_pmapMutex != nullptr && !::crypto_openssl::g_pmapMutex->find(n, pmutex))
    {
 
-      ::crypto_openssl::g_pmapMutex->operator [](n) = ::system()->node()->create_mutex();
+      ::crypto_openssl::g_pmapMutex->operator [](n) = ::system()->create_newø<::parallelization::mutex>();
 
       if (!::crypto_openssl::g_pmapMutex->find(n, pmutex))
       {

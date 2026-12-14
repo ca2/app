@@ -1,6 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
+    <Filter Include="Source Files\inline">
+      <UniqueIdentifier>{491b7cea-5f9c-5c16-b2b4-9c8f5a6797a4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\const">
+      <UniqueIdentifier>{3256bb61-5c61-5dff-a2fc-336cab87b0e0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\include">
+      <UniqueIdentifier>{4c9f6c44-742f-5b14-a7db-f7f03baadffd}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\inline\application">
+      <UniqueIdentifier>{23e134df-634d-52e6-a35e-ae6e38e4adbb}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\inline\console">
+      <UniqueIdentifier>{993cbb51-369f-525c-bfa3-dc7283f1130e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\crypto">
+      <UniqueIdentifier>{f09312ed-c51e-50f4-a025-2ce5663cb0bc}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\inline\implement">
+      <UniqueIdentifier>{46d841dd-229f-5f9c-9820-64c902b3cf4c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\release">
+      <UniqueIdentifier>{441a273b-50cd-5caa-8154-9164b9317b3d}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
     <Filter Include="Source Files">
       <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
       <Extensions>cpp;c;cc;cxx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
@@ -14,84 +40,20 @@
     <Filter Include="Source Files\filesystem\file">
       <UniqueIdentifier>{7164038b-3f76-4ce1-96d5-cc885cbf7871}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
-      <Extensions>h;hpp;hxx;hm;inl;inc;xsd</Extensions>
-    </Filter>
-    <Filter Include="Header Files\user">
-      <UniqueIdentifier>{dc109c06-f55b-48ea-ac46-06302b3262f3}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\filesystem">
-      <UniqueIdentifier>{e735cbc7-6be2-44c9-b19a-0c3d6ee00183}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\filesystem\file">
-      <UniqueIdentifier>{3a2d58e0-3564-457f-ad53-2b26fdc8b2f0}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\database">
-      <UniqueIdentifier>{b8156dfb-d7e5-4c12-8785-572fedf363f7}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\inline">
-      <UniqueIdentifier>{ca5a634b-db67-405b-b94e-e17dbe4fdeeb}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Resource Files">
       <UniqueIdentifier>{884e337b-3347-4863-8d95-d6b0a4245427}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\filesystem\fs">
       <UniqueIdentifier>{3dbb64e5-0f7f-4246-9de1-8b9aef3918e4}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\filesystem\fs">
-      <UniqueIdentifier>{cc48579c-af6d-48d0-80e4-57089dd8fdc3}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\database">
       <UniqueIdentifier>{533e8db8-72ac-4a56-b24d-f60871d5c7e5}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\include">
-      <UniqueIdentifier>{0c0346ef-bd1c-4a0a-85b1-cfd8ef8ec242}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\platform">
-      <UniqueIdentifier>{6e6bef37-2c89-4842-a307-c57af04f938f}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\message">
       <UniqueIdentifier>{48da4faa-4f0b-434e-9dba-afad51502203}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\platform">
       <UniqueIdentifier>{0700aa41-3b42-4581-ab4a-a8dc6683d8a6}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\inline\application">
-      <UniqueIdentifier>{a9eadea7-9e66-4c8b-91a6-38b7ed88e8cf}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\inline\console">
-      <UniqueIdentifier>{b02501a0-3913-4e17-bb27-ebe27d6ed3d6}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\message">
-      <UniqueIdentifier>{72a8e348-e895-499d-ba3f-cc827b1debd8}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\crypto">
-      <UniqueIdentifier>{2c023ae4-19da-43f2-98ec-7bd160bb2def}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\inline\implement">
-      <UniqueIdentifier>{78f8d54c-d7ac-45af-8d44-3331413b29d7}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\progress">
-      <UniqueIdentifier>{f1b2880e-2015-4295-84bc-e2996bcfa2d5}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\parallelization">
-      <UniqueIdentifier>{3b04ff9f-5bd9-45cc-afe3-93cb56f5f110}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\networking">
-      <UniqueIdentifier>{fc08dbdc-01f3-40e9-8435-562970350cfe}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\networking\http">
-      <UniqueIdentifier>{636db5f4-992b-455c-96e6-ea8abeba2c36}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\networking\sockets">
-      <UniqueIdentifier>{4401cdee-0d5d-4c4f-a403-51b21ef6c686}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\networking\sockets\base">
-      <UniqueIdentifier>{a222d2e1-afb1-4445-83d0-ebab01df8741}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\networking\sockets\http">
-      <UniqueIdentifier>{71f979a2-c1aa-43c2-8776-57ee4508df8e}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\networking">
       <UniqueIdentifier>{8b262521-2560-453a-a362-71363e835ffa}</UniqueIdentifier>
@@ -117,9 +79,6 @@
     <Filter Include="Source Files\handler">
       <UniqueIdentifier>{8c14af4a-58b5-448e-98d3-17f2a2ec8244}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\handler">
-      <UniqueIdentifier>{9de9273b-1c23-4a67-a244-075fc3af4d01}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\progress">
       <UniqueIdentifier>{574c34b0-e44d-40e8-b3fb-f394aeda9cd6}</UniqueIdentifier>
     </Filter>
@@ -129,32 +88,17 @@
     <Filter Include="Source Files\networking\netserver">
       <UniqueIdentifier>{a2e7fd7d-f1c0-41cd-bf69-42ef4051a45f}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\networking\sockets\basic">
-      <UniqueIdentifier>{32ce7c72-1d5d-4ee7-b122-4697eeebb693}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\networking\sockets\basic">
       <UniqueIdentifier>{1212e98f-1831-4af5-87e5-81436dae8de9}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\networking\sockets\dns">
       <UniqueIdentifier>{8ab1c43a-26b8-4bac-a94b-6131dffacb7a}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\constant">
-      <UniqueIdentifier>{d1dc7140-9c26-4249-9bf3-84fc6fbb92d7}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\networking\netserver">
-      <UniqueIdentifier>{cf4955de-5e95-45fe-a0c0-fe9ab11c19e9}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\interprocess">
       <UniqueIdentifier>{98f51436-08de-4169-b133-f08c1127b1bd}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\interprocess">
-      <UniqueIdentifier>{f3d33445-10ef-44b9-8fe5-4c9813d38d4f}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\networking\application">
       <UniqueIdentifier>{ae674252-3e91-42dd-8676-9f5d2705370b}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\networking\application">
-      <UniqueIdentifier>{1e23e3aa-3240-4461-8387-36514b136828}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\operating_system">
       <UniqueIdentifier>{f2f6a8be-3d42-41e2-8467-699bd80d3a74}</UniqueIdentifier>
@@ -162,29 +106,14 @@
     <Filter Include="Source Files\user\user">
       <UniqueIdentifier>{a26fd52a-9097-4b34-8fff-8160a5e79627}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\user\user">
-      <UniqueIdentifier>{2f71ac51-960c-488f-a584-9946874eccc4}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\input">
       <UniqueIdentifier>{d77a16bf-6871-49ec-87d4-9a936a5e1cc4}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\input">
-      <UniqueIdentifier>{dabf8456-ce9f-474e-979e-aa1119f6f857}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\user\menu">
       <UniqueIdentifier>{b4d1d491-80b0-4676-a1a8-efe46562062d}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\user\menu">
-      <UniqueIdentifier>{36634d76-b0ab-4fbe-bd7c-b52fc2e7e46a}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\networking\sockets\httpd">
-      <UniqueIdentifier>{533eb231-0128-414f-80a4-28c98fce2e81}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\networking\sockets\httpd">
       <UniqueIdentifier>{a62b8d99-510e-44fa-8a41-3f09485af14e}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\innate_ui">
-      <UniqueIdentifier>{5a1bbba6-86cb-48b7-a27e-7736a5bda14a}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\innate_ui">
       <UniqueIdentifier>{07140a3c-3896-49b9-965a-8a3e11eaa3b5}</UniqueIdentifier>
@@ -192,20 +121,8 @@
     <Filter Include="Source Files\windowing">
       <UniqueIdentifier>{fd43cf00-2e93-4b60-bca2-d54094bd0f54}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\release">
-      <UniqueIdentifier>{1a6906fa-8c35-4bf2-bc58-b25cfc385b90}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\windowing">
-      <UniqueIdentifier>{91099477-e364-4f93-ad3b-1302cd207746}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\gpu">
-      <UniqueIdentifier>{98c6301b-c7a8-4576-858c-7cbeb8b20ce1}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\gpu">
       <UniqueIdentifier>{def1e6ac-fcbf-40c1-8ef8-5312128d3e3b}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\graphics">
-      <UniqueIdentifier>{2f671c4f-7da7-4008-940a-ff58db60f16d}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\graphics">
       <UniqueIdentifier>{f76eda88-5099-46dd-b375-137904e54824}</UniqueIdentifier>
@@ -213,892 +130,892 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="filesystem\filesystem.h">
-      <Filter>Header Files\filesystem</Filter>
+      <Filter>Source Files\filesystem</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\file\edit_file.h">
-      <Filter>Header Files\filesystem\file</Filter>
+      <Filter>Source Files\filesystem\file</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\file\set.h">
-      <Filter>Header Files\filesystem\file</Filter>
+      <Filter>Source Files\filesystem\file</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\file\_.h">
-      <Filter>Header Files\filesystem\file</Filter>
+      <Filter>Source Files\filesystem\file</Filter>
     </ClInclude>
     <ClInclude Include="inline\__debug_box_clear_impl.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\__debug_box_set_impl.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\_acid_app_impl.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\fs\_.h">
-      <Filter>Header Files\filesystem\fs</Filter>
+      <Filter>Source Files\filesystem\fs</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\fs\_fs.h">
-      <Filter>Header Files\filesystem\fs</Filter>
+      <Filter>Source Files\filesystem\fs</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\fs\data.h">
-      <Filter>Header Files\filesystem\fs</Filter>
+      <Filter>Source Files\filesystem\fs</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\fs\fs.h">
-      <Filter>Header Files\filesystem\fs</Filter>
+      <Filter>Source Files\filesystem\fs</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\fs\ifs.h">
-      <Filter>Header Files\filesystem\fs</Filter>
+      <Filter>Source Files\filesystem\fs</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\fs\ifs_file.h">
-      <Filter>Header Files\filesystem\fs</Filter>
+      <Filter>Source Files\filesystem\fs</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\fs\item.h">
-      <Filter>Header Files\filesystem\fs</Filter>
+      <Filter>Source Files\filesystem\fs</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\fs\item_array.h">
-      <Filter>Header Files\filesystem\fs</Filter>
+      <Filter>Source Files\filesystem\fs</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\fs\link.h">
-      <Filter>Header Files\filesystem\fs</Filter>
+      <Filter>Source Files\filesystem\fs</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\fs\net.h">
-      <Filter>Header Files\filesystem\fs</Filter>
+      <Filter>Source Files\filesystem\fs</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\fs\remote_native_file.h">
-      <Filter>Header Files\filesystem\fs</Filter>
+      <Filter>Source Files\filesystem\fs</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\fs\remote_native_fs.h">
-      <Filter>Header Files\filesystem\fs</Filter>
+      <Filter>Source Files\filesystem\fs</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\fs\set.h">
-      <Filter>Header Files\filesystem\fs</Filter>
+      <Filter>Source Files\filesystem\fs</Filter>
     </ClInclude>
     <ClInclude Include="inline\_draw2d_impl.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="const\id.h">
-      <Filter>Header Files\constant</Filter>
+      <Filter>Source Files\const</Filter>
     </ClInclude>
     <ClInclude Include="const\impact.h">
-      <Filter>Header Files\constant</Filter>
+      <Filter>Source Files\const</Filter>
     </ClInclude>
     <ClInclude Include="const\status.h">
-      <Filter>Header Files\constant</Filter>
+      <Filter>Source Files\const</Filter>
     </ClInclude>
     <ClInclude Include="const\status_range_authentication.h">
-      <Filter>Header Files\constant</Filter>
+      <Filter>Source Files\const</Filter>
     </ClInclude>
     <ClInclude Include="const\timer.h">
-      <Filter>Header Files\constant</Filter>
+      <Filter>Source Files\const</Filter>
     </ClInclude>
     <ClInclude Include="include\_.h">
-      <Filter>Header Files\include</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\_c_bridge.h">
-      <Filter>Header Files\include</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\objc.h">
-      <Filter>Header Files\include</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\objcpp.h">
-      <Filter>Header Files\include</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\winrt.h">
-      <Filter>Header Files\include</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="_.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="include\_include.h">
-      <Filter>Header Files\include</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="platform\app_launcher.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\application.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\application_heap.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\application_impl.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\application_signal_details.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\assert_running_task.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\session.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\system.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\_impl.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="platform\console_application.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\context.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\display.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\launcher.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\log.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\os_history.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\savings.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\shell_launcher.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="aaa_user.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="platform\_platform.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="aaa__defer.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="inline\application\windows.h">
-      <Filter>Header Files\inline\application</Filter>
+      <Filter>Source Files\inline\application</Filter>
     </ClInclude>
     <ClInclude Include="inline\application\universal_windows.h">
-      <Filter>Header Files\inline\application</Filter>
+      <Filter>Source Files\inline\application</Filter>
     </ClInclude>
     <ClInclude Include="inline\application\linux.h">
-      <Filter>Header Files\inline\application</Filter>
+      <Filter>Source Files\inline\application</Filter>
     </ClInclude>
     <ClInclude Include="inline\application\macos.h">
-      <Filter>Header Files\inline\application</Filter>
+      <Filter>Source Files\inline\application</Filter>
     </ClInclude>
     <ClInclude Include="inline\application.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\application_common.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\_app_impl1.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\_application.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\_new_impl.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\library.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\_console_old.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\console.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\console\linux.h">
-      <Filter>Header Files\inline\console</Filter>
+      <Filter>Source Files\inline\console</Filter>
     </ClInclude>
     <ClInclude Include="inline\console\windows.h">
-      <Filter>Header Files\inline\console</Filter>
+      <Filter>Source Files\inline\console</Filter>
     </ClInclude>
     <ClInclude Include="inline\console_common.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="const\thread.h">
-      <Filter>Header Files\constant</Filter>
+      <Filter>Source Files\const</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\file\_data.h">
-      <Filter>Header Files\filesystem\file</Filter>
+      <Filter>Source Files\filesystem\file</Filter>
     </ClInclude>
     <ClInclude Include="aaa_astr.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="aaa_console_slim.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="aaa_console.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="database\_.h">
-      <Filter>Header Files\database</Filter>
+      <Filter>Source Files\database</Filter>
     </ClInclude>
     <ClInclude Include="database\_impl.h">
-      <Filter>Header Files\database</Filter>
+      <Filter>Source Files\database</Filter>
     </ClInclude>
     <ClInclude Include="database\change_event.h">
-      <Filter>Header Files\database</Filter>
+      <Filter>Source Files\database</Filter>
     </ClInclude>
     <ClInclude Include="database\client.h">
-      <Filter>Header Files\database</Filter>
+      <Filter>Source Files\database</Filter>
     </ClInclude>
     <ClInclude Include="database\const.h">
-      <Filter>Header Files\database</Filter>
+      <Filter>Source Files\database</Filter>
     </ClInclude>
     <ClInclude Include="database\key.h">
-      <Filter>Header Files\database</Filter>
+      <Filter>Source Files\database</Filter>
     </ClInclude>
     <ClInclude Include="database\selection.h">
-      <Filter>Header Files\database</Filter>
+      <Filter>Source Files\database</Filter>
     </ClInclude>
     <ClInclude Include="database\selection_item.h">
-      <Filter>Header Files\database</Filter>
+      <Filter>Source Files\database</Filter>
     </ClInclude>
     <ClInclude Include="database\server.h">
-      <Filter>Header Files\database</Filter>
+      <Filter>Source Files\database</Filter>
     </ClInclude>
     <ClInclude Include="database\stringhelper.h">
-      <Filter>Header Files\database</Filter>
+      <Filter>Source Files\database</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\file\html_file.h">
-      <Filter>Header Files\filesystem\file</Filter>
+      <Filter>Source Files\filesystem\file</Filter>
     </ClInclude>
     <ClInclude Include="message\_.h">
-      <Filter>Header Files\message</Filter>
+      <Filter>Source Files\message</Filter>
     </ClInclude>
     <ClInclude Include="message\_impl.h">
-      <Filter>Header Files\message</Filter>
+      <Filter>Source Files\message</Filter>
     </ClInclude>
     <ClInclude Include="message\_message.h">
-      <Filter>Header Files\message</Filter>
+      <Filter>Source Files\message</Filter>
     </ClInclude>
     <ClInclude Include="message\base.h">
-      <Filter>Header Files\message</Filter>
+      <Filter>Source Files\message</Filter>
     </ClInclude>
     <ClInclude Include="message\channel.h">
-      <Filter>Header Files\message</Filter>
+      <Filter>Source Files\message</Filter>
     </ClInclude>
     <ClInclude Include="message\command_ui_probe.h">
-      <Filter>Header Files\message</Filter>
+      <Filter>Source Files\message</Filter>
     </ClInclude>
     <ClInclude Include="message\const.h">
-      <Filter>Header Files\message</Filter>
+      <Filter>Source Files\message</Filter>
     </ClInclude>
     <ClInclude Include="message\cross_windows.h">
-      <Filter>Header Files\message</Filter>
+      <Filter>Source Files\message</Filter>
     </ClInclude>
     <ClInclude Include="message\definition.h">
-      <Filter>Header Files\message</Filter>
+      <Filter>Source Files\message</Filter>
     </ClInclude>
     <ClInclude Include="message\global.h">
-      <Filter>Header Files\message</Filter>
+      <Filter>Source Files\message</Filter>
     </ClInclude>
     <ClInclude Include="message\listener_pointer_array.h">
-      <Filter>Header Files\message</Filter>
+      <Filter>Source Files\message</Filter>
     </ClInclude>
     <ClInclude Include="message\receiver.h">
-      <Filter>Header Files\message</Filter>
+      <Filter>Source Files\message</Filter>
     </ClInclude>
     <ClInclude Include="message\route.h">
-      <Filter>Header Files\message</Filter>
+      <Filter>Source Files\message</Filter>
     </ClInclude>
     <ClInclude Include="platform\history.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="message\aaa_timer.h">
-      <Filter>Header Files\message</Filter>
+      <Filter>Source Files\message</Filter>
     </ClInclude>
     <ClInclude Include="message\application.h">
-      <Filter>Header Files\message</Filter>
+      <Filter>Source Files\message</Filter>
     </ClInclude>
     <ClInclude Include="const\charset.h">
-      <Filter>Header Files\constant</Filter>
+      <Filter>Source Files\const</Filter>
     </ClInclude>
     <ClInclude Include="platform\machine_event_central.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\machine_event_data.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\machine_event.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="crypto\hasher.h">
-      <Filter>Header Files\crypto</Filter>
+      <Filter>Source Files\crypto</Filter>
     </ClInclude>
     <ClInclude Include="crypto\crypto.h">
-      <Filter>Header Files\crypto</Filter>
+      <Filter>Source Files\crypto</Filter>
     </ClInclude>
     <ClInclude Include="crypto\_crypto.h">
-      <Filter>Header Files\crypto</Filter>
+      <Filter>Source Files\crypto</Filter>
     </ClInclude>
     <ClInclude Include="crypto\_.h">
-      <Filter>Header Files\crypto</Filter>
+      <Filter>Source Files\crypto</Filter>
     </ClInclude>
     <ClInclude Include="crypto\rsa.h">
-      <Filter>Header Files\crypto</Filter>
+      <Filter>Source Files\crypto</Filter>
     </ClInclude>
     <ClInclude Include="crypto\hasher_algorithm.h">
-      <Filter>Header Files\crypto</Filter>
+      <Filter>Source Files\crypto</Filter>
     </ClInclude>
     <ClInclude Include="const\aaa_simple_command.h">
-      <Filter>Header Files\constant</Filter>
+      <Filter>Source Files\const</Filter>
     </ClInclude>
     <ClInclude Include="parallelization\_.h">
-      <Filter>Header Files\parallelization</Filter>
+      <Filter>Source Files\parallelization</Filter>
     </ClInclude>
     <ClInclude Include="parallelization\_impl.h">
-      <Filter>Header Files\parallelization</Filter>
+      <Filter>Source Files\parallelization</Filter>
     </ClInclude>
     <ClInclude Include="parallelization\aaa_pred_procedure.h">
-      <Filter>Header Files\parallelization</Filter>
+      <Filter>Source Files\parallelization</Filter>
     </ClInclude>
     <ClInclude Include="parallelization\common.h">
-      <Filter>Header Files\parallelization</Filter>
+      <Filter>Source Files\parallelization</Filter>
     </ClInclude>
     <ClInclude Include="parallelization\create_thread.h">
-      <Filter>Header Files\parallelization</Filter>
+      <Filter>Source Files\parallelization</Filter>
     </ClInclude>
     <ClInclude Include="parallelization\data.h">
-      <Filter>Header Files\parallelization</Filter>
+      <Filter>Source Files\parallelization</Filter>
     </ClInclude>
     <ClInclude Include="parallelization\delay_thread.h">
-      <Filter>Header Files\parallelization</Filter>
+      <Filter>Source Files\parallelization</Filter>
     </ClInclude>
     <ClInclude Include="parallelization\fork.h">
-      <Filter>Header Files\parallelization</Filter>
+      <Filter>Source Files\parallelization</Filter>
     </ClInclude>
     <ClInclude Include="parallelization\handler_manager.h">
-      <Filter>Header Files\parallelization</Filter>
+      <Filter>Source Files\parallelization</Filter>
     </ClInclude>
     <ClInclude Include="parallelization\retry.h">
-      <Filter>Header Files\parallelization</Filter>
+      <Filter>Source Files\parallelization</Filter>
     </ClInclude>
     <ClInclude Include="parallelization\retry_multi_lock.h">
-      <Filter>Header Files\parallelization</Filter>
+      <Filter>Source Files\parallelization</Filter>
     </ClInclude>
     <ClInclude Include="parallelization\retry_single_lock.h">
-      <Filter>Header Files\parallelization</Filter>
+      <Filter>Source Files\parallelization</Filter>
     </ClInclude>
     <ClInclude Include="parallelization\service_status.h">
-      <Filter>Header Files\parallelization</Filter>
+      <Filter>Source Files\parallelization</Filter>
     </ClInclude>
     <ClInclude Include="parallelization\thread.h">
-      <Filter>Header Files\parallelization</Filter>
+      <Filter>Source Files\parallelization</Filter>
     </ClInclude>
     <ClInclude Include="parallelization\thread_impl.h">
-      <Filter>Header Files\parallelization</Filter>
+      <Filter>Source Files\parallelization</Filter>
     </ClInclude>
     <ClInclude Include="parallelization\thread_os.h">
-      <Filter>Header Files\parallelization</Filter>
+      <Filter>Source Files\parallelization</Filter>
     </ClInclude>
     <ClInclude Include="parallelization\threading.h">
-      <Filter>Header Files\parallelization</Filter>
+      <Filter>Source Files\parallelization</Filter>
     </ClInclude>
     <ClInclude Include="parallelization\tools.h">
-      <Filter>Header Files\parallelization</Filter>
+      <Filter>Source Files\parallelization</Filter>
     </ClInclude>
     <ClInclude Include="platform\node.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="message\command.h">
-      <Filter>Header Files\message</Filter>
+      <Filter>Source Files\message</Filter>
     </ClInclude>
     <ClInclude Include="message\handler.h">
-      <Filter>Header Files\message</Filter>
+      <Filter>Source Files\message</Filter>
     </ClInclude>
     <ClInclude Include="message\predicate_handler.h">
-      <Filter>Header Files\message</Filter>
+      <Filter>Source Files\message</Filter>
     </ClInclude>
     <ClInclude Include="message\handler_item.h">
-      <Filter>Header Files\message</Filter>
+      <Filter>Source Files\message</Filter>
     </ClInclude>
     <ClInclude Include="parallelization\service.h">
-      <Filter>Header Files\parallelization</Filter>
+      <Filter>Source Files\parallelization</Filter>
     </ClInclude>
     <ClInclude Include="parallelization\service_handler.h">
-      <Filter>Header Files\parallelization</Filter>
+      <Filter>Source Files\parallelization</Filter>
     </ClInclude>
     <ClInclude Include="inline\implement\windows.h">
-      <Filter>Header Files\inline\implement</Filter>
+      <Filter>Source Files\inline\implement</Filter>
     </ClInclude>
     <ClInclude Include="inline\implement\ansi.h">
-      <Filter>Header Files\inline\implement</Filter>
+      <Filter>Source Files\inline\implement</Filter>
     </ClInclude>
     <ClInclude Include="platform\create.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="crypto\initializer.h">
-      <Filter>Header Files\crypto</Filter>
+      <Filter>Source Files\crypto</Filter>
     </ClInclude>
     <ClInclude Include="progress\progress.h">
-      <Filter>Header Files\progress</Filter>
+      <Filter>Source Files\progress</Filter>
     </ClInclude>
     <ClInclude Include="progress\_.h">
-      <Filter>Header Files\progress</Filter>
+      <Filter>Source Files\progress</Filter>
     </ClInclude>
     <ClInclude Include="progress\listener.h">
-      <Filter>Header Files\progress</Filter>
+      <Filter>Source Files\progress</Filter>
     </ClInclude>
     <ClInclude Include="progress\integer.h">
-      <Filter>Header Files\progress</Filter>
+      <Filter>Source Files\progress</Filter>
     </ClInclude>
     <ClInclude Include="progress\real.h">
-      <Filter>Header Files\progress</Filter>
+      <Filter>Source Files\progress</Filter>
     </ClInclude>
     <ClInclude Include="networking\_.h">
-      <Filter>Header Files\networking</Filter>
+      <Filter>Source Files\networking</Filter>
     </ClInclude>
     <ClInclude Include="networking\address.h">
-      <Filter>Header Files\networking</Filter>
+      <Filter>Source Files\networking</Filter>
     </ClInclude>
     <ClInclude Include="networking\networking.h">
-      <Filter>Header Files\networking</Filter>
+      <Filter>Source Files\networking</Filter>
     </ClInclude>
     <ClInclude Include="networking\email.h">
-      <Filter>Header Files\networking</Filter>
+      <Filter>Source Files\networking</Filter>
     </ClInclude>
     <ClInclude Include="networking\email_address.h">
-      <Filter>Header Files\networking</Filter>
+      <Filter>Source Files\networking</Filter>
     </ClInclude>
     <ClInclude Include="networking\ip_enum.h">
-      <Filter>Header Files\networking</Filter>
+      <Filter>Source Files\networking</Filter>
     </ClInclude>
     <ClInclude Include="networking\open_weather_city.h">
-      <Filter>Header Files\networking</Filter>
+      <Filter>Source Files\networking</Filter>
     </ClInclude>
     <ClInclude Include="networking\port_forward.h">
-      <Filter>Header Files\networking</Filter>
+      <Filter>Source Files\networking</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\_.h">
-      <Filter>Header Files\networking\sockets</Filter>
+      <Filter>Source Files\networking\sockets</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\_sockets.h">
-      <Filter>Header Files\networking\sockets</Filter>
+      <Filter>Source Files\networking\sockets</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\http_batch_buffer.h">
-      <Filter>Header Files\networking\sockets</Filter>
+      <Filter>Source Files\networking\sockets</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\http_buffer.h">
-      <Filter>Header Files\networking\sockets</Filter>
+      <Filter>Source Files\networking\sockets</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\link_in_socket.h">
-      <Filter>Header Files\networking\sockets</Filter>
+      <Filter>Source Files\networking\sockets</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\link_out_socket.h">
-      <Filter>Header Files\networking\sockets</Filter>
+      <Filter>Source Files\networking\sockets</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\logger.h">
-      <Filter>Header Files\networking\sockets</Filter>
+      <Filter>Source Files\networking\sockets</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\transfer_socket.h">
-      <Filter>Header Files\networking\sockets</Filter>
+      <Filter>Source Files\networking\sockets</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\websocket_client.h">
-      <Filter>Header Files\networking\sockets</Filter>
+      <Filter>Source Files\networking\sockets</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\http\_.h">
-      <Filter>Header Files\networking\sockets\http</Filter>
+      <Filter>Source Files\networking\sockets\http</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\http\client_socket.h">
-      <Filter>Header Files\networking\sockets\http</Filter>
+      <Filter>Source Files\networking\sockets\http</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\http\debug_socket.h">
-      <Filter>Header Files\networking\sockets\http</Filter>
+      <Filter>Source Files\networking\sockets\http</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\http\get_socket.h">
-      <Filter>Header Files\networking\sockets\http</Filter>
+      <Filter>Source Files\networking\sockets\http</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\http\base_socket.h">
-      <Filter>Header Files\networking\sockets\http</Filter>
+      <Filter>Source Files\networking\sockets\http</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\http\post_socket.h">
-      <Filter>Header Files\networking\sockets\http</Filter>
+      <Filter>Source Files\networking\sockets\http</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\http\put_socket.h">
-      <Filter>Header Files\networking\sockets\http</Filter>
+      <Filter>Source Files\networking\sockets\http</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\http\http_session.h">
-      <Filter>Header Files\networking\sockets\http</Filter>
+      <Filter>Source Files\networking\sockets\http</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\http\http_socket.h">
-      <Filter>Header Files\networking\sockets\http</Filter>
+      <Filter>Source Files\networking\sockets\http</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\http\http_tunnel.h">
-      <Filter>Header Files\networking\sockets\http</Filter>
+      <Filter>Source Files\networking\sockets\http</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\base\base_socket.h">
-      <Filter>Header Files\networking\sockets\base</Filter>
+      <Filter>Source Files\networking\sockets\base</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\base\base_socket_handler.h">
-      <Filter>Header Files\networking\sockets\base</Filter>
+      <Filter>Source Files\networking\sockets\base</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\base\pooled_socket_thread.h">
-      <Filter>Header Files\networking\sockets\base</Filter>
+      <Filter>Source Files\networking\sockets\base</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\base\socket_thread.h">
-      <Filter>Header Files\networking\sockets\base</Filter>
+      <Filter>Source Files\networking\sockets\base</Filter>
     </ClInclude>
     <ClInclude Include="platform\api.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\api_client.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="aaa_application.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="platform\app_consumer.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="handler\signal.h">
-      <Filter>Header Files\handler</Filter>
+      <Filter>Source Files\handler</Filter>
     </ClInclude>
     <ClInclude Include="handler\promise1.h">
-      <Filter>Header Files\handler</Filter>
+      <Filter>Source Files\handler</Filter>
     </ClInclude>
     <ClInclude Include="handler\promise.h">
-      <Filter>Header Files\handler</Filter>
+      <Filter>Source Files\handler</Filter>
     </ClInclude>
     <ClInclude Include="handler\aaa_predicate.h">
-      <Filter>Header Files\handler</Filter>
+      <Filter>Source Files\handler</Filter>
     </ClInclude>
     <ClInclude Include="handler\manager.h">
-      <Filter>Header Files\handler</Filter>
+      <Filter>Source Files\handler</Filter>
     </ClInclude>
     <ClInclude Include="handler\context.h">
-      <Filter>Header Files\handler</Filter>
+      <Filter>Source Files\handler</Filter>
     </ClInclude>
     <ClInclude Include="handler\_impl.h">
-      <Filter>Header Files\handler</Filter>
+      <Filter>Source Files\handler</Filter>
     </ClInclude>
     <ClInclude Include="handler\_.h">
-      <Filter>Header Files\handler</Filter>
+      <Filter>Source Files\handler</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\sockets.h">
-      <Filter>Header Files\networking\sockets</Filter>
+      <Filter>Source Files\networking\sockets</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\basic\_.h">
-      <Filter>Header Files\networking\sockets\basic</Filter>
+      <Filter>Source Files\networking\sockets\basic</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\basic\listen_socket.h">
-      <Filter>Header Files\networking\sockets\basic</Filter>
+      <Filter>Source Files\networking\sockets\basic</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\basic\net.h">
-      <Filter>Header Files\networking\sockets\basic</Filter>
+      <Filter>Source Files\networking\sockets\basic</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\basic\sctp_socket.h">
-      <Filter>Header Files\networking\sockets\basic</Filter>
+      <Filter>Source Files\networking\sockets\basic</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\basic\socket.h">
-      <Filter>Header Files\networking\sockets\basic</Filter>
+      <Filter>Source Files\networking\sockets\basic</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\basic\socket_handler.h">
-      <Filter>Header Files\networking\sockets\basic</Filter>
+      <Filter>Source Files\networking\sockets\basic</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\basic\stream_socket.h">
-      <Filter>Header Files\networking\sockets\basic</Filter>
+      <Filter>Source Files\networking\sockets\basic</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\basic\sync_socket_handler.h">
-      <Filter>Header Files\networking\sockets\basic</Filter>
+      <Filter>Source Files\networking\sockets\basic</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\basic\tcp_socket.h">
-      <Filter>Header Files\networking\sockets\basic</Filter>
+      <Filter>Source Files\networking\sockets\basic</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\basic\tls_socket.h">
-      <Filter>Header Files\networking\sockets\basic</Filter>
+      <Filter>Source Files\networking\sockets\basic</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\basic\udp_socket.h">
-      <Filter>Header Files\networking\sockets\basic</Filter>
+      <Filter>Source Files\networking\sockets\basic</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\socket_id_list.h">
-      <Filter>Header Files\networking\sockets</Filter>
+      <Filter>Source Files\networking\sockets</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\config.h">
-      <Filter>Header Files\networking\sockets</Filter>
+      <Filter>Source Files\networking\sockets</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\_strconv.h">
-      <Filter>Header Files\networking\sockets</Filter>
+      <Filter>Source Files\networking\sockets</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\_component.h">
-      <Filter>Header Files\networking\sockets</Filter>
+      <Filter>Source Files\networking\sockets</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\_1.h">
-      <Filter>Header Files\networking\sockets</Filter>
+      <Filter>Source Files\networking\sockets</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\basic\tcp_socket_impl.h">
-      <Filter>Header Files\networking\sockets\basic</Filter>
+      <Filter>Source Files\networking\sockets\basic</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\file\_constant.h">
-      <Filter>Header Files\filesystem\file</Filter>
+      <Filter>Source Files\filesystem\file</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\_.h">
-      <Filter>Header Files\filesystem</Filter>
+      <Filter>Source Files\filesystem</Filter>
     </ClInclude>
     <ClInclude Include="networking\netserver\incoming_socket_thread.h">
-      <Filter>Header Files\networking\netserver</Filter>
+      <Filter>Source Files\networking\netserver</Filter>
     </ClInclude>
     <ClInclude Include="networking\netserver\socket_handler.h">
-      <Filter>Header Files\networking\netserver</Filter>
+      <Filter>Source Files\networking\netserver</Filter>
     </ClInclude>
     <ClInclude Include="networking\netserver\incoming_socket.h">
-      <Filter>Header Files\networking\netserver</Filter>
+      <Filter>Source Files\networking\netserver</Filter>
     </ClInclude>
     <ClInclude Include="networking\netserver\_.h">
-      <Filter>Header Files\networking\netserver</Filter>
+      <Filter>Source Files\networking\netserver</Filter>
     </ClInclude>
     <ClInclude Include="interprocess\task.h">
-      <Filter>Header Files\interprocess</Filter>
+      <Filter>Source Files\interprocess</Filter>
     </ClInclude>
     <ClInclude Include="interprocess\target.h">
-      <Filter>Header Files\interprocess</Filter>
+      <Filter>Source Files\interprocess</Filter>
     </ClInclude>
     <ClInclude Include="interprocess\communication.h">
-      <Filter>Header Files\interprocess</Filter>
+      <Filter>Source Files\interprocess</Filter>
     </ClInclude>
     <ClInclude Include="interprocess\channel.h">
-      <Filter>Header Files\interprocess</Filter>
+      <Filter>Source Files\interprocess</Filter>
     </ClInclude>
     <ClInclude Include="interprocess\caller.h">
-      <Filter>Header Files\interprocess</Filter>
+      <Filter>Source Files\interprocess</Filter>
     </ClInclude>
     <ClInclude Include="interprocess\call.h">
-      <Filter>Header Files\interprocess</Filter>
+      <Filter>Source Files\interprocess</Filter>
     </ClInclude>
     <ClInclude Include="interprocess\base.h">
-      <Filter>Header Files\interprocess</Filter>
+      <Filter>Source Files\interprocess</Filter>
     </ClInclude>
     <ClInclude Include="interprocess\_.h">
-      <Filter>Header Files\interprocess</Filter>
+      <Filter>Source Files\interprocess</Filter>
     </ClInclude>
     <ClInclude Include="database\_binary_stream.h">
-      <Filter>Header Files\database</Filter>
+      <Filter>Source Files\database</Filter>
     </ClInclude>
     <ClInclude Include="database\stream.h">
-      <Filter>Header Files\database</Filter>
+      <Filter>Source Files\database</Filter>
     </ClInclude>
     <ClInclude Include="platform\_.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="networking\application\application_socket.h">
-      <Filter>Header Files\networking\application</Filter>
+      <Filter>Source Files\networking\application</Filter>
     </ClInclude>
     <ClInclude Include="networking\application\application_handler.h">
-      <Filter>Header Files\networking\application</Filter>
+      <Filter>Source Files\networking\application</Filter>
     </ClInclude>
     <ClInclude Include="networking\application\application.h">
-      <Filter>Header Files\networking\application</Filter>
+      <Filter>Source Files\networking\application</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\file\action.h">
-      <Filter>Header Files\filesystem\file</Filter>
+      <Filter>Source Files\filesystem\file</Filter>
     </ClInclude>
     <ClInclude Include="constant\idpool.h">
-      <Filter>Header Files\constant</Filter>
+      <Filter>Source Files\constant</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\file\listener.h">
-      <Filter>Header Files\filesystem\file</Filter>
+      <Filter>Source Files\filesystem\file</Filter>
     </ClInclude>
     <ClInclude Include="networking\http\transaction.h">
-      <Filter>Header Files\networking\http</Filter>
+      <Filter>Source Files\networking\http</Filter>
     </ClInclude>
     <ClInclude Include="networking\http\stream.h">
-      <Filter>Header Files\networking\http</Filter>
+      <Filter>Source Files\networking\http</Filter>
     </ClInclude>
     <ClInclude Include="networking\http\status.h">
-      <Filter>Header Files\networking\http</Filter>
+      <Filter>Source Files\networking\http</Filter>
     </ClInclude>
     <ClInclude Include="networking\http\message.h">
-      <Filter>Header Files\networking\http</Filter>
+      <Filter>Source Files\networking\http</Filter>
     </ClInclude>
     <ClInclude Include="networking\http\response.h">
-      <Filter>Header Files\networking\http</Filter>
+      <Filter>Source Files\networking\http</Filter>
     </ClInclude>
     <ClInclude Include="networking\http\request.h">
-      <Filter>Header Files\networking\http</Filter>
+      <Filter>Source Files\networking\http</Filter>
     </ClInclude>
     <ClInclude Include="networking\http\listener.h">
-      <Filter>Header Files\networking\http</Filter>
+      <Filter>Source Files\networking\http</Filter>
     </ClInclude>
     <ClInclude Include="networking\http\get_socket.h">
-      <Filter>Header Files\networking\http</Filter>
+      <Filter>Source Files\networking\http</Filter>
     </ClInclude>
     <ClInclude Include="networking\http\form.h">
-      <Filter>Header Files\networking\http</Filter>
+      <Filter>Source Files\networking\http</Filter>
     </ClInclude>
     <ClInclude Include="networking\http\cookie.h">
-      <Filter>Header Files\networking\http</Filter>
+      <Filter>Source Files\networking\http</Filter>
     </ClInclude>
     <ClInclude Include="networking\http\context.h">
-      <Filter>Header Files\networking\http</Filter>
+      <Filter>Source Files\networking\http</Filter>
     </ClInclude>
     <ClInclude Include="networking\http\_.h">
-      <Filter>Header Files\networking\http</Filter>
+      <Filter>Source Files\networking\http</Filter>
     </ClInclude>
     <ClInclude Include="platform\array_union.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\api_client_base.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="user\user\notify_icon_bridge.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\message.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\language_map.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\language.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\command.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\aaa_const_key.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\_.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="message\dispatcher.h">
-      <Filter>Header Files\message</Filter>
+      <Filter>Source Files\message</Filter>
     </ClInclude>
     <ClInclude Include="input\input.h">
-      <Filter>Header Files\input</Filter>
+      <Filter>Source Files\input</Filter>
     </ClInclude>
     <ClInclude Include="platform\application_menu_command.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\fs\native.h">
-      <Filter>Header Files\filesystem\fs</Filter>
+      <Filter>Source Files\filesystem\fs</Filter>
     </ClInclude>
     <ClInclude Include="handler\manager_room.h">
-      <Filter>Header Files\handler</Filter>
+      <Filter>Source Files\handler</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\basic\socket_impl.h">
-      <Filter>Header Files\networking\sockets\basic</Filter>
+      <Filter>Source Files\networking\sockets\basic</Filter>
     </ClInclude>
     <ClInclude Include="networking\netserver\socket.h">
-      <Filter>Header Files\networking\netserver</Filter>
+      <Filter>Source Files\networking\netserver</Filter>
     </ClInclude>
     <ClInclude Include="networking\application\application_incoming_socket.h">
-      <Filter>Header Files\networking\application</Filter>
+      <Filter>Source Files\networking\application</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\httpd\incoming_socket.h">
-      <Filter>Header Files\networking\sockets\httpd</Filter>
+      <Filter>Source Files\networking\sockets\httpd</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\httpd\socket.h">
-      <Filter>Header Files\networking\sockets\httpd</Filter>
+      <Filter>Source Files\networking\sockets\httpd</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\basic\listen_socket_impl.h">
-      <Filter>Header Files\networking\sockets\basic</Filter>
+      <Filter>Source Files\networking\sockets\basic</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\httpd\incoming_socket_thread.h">
-      <Filter>Header Files\networking\sockets\httpd</Filter>
+      <Filter>Source Files\networking\sockets\httpd</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\httpd\socket_thread.h">
-      <Filter>Header Files\networking\sockets\httpd</Filter>
+      <Filter>Source Files\networking\sockets\httpd</Filter>
     </ClInclude>
     <ClInclude Include="networking\netserver\socket_thread.h">
-      <Filter>Header Files\networking\netserver</Filter>
+      <Filter>Source Files\networking\netserver</Filter>
     </ClInclude>
     <ClInclude Include="platform\get_file_extension_mime_type.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="networking\_constant.h">
-      <Filter>Header Files\networking</Filter>
+      <Filter>Source Files\networking</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\fs\folder_sync.h">
-      <Filter>Header Files\filesystem\fs</Filter>
+      <Filter>Source Files\filesystem\fs</Filter>
     </ClInclude>
     <ClInclude Include="interprocess\handler.h">
-      <Filter>Header Files\interprocess</Filter>
+      <Filter>Source Files\interprocess</Filter>
     </ClInclude>
     <ClInclude Include="networking\internet.h">
-      <Filter>Header Files\networking</Filter>
+      <Filter>Source Files\networking</Filter>
     </ClInclude>
     <ClInclude Include="innate_ui\window.h">
-      <Filter>Header Files\innate_ui</Filter>
+      <Filter>Source Files\innate_ui</Filter>
     </ClInclude>
     <ClInclude Include="innate_ui\still.h">
-      <Filter>Header Files\innate_ui</Filter>
+      <Filter>Source Files\innate_ui</Filter>
     </ClInclude>
     <ClInclude Include="innate_ui\dialog.h">
-      <Filter>Header Files\innate_ui</Filter>
+      <Filter>Source Files\innate_ui</Filter>
     </ClInclude>
     <ClInclude Include="innate_ui\button.h">
-      <Filter>Header Files\innate_ui</Filter>
+      <Filter>Source Files\innate_ui</Filter>
     </ClInclude>
     <ClInclude Include="innate_ui\innate_ui.h">
-      <Filter>Header Files\innate_ui</Filter>
+      <Filter>Source Files\innate_ui</Filter>
     </ClInclude>
     <ClInclude Include="innate_ui\icon.h">
-      <Filter>Header Files\innate_ui</Filter>
+      <Filter>Source Files\innate_ui</Filter>
     </ClInclude>
     <ClInclude Include="innate_ui\_.h">
-      <Filter>Header Files\innate_ui</Filter>
+      <Filter>Source Files\innate_ui</Filter>
     </ClInclude>
     <ClInclude Include="user\user\interaction_base.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="release\release.h">
-      <Filter>Header Files\release</Filter>
+      <Filter>Source Files\release</Filter>
     </ClInclude>
     <ClInclude Include="release\release.config.h">
-      <Filter>Header Files\release</Filter>
+      <Filter>Source Files\release</Filter>
     </ClInclude>
     <ClInclude Include="windowing\window_base.h">
-      <Filter>Header Files\windowing</Filter>
+      <Filter>Source Files\windowing</Filter>
     </ClInclude>
     <ClInclude Include="networking\http\pac.h">
-      <Filter>Header Files\networking\http</Filter>
+      <Filter>Source Files\networking\http</Filter>
     </ClInclude>
     <ClInclude Include="networking\http\proxy.h">
-      <Filter>Header Files\networking\http</Filter>
+      <Filter>Source Files\networking\http</Filter>
     </ClInclude>
     <ClInclude Include="networking\application\application_incoming_socket_thread.h">
-      <Filter>Header Files\networking\application</Filter>
+      <Filter>Source Files\networking\application</Filter>
     </ClInclude>
     <ClInclude Include="user\menu\shared.h">
-      <Filter>Header Files\user\menu</Filter>
+      <Filter>Source Files\user\menu</Filter>
     </ClInclude>
     <ClInclude Include="user\menu\_.h">
-      <Filter>Header Files\user\menu</Filter>
+      <Filter>Source Files\user\menu</Filter>
     </ClInclude>
     <ClInclude Include="platform\component.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\fs\raw_folder.h">
-      <Filter>Header Files\filesystem\fs</Filter>
+      <Filter>Source Files\filesystem\fs</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\fs\raw_folder_protocol.h">
-      <Filter>Header Files\filesystem\fs</Filter>
+      <Filter>Source Files\filesystem\fs</Filter>
     </ClInclude>
     <ClInclude Include="gpu\approach.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\_.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="message\simple_command.h">
-      <Filter>Header Files\message</Filter>
+      <Filter>Source Files\message</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\http\http_callback.h">
-      <Filter>Header Files\networking\sockets\http</Filter>
+      <Filter>Source Files\networking\sockets\http</Filter>
     </ClInclude>
     <ClInclude Include="innate_ui\menu.h">
-      <Filter>Header Files\innate_ui</Filter>
+      <Filter>Source Files\innate_ui</Filter>
     </ClInclude>
     <ClInclude Include="gpu\window_attachment.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="graphics\early_configuration.h">
-      <Filter>Header Files\graphics</Filter>
+      <Filter>Source Files\graphics</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -1600,7 +1517,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="filesystem\_impl.h">
-      <Filter>Header Files\filesystem</Filter>
+      <Filter>Source Files\filesystem</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>

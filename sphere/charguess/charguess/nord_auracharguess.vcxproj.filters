@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
+    <Filter Include="Source Files\include">
+      <UniqueIdentifier>{e37090eb-37d2-5faf-9aa6-a63c8920ee46}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
     <ClCompile Include="cpp\charDistribution.cpp">
       <Filter>Source Files\cpp</Filter>
     </ClCompile>
@@ -10,76 +15,70 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\include\charguess.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="cpp\big5Prober.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\cpp</Filter>
     </ClInclude>
     <ClInclude Include="cpp\charDistribution.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\cpp</Filter>
     </ClInclude>
     <ClInclude Include="cpp\charsetProber.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\cpp</Filter>
     </ClInclude>
     <ClInclude Include="cpp\codingStateMachine.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\cpp</Filter>
     </ClInclude>
     <ClInclude Include="cpp\config.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\cpp</Filter>
     </ClInclude>
     <ClInclude Include="cpp\EscCharsetProber.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\cpp</Filter>
     </ClInclude>
     <ClInclude Include="cpp\EUCJPProber.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\cpp</Filter>
     </ClInclude>
     <ClInclude Include="cpp\EUCKRProber.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\cpp</Filter>
     </ClInclude>
     <ClInclude Include="cpp\EUCTWProber.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\cpp</Filter>
     </ClInclude>
     <ClInclude Include="cpp\GB2312Prober.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\cpp</Filter>
     </ClInclude>
     <ClInclude Include="cpp\jpCntx.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\cpp</Filter>
     </ClInclude>
     <ClInclude Include="cpp\Latin1Prober.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\cpp</Filter>
     </ClInclude>
     <ClInclude Include="cpp\MBCSGroupProber.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\cpp</Filter>
     </ClInclude>
     <ClInclude Include="cpp\pkgInt.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\cpp</Filter>
     </ClInclude>
     <ClInclude Include="cpp\SBCharsetProber.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\cpp</Filter>
     </ClInclude>
     <ClInclude Include="cpp\SBCSGroupProber.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\cpp</Filter>
     </ClInclude>
     <ClInclude Include="cpp\SJISProber.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\cpp</Filter>
     </ClInclude>
     <ClInclude Include="cpp\types.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\cpp</Filter>
     </ClInclude>
     <ClInclude Include="cpp\universal.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\cpp</Filter>
     </ClInclude>
     <ClInclude Include="cpp\UTF8Prober.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\cpp</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{3fba6d75-8237-4ebe-924b-383df1f7175f}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\cpp">
-      <UniqueIdentifier>{d6ceebf0-aa6b-4642-a23c-2639f669d855}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files">
       <UniqueIdentifier>{6828871f-29f1-48b5-89e3-ea60e6446a68}</UniqueIdentifier>
     </Filter>

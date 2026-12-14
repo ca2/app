@@ -1,13 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
+    <Filter Include="Source Files\const">
+      <UniqueIdentifier>{585b4453-6110-5b4e-ab3c-96925a7101aa}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\include">
+      <UniqueIdentifier>{83d16a41-70f6-5763-9bc5-f778bb181bf8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\ibl">
+      <UniqueIdentifier>{804d0f62-fb7c-58b6-aa94-5d45d0e01a8a}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
     <Filter Include="Source Files">
       <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
       <Extensions>cpp;c;cc;cxx;c++;cppm;ixx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
-    </Filter>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
-      <Extensions>h;hh;hpp;hxx;h++;hm;inl;inc;ipp;xsd</Extensions>
     </Filter>
     <Filter Include="Resource Files">
       <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
@@ -16,35 +23,14 @@
     <Filter Include="Source Files\platform">
       <UniqueIdentifier>{a9e9013a-3322-4ed1-baa4-9c83626790c2}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\platform">
-      <UniqueIdentifier>{4befbba5-1459-4333-9d7f-a267a2ec97f2}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\const">
-      <UniqueIdentifier>{e726455b-c389-40bc-b818-1f8f9c6441f8}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\include">
-      <UniqueIdentifier>{fb21971a-983b-4337-9bf9-838884db6957}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\user">
       <UniqueIdentifier>{5c3d2ab5-ee2a-4312-9446-3a07af21f25f}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\user\user">
       <UniqueIdentifier>{72eeb6bd-0204-47df-9bea-367d4b57f0a0}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\user">
-      <UniqueIdentifier>{530d854e-7e6a-40e1-927e-27c641f84824}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\user\user">
-      <UniqueIdentifier>{0bab46ec-18ec-442f-9731-2bd13252b793}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\gpu">
-      <UniqueIdentifier>{674ac5cf-00d4-4965-a262-5383e5a9b318}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\graphics3d">
       <UniqueIdentifier>{cbae24f5-5592-4d64-8708-897504cfa2f9}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\typeface">
-      <UniqueIdentifier>{d3a144f4-dcbf-4f2d-9580-421dc2a4b418}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\typeface">
       <UniqueIdentifier>{a239bdb3-1f41-4012-a80b-1118414ea886}</UniqueIdentifier>
@@ -52,26 +38,11 @@
     <Filter Include="Source Files\prodevian">
       <UniqueIdentifier>{f9c5d3cb-164e-4319-83a6-7046c3986cd7}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\prodevian">
-      <UniqueIdentifier>{d9031de6-c0b7-49bb-9589-a3772f30feef}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\gltf">
       <UniqueIdentifier>{4ddd4869-e69e-4979-af66-37340f3dd06c}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\gltf">
-      <UniqueIdentifier>{e4e1f53a-b7d3-4b11-bca8-275b742258e9}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\graphics3d\render_system">
       <UniqueIdentifier>{585a08e6-ec61-4c8c-8477-9f7000d6665b}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\graphics3d">
-      <UniqueIdentifier>{886813e7-d00c-429d-972c-8a9a2718ab3c}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\graphics3d\render_system">
-      <UniqueIdentifier>{15a92ab9-5e5c-4212-a9ee-14414fe01032}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\ibl">
-      <UniqueIdentifier>{c8a13f51-9795-45d5-bdb1-1db594b5ddf3}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\gpu">
       <UniqueIdentifier>{9d2983c9-98bf-40f4-86fc-eb5fb305bcc4}</UniqueIdentifier>
@@ -82,436 +53,436 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="platform.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="platform\_platform.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\application.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\session.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\system.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="const\idpool.h">
-      <Filter>Header Files\const</Filter>
+      <Filter>Source Files\const</Filter>
     </ClInclude>
     <ClInclude Include="include\_.h">
-      <Filter>Header Files\include</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="id.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="_.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="user\user\user.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="gpu\_.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\_constant.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\aaa_end_draw.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\aaaa_gpu.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\character.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\context.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\context_lease.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\buffer.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\device.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\draw2d.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\frame.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\graphics.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\object.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\program.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\properties.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\render.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\render_target.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\post_frame_context_registry.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\renderer.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\shader.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\layer.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\swap_chain.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\texture.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\types.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\_.h">
-      <Filter>Header Files\graphics3d</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\camera.h">
-      <Filter>Header Files\graphics3d</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\engine_instance.h">
-      <Filter>Header Files\graphics3d</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\offscreen_frame_pacer.h">
-      <Filter>Header Files\graphics3d</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\aaa_frame.h">
-      <Filter>Header Files\graphics3d</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\input.h">
-      <Filter>Header Files\graphics3d</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\key_map.h">
-      <Filter>Header Files\graphics3d</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\scene_base.h">
-      <Filter>Header Files\graphics3d</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\scene_object.h">
-      <Filter>Header Files\graphics3d</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\scene_system.h">
-      <Filter>Header Files\graphics3d</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\types.h">
-      <Filter>Header Files\graphics3d</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\utilities.h">
-      <Filter>Header Files\graphics3d</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="user\user\graphics3d_engine_host.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="gpu\compositor.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\aaa_layer_state.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\guard.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\image.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\context_lock.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\command_buffer.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\input_layout.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\context_object.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\model_buffer.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\memory_buffer.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\pixmap.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="typeface\face.h">
-      <Filter>Header Files\typeface</Filter>
+      <Filter>Source Files\typeface</Filter>
     </ClInclude>
     <ClInclude Include="typeface\_.h">
-      <Filter>Header Files\typeface</Filter>
+      <Filter>Source Files\typeface</Filter>
     </ClInclude>
     <ClInclude Include="typeface\character.h">
-      <Filter>Header Files\typeface</Filter>
+      <Filter>Source Files\typeface</Filter>
     </ClInclude>
     <ClInclude Include="gpu\bred_approach.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\hlsl_context.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\cube_map.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\mesh.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="gpu\_model.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\debug_scope.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\frame_storage.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\frame_ephemeral.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\_constant.h">
-      <Filter>Header Files\graphics3d</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\asset_manager.h">
-      <Filter>Header Files\graphics3d</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\class_set.h">
-      <Filter>Header Files\graphics3d</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\class_set1.h">
-      <Filter>Header Files\graphics3d</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\entity.h">
-      <Filter>Header Files\graphics3d</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\platform.h">
-      <Filter>Header Files\graphics3d</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\game_object.h">
-      <Filter>Header Files\graphics3d</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\immersion_layer.h">
-      <Filter>Header Files\graphics3d</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\point_light.h">
-      <Filter>Header Files\graphics3d</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\provider.h">
-      <Filter>Header Files\graphics3d</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\render_system.h">
-      <Filter>Header Files\graphics3d</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\renderable.h">
-      <Filter>Header Files\graphics3d</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\renderer.h">
-      <Filter>Header Files\graphics3d</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\resource.h">
-      <Filter>Header Files\graphics3d</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\skybox.h">
-      <Filter>Header Files\graphics3d</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\static_array.h">
-      <Filter>Header Files\graphics3d</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="gpu\queue.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\renderable.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="prodevian\_.h">
-      <Filter>Header Files\prodevian</Filter>
+      <Filter>Source Files\prodevian</Filter>
     </ClInclude>
     <ClInclude Include="prodevian\actor.h">
-      <Filter>Header Files\prodevian</Filter>
+      <Filter>Source Files\prodevian</Filter>
     </ClInclude>
     <ClInclude Include="prodevian\camera.h">
-      <Filter>Header Files\prodevian</Filter>
+      <Filter>Source Files\prodevian</Filter>
     </ClInclude>
     <ClInclude Include="prodevian\platform.h">
-      <Filter>Header Files\prodevian</Filter>
+      <Filter>Source Files\prodevian</Filter>
     </ClInclude>
     <ClInclude Include="prodevian\game_object.h">
-      <Filter>Header Files\prodevian</Filter>
+      <Filter>Source Files\prodevian</Filter>
     </ClInclude>
     <ClInclude Include="prodevian\immersion.h">
-      <Filter>Header Files\prodevian</Filter>
+      <Filter>Source Files\prodevian</Filter>
     </ClInclude>
     <ClInclude Include="prodevian\player_input.h">
-      <Filter>Header Files\prodevian</Filter>
+      <Filter>Source Files\prodevian</Filter>
     </ClInclude>
     <ClInclude Include="prodevian\resource.h">
-      <Filter>Header Files\prodevian</Filter>
+      <Filter>Source Files\prodevian</Filter>
     </ClInclude>
     <ClInclude Include="gpu\_types.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\aaa_mesh.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\scene_renderable.h">
-      <Filter>Header Files\graphics3d</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="gltf\vertex.h">
-      <Filter>Header Files\gltf</Filter>
+      <Filter>Source Files\gltf</Filter>
     </ClInclude>
     <ClInclude Include="gpu\model_data.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\_functions.h">
-      <Filter>Header Files\graphics3d</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\rotation.h">
-      <Filter>Header Files\graphics3d</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\global_ubo1.h">
-      <Filter>Header Files\graphics3d</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\shape_factory.h">
-      <Filter>Header Files\graphics3d</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\transform.h">
-      <Filter>Header Files\graphics3d</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="gpu\texture_attributes.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\texture_data.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\texture_flags.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\binding.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\block.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\render_system\wavefront_obj_render_system.h">
-      <Filter>Header Files\graphics3d\render_system</Filter>
+      <Filter>Source Files\graphics3d\render_system</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\render_system\skybox_render_system.h">
-      <Filter>Header Files\graphics3d\render_system</Filter>
+      <Filter>Source Files\graphics3d\render_system</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\render_system\point_light_render_system.h">
-      <Filter>Header Files\graphics3d\render_system</Filter>
+      <Filter>Source Files\graphics3d\render_system</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\render_system\aaa_skybox_render_system.h">
-      <Filter>Header Files\graphics3d\render_system</Filter>
+      <Filter>Source Files\graphics3d\render_system</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\render_system\pbr_with_ibl_render_system_base.h">
-      <Filter>Header Files\graphics3d\render_system</Filter>
+      <Filter>Source Files\graphics3d\render_system</Filter>
     </ClInclude>
     <ClInclude Include="gpu\empty_texture_source.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="ibl\_.h">
-      <Filter>Header Files\ibl</Filter>
+      <Filter>Source Files\ibl</Filter>
     </ClInclude>
     <ClInclude Include="platform\timer.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="typeface\typeface.h">
-      <Filter>Header Files\typeface</Filter>
+      <Filter>Source Files\typeface</Filter>
     </ClInclude>
     <ClInclude Include="typeface\allocator.h">
-      <Filter>Header Files\typeface</Filter>
+      <Filter>Source Files\typeface</Filter>
     </ClInclude>
     <ClInclude Include="platform\fps_counter.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="gpu\semaphore.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\fence.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\graphics_context.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\context_pointer.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\render_system\texture_render_system.h">
-      <Filter>Header Files\graphics3d\render_system</Filter>
+      <Filter>Source Files\graphics3d\render_system</Filter>
     </ClInclude>
     <ClInclude Include="gpu\bitmap.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\texture_synchronization.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\window_attachment.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\texture_site.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\command_buffer_lease.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="graphics3d\graphics3d.h">
-      <Filter>Header Files\graphics3d</Filter>
+      <Filter>Source Files\graphics3d</Filter>
     </ClInclude>
     <ClInclude Include="user\user\gpu_statistics_interaction.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\_.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\_.h">
-      <Filter>Header Files\user</Filter>
+      <Filter>Source Files\user</Filter>
     </ClInclude>
     <ClInclude Include="gpu\context1.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\context2.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\renderer_layer_cache.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\scoped_texture_state.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\font.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="user\user\gpu_shader_host.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\gpu_interaction.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\gpu_shader_render.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\gpu_shader_list.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -823,10 +794,10 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="gpu\brush_fill_geometry.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <ClInclude Include="gpu\brush_fill_shader_source.h">
-      <Filter>Header Files\gpu</Filter>
+      <Filter>Source Files\gpu</Filter>
     </ClInclude>
     <None Include="gpu\tests\brush_fill_tests.cpp" />
     <None Include="gpu\tests\validate_brush_fill_shaders.py" />

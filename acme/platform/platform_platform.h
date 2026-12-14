@@ -361,6 +361,8 @@ namespace platform
 
       //virtual ::pointer<::acme::library> open_component_library(const ::scoped_string & scopedstrComponent, const ::scoped_string & scopedstrImplementation);
 
+      virtual bool on_before_library_load(const ::scoped_string & libraryName);
+
       virtual ::pointer<::acme::library> create_library(const ::scoped_string & scopedstrLibrary);
       virtual ::pointer<::acme::library> create_library_dynamically(const ::scoped_string & scopedstrLibrary);
       virtual ::pointer<::acme::library> create_library_statically(const ::scoped_string & scopedstrLibrary);

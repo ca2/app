@@ -301,9 +301,6 @@ include_directories(${WORKSPACE_FOLDER}/source/app/include)
 include_directories(${WORKSPACE_FOLDER}/source/app/_include)
 include_directories(${WORKSPACE_FOLDER}/source/include)
 include_directories(${WORKSPACE_FOLDER}/port/_)
-if (NOT ${HAS_SYSTEM_UNAC})
-   include_directories(${WORKSPACE_FOLDER}/port/base/unac/include)
-endif ()
 include_directories(${WORKSPACE_FOLDER}/port/include)
 include_directories(${WORKSPACE_FOLDER}/operating_system)
 
@@ -436,10 +433,11 @@ set(APPLICATION_BUILD_HELPER_BINARY "${TOOL_OS_BIN}/${__TARGET_SYSTEM_ARCHITECTU
 
 
 
-if(NOT ${HAS_SYSTEM_UNAC})
-
+if(HAS_SYSTEM_UNAC)
+   set(INCLUDE_UNAC FALSE)
+else()
    set(INCLUDE_UNAC TRUE)
-
+   include_directories(${WORKSPACE_FOLDER}/port/base/unac/include)
 endif()
 
 

@@ -5537,9 +5537,16 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
       if (!m_pacmewindowing)
       {
 
-         do_windowing_factory();
+         _synchronous_lock synchronouslock(m_pmutexWindowing);
 
-         constructø(m_pacmewindowing);
+         if (!m_pacmewindowing)
+         {
+
+            do_windowing_factory();
+
+            constructø(m_pacmewindowing);
+
+         }
 
       }
 
@@ -5765,24 +5772,32 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
 
    }
 
+
    void system::do_windowing_factory()
    {
 
       if (!m_bWindowingFactory)
       {
 
-         m_bWindowingFactory = true;
+         _synchronous_lock synchronouslock(m_pmutexWindowing);
 
-         //if(!is_sandboxed())
+         if (!m_bWindowingFactory)
          {
 
-            //nano()->graphics();
+            m_bWindowingFactory = true;
 
-            ::string strToolkit = get_acme_windowing_toolkit_id();
+            //if(!is_sandboxed())
+            {
 
-            m_pfactoryAcmeWindowing = this->factory("acme_windowing", strToolkit);
+               //nano()->graphics();
 
-            m_pfactoryAcmeWindowing->merge_to_global_factory();
+               ::string strToolkit = get_acme_windowing_toolkit_id();
+
+               m_pfactoryAcmeWindowing = this->factory("acme_windowing", strToolkit);
+
+               m_pfactoryAcmeWindowing->merge_to_global_factory();
+
+            }
 
          }
 

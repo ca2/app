@@ -12,6 +12,7 @@
 #include "nano.h"
 #include "acme/nano/account/account.h"
 #include "acme/nano/archive/archive.h"
+#include "acme/nano/audio/audio.h"
 #include "acme/nano/compress/compress.h"
 //#include "acme/nano/dynamic_library/dynamic_library.h"
 #include "acme/nano/graphics/graphics.h"
@@ -48,6 +49,10 @@ namespace nano
    ::nano::archive::archive*nano::archive()
    {
       return system()->system_factory()->__factory(m_parchive);
+   }
+   ::nano::audio::audio*nano::audio()
+   {
+      return system()->system_factory()->__factory(m_paudio);
    }
    ::nano::compress::compress*nano::compress()
    {

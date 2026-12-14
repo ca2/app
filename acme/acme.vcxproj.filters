@@ -67,6 +67,9 @@
     <Filter Include="Source Files\prototype\string\c\encoding">
       <UniqueIdentifier>{6902bbb1-c124-568b-81c5-5159fae618cf}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source Files\nano\audio">
+      <UniqueIdentifier>{a00c00a7-a73d-4fc2-a3ca-1e600efe7e2b}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="Source Files">
@@ -4326,6 +4329,29 @@
     <ClInclude Include="prototype\string\c\encoding\_impl.h">
       <Filter>Source Files\prototype\string\c\encoding</Filter>
     </ClInclude>
+    <ClInclude Include="constant\operating_system.h" />
+    <ClInclude Include="exception\exception_pointer.h" />
+    <ClInclude Include="filesystem\filesystem\folder_background_download.h" />
+    <ClInclude Include="filesystem\file\folder_download.h" />
+    <ClInclude Include="operating_system\operating_system.h" />
+    <ClInclude Include="parallelization\synchronization_object.h" />
+    <ClInclude Include="platform\operating_system.h" />
+    <ClInclude Include="platform\_trace_message.h" />
+    <ClInclude Include="user\html\page.h" />
+    <ClInclude Include="user\html\styling.h" />
+    <ClInclude Include="parallelization\fast_critical_section.h" />
+    <ClInclude Include="nano\audio\_.h">
+      <Filter>Source Files\nano\audio</Filter>
+    </ClInclude>
+    <ClInclude Include="nano\audio\audio.h">
+      <Filter>Source Files\nano\audio</Filter>
+    </ClInclude>
+    <ClInclude Include="nano\audio\id.h">
+      <Filter>Source Files\nano\audio</Filter>
+    </ClInclude>
+    <ClInclude Include="nano\audio\user.h">
+      <Filter>Source Files\nano\audio</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="prototype\prototype\bit.cpp">
@@ -6343,6 +6369,15 @@
     </ClCompile>
     <ClCompile Include="exception\exception_pointer.cpp">
       <Filter>Source Files\exception</Filter>
+    </ClCompile>
+    <ClCompile Include="nano\audio\audio.cpp">
+      <Filter>Source Files\nano\audio</Filter>
+    </ClCompile>
+    <ClCompile Include="nano\audio\id.cpp">
+      <Filter>Source Files\nano\audio</Filter>
+    </ClCompile>
+    <ClCompile Include="nano\audio\user.cpp">
+      <Filter>Source Files\nano\audio</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

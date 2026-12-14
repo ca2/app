@@ -99,7 +99,7 @@ namespace user
       ::platform::department::initialize(pparticle);
 
 
-      m_pmutexUser = node()->create_mutex();
+      m_pmutexUser = create_newø<::parallelization::mutex>();
 
       //g_pmutexUser = m_pmutexUser;
 

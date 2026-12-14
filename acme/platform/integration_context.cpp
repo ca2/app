@@ -61,7 +61,7 @@ namespace integration
 
       m_pshellComposite = node();
 
-      m_pmutexLines = node()->create_mutex();
+      m_pmutexLines = create_newø<::parallelization::mutex>();
 
    }
 

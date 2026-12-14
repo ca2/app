@@ -66,10 +66,10 @@ namespace platform
     }
 
 
-   particle_pointer acme_node_layer::create_mutex()
-   {
-      return{};
-   }
+   //particle_pointer acme_node_layer::create_mutex()
+   //{
+   //   return{};
+   //}
 
 
    void acme_node_layer::initialize(::particle* pparticle)

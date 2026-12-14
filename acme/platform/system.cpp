@@ -2508,7 +2508,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
    void system::init2()
    {
 
-      m_pparticleHttpTextSynchronization = node()->create_mutex();
+      m_pmutexHttpText = create_newø<::parallelization::mutex>();
 
       //initialize_matter();
 

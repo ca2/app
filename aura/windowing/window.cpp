@@ -176,7 +176,7 @@ namespace windowing
 
       ::channel::on_initialize_particle();
 
-      m_pmutexRedrawItem = node()->create_mutex();
+      m_pmutexRedrawItem = create_newø<::parallelization::mutex>();
       
       m_pacmedraw2ddomain = draw2d()->main_draw2d_domain();
 
@@ -205,9 +205,9 @@ namespace windowing
 
       defer_create_synchronization();
 
-      m_pparticleChildrenSynchronization = node()->create_mutex();
+      m_pmutexChildren = create_newø<::parallelization::mutex>();
 
-      m_pmutexGraphics = node()->create_mutex();
+      m_pmutexGraphics = create_newø<::parallelization::mutex>();
 
    }
 
@@ -255,7 +255,7 @@ namespace windowing
       }
 
       m_pplacementlog.release();
-      m_pparticleChildrenSynchronization.release();
+      m_pmutexChildren.release();
       m_pcursor.release();
       m_pcopydesk.release();
       m_picon.release();
@@ -2362,7 +2362,7 @@ namespace windowing
    //{
 
    //   m_pplacementlog.release();
-   //   m_pparticleChildrenSynchronization.release();
+   //   m_pmutexChildren.release();
    //   m_pcursor.release();
    //   m_pcopydesk.release();
    //   this->windowing().release();
@@ -5818,7 +5818,7 @@ namespace windowing
    //   string strType = ::platform::type(user_interaction()).name();
 
    //   m_pplacementlog.release();
-   //   m_pparticleChildrenSynchronization.release();
+   //   m_pmutexChildren.release();
    //   m_pcursor.release();
    //   m_pcopydesk.release();
    //   m_picon.release();

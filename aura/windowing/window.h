@@ -83,7 +83,7 @@ namespace windowing
       bool                                      m_bActiveWindow;
       bool                                      m_bKeyboardFocus;
       ::pointer < class placement_log >         m_pplacementlog;
-      ::particle_pointer                        m_pparticleChildrenSynchronization;
+      ::particle_pointer                        m_pmutexChildren;
          ::pointer < ::particle >               m_pmutexGraphics;
          class ::time m_time017LastConfigureUnlocked;
          bool m_bOnRender;

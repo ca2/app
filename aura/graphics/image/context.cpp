@@ -95,7 +95,7 @@ namespace image
       m_mapIntPath.clear();
       m_mapPathInt.clear();
       m_mapPathImage.clear();
-      m_pparticleImageSynchronization.release();
+      m_pmutexImage.release();
 
       ::object::destroy();
 

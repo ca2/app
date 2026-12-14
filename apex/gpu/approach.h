@@ -60,7 +60,7 @@ namespace gpu
       ::i32_rectangle            m_rectangleOffscreen;
       int                        m_iGraphicsModeStep = -1;
       int                        m_iGraphicsModeStepCount = -1;
-      ::particle_pointer         m_pparticle_001OnFrameSynchronization;
+      ::particle_pointer         m_pmutex001OnFrame;
 
 
       approach();

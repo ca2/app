@@ -15,6 +15,9 @@ namespace just_message_box
    public:
 
 
+      bool m_bMessageBoxShown;   
+
+
       application();
 
       __DECLARE_APPLICATION_RELEASE_TIME();

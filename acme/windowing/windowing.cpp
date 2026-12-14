@@ -395,6 +395,8 @@ namespace acme
       void windowing::on_initialize_particle()
       {
 
+         defer_create_synchronization();
+
          ::platform::department::on_initialize_particle();
 
          ::task::on_initialize_particle();

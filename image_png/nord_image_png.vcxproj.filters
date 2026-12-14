@@ -6,9 +6,6 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{3ca7b67c-b5b3-4230-933e-298619e32b50}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files">
       <UniqueIdentifier>{9ff681cc-d832-49ee-8a96-d403c89ee2a4}</UniqueIdentifier>
     </Filter>

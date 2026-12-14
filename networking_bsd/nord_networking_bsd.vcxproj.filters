@@ -76,88 +76,85 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="sockets\base\socket.h">
-      <Filter>Header Files\sockets\base</Filter>
+      <Filter>Source Files\sockets\base</Filter>
     </ClInclude>
     <ClInclude Include="sockets\base\socket_handler.h">
-      <Filter>Header Files\sockets\base</Filter>
+      <Filter>Source Files\sockets\base</Filter>
     </ClInclude>
     <ClInclude Include="sockets\base\socket_thread.h">
-      <Filter>Header Files\sockets\base</Filter>
+      <Filter>Source Files\sockets\base</Filter>
     </ClInclude>
     <ClInclude Include="sockets\basic\udp_socket.h">
-      <Filter>Header Files\sockets\basic</Filter>
+      <Filter>Source Files\sockets\basic</Filter>
     </ClInclude>
     <ClInclude Include="sockets\basic\tls_socket.h">
-      <Filter>Header Files\sockets\basic</Filter>
+      <Filter>Source Files\sockets\basic</Filter>
     </ClInclude>
     <ClInclude Include="sockets\basic\tcp_socket.h">
-      <Filter>Header Files\sockets\basic</Filter>
+      <Filter>Source Files\sockets\basic</Filter>
     </ClInclude>
     <ClInclude Include="sockets\basic\stream_socket.h">
-      <Filter>Header Files\sockets\basic</Filter>
+      <Filter>Source Files\sockets\basic</Filter>
     </ClInclude>
     <ClInclude Include="sockets\basic\socket_handler.h">
-      <Filter>Header Files\sockets\basic</Filter>
+      <Filter>Source Files\sockets\basic</Filter>
     </ClInclude>
     <ClInclude Include="sockets\basic\socket.h">
-      <Filter>Header Files\sockets\basic</Filter>
+      <Filter>Source Files\sockets\basic</Filter>
     </ClInclude>
     <ClInclude Include="sockets\basic\sctp_socket.h">
-      <Filter>Header Files\sockets\basic</Filter>
+      <Filter>Source Files\sockets\basic</Filter>
     </ClInclude>
     <ClInclude Include="sockets\basic\listen_socket.h">
-      <Filter>Header Files\sockets\basic</Filter>
+      <Filter>Source Files\sockets\basic</Filter>
     </ClInclude>
     <ClInclude Include="sockets\basic\_.h">
-      <Filter>Header Files\sockets\basic</Filter>
+      <Filter>Source Files\sockets\basic</Filter>
     </ClInclude>
     <ClInclude Include="bsd\_.h">
-      <Filter>Header Files\bsd</Filter>
+      <Filter>Source Files\bsd</Filter>
     </ClInclude>
     <ClInclude Include="_.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="_byte_order.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="_impl.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="_net.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="_networking.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="_networking_impl.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="_operating_system.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="address.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="platform.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="ip_enum.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="networking.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="port_forward.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="resource.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{1d4eec09-1654-48a6-a0e4-4f2acb4c2d0f}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files">
       <UniqueIdentifier>{cc8b753b-ec04-407c-af15-6fa5db172756}</UniqueIdentifier>
     </Filter>
@@ -170,23 +167,11 @@
     <Filter Include="Source Files\sockets\base">
       <UniqueIdentifier>{5dccd74a-f46a-4cff-9f08-be9a05c5357a}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\sockets">
-      <UniqueIdentifier>{dfc7045d-98cd-4053-9a0e-36df827df7f5}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\sockets\base">
-      <UniqueIdentifier>{dad7681e-357a-410d-a7aa-d270a34c1697}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\sockets\basic">
-      <UniqueIdentifier>{3ff27439-b0a7-4e49-9dc9-834db2e4fa58}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\sockets\ssl">
       <UniqueIdentifier>{94fc4598-efd6-4442-95b6-cc560c377ccf}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\bsd">
       <UniqueIdentifier>{5ac97f82-73ec-4c13-94f5-7078426901b0}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\bsd">
-      <UniqueIdentifier>{7674bffa-60f1-4bf2-80ee-e8e3e74eccce}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
 </Project>

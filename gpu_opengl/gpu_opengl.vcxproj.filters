@@ -5,36 +5,20 @@
       <UniqueIdentifier>{954ff0ad-f6ee-4de6-9851-289f58de1ba6}</UniqueIdentifier>
       <Extensions>cpp;c;cxx;rc;def;r;odl;idl;hpj;bat</Extensions>
     </Filter>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{740b13d3-bf25-4793-a3e0-4d13e3e71c4a}</UniqueIdentifier>
-      <Extensions>h;hpp;hxx;hm;inl</Extensions>
-    </Filter>
     <Filter Include="Resource Files">
       <UniqueIdentifier>{2ec8ecd0-d089-4887-98eb-a66497a4e6c3}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\ibl">
       <UniqueIdentifier>{d3750967-61ec-4709-a5ff-cfa455097749}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\ibl">
-      <UniqueIdentifier>{75ad6c63-632a-4ddc-ab3b-e61b74abf586}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\ibl\shader">
       <UniqueIdentifier>{b39bf98a-8dcf-43a7-b964-281417569150}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\ibl\shader">
-      <UniqueIdentifier>{0b55675f-c028-4e65-b1f2-8010ddd7f80d}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\ibl\_aaa">
       <UniqueIdentifier>{e1aa410b-dd1c-4cc9-9ec5-88f56dc81fd2}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\gltf">
-      <UniqueIdentifier>{d5e052c2-c3ea-4dfb-bb85-387e6b78b73d}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\gltf">
       <UniqueIdentifier>{222d5e7c-6081-4e3d-b97d-4e304646ec68}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\shader">
-      <UniqueIdentifier>{430a5a2d-bb25-4d30-860e-584885110d15}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\shader">
       <UniqueIdentifier>{bf31435c-6f14-4944-9433-d5193901330c}</UniqueIdentifier>
@@ -45,136 +29,136 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="platform.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="factory_exchange.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="_.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="context_egl.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="context_glx.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="context_win32.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="approach.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="program.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="shader.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="context.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="buffer.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="object.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="assimp.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="renderer.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="frame.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="frame_buffer.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="device.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="device_win32.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="swap_chain.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="offscreen_render_target.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="render_target.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="swap_chain_render_target.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="texture.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="_gpu_opengl.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="lock.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="input_layout.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="command_buffer.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="pixmap.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="memory_buffer.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="model_buffer.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="gltf_mesh.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="ibl\specular_map.h">
-      <Filter>Header Files\ibl</Filter>
+      <Filter>Source Files\ibl</Filter>
     </ClInclude>
     <ClInclude Include="ibl\aaa_mipmap_cubemap_framebuffer.h">
-      <Filter>Header Files\ibl</Filter>
+      <Filter>Source Files\ibl</Filter>
     </ClInclude>
     <ClInclude Include="ibl\equirectangular_cubemap.h">
-      <Filter>Header Files\ibl</Filter>
+      <Filter>Source Files\ibl</Filter>
     </ClInclude>
     <ClInclude Include="ibl\diffuse_irradiance_map.h">
-      <Filter>Header Files\ibl</Filter>
+      <Filter>Source Files\ibl</Filter>
     </ClInclude>
     <ClInclude Include="ibl\aaa_brdf_convolution_framebuffer.h">
-      <Filter>Header Files\ibl</Filter>
+      <Filter>Source Files\ibl</Filter>
     </ClInclude>
     <ClInclude Include="ibl\shader\prefiltered_environment_map.vert.h">
-      <Filter>Header Files\ibl\shader</Filter>
+      <Filter>Source Files\ibl\shader</Filter>
     </ClInclude>
     <ClInclude Include="ibl\shader\prefiltered_environment_map.frag.h">
-      <Filter>Header Files\ibl\shader</Filter>
+      <Filter>Source Files\ibl\shader</Filter>
     </ClInclude>
     <ClInclude Include="ibl\shader\equirectangular_cubemap.vert.h">
-      <Filter>Header Files\ibl\shader</Filter>
+      <Filter>Source Files\ibl\shader</Filter>
     </ClInclude>
     <ClInclude Include="ibl\shader\equirectangular_cubemap.frag.h">
-      <Filter>Header Files\ibl\shader</Filter>
+      <Filter>Source Files\ibl\shader</Filter>
     </ClInclude>
     <ClInclude Include="ibl\shader\diffuse_irradiance_map.vert.h">
-      <Filter>Header Files\ibl\shader</Filter>
+      <Filter>Source Files\ibl\shader</Filter>
     </ClInclude>
     <ClInclude Include="ibl\shader\diffuse_irradiance_map.frag.h">
-      <Filter>Header Files\ibl\shader</Filter>
+      <Filter>Source Files\ibl\shader</Filter>
     </ClInclude>
     <ClInclude Include="ibl\shader\brdf_convolution_map.vert.h">
-      <Filter>Header Files\ibl\shader</Filter>
+      <Filter>Source Files\ibl\shader</Filter>
     </ClInclude>
     <ClInclude Include="ibl\shader\brdf_convolution_map.frag.h">
-      <Filter>Header Files\ibl\shader</Filter>
+      <Filter>Source Files\ibl\shader</Filter>
     </ClInclude>
     <ClInclude Include="ibl\_aaa\aaa_cubemap_framebuffer.h">
       <Filter>Source Files\ibl\_aaa</Filter>
@@ -186,49 +170,49 @@
       <Filter>Source Files\ibl\_aaa</Filter>
     </ClInclude>
     <ClInclude Include="gltf\vertex.h">
-      <Filter>Header Files\gltf</Filter>
+      <Filter>Source Files\gltf</Filter>
     </ClInclude>
     <ClInclude Include="gltf\model.h">
-      <Filter>Header Files\gltf</Filter>
+      <Filter>Source Files\gltf</Filter>
     </ClInclude>
     <ClInclude Include="gltf\mesh.h">
-      <Filter>Header Files\gltf</Filter>
+      <Filter>Source Files\gltf</Filter>
     </ClInclude>
     <ClInclude Include="gltf\material.h">
-      <Filter>Header Files\gltf</Filter>
+      <Filter>Source Files\gltf</Filter>
     </ClInclude>
     <ClInclude Include="gltf\_constant.h">
-      <Filter>Header Files\gltf</Filter>
+      <Filter>Source Files\gltf</Filter>
     </ClInclude>
     <ClInclude Include="block.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="fence.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="semaphore.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="wgl_context.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="window_attachment.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="shader\_001Blend.frag.h">
-      <Filter>Header Files\shader</Filter>
+      <Filter>Source Files\shader</Filter>
     </ClInclude>
     <ClInclude Include="shader\_001Blend.vert.h">
-      <Filter>Header Files\shader</Filter>
+      <Filter>Source Files\shader</Filter>
     </ClInclude>
     <ClInclude Include="shader\_001Image.frag.h">
-      <Filter>Header Files\shader</Filter>
+      <Filter>Source Files\shader</Filter>
     </ClInclude>
     <ClInclude Include="shader\_001Image.vert.h">
-      <Filter>Header Files\shader</Filter>
+      <Filter>Source Files\shader</Filter>
     </ClInclude>
     <ClInclude Include="viewport_scissor_restore.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

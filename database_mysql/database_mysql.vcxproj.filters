@@ -5,13 +5,6 @@
       <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
       <Extensions>cpp;c;cc;cxx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
     </Filter>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
-      <Extensions>h;hpp;hxx;hm;inl;inc;xsd</Extensions>
-    </Filter>
-    <Filter Include="Header Files\mysql">
-      <UniqueIdentifier>{33c31b31-c43c-4307-9c28-64b0c0db9d6c}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\mysql">
       <UniqueIdentifier>{25aca08e-98e7-4263-8191-7e2fd09aed75}</UniqueIdentifier>
     </Filter>
@@ -21,16 +14,16 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="platform.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="mysql\mysql_dataset.h">
-      <Filter>Header Files\mysql</Filter>
+      <Filter>Source Files\mysql</Filter>
     </ClInclude>
     <ClInclude Include="_.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="mysql\mysql_database.h">
-      <Filter>Header Files\mysql</Filter>
+      <Filter>Source Files\mysql</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

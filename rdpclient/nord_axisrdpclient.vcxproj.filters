@@ -1,18 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{8aefdf83-8f01-4e20-872c-7a4e0a077459}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\client">
-      <UniqueIdentifier>{1c2dfd0c-1f71-4285-a101-88d828d427a6}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\client\common">
-      <UniqueIdentifier>{9bec7dc3-8d1b-47ef-9535-1aa160b6e879}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\client\ca2">
-      <UniqueIdentifier>{739ed936-a50f-481a-bf86-5914add5b368}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files">
       <UniqueIdentifier>{eebf7744-7275-4803-bf92-0b762d3851ed}</UniqueIdentifier>
     </Filter>
@@ -25,34 +13,31 @@
     <Filter Include="Source Files\client\ca2">
       <UniqueIdentifier>{222f8184-907b-484a-a349-aee4b790780c}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\client\Android">
-      <UniqueIdentifier>{9a8c5302-0a51-4e96-b343-0eb1b4893dfb}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\client\Android">
       <UniqueIdentifier>{6a1ed7ea-b4dd-475c-ac54-714a1b09a40e}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="config.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="client\common\compatibility.h">
-      <Filter>Header Files\client\common</Filter>
+      <Filter>Source Files\client\common</Filter>
     </ClInclude>
     <ClInclude Include="client\ca2\ca2rdp.h">
-      <Filter>Header Files\client\ca2</Filter>
+      <Filter>Source Files\client\ca2</Filter>
     </ClInclude>
     <ClInclude Include="client\ca2\ca2rdp_event.h">
-      <Filter>Header Files\client\ca2</Filter>
+      <Filter>Source Files\client\ca2</Filter>
     </ClInclude>
     <ClInclude Include="client\ca2\ca2rdp_graphics.h">
-      <Filter>Header Files\client\ca2</Filter>
+      <Filter>Source Files\client\ca2</Filter>
     </ClInclude>
     <ClInclude Include="client\Android\af_client.h">
-      <Filter>Header Files\client\Android</Filter>
+      <Filter>Source Files\client\Android</Filter>
     </ClInclude>
     <ClInclude Include="client\Android\af_channels.h">
-      <Filter>Header Files\client\Android</Filter>
+      <Filter>Source Files\client\Android</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

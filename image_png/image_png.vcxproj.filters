@@ -7,9 +7,6 @@
     <Filter Include="Source Files\Plugins">
       <UniqueIdentifier>{491c7f1f-e5aa-4ac5-ab10-1c1d997b10d7}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{b99c56b0-18da-4cc4-bb88-caaa0ab532fd}</UniqueIdentifier>
-    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Source\FreeImage\PluginPNG.cpp">
@@ -23,7 +20,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="platform.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

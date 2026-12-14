@@ -1,18 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="14.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{fbe4898a-2d6f-4d77-8f66-e18dea9a8e17}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\kissfft">
-      <UniqueIdentifier>{cb5ca476-1f52-46ac-87da-16b72ab6de01}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\math">
-      <UniqueIdentifier>{6bfc01b3-dcef-4312-ad7c-7614dd4a7311}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\calculator">
-      <UniqueIdentifier>{43c323dd-d744-4d75-af30-b2d5b325c7c3}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files">
       <UniqueIdentifier>{aae172e0-71e2-4c70-a4ee-bcc21918b42d}</UniqueIdentifier>
     </Filter>
@@ -28,55 +16,55 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="platform.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="kissfft\kissfft.h">
-      <Filter>Header Files\kissfft</Filter>
+      <Filter>Source Files\kissfft</Filter>
     </ClInclude>
     <ClInclude Include="kissfft\kissfft_fftd.h">
-      <Filter>Header Files\kissfft</Filter>
+      <Filter>Source Files\kissfft</Filter>
     </ClInclude>
     <ClInclude Include="kissfft\kissfft_ifftd.h">
-      <Filter>Header Files\kissfft</Filter>
+      <Filter>Source Files\kissfft</Filter>
     </ClInclude>
     <ClInclude Include="kissfft\kiss_fft.h">
-      <Filter>Header Files\kissfft</Filter>
+      <Filter>Source Files\kissfft</Filter>
     </ClInclude>
     <ClInclude Include="kissfft\kiss_ifft.h">
-      <Filter>Header Files\kissfft</Filter>
+      <Filter>Source Files\kissfft</Filter>
     </ClInclude>
     <ClInclude Include="kissfft\kiss_fft_guts.h">
-      <Filter>Header Files\kissfft</Filter>
+      <Filter>Source Files\kissfft</Filter>
     </ClInclude>
     <ClInclude Include="math\math_math.h">
-      <Filter>Header Files\math</Filter>
+      <Filter>Source Files\math</Filter>
     </ClInclude>
     <ClInclude Include="calculator\calculator.h">
-      <Filter>Header Files\calculator</Filter>
+      <Filter>Source Files\calculator</Filter>
     </ClInclude>
     <ClInclude Include="calculator\calculator_calculator.h">
-      <Filter>Header Files\calculator</Filter>
+      <Filter>Source Files\calculator</Filter>
     </ClInclude>
     <ClInclude Include="calculator\calculator_element.h">
-      <Filter>Header Files\calculator</Filter>
+      <Filter>Source Files\calculator</Filter>
     </ClInclude>
     <ClInclude Include="calculator\calculator_parser.h">
-      <Filter>Header Files\calculator</Filter>
+      <Filter>Source Files\calculator</Filter>
     </ClInclude>
     <ClInclude Include="calculator\calculator_parser_exception.h">
-      <Filter>Header Files\calculator</Filter>
+      <Filter>Source Files\calculator</Filter>
     </ClInclude>
     <ClInclude Include="calculator\calculator_plain_edit_impact.h">
-      <Filter>Header Files\calculator</Filter>
+      <Filter>Source Files\calculator</Filter>
     </ClInclude>
     <ClInclude Include="calculator\calculator_scanner.h">
-      <Filter>Header Files\calculator</Filter>
+      <Filter>Source Files\calculator</Filter>
     </ClInclude>
     <ClInclude Include="calculator\calculator_token.h">
-      <Filter>Header Files\calculator</Filter>
+      <Filter>Source Files\calculator</Filter>
     </ClInclude>
     <ClInclude Include="calculator\calculator_value.h">
-      <Filter>Header Files\calculator</Filter>
+      <Filter>Source Files\calculator</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

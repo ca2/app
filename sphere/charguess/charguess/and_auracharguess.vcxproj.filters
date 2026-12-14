@@ -1,25 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
+    <Filter Include="Source Files\include">
+      <UniqueIdentifier>{449ea958-8828-52b0-9e1a-09161be79a22}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
     <Filter Include="Source Files">
       <UniqueIdentifier>{a3a559a3-6c95-4483-8964-f0d4943b1eca}</UniqueIdentifier>
       <Extensions>cpp;c;cxx;rc;def;r;odl;idl;hpj;bat</Extensions>
     </Filter>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{c9710ef4-0975-4ac1-a1b1-bd2ffae5f776}</UniqueIdentifier>
-      <Extensions>h;hpp;hxx;hm;inl</Extensions>
-    </Filter>
     <Filter Include="Source Files\cpp">
       <UniqueIdentifier>{1f9c7a20-7571-4478-8ce7-d24d3c592741}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\cpp">
-      <UniqueIdentifier>{d7888f66-c8b2-4c3f-9d17-eaf17f252184}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\framework">
       <UniqueIdentifier>{3151d847-ff5f-4305-b784-7fcb7fc81d13}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\framework">
-      <UniqueIdentifier>{8cc33fc5-25b9-4ad6-9683-714c10da2f09}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -106,70 +101,70 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\include\charguess.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="framework\platform.h">
-      <Filter>Header Files\framework</Filter>
+      <Filter>Source Files\framework</Filter>
     </ClInclude>
     <ClInclude Include="include\big5Prober.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\charDistribution.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\charsetProber.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\codingStateMachine.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\config.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\EscCharsetProber.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\EUCJPProber.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\EUCKRProber.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\EUCTWProber.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\universal.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\types.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\SJISProber.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\SBCSGroupProber.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\UTF8Prober.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\pkgInt.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\Latin1Prober.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\jpCntx.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\GB2312Prober.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\SBCharsetProber.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\MBCSGroupProber.h">
-      <Filter>Header Files\cpp</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

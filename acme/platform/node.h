@@ -153,7 +153,7 @@ namespace platform
       //idaPid = pnode->(path, false);
 
 
-      virtual ::particle_pointer create_mutex() override;
+      //virtual ::particle_pointer create_mutex() override;
 
 
       virtual void initialize(::particle * pparticle) override;

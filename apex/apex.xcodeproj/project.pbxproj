@@ -7,10 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		23D83EA135B7E53911D86F20 /* pooled_socket_thread.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0288AAE7FD6C78EA20B4E697 /* pooled_socket_thread.cpp */; };
-		85A8F5182AD35278C8557B68 /* localhost_thread.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E399FC6F5638FF0F86AEC5E5 /* localhost_thread.cpp */; };
-		2C6265F76141F2B34F3DD4CB /* localhost_socket.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 43D03763157C6D39AAD1749F /* localhost_socket.cpp */; };
-		84EB0A27D1E741E194D11523 /* localhost_incoming_socket.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 929361FBAC818C6F83719FF3 /* localhost_incoming_socket.cpp */; };
 		0099A11C0BF33C7E28B786A7 /* event_source.h in Headers */ = {isa = PBXBuildFile; fileRef = 671C5CFDA4C0A8A1CD3FA37F /* event_source.h */; };
 		00B1C2740653A46919128C7D /* filesystem.h in Headers */ = {isa = PBXBuildFile; fileRef = D25E28D21858F6A997F2C8D8 /* filesystem.h */; };
 		00B6F7FCEAF9BE0B5E77EA83 /* signal.h in Headers */ = {isa = PBXBuildFile; fileRef = 9C8F4982B2CBADA56F4E5591 /* signal.h */; };
@@ -735,6 +731,30 @@
 		9AA39423306381B100B9551A /* window_attachment.h in Headers */ = {isa = PBXBuildFile; fileRef = 9AA3941D306381B100B9551A /* window_attachment.h */; };
 		9AA39424306381B100B9551A /* window_attachment.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9AA3941E306381B100B9551A /* window_attachment.cpp */; };
 		9AA3CC76A5FE41DF8FCED072 /* _sockets.h in Headers */ = {isa = PBXBuildFile; fileRef = 0846BD1923709FF7D88681B2 /* _sockets.h */; };
+		9ACA541630CBADDB004A5FAF /* localhost_socket.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9ACA541330CBADDB004A5FAF /* localhost_socket.cpp */; };
+		9ACA541730CBADDB004A5FAF /* localhost_incoming_socket.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9ACA541130CBADDB004A5FAF /* localhost_incoming_socket.cpp */; };
+		9ACA541830CBADDB004A5FAF /* localhost_thread.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9ACA541530CBADDB004A5FAF /* localhost_thread.cpp */; };
+		9ACA541930CBADDB004A5FAF /* localhost_thread.h in Headers */ = {isa = PBXBuildFile; fileRef = 9ACA541430CBADDB004A5FAF /* localhost_thread.h */; };
+		9ACA541A30CBADDB004A5FAF /* localhost_socket.h in Headers */ = {isa = PBXBuildFile; fileRef = 9ACA541230CBADDB004A5FAF /* localhost_socket.h */; };
+		9ACA541B30CBADDB004A5FAF /* localhost_incoming_socket.h in Headers */ = {isa = PBXBuildFile; fileRef = 9ACA541030CBADDB004A5FAF /* localhost_incoming_socket.h */; };
+		9ACA541C30CBADDB004A5FAF /* localhost_thread.h in Headers */ = {isa = PBXBuildFile; fileRef = 9ACA541430CBADDB004A5FAF /* localhost_thread.h */; };
+		9ACA541D30CBADDB004A5FAF /* localhost_socket.h in Headers */ = {isa = PBXBuildFile; fileRef = 9ACA541230CBADDB004A5FAF /* localhost_socket.h */; };
+		9ACA541E30CBADDB004A5FAF /* localhost_incoming_socket.h in Headers */ = {isa = PBXBuildFile; fileRef = 9ACA541030CBADDB004A5FAF /* localhost_incoming_socket.h */; };
+		9ACA541F30CBADDB004A5FAF /* localhost_socket.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9ACA541330CBADDB004A5FAF /* localhost_socket.cpp */; };
+		9ACA542030CBADDB004A5FAF /* localhost_incoming_socket.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9ACA541130CBADDB004A5FAF /* localhost_incoming_socket.cpp */; };
+		9ACA542130CBADDB004A5FAF /* localhost_thread.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9ACA541530CBADDB004A5FAF /* localhost_thread.cpp */; };
+		9ACA542230CBADDB004A5FAF /* localhost_thread.h in Headers */ = {isa = PBXBuildFile; fileRef = 9ACA541430CBADDB004A5FAF /* localhost_thread.h */; };
+		9ACA542330CBADDB004A5FAF /* localhost_socket.h in Headers */ = {isa = PBXBuildFile; fileRef = 9ACA541230CBADDB004A5FAF /* localhost_socket.h */; };
+		9ACA542430CBADDB004A5FAF /* localhost_incoming_socket.h in Headers */ = {isa = PBXBuildFile; fileRef = 9ACA541030CBADDB004A5FAF /* localhost_incoming_socket.h */; };
+		9ACA542530CBADDB004A5FAF /* localhost_socket.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9ACA541330CBADDB004A5FAF /* localhost_socket.cpp */; };
+		9ACA542630CBADDB004A5FAF /* localhost_incoming_socket.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9ACA541130CBADDB004A5FAF /* localhost_incoming_socket.cpp */; };
+		9ACA542730CBADDB004A5FAF /* localhost_thread.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9ACA541530CBADDB004A5FAF /* localhost_thread.cpp */; };
+		9ACA542A30CBAE32004A5FAF /* pooled_socket_thread.h in Headers */ = {isa = PBXBuildFile; fileRef = 9ACA542830CBAE32004A5FAF /* pooled_socket_thread.h */; };
+		9ACA542B30CBAE32004A5FAF /* pooled_socket_thread.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9ACA542930CBAE32004A5FAF /* pooled_socket_thread.cpp */; };
+		9ACA542C30CBAE32004A5FAF /* pooled_socket_thread.h in Headers */ = {isa = PBXBuildFile; fileRef = 9ACA542830CBAE32004A5FAF /* pooled_socket_thread.h */; };
+		9ACA542D30CBAE32004A5FAF /* pooled_socket_thread.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9ACA542930CBAE32004A5FAF /* pooled_socket_thread.cpp */; };
+		9ACA542E30CBAE32004A5FAF /* pooled_socket_thread.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9ACA542930CBAE32004A5FAF /* pooled_socket_thread.cpp */; };
+		9ACA542F30CBAE32004A5FAF /* pooled_socket_thread.h in Headers */ = {isa = PBXBuildFile; fileRef = 9ACA542830CBAE32004A5FAF /* pooled_socket_thread.h */; };
 		9B2934A3B3F8FB1D8FDEC428 /* server.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 11A21C28FC55B2C174DA6EA2 /* server.cpp */; };
 		9B3074017A62D94CA356E3FB /* session.h in Headers */ = {isa = PBXBuildFile; fileRef = 5194037ECE58A3C30CDF7B63 /* session.h */; };
 		9B70891B02E3B3845054376C /* response.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 0B5A45C5CE8A3DBB4E1A5E21 /* response.cpp */; };
@@ -1229,10 +1249,6 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		0288AAE7FD6C78EA20B4E697 /* pooled_socket_thread.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = pooled_socket_thread.cpp; sourceTree = "<group>"; };
-		E399FC6F5638FF0F86AEC5E5 /* localhost_thread.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = localhost_thread.cpp; sourceTree = "<group>"; };
-		43D03763157C6D39AAD1749F /* localhost_socket.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = localhost_socket.cpp; sourceTree = "<group>"; };
-		929361FBAC818C6F83719FF3 /* localhost_incoming_socket.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = localhost_incoming_socket.cpp; sourceTree = "<group>"; };
 		0006F959D43EE64377E9A7B5 /* event_change.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = event_change.cpp; sourceTree = "<group>"; };
 		00AEC8E5368558E8F22630ED /* language.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = language.h; sourceTree = "<group>"; };
 		00F88F8E77483B71ED562538 /* pac.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pac.h; sourceTree = "<group>"; };
@@ -1504,6 +1520,14 @@
 		9A7DF95430A4198100F8AA65 /* early_configuration.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = early_configuration.cpp; sourceTree = "<group>"; };
 		9AA3941D306381B100B9551A /* window_attachment.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = window_attachment.h; sourceTree = "<group>"; };
 		9AA3941E306381B100B9551A /* window_attachment.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = window_attachment.cpp; sourceTree = "<group>"; };
+		9ACA541030CBADDB004A5FAF /* localhost_incoming_socket.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = localhost_incoming_socket.h; sourceTree = "<group>"; };
+		9ACA541130CBADDB004A5FAF /* localhost_incoming_socket.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = localhost_incoming_socket.cpp; sourceTree = "<group>"; };
+		9ACA541230CBADDB004A5FAF /* localhost_socket.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = localhost_socket.h; sourceTree = "<group>"; };
+		9ACA541330CBADDB004A5FAF /* localhost_socket.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = localhost_socket.cpp; sourceTree = "<group>"; };
+		9ACA541430CBADDB004A5FAF /* localhost_thread.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = localhost_thread.h; sourceTree = "<group>"; };
+		9ACA541530CBADDB004A5FAF /* localhost_thread.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = localhost_thread.cpp; sourceTree = "<group>"; };
+		9ACA542830CBAE32004A5FAF /* pooled_socket_thread.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pooled_socket_thread.h; sourceTree = "<group>"; };
+		9ACA542930CBAE32004A5FAF /* pooled_socket_thread.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = pooled_socket_thread.cpp; sourceTree = "<group>"; };
 		9C8F4982B2CBADA56F4E5591 /* signal.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = signal.h; sourceTree = "<group>"; };
 		9DF66A0AB20C6770826114E6 /* base_socket.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = base_socket.cpp; sourceTree = "<group>"; };
 		9E151444A9C2803ED71C6A01 /* _constant.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = _constant.h; sourceTree = "<group>"; };
@@ -1747,9 +1771,12 @@
 		2EDF8C45806F57E185ADA685 /* application */ = {
 			isa = PBXGroup;
 			children = (
-				E399FC6F5638FF0F86AEC5E5 /* localhost_thread.cpp */,
-				43D03763157C6D39AAD1749F /* localhost_socket.cpp */,
-				929361FBAC818C6F83719FF3 /* localhost_incoming_socket.cpp */,
+				9ACA541030CBADDB004A5FAF /* localhost_incoming_socket.h */,
+				9ACA541130CBADDB004A5FAF /* localhost_incoming_socket.cpp */,
+				9ACA541230CBADDB004A5FAF /* localhost_socket.h */,
+				9ACA541330CBADDB004A5FAF /* localhost_socket.cpp */,
+				9ACA541430CBADDB004A5FAF /* localhost_thread.h */,
+				9ACA541530CBADDB004A5FAF /* localhost_thread.cpp */,
 				790F9FDEC7F7908D9BA4433F /* application.h */,
 				CFFB35B1F9DE93BA95F6C3D6 /* application.cpp */,
 				CC98672696BB361FD62E65D2 /* application_handler.h */,
@@ -2221,7 +2248,8 @@
 		A2CD36673EFAEB2803F8E216 /* base */ = {
 			isa = PBXGroup;
 			children = (
-				0288AAE7FD6C78EA20B4E697 /* pooled_socket_thread.cpp */,
+				9ACA542830CBAE32004A5FAF /* pooled_socket_thread.h */,
+				9ACA542930CBAE32004A5FAF /* pooled_socket_thread.cpp */,
 				E68F8C72CF3799DC5E9CAE93 /* base_socket.h */,
 				E62C015B2593E236BDB51682 /* base_socket.cpp */,
 				CA85C06B15455E4F60108089 /* base_socket_handler.h */,
@@ -2591,6 +2619,7 @@
 				8C5BD82C327025951FA21489 /* console_application.h in Headers */,
 				C7A6E731E4D8687F96B55DE6 /* data.h in Headers */,
 				44024B6ECD940FBFEE558EFF /* component.h in Headers */,
+				9ACA542C30CBAE32004A5FAF /* pooled_socket_thread.h in Headers */,
 				88D400203075D1E9281143EF /* launcher.h in Headers */,
 				543B673AFF57FF56CD995413 /* _.h in Headers */,
 				60ED037DD2999643D97B5917 /* approach.h in Headers */,
@@ -2624,6 +2653,9 @@
 				84A81810BE4CFF00CBD23621 /* log.h in Headers */,
 				5B07F63D7F5ECD3EC145A1EB /* pac.h in Headers */,
 				41234E7DFB91C77EC7F3D21B /* menu.h in Headers */,
+				9ACA541C30CBADDB004A5FAF /* localhost_thread.h in Headers */,
+				9ACA541D30CBADDB004A5FAF /* localhost_socket.h in Headers */,
+				9ACA541E30CBADDB004A5FAF /* localhost_incoming_socket.h in Headers */,
 				BFCE24F4EE870B9006C23322 /* proxy.h in Headers */,
 				35736AF97D68AB558BE9E060 /* net.h in Headers */,
 				36E1325DE2A1059D861D1D9B /* _impl.h in Headers */,
@@ -2701,6 +2733,7 @@
 				256ABB835D536499CC16C87B /* _.h in Headers */,
 				4FDF2F814B1A5A081818F775 /* context.h in Headers */,
 				84544E54395D7D92043853CF /* selection_item.h in Headers */,
+				9ACA542F30CBAE32004A5FAF /* pooled_socket_thread.h in Headers */,
 				6DEF0AA269F2D848334443A8 /* windows.h in Headers */,
 				148089D7FF377E10F99D1768 /* request.h in Headers */,
 				2269A00DD29CE96CCA98E3FA /* _acid_app_impl.h in Headers */,
@@ -2718,6 +2751,9 @@
 				F9A7DB959ECF3EFEB55FF829 /* ifs.h in Headers */,
 				571479F24B8F8C4471C93A4B /* application_heap.h in Headers */,
 				D870C8C253ED36644F50A8EE /* _impl.h in Headers */,
+				9ACA541930CBADDB004A5FAF /* localhost_thread.h in Headers */,
+				9ACA541A30CBADDB004A5FAF /* localhost_socket.h in Headers */,
+				9ACA541B30CBADDB004A5FAF /* localhost_incoming_socket.h in Headers */,
 				7BC85437BC08B2E1E87DAAA7 /* list.h in Headers */,
 				FFA8CA8644B959C9228A1D21 /* socket.h in Headers */,
 				BB2F3645160DE2B9104E1262 /* application_signal_details.h in Headers */,
@@ -3016,6 +3052,7 @@
 				96E4F36421A59918F4C6AC98 /* cookie.h in Headers */,
 				918CB6837AA3831DE3F39F4D /* selection.h in Headers */,
 				99AF4295D0DB281E4C0E3B54 /* data.h in Headers */,
+				9ACA542A30CBAE32004A5FAF /* pooled_socket_thread.h in Headers */,
 				C430F8149C6DEFA7A0153D1D /* stringhelper.h in Headers */,
 				1FAF518BF138A02C224318A3 /* key_happening.h in Headers */,
 				FB5622C9586911E03FD565C1 /* socket.h in Headers */,
@@ -3117,6 +3154,9 @@
 				B1767F15F7A6FAB1CF19CAAA /* application_impl.h in Headers */,
 				F83471FD80EBDBCA10D0C010 /* _data.h in Headers */,
 				59C58A2A5C93F52D76D4A5D9 /* signal.h in Headers */,
+				9ACA542230CBADDB004A5FAF /* localhost_thread.h in Headers */,
+				9ACA542330CBADDB004A5FAF /* localhost_socket.h in Headers */,
+				9ACA542430CBADDB004A5FAF /* localhost_incoming_socket.h in Headers */,
 				3793D527D80719AD39A938D7 /* _.h in Headers */,
 				CAEE2EAB31D742FC169CA243 /* application_incoming_socket.h in Headers */,
 				51BFA07DCF27180A88680DC7 /* ifs_file.h in Headers */,
@@ -3474,6 +3514,7 @@
 				1BCA2F3469DDF788E1893980 /* context.cpp in Sources */,
 				D946216E45D29AF07AF0E609 /* task.cpp in Sources */,
 				555CF02F7B29D9686A9FED09 /* channel.cpp in Sources */,
+				9ACA542E30CBAE32004A5FAF /* pooled_socket_thread.cpp in Sources */,
 				501E75480024FF87106679B9 /* machine_event.cpp in Sources */,
 				6EC732179C2B5896895D6070 /* machine_event_central.cpp in Sources */,
 				03E71ABB1AB289DEF727C65E /* command.cpp in Sources */,
@@ -3493,6 +3534,9 @@
 				95A01C225F872A34558EF0DB /* debug.cpp in Sources */,
 				D7F19E4EF1C91639B0D0F64D /* system.cpp in Sources */,
 				1BBE028313D42FA42688BA19 /* sync_socket_handler.cpp in Sources */,
+				9ACA541630CBADDB004A5FAF /* localhost_socket.cpp in Sources */,
+				9ACA541730CBADDB004A5FAF /* localhost_incoming_socket.cpp in Sources */,
+				9ACA541830CBADDB004A5FAF /* localhost_thread.cpp in Sources */,
 				874BBCCFD365557A35DCA898 /* text_box.h in Sources */,
 				677FFEC594FAA2839D337DEE /* socket.cpp in Sources */,
 				9AA39420306381B100B9551A /* window_attachment.cpp in Sources */,
@@ -3518,10 +3562,6 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				23D83EA135B7E53911D86F20 /* pooled_socket_thread.cpp in Sources */,
-				85A8F5182AD35278C8557B68 /* localhost_thread.cpp in Sources */,
-				2C6265F76141F2B34F3DD4CB /* localhost_socket.cpp in Sources */,
-				84EB0A27D1E741E194D11523 /* localhost_incoming_socket.cpp in Sources */,
 				1E388D50ED5A9FE4B335D9E1 /* udp_socket.cpp in Sources */,
 				D19F76BD15D23CE4DB30D1B7 /* thread.cpp in Sources */,
 				F9E507ED755CB0F0980EF04F /* input.cpp in Sources */,
@@ -3652,6 +3692,7 @@
 				A34440CCB6DBBCEFD8BE7BAA /* channel.cpp in Sources */,
 				BB3D024991D8E8E99B9065B0 /* machine_event.cpp in Sources */,
 				D7C1457E1BC0F0E76476E890 /* machine_event_central.cpp in Sources */,
+				9ACA542B30CBAE32004A5FAF /* pooled_socket_thread.cpp in Sources */,
 				CEB654832953EA71AC73B873 /* command.cpp in Sources */,
 				2F22B6ABE3E2CD4E466B0828 /* email_address.cpp in Sources */,
 				8A3A3320C35BD57C27C57070 /* listener.cpp in Sources */,
@@ -3671,6 +3712,9 @@
 				F06756D6B7144104E038DB8C /* debug.cpp in Sources */,
 				9FE9CC92CFB766952F433A81 /* system.cpp in Sources */,
 				D6532C08341F01B9C349F8E3 /* sync_socket_handler.cpp in Sources */,
+				9ACA542530CBADDB004A5FAF /* localhost_socket.cpp in Sources */,
+				9ACA542630CBADDB004A5FAF /* localhost_incoming_socket.cpp in Sources */,
+				9ACA542730CBADDB004A5FAF /* localhost_thread.cpp in Sources */,
 				6D5859F2516BCBC99AAFCF52 /* text_box.h in Sources */,
 				C62E203A98BA066836943DDE /* socket.cpp in Sources */,
 				9AA39424306381B100B9551A /* window_attachment.cpp in Sources */,
@@ -3767,6 +3811,7 @@
 				6C3583EAEB1CFF226A91D7BC /* input.cpp in Sources */,
 				6BDB265F38E9E37EBADC191B /* debug_socket.cpp in Sources */,
 				1FF61E07048A9924715441CB /* put_socket.cpp in Sources */,
+				9ACA542D30CBAE32004A5FAF /* pooled_socket_thread.cpp in Sources */,
 				B18F0F0DB9454F3E4F0A1463 /* fs.cpp in Sources */,
 				2D7716FC5DA25CB0472FA382 /* message.cpp in Sources */,
 				60E7BF86D85C19DDC594022A /* app_launcher.cpp in Sources */,
@@ -3829,6 +3874,9 @@
 				BC5DD3DC4FE4B4017998D634 /* channel.cpp in Sources */,
 				8AFFFDA9815F0FB66E4C61D8 /* system.cpp in Sources */,
 				6E0691B4BD0B1E70EDA0A976 /* dispatcher.cpp in Sources */,
+				9ACA541F30CBADDB004A5FAF /* localhost_socket.cpp in Sources */,
+				9ACA542030CBADDB004A5FAF /* localhost_incoming_socket.cpp in Sources */,
+				9ACA542130CBADDB004A5FAF /* localhost_thread.cpp in Sources */,
 				10EB252176154751144745C1 /* tls_socket.cpp in Sources */,
 				AA6E10E2329893ABD99A1616 /* get_socket.cpp in Sources */,
 				99DDD866BA5E57AEEBB9BCF8 /* get_socket.cpp in Sources */,

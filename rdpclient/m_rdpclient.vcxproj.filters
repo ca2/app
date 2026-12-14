@@ -1,18 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{0d3e90c6-d65e-4a46-872f-e1466ccdc582}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\client">
-      <UniqueIdentifier>{3829a1f1-ca88-4cf0-84ed-b0ca966dffbd}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\client\common">
-      <UniqueIdentifier>{a2cfcc03-df33-4b4c-bbec-6029153446bb}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\client\ca2">
-      <UniqueIdentifier>{86fed9b7-0af7-4917-9e5f-8d7c9ad89093}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files">
       <UniqueIdentifier>{ed0ca9a3-18cd-4e25-b337-99125ad8efda}</UniqueIdentifier>
     </Filter>
@@ -28,22 +16,22 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="config.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="freerdp_rdpclient_setup.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="client\common\compatibility.h">
-      <Filter>Header Files\client\common</Filter>
+      <Filter>Source Files\client\common</Filter>
     </ClInclude>
     <ClInclude Include="client\ca2\ca2rdp.h">
-      <Filter>Header Files\client\ca2</Filter>
+      <Filter>Source Files\client\ca2</Filter>
     </ClInclude>
     <ClInclude Include="client\ca2\ca2rdp_event.h">
-      <Filter>Header Files\client\ca2</Filter>
+      <Filter>Source Files\client\ca2</Filter>
     </ClInclude>
     <ClInclude Include="client\ca2\ca2rdp_graphics.h">
-      <Filter>Header Files\client\ca2</Filter>
+      <Filter>Source Files\client\ca2</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

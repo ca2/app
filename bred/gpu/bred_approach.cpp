@@ -38,7 +38,7 @@ namespace gpu
 
       ::gpu::approach::initialize(pparticle);
 
-      m_pparticle_001OnFrameSynchronization = node()->create_mutex();
+      m_pmutex001OnFrame = create_newø<::parallelization::mutex>();
 
    }
 

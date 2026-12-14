@@ -447,7 +447,7 @@ public:
 
    void message_handler(::message::message * pmessage) override;
 
-   void _post_request(::request* prequest) override;
+   void post_request(::request* prequest) override;
 
    virtual void on_request_message(::request* prequest);
 

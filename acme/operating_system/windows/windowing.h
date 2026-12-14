@@ -26,14 +26,23 @@ namespace windows
    class CLASS_DECL_ACME windowing :
       virtual public ::acme::windowing::windowing
    {
+   protected:
+
+      ::map < HWND, ::pointer < ::windows::window > > m_hwndwindowmap;
+
+
    public:
 
+
+      static ::pointer< ::windows::windowing > g_pwindowswindowing;
+
       
-      ::map < HWND, ::pointer < ::windows::window > > m_windowmap;
-
-
       windowing();
       ~windowing() override;
+
+
+      virtual void _set_hwnd_window(HWND hwnd, ::windows::window* pwindow);
+      virtual ::windows::window* _get_hwnd_window(HWND hwnd);
 
       ::acme::windowing::window *
       acme_windowing_window(const ::operating_system::window &operatingsystemwindow) override;
@@ -47,6 +56,8 @@ namespace windows
       ::operating_system::window operating_system_window(const ::lparam &lparam) override;
 
       void run_loop2(::task *ptask);
+
+      void destroy() override;
 
    };
 

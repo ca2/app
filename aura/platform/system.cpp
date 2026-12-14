@@ -1171,7 +1171,7 @@ namespace aura
 
          }
 
-         auto p = node()->create_mutex();
+         auto p = create_newø<::parallelization::mutex>();
 
          __refdbg_add_referer
 

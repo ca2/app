@@ -426,7 +426,9 @@ namespace platform
 
       ::task_release();
 
-      debug() << "platform::system::~system() (start)";
+      const bool traceShutdown = get_trace_level() >= e_trace_level_debug;
+      if (traceShutdown)
+         debug() << "platform::system::~system() (start)";
 
       m_pparticleSynchronization.release();
 
@@ -441,7 +443,8 @@ namespace platform
       // m_pbredsystem = nullptr;
       // m_pcoresystem = nullptr;
 
-      debug() << "platform::system::~system() (destroyed)";
+      if (traceShutdown)
+         debug() << "platform::system::~system() (destroyed)";
 
       delete m_presourcefolderpool;
       m_presourcefolderpool = nullptr;
@@ -1249,6 +1252,9 @@ namespace platform
 
       ensure_file_system_components();
 
+      m_pmutexHttpText = create_newø<::parallelization::mutex>();
+
+      m_pmutexWindowing = create_newø<::parallelization::mutex>();
 
 #if REFERENCING_DEBUGGING
 
@@ -2505,8 +2511,6 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
    void system::init2()
    {
 
-      m_pparticleHttpTextSynchronization = node()->create_mutex();
-
       //initialize_matter();
 
       if (application()->m_bSession)
@@ -3204,7 +3208,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
       information() << "::apex::system::on_request session = " << ::platform::type(psession).name() << "(" << ((iptr)psession) <<
          ")";
 
-      psession->_post_request(prequest);
+      psession->post_request(prequest);
 
    }
 
@@ -5533,9 +5537,16 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
       if (!m_pacmewindowing)
       {
 
-         do_windowing_factory();
+         _synchronous_lock synchronouslock(m_pmutexWindowing);
 
-         constructø(m_pacmewindowing);
+         if (!m_pacmewindowing)
+         {
+
+            do_windowing_factory();
+
+            constructø(m_pacmewindowing);
+
+         }
 
       }
 
@@ -5761,24 +5772,32 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
 
    }
 
+
    void system::do_windowing_factory()
    {
 
       if (!m_bWindowingFactory)
       {
 
-         m_bWindowingFactory = true;
+         _synchronous_lock synchronouslock(m_pmutexWindowing);
 
-         //if(!is_sandboxed())
+         if (!m_bWindowingFactory)
          {
 
-            //nano()->graphics();
+            m_bWindowingFactory = true;
 
-            ::string strToolkit = get_acme_windowing_toolkit_id();
+            //if(!is_sandboxed())
+            {
 
-            m_pfactoryAcmeWindowing = this->factory("acme_windowing", strToolkit);
+               //nano()->graphics();
 
-            m_pfactoryAcmeWindowing->merge_to_global_factory();
+               ::string strToolkit = get_acme_windowing_toolkit_id();
+
+               m_pfactoryAcmeWindowing = this->factory("acme_windowing", strToolkit);
+
+               m_pfactoryAcmeWindowing->merge_to_global_factory();
+
+            }
 
          }
 

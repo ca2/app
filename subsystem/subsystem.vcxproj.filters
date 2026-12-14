@@ -5,10 +5,6 @@
       <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
       <Extensions>cpp;c;cc;cxx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
     </Filter>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
-      <Extensions>h;hpp;hxx;hm;inl;inc;xsd</Extensions>
-    </Filter>
     <Filter Include="Resource Files">
       <UniqueIdentifier>{884e337b-3347-4863-8d95-d6b0a4245427}</UniqueIdentifier>
     </Filter>
@@ -18,358 +14,343 @@
     <Filter Include="Source Files\thread">
       <UniqueIdentifier>{59747031-8563-4523-833f-b4fb649cf486}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\thread">
-      <UniqueIdentifier>{ac6002c2-f75f-443c-9262-026ef019b4e9}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\node">
-      <UniqueIdentifier>{e159e837-61b8-40cc-ace1-2d7de7cf3971}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\socket">
       <UniqueIdentifier>{8b54ce17-60f3-4cda-a45e-4ba269d703f3}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\socket">
-      <UniqueIdentifier>{79db9357-aa68-4c65-8f1c-bcc1e072e48f}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\platform">
       <UniqueIdentifier>{c62b9f89-e5c0-4c92-b5e2-369d4e5df698}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\platform">
-      <UniqueIdentifier>{f9b7a5ce-5208-43bd-ab4f-c34f22f12a35}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\framebuffer">
       <UniqueIdentifier>{4706bc42-2157-4159-b54d-47c689846869}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\framebuffer">
-      <UniqueIdentifier>{d0f69938-de24-43fb-8b8e-7df5b165f27a}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="_.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="platform.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="thread\_.h">
-      <Filter>Header Files\thread</Filter>
+      <Filter>Source Files\thread</Filter>
     </ClInclude>
     <ClInclude Include="thread\aaa_platform.h">
-      <Filter>Header Files\thread</Filter>
+      <Filter>Source Files\thread</Filter>
     </ClInclude>
     <ClInclude Include="thread\aaa_ZombieKiller.h">
-      <Filter>Header Files\thread</Filter>
+      <Filter>Source Files\thread</Filter>
     </ClInclude>
     <ClInclude Include="thread\AutoLock.h">
-      <Filter>Header Files\thread</Filter>
+      <Filter>Source Files\thread</Filter>
     </ClInclude>
     <ClInclude Include="thread\DesktopSelector.h">
-      <Filter>Header Files\thread</Filter>
+      <Filter>Source Files\thread</Filter>
     </ClInclude>
     <ClInclude Include="thread\GlobalMutex.h">
-      <Filter>Header Files\thread</Filter>
+      <Filter>Source Files\thread</Filter>
     </ClInclude>
     <ClInclude Include="thread\GuiThread.h">
-      <Filter>Header Files\thread</Filter>
+      <Filter>Source Files\thread</Filter>
     </ClInclude>
     <ClInclude Include="thread\LocalMutex.h">
-      <Filter>Header Files\thread</Filter>
+      <Filter>Source Files\thread</Filter>
     </ClInclude>
     <ClInclude Include="thread\Lockable.h">
-      <Filter>Header Files\thread</Filter>
+      <Filter>Source Files\thread</Filter>
     </ClInclude>
     <ClInclude Include="thread\resource.h">
-      <Filter>Header Files\thread</Filter>
+      <Filter>Source Files\thread</Filter>
     </ClInclude>
     <ClInclude Include="thread\Thread.h">
-      <Filter>Header Files\thread</Filter>
+      <Filter>Source Files\thread</Filter>
     </ClInclude>
     <ClInclude Include="thread\ThreadCollector.h">
-      <Filter>Header Files\thread</Filter>
+      <Filter>Source Files\thread</Filter>
     </ClInclude>
     <ClInclude Include="node\AnonymousPipe.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\AnonymousPipeFactory.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\ApplicationCrashEvents.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\AutoImpersonator.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\Clipboard.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\CurrentConsoleProcess.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\Cursor.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\Displays.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\DynamicLibrary.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\EmulatedAnonymousPipeFactory.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\File.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\Impersonator.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\InputInjector.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\Keyboard.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\LocalOperatingSystemApplication.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\NamedPipe.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\OperatingSystemApplication.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\OperatingSystemHook.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\OperatingSystemHookListener.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\ParentProcess.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\Pipe.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\PipeClient.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\PipeImpersonatedThread.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\PipeServer.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\Process.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\ProcessCommandLine.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\ProcessHandle.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\resource.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\Screen.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\Service.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\ServiceControlManagerClient.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\SharedMemory.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\Shell.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\SystemException.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\SystemInformation.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\UipiControl.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\VersionInfo.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\WindowsEvent.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\WindowsEventEx.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\WinStaLibrary.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\Workstation.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\WsaStartup.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="node\WTS.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="socket\SocketStream.h">
-      <Filter>Header Files\socket</Filter>
+      <Filter>Source Files\socket</Filter>
     </ClInclude>
     <ClInclude Include="socket\SocketStartup.h">
-      <Filter>Header Files\socket</Filter>
+      <Filter>Source Files\socket</Filter>
     </ClInclude>
     <ClInclude Include="socket\SocketIPv4.h">
-      <Filter>Header Files\socket</Filter>
+      <Filter>Source Files\socket</Filter>
     </ClInclude>
     <ClInclude Include="socket\SocketException.h">
-      <Filter>Header Files\socket</Filter>
+      <Filter>Source Files\socket</Filter>
     </ClInclude>
     <ClInclude Include="socket\SocketAddressIPv4.h">
-      <Filter>Header Files\socket</Filter>
+      <Filter>Source Files\socket</Filter>
     </ClInclude>
     <ClInclude Include="socket\sockdefs.h">
-      <Filter>Header Files\socket</Filter>
+      <Filter>Source Files\socket</Filter>
     </ClInclude>
     <ClInclude Include="_common_header.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="node\OperatingSystem.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="thread\SessionChangesWatcher.h">
-      <Filter>Header Files\thread</Filter>
+      <Filter>Source Files\thread</Filter>
     </ClInclude>
     <ClInclude Include="node\ClipboardListener.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="socket\Sockets.h">
-      <Filter>Header Files\socket</Filter>
+      <Filter>Source Files\socket</Filter>
     </ClInclude>
     <ClInclude Include="platform\BrokenHandleException.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\CharDefs.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\Command.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\CommandLine.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\CommandLineArguments.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\CommandLineFormatException.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\CommandLineFormatHelp.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\DateTime.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\Deflater.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\DemandTimer.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\DesCrypt.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\Exception.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\GetCPUtime.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\Inflater.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\inttypes.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\KeyContainer.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\Keymap.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\ListenerContainer.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\MacroCommand.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\md5.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\MemUsage.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\particle.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\Registry.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\RegistryKey.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\ResourceLoader.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\Singleton.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\StringParser.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\StringTable.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\StringVector.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\subsystem.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\Unicode.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\VncPassCrypt.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\winhdr.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\ZLibBase.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\ZlibException.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="resource.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="node\Clipboard2.h">
-      <Filter>Header Files\node</Filter>
+      <Filter>Source Files\node</Filter>
     </ClInclude>
     <ClInclude Include="platform\WindowMessageHandler.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="framebuffer\StandardPixelFormatFactory.h">
-      <Filter>Header Files\framebuffer</Filter>
+      <Filter>Source Files\framebuffer</Filter>
     </ClInclude>
     <ClInclude Include="framebuffer\PixelFormat.h">
-      <Filter>Header Files\framebuffer</Filter>
+      <Filter>Source Files\framebuffer</Filter>
     </ClInclude>
     <ClInclude Include="thread\ZombieKiller.h">
-      <Filter>Header Files\thread</Filter>
+      <Filter>Source Files\thread</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

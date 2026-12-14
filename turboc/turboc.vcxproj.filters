@@ -5,107 +5,100 @@
       <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
       <Extensions>cpp;c;cc;cxx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
     </Filter>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
-      <Extensions>h;hh;hpp;hxx;hm;inl;inc;xsd</Extensions>
-    </Filter>
     <Filter Include="Source Files\src">
       <UniqueIdentifier>{9bcc661c-e8c8-4d43-b5eb-ea0c37af4ab9}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\src">
-      <UniqueIdentifier>{77742698-6c16-4a2d-9cbf-c53ebe03bf82}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="turboc_application.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="platform.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="src\alloc.h">
-      <Filter>Header Files\src</Filter>
+      <Filter>Source Files\src</Filter>
     </ClInclude>
     <ClInclude Include="src\bios.h">
-      <Filter>Header Files\src</Filter>
+      <Filter>Source Files\src</Filter>
     </ClInclude>
     <ClInclude Include="src\conio.h">
-      <Filter>Header Files\src</Filter>
+      <Filter>Source Files\src</Filter>
     </ClInclude>
     <ClInclude Include="src\Console-8.h">
-      <Filter>Header Files\src</Filter>
+      <Filter>Source Files\src</Filter>
     </ClInclude>
     <ClInclude Include="src\dir.h">
-      <Filter>Header Files\src</Filter>
+      <Filter>Source Files\src</Filter>
     </ClInclude>
     <ClInclude Include="src\dos.h">
-      <Filter>Header Files\src</Filter>
+      <Filter>Source Files\src</Filter>
     </ClInclude>
     <ClInclude Include="src\fnkeys.h">
-      <Filter>Header Files\src</Filter>
+      <Filter>Source Files\src</Filter>
     </ClInclude>
     <ClInclude Include="src\graphics.h">
-      <Filter>Header Files\src</Filter>
+      <Filter>Source Files\src</Filter>
     </ClInclude>
     <ClInclude Include="src\io.h">
-      <Filter>Header Files\src</Filter>
+      <Filter>Source Files\src</Filter>
     </ClInclude>
     <ClInclude Include="src\TurboC.h">
-      <Filter>Header Files\src</Filter>
+      <Filter>Source Files\src</Filter>
     </ClInclude>
     <ClInclude Include="turboc_context.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="turboc_pos.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="turboc_pre.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="turboc_private.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="turboc.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="turboc_main.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="turboc_impact.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="turboc_top_impact.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="turboc_toggle_impact.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="turboc_switcher_impact.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="aaa_want_to_erase_turboc_impact_update_hint.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="turboc_pane_impact.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="turboc_main_impact.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="turboc_lite_impact.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="turboc_full_impact.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="turboc_frame.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="turboc_edit_impact.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="turboc_document.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

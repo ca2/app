@@ -10,10 +10,10 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="platform.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="resource.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -27,9 +27,6 @@
   <ItemGroup>
     <Filter Include="Source Files">
       <UniqueIdentifier>{913ce74d-6906-4a53-ae37-d6110e8de2fe}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{b9955603-9ca7-4cd6-a12a-eaa0fd65a2bd}</UniqueIdentifier>
     </Filter>
     <Filter Include="Resource Files">
       <UniqueIdentifier>{9c7c1c31-bda3-4ee3-b0fd-6f4cfea3b7b2}</UniqueIdentifier>

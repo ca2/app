@@ -1,34 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
+    <Filter Include="Source Files\time">
+      <UniqueIdentifier>{730058dd-947e-5cb8-a5ce-647b367385e4}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
     <Filter Include="Source Files">
       <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
       <Extensions>cpp;c;cc;cxx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
-    </Filter>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
-      <Extensions>h;hpp;hxx;hm;inl;inc;xsd</Extensions>
-    </Filter>
-    <Filter Include="Header Files\time">
-      <UniqueIdentifier>{ea69b92a-78e5-4384-a578-f69e1f88c3e6}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\datetime">
-      <UniqueIdentifier>{bc15f401-5d98-4135-afe6-1d89d13cb933}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\calculator">
-      <UniqueIdentifier>{e9c79601-1523-4115-b00b-cab433335ec4}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\calculator">
       <UniqueIdentifier>{534e266d-f55f-434a-9f1d-841e5f40eb59}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\datetime">
       <UniqueIdentifier>{6001a4cb-f3c7-42ba-9be8-86ae960dfd8c}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\graphics">
-      <UniqueIdentifier>{a9c577a6-56db-45c9-8029-da20346a9620}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\graphics\visual">
-      <UniqueIdentifier>{79ee89df-0e11-476e-ac9f-2bac8fb3f5f8}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\graphics">
       <UniqueIdentifier>{6e5bd918-358c-4d2c-ac7d-af2653205645}</UniqueIdentifier>
@@ -39,61 +25,61 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="platform.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="time\time.h">
-      <Filter>Header Files\time</Filter>
+      <Filter>Source Files\time</Filter>
     </ClInclude>
     <ClInclude Include="datetime\datetime.h">
-      <Filter>Header Files\datetime</Filter>
+      <Filter>Source Files\datetime</Filter>
     </ClInclude>
     <ClInclude Include="datetime\datetime_calendar.h">
-      <Filter>Header Files\datetime</Filter>
+      <Filter>Source Files\datetime</Filter>
     </ClInclude>
     <ClInclude Include="datetime\datetime_calendar_interface.h">
-      <Filter>Header Files\datetime</Filter>
+      <Filter>Source Files\datetime</Filter>
     </ClInclude>
     <ClInclude Include="datetime\datetime_clock.h">
-      <Filter>Header Files\datetime</Filter>
+      <Filter>Source Files\datetime</Filter>
     </ClInclude>
     <ClInclude Include="datetime\datetime_clock_interface.h">
-      <Filter>Header Files\datetime</Filter>
+      <Filter>Source Files\datetime</Filter>
     </ClInclude>
     <ClInclude Include="datetime\datetime_f32_time.h">
-      <Filter>Header Files\datetime</Filter>
+      <Filter>Source Files\datetime</Filter>
     </ClInclude>
     <ClInclude Include="datetime\datetime_windows_filetime.h">
-      <Filter>Header Files\datetime</Filter>
+      <Filter>Source Files\datetime</Filter>
     </ClInclude>
     <ClInclude Include="calculator\calculator.h">
-      <Filter>Header Files\calculator</Filter>
+      <Filter>Source Files\calculator</Filter>
     </ClInclude>
     <ClInclude Include="calculator\datetime_element.h">
-      <Filter>Header Files\calculator</Filter>
+      <Filter>Source Files\calculator</Filter>
     </ClInclude>
     <ClInclude Include="calculator\datetime_parser.h">
-      <Filter>Header Files\calculator</Filter>
+      <Filter>Source Files\calculator</Filter>
     </ClInclude>
     <ClInclude Include="calculator\datetime_parser_exception.h">
-      <Filter>Header Files\calculator</Filter>
+      <Filter>Source Files\calculator</Filter>
     </ClInclude>
     <ClInclude Include="calculator\datetime_scanner.h">
-      <Filter>Header Files\calculator</Filter>
+      <Filter>Source Files\calculator</Filter>
     </ClInclude>
     <ClInclude Include="calculator\datetime_token.h">
-      <Filter>Header Files\calculator</Filter>
+      <Filter>Source Files\calculator</Filter>
     </ClInclude>
     <ClInclude Include="graphics\visual\visual_calendar.h">
-      <Filter>Header Files\graphics\visual</Filter>
+      <Filter>Source Files\graphics\visual</Filter>
     </ClInclude>
     <ClInclude Include="graphics\visual\visual.h">
-      <Filter>Header Files\graphics\visual</Filter>
+      <Filter>Source Files\graphics\visual</Filter>
     </ClInclude>
     <ClInclude Include="graphics\graphics.h">
-      <Filter>Header Files\graphics</Filter>
+      <Filter>Source Files\graphics</Filter>
     </ClInclude>
     <ClInclude Include="graphics\visual\visual_clock.h">
-      <Filter>Header Files\graphics\visual</Filter>
+      <Filter>Source Files\graphics\visual</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

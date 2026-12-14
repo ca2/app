@@ -190,7 +190,7 @@ namespace coding
    //
    //    node()->integration_factory();
    //
-   //    m_pparticleHttpSynchronization = node()->create_mutex();
+   //    m_pparticleHttpSynchronization = create_newø<::parallelization::mutex>();
    //
    //    constructø(m_pintegrationcontext);
    //
@@ -776,7 +776,7 @@ namespace coding
    //
    //    //node()->integration_factory();
    //
-   //    //m_pparticleHttpSynchronization = node()->create_mutex();
+   //    //m_pparticleHttpSynchronization = create_newø<::parallelization::mutex>();
    //
    //    //constructø(m_pintegrationcontext);
    //

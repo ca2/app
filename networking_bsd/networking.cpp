@@ -152,7 +152,7 @@ namespace networking_bsd
 
       m_bInitialized = true;
 
-      m_pmutexReverseCache = node()->create_mutex();
+      m_pmutexReverseCache = create_newø<::parallelization::mutex>();
 
       //if(psystem->m_bGudoNetCache)
       {

@@ -64,7 +64,7 @@ namespace platform
       ::pointer < ::platform::remoting >     m_premoting;
       //::pointer < ::platform::system  >      m_psystemComposite;
 
-      ::pointer < ::particle >               m_pparticleHttpTextSynchronization;
+      ::pointer < ::parallelization::mutex > m_pmutexHttpText;
       ::string_map_base < ::string_to_string_base >    m_mapText;
       ::pointer < ::platform::application >  m_papplicationMain;
       ::std::atomic < ::collection::count >  m_countZipFileSessionMaximum{8};
@@ -73,6 +73,7 @@ namespace platform
       //::pointer < manual_reset_happening >   m_pmanualresethappeningReadyToExit;
       //::pointer < manual_reset_happening >   m_pmanualresethappeningMainLoopEnd;
       //::procedure                            m_procedureTaskEnded;
+      ::pointer < ::parallelization::mutex > m_pmutexWindowing;
 #ifdef WINDOWS
       ::pointer<::windows::apartment_thread>m_papartmentthread;
 #endif

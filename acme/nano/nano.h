@@ -26,6 +26,7 @@ namespace nano
 
       ::pointer <::nano::account::account>m_paccount;
       ::pointer <::nano::archive::archive>m_parchive;
+      ::pointer <::nano::audio::audio>m_paudio;
       ::pointer <::nano::compress::compress>m_pcompress;
       //::pointer <::nano::dynamic_library::dynamic_library>m_pdynamiclibrary;
       ::pointer <::nano::graphics::graphics>m_pgraphics;
@@ -42,6 +43,7 @@ namespace nano
 
       ::nano::account::account*account();
       ::nano::archive::archive*archive();
+      ::nano::audio::audio*audio();
       ::nano::compress::compress*compress();
       //::nano::dynamic_library::dynamic_library*dynamic_library();
       ::nano::graphics::graphics*graphics();

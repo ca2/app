@@ -16,16 +16,18 @@ namespace just_message_box
    application::application()
    {
 
+      m_bMessageBoxShown = false;
+
    }
 
 
    void application::on_request(::request * prequest)
    {
 
-      auto ecommand = prequest->m_ecommand;
-
-      if (ecommand == ::e_command_default_start)
+      if (!m_bMessageBoxShown)
       {
+
+         m_bMessageBoxShown = true;
 
          show_message_box();
 

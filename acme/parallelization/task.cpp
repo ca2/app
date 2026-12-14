@@ -398,22 +398,22 @@ bool task::is_current_task() const
 //}
 
 
-void task::_post_request(::request * prequest)
-{
-
-   ::handler::handler::_post_request(prequest);
-
-   //auto prequestHold =  __retain prequest;
-
-   //post([this, prequestHold]
-   //   {
-
-   //      request(prequestHold);
-
-   //   }
-   //);
-
-}
+//void task::post_request(::request * prequest)
+//{
+//
+//   ::handler::handler::post_request(prequest);
+//
+//   //auto prequestHold =  __retain prequest;
+//
+//   //post([this, prequestHold]
+//   //   {
+//
+//   //      request(prequestHold);
+//
+//   //   }
+//   //);
+//
+//}
 
 
 bool task::task_set_name(const ::scoped_string & scopedstrTaskName)

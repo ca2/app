@@ -40,7 +40,7 @@ namespace image
       string_map_base<map_base < ::i32_size, ::image::image_pointer >> m_mapPathResizedImage;
       string_map_base<map_base<::i32_size, ::pixmap_pointer>> m_mapPathResizedPixmap;
       ::i32         m_iImageSeed;
-      ::particle_pointer         m_pparticleImageSynchronization;
+      ::particle_pointer         m_pmutexImage;
       map_base < i32_size, ::pointer_array < ::image::image > > m_imagepool;
 
 
@@ -67,7 +67,7 @@ namespace image
       virtual void like_stbi_image_free(void *data);
 
 
-      inline ::particle* image_synchronization() { return m_pparticleImageSynchronization; }
+      inline ::particle* image_synchronization() { return m_pmutexImage; }
 
 
       ::image::encoding_options create_encoding_options(const ::payload & payloadFile);

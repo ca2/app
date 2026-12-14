@@ -313,7 +313,7 @@ namespace sockets
 
       if (atomKey == "content-length")
       {
-         m_iContentLength = atoi(scopedstr);
+         m_iContentLength = m_response.m_propertysetHeader[atomKey].as_i64();
       }
       else if (atomKey == "content-type")
       {
@@ -335,12 +335,36 @@ namespace sockets
 
       m_pmemoryfile->set_size(0);
 
-      if (m_iContentLength != ((memsize)(-1)))
-      {
-         m_pmemoryfile->allocate_internal(m_iContentLength);
+      bool bGzip = outheader("content-encoding").case_insensitive_equals("gzip");
+      bool bIsRedirect = m_response.attr("http_status_code") >= 300 && m_response.attr("http_status_code") < 400;
 
-         if(outheader("content-encoding").case_insensitive_order("gzip") != 0
-               && (m_response.attr("http_status_code") < 300 || m_response.attr("http_status_code") >= 400))
+      if (m_iContentLength > 0 && m_iContentLength != ((memsize)(-1)))
+      {
+
+         if (m_pfile != nullptr && !bGzip)
+         {
+
+            if (!bIsRedirect)
+            {
+
+               if (auto pmemfile = dynamic_cast<::memory_file *>(m_pfile))
+               {
+
+                  pmemfile->allocate_internal(m_iContentLength);
+
+               }
+
+            }
+
+         }
+         else
+         {
+
+            m_pmemoryfile->allocate_internal(m_iContentLength);
+
+         }
+
+         if (!bGzip && !bIsRedirect)
          {
 
             m_iFinalSize = m_iContentLength;
@@ -403,28 +427,16 @@ namespace sockets
 
       ::i32 iStatusCode = m_response.attr("http_status_code").as_i32();
 
-//      if(m_pfile != nullptr && (iStatusCode < 300 || iStatusCode >= 400))
-//      {
-//
-//         m_pfile->write(m_pmemoryfile->data(), (memsize) m_pmemoryfile->size());
-//
-//#if HEAVY_HTTP_LOG
-//         
-//         m_pfile->seek_to_begin();
-//
-//         string str = dump_hex(m_pfile);
-//         informationf("%s", m_strUrl.c_str());
-//         
-//         for (::i32 i = 0; i < str.length(); i+=32 * 100)
-//         {
-//
-//            ::OutputDebugStringA(str.substr(i, 32*100));
-//
-//         }
-//
-//#endif
-//
-//      }
+      if (m_pfile != nullptr
+         && strContentEncoding.case_insensitive_equals("gzip")
+         && (iStatusCode < 300 || iStatusCode >= 400)
+         && m_pmemoryfile
+         && m_pmemoryfile->size() > 0)
+      {
+
+         m_pfile->write(m_pmemoryfile->data());
+
+      }
 
       OnContent();
 

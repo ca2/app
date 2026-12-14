@@ -4,64 +4,58 @@
     <Filter Include="Source Files">
       <UniqueIdentifier>{BA8FE7CC-2D7F-3CF0-B7B8-0903D70E5E7B}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{5dc60211-eea2-49dd-8053-1d471d0d0d03}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\cef">
       <UniqueIdentifier>{d270ade9-0f02-4091-9154-1ba56780a072}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\cef">
-      <UniqueIdentifier>{e3b0670c-39ea-4c28-a5ca-6534d1ae1f0a}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="platform.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="browser.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="browser_application.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="browser_document.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="browser_frame.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="browser_gcom.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="browser_main_frame.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="browser_main_impact.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="browser_pane_impact.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="browser_render.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="browser_switcher_impact.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="browser_impact.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="browser_impact_base.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="resource.h">
-      <Filter>Header Files\cef</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="simple_app.h">
-      <Filter>Header Files\cef</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="simple_handler.h">
-      <Filter>Header Files\cef</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

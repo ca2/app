@@ -13,6 +13,7 @@
 
 #include "acme/nano/account/_.h"
 #include "acme/nano/archive/_.h"
+#include "acme/nano/audio/_.h"
 #include "acme/nano/compress/_.h"
 //#include "acme/nano/dynamic_library/_.h"
 #include "acme/nano/graphics/_.h"

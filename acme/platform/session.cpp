@@ -108,14 +108,9 @@ namespace platform
 
       }
 
-      if (prequest->m_ecommand != e_command_start_application)
-      {
+      m_varCurrentImpactFile = prequest->m_payloadFile;
 
-         m_varCurrentImpactFile = prequest->m_payloadFile;
-
-         papplication->post_request(prequest);
-
-      }
+      papplication->post_request(prequest);
 
    }
 

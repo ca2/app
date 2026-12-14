@@ -20,6 +20,18 @@
 #include "acme/_operating_system.h"
 #include "acme/operating_system/operating_system.h"
 #include "acme/parallelization/task.h"
+
+#ifdef CA2_HAS_LIBSPEECHD
+#include <atomic>
+#include <cerrno>
+#include <cstdlib>
+#include <dlfcn.h>
+#include <spawn.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+extern char ** environ;
+#endif
 //
 //
 
@@ -1634,6 +1646,148 @@ g_bWindowingOutputDebugString = true;
 
    }
 
+
+   bool platform::on_before_library_load(const ::scoped_string & libraryName)
+   {
+
+#ifdef CA2_HAS_LIBSPEECHD
+      if (libraryName == "nano_speech_libspeechd" || libraryName == "text_to_speech_libspeechd")
+      {
+
+         // pkgsrc and the BSD ports use the regular dynamic loader search path.
+         for (auto name : {"libspeechd.so.2", "libspeechd.so"})
+         {
+
+            if (auto handle = ::dlopen(name, RTLD_NOW | RTLD_LOCAL))
+            {
+
+               ::dlclose(handle);
+
+               return true;
+
+            }
+
+         }
+
+         auto psystem = ::system();
+
+         auto application = psystem ? psystem->application() : nullptr;
+
+         static std::atomic_flag prompted;
+
+         if (!application || (!std::getenv("DISPLAY") && !std::getenv("WAYLAND_DISPLAY"))
+            || prompted.test_and_set())
+            return false;
+
+#if defined(__NetBSD__)
+         constexpr auto manager = "/usr/pkg/bin/pkgin";
+         constexpr auto action = "-y";
+         constexpr auto command = "install";
+#elif defined(__OpenBSD__)
+         constexpr auto manager = "/usr/sbin/pkg_add";
+         constexpr auto action = "speech-dispatcher";
+         constexpr const char * command = nullptr;
+#else
+         constexpr auto manager = "/usr/local/sbin/pkg";
+         constexpr auto action = "install";
+         constexpr auto command = "-y";
+#endif
+
+         const char * elevation = ::access("/usr/pkg/bin/pkexec", X_OK) == 0
+            ? "/usr/pkg/bin/pkexec" : "/usr/local/bin/pkexec";
+
+         application->post([application, elevation, manager, action, command]()
+         {
+
+            if (::access(elevation, X_OK) != 0 || ::access(manager, X_OK) != 0)
+            {
+
+               auto notice = application->message_box(
+                  "Install the speech-dispatcher package with your system package manager, then retry.",
+                  "Speech Dispatcher", ::user::e_message_box_ok);
+
+               notice->display(e_display_normal, {});
+
+               return;
+
+            }
+
+            auto prompt = application->message_box(
+               "Install Speech Dispatcher to enable local text-to-speech?",
+               "Speech Dispatcher", ::user::e_message_box_yes_no);
+
+            prompt->message_box_response_callback() = [application, elevation, manager, action, command]
+               (::user_interface::message_box * response)
+            {
+
+               if (response->get_dialog_response() != e_dialog_result_yes)
+                  return;
+
+               application->fork([application, elevation, manager, action, command]()
+               {
+
+                  char * arguments[] = {
+                     const_cast<char *>(elevation), const_cast<char *>("--disable-internal-agent"),
+                     const_cast<char *>(manager),
+                     const_cast<char *>(action), const_cast<char *>(command),
+                     const_cast<char *>("speech-dispatcher"), nullptr
+                  };
+
+                  pid_t process;
+
+                  int status = 0;
+
+                  if (::posix_spawn(&process, elevation, nullptr, nullptr, arguments, environ) != 0)
+                     status = -1;
+                  else
+                  {
+
+                     pid_t result;
+
+                     do
+                     {
+                        result = ::waitpid(process, &status, 0);
+                     }
+                     while (result < 0 && errno == EINTR);
+
+                     if (result < 0)
+                        status = -1;
+
+                  }
+
+                  if (status != -1 && WIFEXITED(status) && WEXITSTATUS(status) == 126)
+                     return;
+
+                  bool installed = status != -1 && WIFEXITED(status) && WEXITSTATUS(status) == 0;
+
+                  application->post([application, installed]()
+                  {
+
+                     auto notice = application->message_box(
+                        installed ? "Speech Dispatcher was installed. Retry text-to-speech."
+                           : "Speech Dispatcher installation failed. Check your package manager and administrator permissions.",
+                        "Speech Dispatcher", ::user::e_message_box_ok);
+
+                     notice->display(e_display_normal, {});
+
+                  });
+
+               });
+
+            };
+
+            prompt->display(e_display_normal, {});
+
+         });
+
+         return false;
+
+      }
+#endif
+
+      return true;
+
+   }
 
    ::pointer<::acme::library> & platform::library(const ::scoped_string & scopedstr)
    {

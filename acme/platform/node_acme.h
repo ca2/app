@@ -145,7 +145,7 @@ namespace platform
 
       virtual void defer_install_store_dependencies();
 
-      virtual ::particle_pointer create_mutex();
+      //virtual ::particle_pointer create_mutex();
 
 
       virtual void initialize(::particle* pparticle);

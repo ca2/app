@@ -1,6 +1,26 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
+    <Filter Include="Source Files\include">
+      <UniqueIdentifier>{72c374d8-66df-5ee4-b7ac-2254305ea4c6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\include\camera">
+      <UniqueIdentifier>{1f2a1e1e-3206-5ddf-be74-a218eb3b3ea2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\include\entities">
+      <UniqueIdentifier>{db3bdbeb-3b43-56d3-97d6-1a9cbe4368ad}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\include\input">
+      <UniqueIdentifier>{ad2dc9fa-95c2-56e7-a215-f17547e425a4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\include\scene">
+      <UniqueIdentifier>{1ea68eee-aa6a-5535-af9a-578b9e26a85d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\include\game">
+      <UniqueIdentifier>{63bb2d83-de9d-508d-8691-21400abde679}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
     <ClCompile Include="src\scene\scene.cpp">
       <Filter>Source Files\scene</Filter>
     </ClCompile>
@@ -25,51 +45,33 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="platform.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="include\camera\camera.h">
-      <Filter>Header Files\camera</Filter>
+      <Filter>Source Files\include\camera</Filter>
     </ClInclude>
     <ClInclude Include="include\entities\game_object.h">
-      <Filter>Header Files\entities</Filter>
+      <Filter>Source Files\include\entities</Filter>
     </ClInclude>
     <ClInclude Include="include\entities\player.h">
-      <Filter>Header Files\entities</Filter>
+      <Filter>Source Files\include\entities</Filter>
     </ClInclude>
     <ClInclude Include="include\input\player_input.h">
-      <Filter>Header Files\input</Filter>
+      <Filter>Source Files\include\input</Filter>
     </ClInclude>
     <ClInclude Include="include\scene\scene.h">
-      <Filter>Header Files\scene</Filter>
+      <Filter>Source Files\include\scene</Filter>
     </ClInclude>
     <ClInclude Include="include\game\game_layer.h">
-      <Filter>Header Files\game</Filter>
+      <Filter>Source Files\include\game</Filter>
     </ClInclude>
     <ClInclude Include="_.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="Source Files">
       <UniqueIdentifier>{a052d07f-5694-4a78-99d3-dd6804dc0619}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{553e2ad6-0eec-4e39-9937-6581b3f77c18}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\camera">
-      <UniqueIdentifier>{b0c7ba7f-36ac-403f-a2b0-8f5b8cf147b2}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\input">
-      <UniqueIdentifier>{09e6ddb1-592a-4e13-8c73-e5e35abf2316}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\entities">
-      <UniqueIdentifier>{f9a7e9da-614a-41b6-ad76-243162de6524}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\game">
-      <UniqueIdentifier>{8780eb3a-0d10-4d34-9388-7913090efb29}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\scene">
-      <UniqueIdentifier>{d52f9129-1132-45ee-8e81-47450e095138}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\camera">
       <UniqueIdentifier>{39e5ca62-6180-448a-b943-f082e63d1006}</UniqueIdentifier>

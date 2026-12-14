@@ -5,18 +5,8 @@
       <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
       <Extensions>cpp;c;cc;cxx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
     </Filter>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
-      <Extensions>h;hpp;hxx;hm;inl;inc;xsd</Extensions>
-    </Filter>
-    <Filter Include="Header Files\dynamic_source">
-      <UniqueIdentifier>{33c31b31-c43c-4307-9c28-64b0c0db9d6c}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\dynamic_source">
       <UniqueIdentifier>{f8f71f30-fd78-499e-bcd4-e54d0f7a4e94}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\introjection">
-      <UniqueIdentifier>{f7cacd27-6475-4d87-af22-b1d125580421}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\introjection">
       <UniqueIdentifier>{3996933c-00f4-44f9-9b3d-2df829ab521b}</UniqueIdentifier>
@@ -24,97 +14,94 @@
     <Filter Include="Resource Files">
       <UniqueIdentifier>{7eea1287-02d2-4c52-80cf-d1182c13c43e}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\programming">
-      <UniqueIdentifier>{75c3f63d-236f-419f-9599-00b62749a0ea}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\programming">
       <UniqueIdentifier>{de15afe4-6a2c-487f-afdf-8ca707d1e6a7}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="platform.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="_.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="introjection\_.h">
-      <Filter>Header Files\introjection</Filter>
+      <Filter>Source Files\introjection</Filter>
     </ClInclude>
     <ClInclude Include="introjection\compiler.h">
-      <Filter>Header Files\introjection</Filter>
+      <Filter>Source Files\introjection</Filter>
     </ClInclude>
     <ClInclude Include="dynamic_source\_.h">
-      <Filter>Header Files\dynamic_source</Filter>
+      <Filter>Source Files\dynamic_source</Filter>
     </ClInclude>
     <ClInclude Include="dynamic_source\_impl.h">
-      <Filter>Header Files\dynamic_source</Filter>
+      <Filter>Source Files\dynamic_source</Filter>
     </ClInclude>
     <ClInclude Include="dynamic_source\exit_exception.h">
-      <Filter>Header Files\dynamic_source</Filter>
+      <Filter>Source Files\dynamic_source</Filter>
     </ClInclude>
     <ClInclude Include="dynamic_source\httpd_incoming_socket.h">
-      <Filter>Header Files\dynamic_source</Filter>
+      <Filter>Source Files\dynamic_source</Filter>
     </ClInclude>
     <ClInclude Include="dynamic_source\script.h">
-      <Filter>Header Files\dynamic_source</Filter>
+      <Filter>Source Files\dynamic_source</Filter>
     </ClInclude>
     <ClInclude Include="dynamic_source\script_cache.h">
-      <Filter>Header Files\dynamic_source</Filter>
+      <Filter>Source Files\dynamic_source</Filter>
     </ClInclude>
     <ClInclude Include="dynamic_source\script_compiler.h">
-      <Filter>Header Files\dynamic_source</Filter>
+      <Filter>Source Files\dynamic_source</Filter>
     </ClInclude>
     <ClInclude Include="dynamic_source\script_composite.h">
-      <Filter>Header Files\dynamic_source</Filter>
+      <Filter>Source Files\dynamic_source</Filter>
     </ClInclude>
     <ClInclude Include="dynamic_source\script_instance.h">
-      <Filter>Header Files\dynamic_source</Filter>
+      <Filter>Source Files\dynamic_source</Filter>
     </ClInclude>
     <ClInclude Include="dynamic_source\script_interface.h">
-      <Filter>Header Files\dynamic_source</Filter>
+      <Filter>Source Files\dynamic_source</Filter>
     </ClInclude>
     <ClInclude Include="dynamic_source\script_main.h">
-      <Filter>Header Files\dynamic_source</Filter>
+      <Filter>Source Files\dynamic_source</Filter>
     </ClInclude>
     <ClInclude Include="dynamic_source\script_manager.h">
-      <Filter>Header Files\dynamic_source</Filter>
+      <Filter>Source Files\dynamic_source</Filter>
     </ClInclude>
     <ClInclude Include="dynamic_source\library.h">
-      <Filter>Header Files\dynamic_source</Filter>
+      <Filter>Source Files\dynamic_source</Filter>
     </ClInclude>
     <ClInclude Include="dynamic_source\session.h">
-      <Filter>Header Files\dynamic_source</Filter>
+      <Filter>Source Files\dynamic_source</Filter>
     </ClInclude>
     <ClInclude Include="programming\compiler.h">
-      <Filter>Header Files\programming</Filter>
+      <Filter>Source Files\programming</Filter>
     </ClInclude>
     <ClInclude Include="programming\_.h">
-      <Filter>Header Files\programming</Filter>
+      <Filter>Source Files\programming</Filter>
     </ClInclude>
     <ClInclude Include="programming\_programming.h">
-      <Filter>Header Files\programming</Filter>
+      <Filter>Source Files\programming</Filter>
     </ClInclude>
     <ClInclude Include="introjection\library.h">
-      <Filter>Header Files\introjection</Filter>
+      <Filter>Source Files\introjection</Filter>
     </ClInclude>
     <ClInclude Include="_library.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="dynamic_source\httpd_socket.h">
-      <Filter>Header Files\dynamic_source</Filter>
+      <Filter>Source Files\dynamic_source</Filter>
     </ClInclude>
     <ClInclude Include="heating_up_exception.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="dynamic_source\aaa_cache_item.h">
-      <Filter>Header Files\dynamic_source</Filter>
+      <Filter>Source Files\dynamic_source</Filter>
     </ClInclude>
     <ClInclude Include="dynamic_source\data_object.h">
-      <Filter>Header Files\dynamic_source</Filter>
+      <Filter>Source Files\dynamic_source</Filter>
     </ClInclude>
     <ClInclude Include="dynamic_source\fallback_script_instance.h">
-      <Filter>Header Files\dynamic_source</Filter>
+      <Filter>Source Files\dynamic_source</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

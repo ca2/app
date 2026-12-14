@@ -2704,14 +2704,6 @@
       <Project>{638b242f-0f21-41c3-9f66-724660046133}</Project>
     </ProjectReference>
   </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\..\..\port\base\zlib\zlib.vcxproj">
-      <Project>{34FCFBF1-E922-4FDC-BC83-B3C04623E8C2}</Project>
-      <SetConfiguration Condition="'$(Configuration)' == 'StaticMetaRelease'">Configuration=StaticRelease</SetConfiguration>
-      <SetConfiguration Condition="'$(Configuration)' == 'StaticMetaDebug'">Configuration=StaticDebug</SetConfiguration>
-      <LinkLibraryDependencies>true</LinkLibraryDependencies>
-    </ProjectReference>
-  </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>

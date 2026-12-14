@@ -1,35 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
+    <Filter Include="Source Files\platform">
+      <UniqueIdentifier>{dc5ecfd9-4733-5a43-ab51-b6ef0bf78ce0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\user">
+      <UniqueIdentifier>{bc110de0-2568-58d7-9362-d426247f5ddd}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\game">
+      <UniqueIdentifier>{2985a7dc-b3e6-547d-835d-0f3e10600dc3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\include">
+      <UniqueIdentifier>{8b971228-b31f-5d35-83fa-50666a3c73a6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\inline">
+      <UniqueIdentifier>{b4e72f78-cc1f-5899-aef4-f2087b34783a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\operating_system">
+      <UniqueIdentifier>{152e5f34-4252-5697-b210-92e839a2983d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\operating_system\windows">
+      <UniqueIdentifier>{b77ef5f3-90da-5f4b-b17b-06c779f64283}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\constant">
+      <UniqueIdentifier>{85ec9d93-4a36-5b21-a99b-0e7197b0c549}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
     <Filter Include="Resource Files">
       <UniqueIdentifier>{5a52cb6c-76f6-41e2-8d96-4d5f2abad324}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{ef06b4aa-aea8-481f-a357-14ec7fd18d55}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\include">
-      <UniqueIdentifier>{e73b9bb9-c726-4abb-98a4-7737f7c0ecc6}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\inline">
-      <UniqueIdentifier>{cf6c72f9-3368-440e-b488-f352a9cf92ac}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\platform">
-      <UniqueIdentifier>{36ce9182-dffc-4368-ad02-15d228e1b348}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\user">
-      <UniqueIdentifier>{168ea230-ce83-4199-a897-712f155b8049}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\game">
-      <UniqueIdentifier>{906a8a0b-f60b-4fa7-9981-ddd212c9e981}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\operating_system">
-      <UniqueIdentifier>{d77e15ab-fc03-42af-855b-f31189092ab1}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\operating_system\windows">
-      <UniqueIdentifier>{bc8bf4fa-94f8-41d2-87f2-5079dc0646af}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\constant">
-      <UniqueIdentifier>{6fc21995-1225-4b7b-8d36-166f83dba56d}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files">
       <UniqueIdentifier>{e61edb41-436c-4e0f-812d-d34bddf4617c}</UniqueIdentifier>
@@ -37,23 +36,11 @@
     <Filter Include="Source Files\ibl">
       <UniqueIdentifier>{ed0212c8-4764-4da3-bd29-a8d00feeaabf}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\ibl">
-      <UniqueIdentifier>{1e4332f9-c214-4eca-9d50-d238a9f96556}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\ibl\hlsl">
-      <UniqueIdentifier>{feab7de8-76aa-4ed8-940c-cf9bec94febc}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\ibl\hlsl">
       <UniqueIdentifier>{90d2f089-f04d-46b6-8705-6c9a2b3d0216}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\gltf">
-      <UniqueIdentifier>{a775e29d-1366-45fa-acb2-7b2e99974a3e}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\ibl\_aaa">
       <UniqueIdentifier>{e351062d-b8a4-413f-9f58-3a3d56eea144}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\model">
-      <UniqueIdentifier>{bf93917b-2fcd-47a1-aeb3-ba700da7d8a1}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\model">
       <UniqueIdentifier>{fc1cfa3b-1c27-4213-8255-93fc35a7a463}</UniqueIdentifier>
@@ -61,247 +48,244 @@
     <Filter Include="Source Files\hlsl">
       <UniqueIdentifier>{5caba024-6cb3-4f2b-87a6-0e0de2d820ed}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\hlsl">
-      <UniqueIdentifier>{fff49b63-2784-424d-89f6-f40fd336e14b}</UniqueIdentifier>
-    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="platform\application.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\session.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\system.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\_platform.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="user\controller.h">
-      <Filter>Header Files\user</Filter>
+      <Filter>Source Files\user</Filter>
     </ClInclude>
     <ClInclude Include="platform.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="_.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="__defer.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="console.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="id.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="library.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="game\_.h">
-      <Filter>Header Files\game</Filter>
+      <Filter>Source Files\game</Filter>
     </ClInclude>
     <ClInclude Include="include\_.h">
-      <Filter>Header Files\include</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="inline\__debug_box_clear_impl.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\__debug_box_set_impl.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\_acid_app_impl.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\_app_impl1.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\_application.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\_console_old.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\_draw2d_impl.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\_new_impl.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\application.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\application_common.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\console.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\console_common.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\library.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="platform\_impl.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="operating_system\windows\_windows.h">
-      <Filter>Header Files\operating_system\windows</Filter>
+      <Filter>Source Files\operating_system\windows</Filter>
     </ClInclude>
     <ClInclude Include="operating_system\windows\system.h">
-      <Filter>Header Files\operating_system\windows</Filter>
+      <Filter>Source Files\operating_system\windows</Filter>
     </ClInclude>
     <ClInclude Include="operating_system\_.h">
-      <Filter>Header Files\operating_system</Filter>
+      <Filter>Source Files\operating_system</Filter>
     </ClInclude>
     <ClInclude Include="constant\idpool.h">
-      <Filter>Header Files\constant</Filter>
+      <Filter>Source Files\constant</Filter>
     </ClInclude>
     <ClInclude Include="user\_.h">
-      <Filter>Header Files\user</Filter>
+      <Filter>Source Files\user</Filter>
     </ClInclude>
     <ClInclude Include="platform\hwid.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\byte_order.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\tinyexpr.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="hdr_texture.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="ibl\specular_map.h">
-      <Filter>Header Files\ibl</Filter>
+      <Filter>Source Files\ibl</Filter>
     </ClInclude>
     <ClInclude Include="ibl\aaa_mipmap_cubemap_framebuffer.h">
-      <Filter>Header Files\ibl</Filter>
+      <Filter>Source Files\ibl</Filter>
     </ClInclude>
     <ClInclude Include="ibl\equirectangular_cubemap.h">
-      <Filter>Header Files\ibl</Filter>
+      <Filter>Source Files\ibl</Filter>
     </ClInclude>
     <ClInclude Include="ibl\diffuse_irradiance_map.h">
-      <Filter>Header Files\ibl</Filter>
+      <Filter>Source Files\ibl</Filter>
     </ClInclude>
     <ClInclude Include="ibl\aaa_cubemap_framebuffer.h">
-      <Filter>Header Files\ibl</Filter>
+      <Filter>Source Files\ibl</Filter>
     </ClInclude>
     <ClInclude Include="ibl\_.h">
-      <Filter>Header Files\ibl</Filter>
+      <Filter>Source Files\ibl</Filter>
     </ClInclude>
     <ClInclude Include="full_screen_quad.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="context.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="_ktx.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="ibl\_hlsl.h">
-      <Filter>Header Files\ibl</Filter>
+      <Filter>Source Files\ibl</Filter>
     </ClInclude>
     <ClInclude Include="_assimp.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="ibl\aaa_hdri_cube.h">
-      <Filter>Header Files\ibl</Filter>
+      <Filter>Source Files\ibl</Filter>
     </ClInclude>
     <ClInclude Include="aaa_cube.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="ibl\hlsl\brdf_convolution_map.frag.h">
-      <Filter>Header Files\ibl\hlsl</Filter>
+      <Filter>Source Files\ibl\hlsl</Filter>
     </ClInclude>
     <ClInclude Include="ibl\hlsl\brdf_convolution_map.vert.h">
-      <Filter>Header Files\ibl\hlsl</Filter>
+      <Filter>Source Files\ibl\hlsl</Filter>
     </ClInclude>
     <ClInclude Include="ibl\hlsl\diffuse_irradiance_map.frag.h">
-      <Filter>Header Files\ibl\hlsl</Filter>
+      <Filter>Source Files\ibl\hlsl</Filter>
     </ClInclude>
     <ClInclude Include="ibl\hlsl\diffuse_irradiance_map.vert.h">
-      <Filter>Header Files\ibl\hlsl</Filter>
+      <Filter>Source Files\ibl\hlsl</Filter>
     </ClInclude>
     <ClInclude Include="ibl\hlsl\equirectangular_cubemap.frag.h">
-      <Filter>Header Files\ibl\hlsl</Filter>
+      <Filter>Source Files\ibl\hlsl</Filter>
     </ClInclude>
     <ClInclude Include="ibl\hlsl\equirectangular_cubemap.vert.h">
-      <Filter>Header Files\ibl\hlsl</Filter>
+      <Filter>Source Files\ibl\hlsl</Filter>
     </ClInclude>
     <ClInclude Include="ibl\hlsl\prefiltered_environment_map.frag.h">
-      <Filter>Header Files\ibl\hlsl</Filter>
+      <Filter>Source Files\ibl\hlsl</Filter>
     </ClInclude>
     <ClInclude Include="ibl\hlsl\prefiltered_environment_map.vert.h">
-      <Filter>Header Files\ibl\hlsl</Filter>
+      <Filter>Source Files\ibl\hlsl</Filter>
     </ClInclude>
     <ClInclude Include="ibl\hlsl\skybox.frag.h">
-      <Filter>Header Files\ibl\hlsl</Filter>
+      <Filter>Source Files\ibl\hlsl</Filter>
     </ClInclude>
     <ClInclude Include="ibl\hlsl\skybox.vert.h">
-      <Filter>Header Files\ibl\hlsl</Filter>
+      <Filter>Source Files\ibl\hlsl</Filter>
     </ClInclude>
     <ClInclude Include="ibl\hlsl\skybox_hdr.frag.h">
-      <Filter>Header Files\ibl\hlsl</Filter>
+      <Filter>Source Files\ibl\hlsl</Filter>
     </ClInclude>
     <ClInclude Include="ibl\hlsl\wavefront.frag.h">
-      <Filter>Header Files\ibl\hlsl</Filter>
+      <Filter>Source Files\ibl\hlsl</Filter>
     </ClInclude>
     <ClInclude Include="ibl\hlsl\wavefront.vert.h">
-      <Filter>Header Files\ibl\hlsl</Filter>
+      <Filter>Source Files\ibl\hlsl</Filter>
     </ClInclude>
     <ClInclude Include="ibl\aaa_brdf_convolution_framebuffer.h">
-      <Filter>Header Files\ibl</Filter>
+      <Filter>Source Files\ibl</Filter>
     </ClInclude>
     <ClInclude Include="ibl\hlsl\gltf.frag.h">
-      <Filter>Header Files\ibl\hlsl</Filter>
+      <Filter>Source Files\ibl\hlsl</Filter>
     </ClInclude>
     <ClInclude Include="ibl\hlsl\gltf.vert.h">
-      <Filter>Header Files\ibl\hlsl</Filter>
+      <Filter>Source Files\ibl\hlsl</Filter>
     </ClInclude>
     <ClInclude Include="ibl\hlsl\scene.frag.h">
-      <Filter>Header Files\ibl\hlsl</Filter>
+      <Filter>Source Files\ibl\hlsl</Filter>
     </ClInclude>
     <ClInclude Include="ibl\hlsl\scene.vert.h">
-      <Filter>Header Files\ibl\hlsl</Filter>
+      <Filter>Source Files\ibl\hlsl</Filter>
     </ClInclude>
     <ClInclude Include="model\model_base.h">
-      <Filter>Header Files\model</Filter>
+      <Filter>Source Files\model</Filter>
     </ClInclude>
     <ClInclude Include="model\model.h">
-      <Filter>Header Files\model</Filter>
+      <Filter>Source Files\model</Filter>
     </ClInclude>
     <ClInclude Include="model\mesh.h">
-      <Filter>Header Files\model</Filter>
+      <Filter>Source Files\model</Filter>
     </ClInclude>
     <ClInclude Include="model\material.h">
-      <Filter>Header Files\model</Filter>
+      <Filter>Source Files\model</Filter>
     </ClInclude>
     <ClInclude Include="model\_constant.h">
-      <Filter>Header Files\model</Filter>
+      <Filter>Source Files\model</Filter>
     </ClInclude>
     <ClInclude Include="model\_.h">
-      <Filter>Header Files\model</Filter>
+      <Filter>Source Files\model</Filter>
     </ClInclude>
     <ClInclude Include="model\__assimp.h">
-      <Filter>Header Files\model</Filter>
+      <Filter>Source Files\model</Filter>
     </ClInclude>
     <ClInclude Include="model\_assimp.h">
-      <Filter>Header Files\model</Filter>
+      <Filter>Source Files\model</Filter>
     </ClInclude>
     <ClInclude Include="hlsl\_001Blend.frag.h">
-      <Filter>Header Files\hlsl</Filter>
+      <Filter>Source Files\hlsl</Filter>
     </ClInclude>
     <ClInclude Include="hlsl\_001Blend.vert.h">
-      <Filter>Header Files\hlsl</Filter>
+      <Filter>Source Files\hlsl</Filter>
     </ClInclude>
     <ClInclude Include="hlsl\texture.frag.h">
-      <Filter>Header Files\hlsl</Filter>
+      <Filter>Source Files\hlsl</Filter>
     </ClInclude>
     <ClInclude Include="hlsl\texture.vert.h">
-      <Filter>Header Files\hlsl</Filter>
+      <Filter>Source Files\hlsl</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

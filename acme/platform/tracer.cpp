@@ -4,6 +4,7 @@
 #include "platform.h"
 #include "tracer.h"
 #include "std_trace_output.h"
+#include "acme/platform/system.h"
 #include "acme/filesystem/filesystem/path_system.h"
 #include "acme/parallelization/critical_section.h"
 
@@ -17,7 +18,7 @@ static ::critical_section * tracer_flush_section()
 #if defined(WINDOWS)
 static bool g_standardTraceFileEnabled = CA2_TRACE_TO_FILE != 0;
 static wchar_t g_standardTracePath[32768] = {};
-static char g_applicationBuildTimestamp[128] = "Application build timestamp: unavailable (not registered by entry point).";
+static char g_applicationBuildTimestamp[128] = {};
 
 // Access is serialized by tracer_flush_section(), including path changes and disable.
 struct standard_trace_file
@@ -131,12 +132,23 @@ bool ca2_set_standard_trace_path(const wchar_t *path)
    wcscpy(g_standardTracePath, path);
    // Write the header under the same lock as trace flushing, before any log records.
    if (g_standardTraceFileEnabled && *path)
-      ca2_write_standard_trace(g_applicationBuildTimestamp, false, g_standardTracePath);
+   {
+      auto psystem = ::system();
+      if (psystem && psystem->get_trace_level() >= e_trace_level_debug)
+      {
+         const char *header = *g_applicationBuildTimestamp ? g_applicationBuildTimestamp
+            : "Application build timestamp: unavailable (not registered by entry point).";
+         ca2_write_standard_trace(header, false, g_standardTracePath);
+      }
+      else if (*g_applicationBuildTimestamp)
+      {
+         ca2_write_standard_trace_file(g_applicationBuildTimestamp, g_standardTracePath);
+      }
+   }
    return true;
 }
 #endif
 #include "acme/platform/log.h"
-#include "acme/platform/system.h"
 
 namespace platform
 {

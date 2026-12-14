@@ -944,6 +944,8 @@
 			baseConfigurationReference = F5047F3D10E9C69A902E39BD /* _____debug_application.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				// Payload staging uses rsync with temporary files inside the output directory.
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				INFOPLIST_FILE = "$(SRCROOT)/macos/Info.plist";
 				PRODUCT_BUNDLE_IDENTIFIER = "app.just-apex-message-box";
 			};
@@ -954,6 +956,8 @@
 			baseConfigurationReference = 60D70963AEE2EE1FFABD4E50 /* _____release_application.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				// Payload staging uses rsync with temporary files inside the output directory.
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				INFOPLIST_FILE = "$(SRCROOT)/macos/Info.plist";
 				PRODUCT_BUNDLE_IDENTIFIER = "app.just-apex-message-box";
 			};

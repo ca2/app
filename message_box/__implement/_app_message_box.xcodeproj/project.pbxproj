@@ -1011,6 +1011,8 @@
 			baseConfigurationReference = 4874B4D037B2C18375306BB6 /* _____debug_application.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				// Payload staging uses rsync with temporary files inside the output directory.
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				INFOPLIST_FILE = "$(SRCROOT)/macos/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "message box";
 				PRODUCT_BUNDLE_IDENTIFIER = "app.message-box";
@@ -1022,6 +1024,8 @@
 			baseConfigurationReference = 5B1E865E93B92AD718627211 /* _____release_application.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				// Payload staging uses rsync with temporary files inside the output directory.
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				INFOPLIST_FILE = "$(SRCROOT)/macos/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "message box";
 				PRODUCT_BUNDLE_IDENTIFIER = "app.message-box";

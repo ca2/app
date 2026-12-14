@@ -452,34 +452,41 @@ namespace platform
 
    //}
 
-
    void node::node_main()
    {
-      
 
-      auto psystem = system();
-
-      if (psystem->m_pfnImplement || ::system()->is_console())
-      {
-
-         node_implement_main();
-
-         return;
-
-      }
-
-      on_start_system();
-
-      // Finish the generic node startup before entering the windowing main
-      // loop. This posts the application's initial request through the
-      // generic windowing interface, allowing the app task to create its
-      // first window while the main thread pumps native events.
-      psystem->node_did_finish_launching();
-
-      on_system_main();
 
 
    }
+
+
+   //void node::_001NodeMain()
+   //{
+   //   
+
+   //   //auto psystem = system();
+
+   //   //if (psystem->m_pfnImplement || ::system()->is_console())
+   //   //{
+
+   //   //   node_implement_main();
+
+   //   //   return;
+
+   //   //}
+
+   //   //on_start_system();
+
+   //   //// Finish the generic node startup before entering the windowing main
+   //   //// loop. This posts the application's initial request through the
+   //   //// generic windowing interface, allowing the app task to create its
+   //   //// first window while the main thread pumps native events.
+   //   //psystem->node_did_finish_launching();
+
+   //   //on_system_main();
+
+
+   //}
 
 
    void node::on_start_system()

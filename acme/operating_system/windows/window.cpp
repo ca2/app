@@ -18,7 +18,7 @@ namespace windows
 
 
 
-   extern windowing * g_pwindowing;
+   //extern windowing * g_pwindowing;
 
 
    window::window()
@@ -993,26 +993,30 @@ namespace windows
 
       auto operatingsystemwindow = as_operating_system_window(hwnd);
 
-      if (msg == WM_NCCREATE)
       {
 
-         CREATESTRUCT * pcreatestruct = (CREATESTRUCT *)lParam;
+         _synchronous_lock synchronouslock(::windows::windowing::g_pwindowswindowing->synchronization());
 
-         pwindow = (::windows::window *)pcreatestruct->lpCreateParams;
+         if (msg == WM_NCCREATE)
+         {
 
-         ///SetWindowLongPtr(hwnd, GWLP_USERDATA, (LONG_PTR)pwindow);
+            CREATESTRUCT* pcreatestruct = (CREATESTRUCT*)lParam;
 
-         ::windows::g_pwindowing->m_windowmap[hwnd] = pwindow;
+            pwindow = (::windows::window*)pcreatestruct->lpCreateParams;
 
-         pwindow->m_windowswindow = hwnd;
+            ///SetWindowLongPtr(hwnd, GWLP_USERDATA, (LONG_PTR)pwindow);
 
-      }
-      else
-      {
+            ::windows::windowing::g_pwindowswindowing->_set_hwnd_window(hwnd, pwindow);
 
-         pwindow = ::windows::g_pwindowing->m_windowmap[hwnd];
+         }
+         else
+         {
 
-         //pwindow = (::windows::window *)GetWindowLongPtr(hwnd, GWLP_USERDATA);
+            pwindow = ::windows::windowing::g_pwindowswindowing->_get_hwnd_window(hwnd);
+
+            //pwindow = (::windows::window *)GetWindowLongPtr(hwnd, GWLP_USERDATA);
+
+         }
 
       }
 

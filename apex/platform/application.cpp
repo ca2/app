@@ -1000,7 +1000,7 @@ void application::setResourceName(::i32 iId, const ::scoped_string &scopedstrRes
 
       //system()->application_start_file_open_request();
 
-      defer_process_command_line();
+      //defer_process_command_line();
 
       bool bHandled = false;
 

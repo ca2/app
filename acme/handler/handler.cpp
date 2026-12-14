@@ -123,7 +123,7 @@ namespace handler
    }
 
 
-   void handler::_post_request(::request* prequest)
+   void handler::post_request(::request* prequest)
    {
 
       if (prequest && prequest->m_strAppId == "app/app")
@@ -416,7 +416,7 @@ namespace handler
       else
       {
 
-         _post_request(prequest);
+         post_request(prequest);
 
       }
 

@@ -241,7 +241,7 @@ namespace experience_core
 
       ::i32_rectangle rectangleEllipse(rectangleX);
 
-      rectangleEllipse.deflate(0, 0, 2 * fDensity, 2 * fDensity);
+      rectangleEllipse.deflate(0, 0, (::i32) ( 2.f * fDensity), (::i32) (2.f * fDensity));
 
       pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 

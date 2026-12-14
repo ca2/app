@@ -447,6 +447,15 @@ namespace acme
    }
 
 
+   bool shell::run_terminal_command(const ::scoped_string & command, const ::file::path & directory,
+      const trace_function & trace, const ::function < ::string() > & input,
+      const memory_dump_function & output, ::i32 & exitCode)
+   {
+      return m_pshellComposite && m_pshellComposite != this
+         && m_pshellComposite->run_terminal_command(command, directory, trace, input, output, exitCode);
+   }
+
+
    ::i32 shell::command_system(const ::scoped_string& scopedstr, const trace_function& tracefunction, const ::file::path& pathWorkingDirectory, ::e_display edisplay)
    {
 

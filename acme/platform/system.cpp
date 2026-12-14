@@ -426,7 +426,9 @@ namespace platform
 
       ::task_release();
 
-      debug() << "platform::system::~system() (start)";
+      const bool traceShutdown = get_trace_level() >= e_trace_level_debug;
+      if (traceShutdown)
+         debug() << "platform::system::~system() (start)";
 
       m_pparticleSynchronization.release();
 
@@ -441,7 +443,8 @@ namespace platform
       // m_pbredsystem = nullptr;
       // m_pcoresystem = nullptr;
 
-      debug() << "platform::system::~system() (destroyed)";
+      if (traceShutdown)
+         debug() << "platform::system::~system() (destroyed)";
 
       delete m_presourcefolderpool;
       m_presourcefolderpool = nullptr;
@@ -3204,7 +3207,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
       information() << "::apex::system::on_request session = " << ::platform::type(psession).name() << "(" << ((iptr)psession) <<
          ")";
 
-      psession->_post_request(prequest);
+      psession->post_request(prequest);
 
    }
 

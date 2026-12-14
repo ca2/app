@@ -2958,15 +2958,19 @@ memory_file_pointer particle::create_memory_file_by_reading(::file::file* pfile)
 //#endif
 
 
-::platform::logger * g_pplatformlogger = nullptr;
+::pointer < ::platform::logger > g_pplatformlogger;
 
 CLASS_DECL_ACME ::platform::logger * platform_logger()
 {
 
-    if (::is_null(g_pplatformlogger))
+    if (g_pplatformlogger)
     {
 
-        g_pplatformlogger = new simple_log();
+       auto psystem = ::system();
+
+       REFDBG_THIS(psystem);
+
+       g_pplatformlogger = psystem->create_newø< simple_log>();
 
     }
 

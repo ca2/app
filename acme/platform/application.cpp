@@ -1028,143 +1028,156 @@ namespace platform
    }
 
 
-   void application::defer_process_command_line()
+   ::request * application::get_command_line_request()
    {
 
-      if (m_bCommandLineProcessed)
+      if(!m_prequestCommandLine)
       {
 
-         return;
+         //if (m_bCommandLineProcessed)
+         //{
 
-      }
+         //   return;
 
-      m_bCommandLineProcessed = true;
+         //}
 
-      //m_papplication->post(
-      //   [this]()
-      //   {
-      //      m_papplication->process_command_line_options();
-      //   });
+         //m_bCommandLineProcessed = true;
 
-      auto psystem = system();
+         //m_papplication->post(
+         //   [this]()
+         //   {
+         //      m_papplication->process_command_line_options();
+         //   });
 
-      auto papplication = psystem;
+         auto psystem = system();
 
-      auto strCommandLineSystemNative = psystem->m_strCommandLineSystemNative;
+         auto papplication = psystem;
 
-      strCommandLineSystemNative.trim();
+         auto strCommandLineSystemNative = psystem->m_strCommandLineSystemNative;
 
-      ::payload payloadFile;
+         strCommandLineSystemNative.trim();
 
-      ::string strAppId = m_strAppId;
+         ::payload payloadFile;
 
-      ::string strApp;
+         ::string strAppId = m_strAppId;
 
-      ::property_set setRequest;
+         ::string strApp;
 
-      if (strCommandLineSystemNative.has_character())
-      {
+         ::property_set setRequest;
 
-         information() << "system::defer_post_initial_request command line: \"" << strCommandLineSystemNative << "\"";
-
-         setRequest._008ParseCommandFork(strCommandLineSystemNative, payloadFile, strApp);
-
-      }
-      else if (psystem->m_argc > 0 && psystem->m_args)
-      {
-
-         strApp = psystem->m_args[0];
-
-         ::string_array_base straFiles;
-
-         for (::i32 iArgument = 1; iArgument < psystem->m_argc;)
+         if (strCommandLineSystemNative.has_character())
          {
 
-            auto iArgumentBefore = iArgument;
+            information() << "system::defer_post_initial_request command line: \"" << strCommandLineSystemNative << "\"";
 
-            if (node()->defer_consume_main_arguments(psystem->m_argc, psystem->m_args, iArgument) &&
-                iArgument > iArgumentBefore)
+            setRequest._008ParseCommandFork(strCommandLineSystemNative, payloadFile, strApp);
+
+         }
+         else if (psystem->m_argc > 0 && psystem->m_args)
+         {
+
+            strApp = psystem->m_args[0];
+
+            ::string_array_base straFiles;
+
+            for (::i32 iArgument = 1; iArgument < psystem->m_argc;)
             {
 
-               continue;
+               auto iArgumentBefore = iArgument;
+
+               if (node()->defer_consume_main_arguments(psystem->m_argc, psystem->m_args, iArgument) &&
+                   iArgument > iArgumentBefore)
+               {
+
+                  continue;
+
+               }
+
+               if (papplication->defer_consume_main_arguments(psystem->m_argc, psystem->m_args, iArgument) &&
+                   iArgument > iArgumentBefore)
+               {
+
+                  continue;
+
+               }
+
+               ::string strArgument = psystem->m_args[iArgument];
+
+               if (strArgument.begins("-"))
+               {
+
+                  setRequest._008AddArgument(strArgument);
+
+               }
+               else
+               {
+
+                  straFiles.add(strArgument);
+
+               }
+
+               iArgument++;
 
             }
 
-            if (papplication->defer_consume_main_arguments(psystem->m_argc, psystem->m_args, iArgument) &&
-                iArgument > iArgumentBefore)
+            if (straFiles.has_elements())
             {
 
-               continue;
+               if (straFiles.size() == 1)
+               {
+
+                  payloadFile = straFiles[0];
+
+               }
+               else
+               {
+
+                  payloadFile.string_array_reference() = straFiles;
+
+               }
 
             }
-
-            ::string strArgument = psystem->m_args[iArgument];
-
-            if (strArgument.begins("-"))
-            {
-
-               setRequest._008AddArgument(strArgument);
-
-            }
-            else
-            {
-
-               straFiles.add(strArgument);
-
-            }
-
-            iArgument++;
 
          }
 
-         if (straFiles.has_elements())
+         auto prequestCommandLine = create_newø<::request>();
+
+         if (payloadFile.is_empty())
          {
 
-            if (straFiles.size() == 1)
-            {
+            prequestCommandLine->m_ecommand = e_command_none;
 
-               payloadFile = straFiles[0];
+         }
+         else
+         {
 
-            }
-            else
-            {
+            prequestCommandLine->m_ecommand = e_command_file_open;
 
-               payloadFile.string_array_reference() = straFiles;
+            prequestCommandLine->m_payloadFile = payloadFile;
 
-            }
+            ///papplication->property_set().merge(prequest->property_set());
 
          }
 
-      }
-
-      if (!payloadFile.is_empty())
-      {
-
-         auto prequest = create_newø<::request>();
-
-         prequest->m_ecommand = e_command_file_open;
-
-         prequest->m_strAppId = strAppId;
-
-         prequest->property_set().merge(setRequest);
-
-         prequest->m_payloadFile = payloadFile;
+         prequestCommandLine->property_set().merge(setRequest);
 
          payload("command_line_arg0") = strApp;
 
-         ///papplication->property_set().merge(prequest->property_set());
+         prequestCommandLine->m_strAppId = strAppId;
 
-         prequest->m_bPreferSync = true;
-         
+         prequestCommandLine->m_bPreferSync = true;
+
          //m_bPostedApplicationDefaultStartOrFileOpenRequest = true;
 
          // call_request(prequest);
 
          //m_prequestApplicationStartFileOpen = prequest;
 
-         m_prequestCommandLine = prequest;
+         m_prequestCommandLine = prequestCommandLine;
 
       }
+
+      return m_prequestCommandLine;
 
       //return m_prequestApplicationStartFileOpen;
 
@@ -1174,86 +1187,90 @@ namespace platform
    void application::post_request(::request * prequest)
    {
 
-      STARTUP_DELAY_TRACE_SCOPE_IF("platform::application::post_request", prequest && prequest->m_strAppId == "app/app");
+      ::platform::context::post_request(prequest);
 
-      if (!m_bPostedApplicationFirstRequest)
-      {
+   //   STARTUP_DELAY_TRACE_SCOPE_IF("platform::application::post_request", prequest && prequest->m_strAppId == "app/app");
 
-         m_bPostedApplicationFirstRequest = true;
+   //   _post_request(prequest);
 
-         {
+   //   //if (!m_bCommandLineProcessed)
+   //   //{
 
-            auto prequestStartApplication = create_newø<::request>();
+   //   //   //m_bPostedApplicationFirstRequest = true;
 
-            prequestStartApplication->m_ecommand = e_command_start_application;
+   //   //   //{
 
-            prequestStartApplication->m_strAppId = m_strAppId;
+   //   //   //   auto prequestStartApplication = create_newø<::request>();
 
-            m_psystem->_post_request(prequestStartApplication);
+   //   //   //   prequestStartApplication->m_ecommand = e_command_start_application;
 
-         }
+   //   //   //   prequestStartApplication->m_strAppId = m_strAppId;
 
-         defer_process_command_line();
+   //   //   //   m_psystem->_post_request(prequestStartApplication);
 
-         if (m_prequestCommandLine)
-         {
+   //   //   //}
 
-             m_psystem->_post_request(m_prequestCommandLine);
+   //   //   defer_process_command_line();
 
-         }
+   //   //   if (m_prequestCommandLine)
+   //   //   {
 
-         // //on_application_activate();
-         //
-         // if (m_prequestCommandLine)
-         // {
-         //
-         //    m_psystem->_post_request(m_prequestCommandLine);
-         //
-         //    if (prequest)
-         //    {
-         //
-         //       m_psystem->_post_request(prequest);
-         //
-         //    }
-         //
-         // }
-         // else
-         // {
-         //
-         //
-         // }
-         //
-         // //    if (!prequest->m_payloadFile.is_empty())
-         // //    {
-         // //
-         // //       prequest->m_ecommand = e_command_file_open;
-         // //
-         // //       property_set().merge(prequest->property_set());
-         // //
-         // //       post_request(prequest);
-         // //
-         // //    }
-         // //
-         // // }
-         // // else
-         // // {
-         // //
-         // //    auto prequestDefaultStart = create_newø<::request>();
-         // //
-         // //    prequestDefaultStart->m_ecommand = e_command_default_start;
-         // //
-         // //    post_request(prequestDefaultStart);
-         // //
-         // // }
-         // //
-      }
+   //   //       m_psystem->_post_request(m_prequestCommandLine);
 
-      if (prequest)
-      {
+   //   //   }
 
-         _post_request(prequest);
+   //   //   // //on_application_activate();
+   //   //   //
+   //   //   // if (m_prequestCommandLine)
+   //   //   // {
+   //   //   //
+   //   //   //    m_psystem->_post_request(m_prequestCommandLine);
+   //   //   //
+   //   //   //    if (prequest)
+   //   //   //    {
+   //   //   //
+   //   //   //       m_psystem->_post_request(prequest);
+   //   //   //
+   //   //   //    }
+   //   //   //
+   //   //   // }
+   //   //   // else
+   //   //   // {
+   //   //   //
+   //   //   //
+   //   //   // }
+   //   //   //
+   //   //   // //    if (!prequest->m_payloadFile.is_empty())
+   //   //   // //    {
+   //   //   // //
+   //   //   // //       prequest->m_ecommand = e_command_file_open;
+   //   //   // //
+   //   //   // //       property_set().merge(prequest->property_set());
+   //   //   // //
+   //   //   // //       post_request(prequest);
+   //   //   // //
+   //   //   // //    }
+   //   //   // //
+   //   //   // // }
+   //   //   // // else
+   //   //   // // {
+   //   //   // //
+   //   //   // //    auto prequestDefaultStart = create_newø<::request>();
+   //   //   // //
+   //   //   // //    prequestDefaultStart->m_ecommand = e_command_default_start;
+   //   //   // //
+   //   //   // //    post_request(prequestDefaultStart);
+   //   //   // //
+   //   //   // // }
+   //   //   // //
+   //   //}
 
-      }
+   //   //if (prequest)
+   //   //{
+
+   //   //   _post_request(prequest);
+
+   //   //}
 
 
    }

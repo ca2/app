@@ -170,7 +170,7 @@ namespace acme
          //system()->defer_post_initial_request();
          
          //on_activate();
-         m_papplication->post_request(nullptr);
+         //m_papplication->post_request(nullptr);
 
       }
 
@@ -820,14 +820,14 @@ namespace acme
 
          //post_start_application_request_and_process_command_line_options();
 
-         auto papplication = m_papplication;
+         //auto papplication = m_papplication;
 
-         post_after_windowing_ready([papplication]()
-         {
+         //post_after_windowing_ready([papplication]()
+         //{
 
-            papplication->post_request(nullptr);
+         //   papplication->post_request(nullptr);
 
-         });
+         //});
 
          // run();
 

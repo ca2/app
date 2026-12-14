@@ -1252,6 +1252,9 @@ namespace platform
 
       ensure_file_system_components();
 
+      m_pmutexHttpText = create_newø<::parallelization::mutex>();;
+
+      m_pmutexWindowing = create_newø<::parallelization::mutex>();
 
 #if REFERENCING_DEBUGGING
 
@@ -2507,8 +2510,6 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
 
    void system::init2()
    {
-
-      m_pparticleHttpTextSynchronization = node()->create_mutex();
 
       //initialize_matter();
 

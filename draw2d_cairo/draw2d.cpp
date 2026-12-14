@@ -99,9 +99,9 @@ return g_pdraw2dcairo;
 
       //return estatus;
 
-      m_pmutex = node()->create_mutex();
-      //m_pmutexFc = node()->create_mutex();
-      //m_pmutexFont= node()->create_mutex();
+      m_pmutex = create_newø<::parallelization::mutex>();;
+      //m_pmutexFc = create_newø<::parallelization::mutex>();;
+      //m_pmutexFont= create_newø<::parallelization::mutex>();;
 
       //g_pparticleCairoSynchronization = m_pmutex;
 

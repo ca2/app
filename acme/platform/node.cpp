@@ -320,12 +320,12 @@ namespace platform
    }
 
 
-   ::particle_pointer node::create_mutex()
-   {
+   //::particle_pointer node::create_mutex()
+   //{
 
-      return create_newø < ::parallelization::mutex >();
+   //   return create_newø < ::parallelization::mutex >();
 
-   }
+   //}
   
 
    void node::initialize(::particle * pparticle)

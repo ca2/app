@@ -106,7 +106,7 @@ namespace gpu
 //
 //      }
 //
-//      //m_pparticle_001OnFrameSynchronization = node()->create_mutex();
+//      //m_pparticle_001OnFrameSynchronization = create_newø<::parallelization::mutex>();;
 //
 //      //branch_synchronously();
 //

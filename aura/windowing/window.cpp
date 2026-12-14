@@ -176,7 +176,7 @@ namespace windowing
 
       ::channel::on_initialize_particle();
 
-      m_pmutexRedrawItem = node()->create_mutex();
+      m_pmutexRedrawItem = create_newø<::parallelization::mutex>();;
       
       m_pacmedraw2ddomain = draw2d()->main_draw2d_domain();
 
@@ -205,9 +205,9 @@ namespace windowing
 
       defer_create_synchronization();
 
-      m_pparticleChildrenSynchronization = node()->create_mutex();
+      m_pparticleChildrenSynchronization = create_newø<::parallelization::mutex>();;
 
-      m_pmutexGraphics = node()->create_mutex();
+      m_pmutexGraphics = create_newø<::parallelization::mutex>();;
 
    }
 

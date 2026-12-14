@@ -36,10 +36,10 @@ void file_system_cache::on_initialize_particle()
 
    ::particle::on_initialize_particle();
 
-   //m_pmutexRealPath = node()->create_mutex();
-   //m_pmutexIncludeHasScript = node()->create_mutex();
-   //m_pmutexRealPath = node()->create_mutex();
-   m_pmutexFileSystemItem = node()->create_mutex();
+   //m_pmutexRealPath = create_newø<::parallelization::mutex>();;
+   //m_pmutexIncludeHasScript = create_newø<::parallelization::mutex>();;
+   //m_pmutexRealPath = create_newø<::parallelization::mutex>();;
+   m_pmutexFileSystemItem = create_newø<::parallelization::mutex>();;
 
 
 

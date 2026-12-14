@@ -28,7 +28,7 @@
 //   void target::on_initialize_particle()
 //   {
 //
-//      m_pparticleSynchronization = node()->create_mutex();
+//      m_pparticleSynchronization = create_newø<::parallelization::mutex>();;
 //
 //      constructø(m_pimage);
 //

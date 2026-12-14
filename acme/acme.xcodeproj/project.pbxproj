@@ -3357,6 +3357,18 @@
 		9AB0C7BD33203009BCAF4F72 /* cursor.h in Headers */ = {isa = PBXBuildFile; fileRef = D5047A9E3C6ACABB09555FBD /* cursor.h */; };
 		9AC7C64B6558007D55FEA063 /* _.h in Headers */ = {isa = PBXBuildFile; fileRef = 5E0C51B44DC4773917B8C244 /* _.h */; };
 		9AC8655BF218692EF1327D9E /* payload2.h in Headers */ = {isa = PBXBuildFile; fileRef = 3CEBF4C6E5850BF186C919F3 /* payload2.h */; };
+		9ACA6E8D30D07F0E004A5FAF /* audio.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9ACA6E8630D07F0E004A5FAF /* audio.cpp */; };
+		9ACA6E8F30D07F0E004A5FAF /* audio.h in Headers */ = {isa = PBXBuildFile; fileRef = 9ACA6E8530D07F0E004A5FAF /* audio.h */; };
+		9ACA6E9030D07F0E004A5FAF /* _.h in Headers */ = {isa = PBXBuildFile; fileRef = 9ACA6E8430D07F0E004A5FAF /* _.h */; };
+		9ACA6E9230D07F0E004A5FAF /* id.h in Headers */ = {isa = PBXBuildFile; fileRef = 9ACA6E8730D07F0E004A5FAF /* id.h */; };
+		9ACA6E9330D07F0E004A5FAF /* audio.h in Headers */ = {isa = PBXBuildFile; fileRef = 9ACA6E8530D07F0E004A5FAF /* audio.h */; };
+		9ACA6E9430D07F0E004A5FAF /* _.h in Headers */ = {isa = PBXBuildFile; fileRef = 9ACA6E8430D07F0E004A5FAF /* _.h */; };
+		9ACA6E9630D07F0E004A5FAF /* id.h in Headers */ = {isa = PBXBuildFile; fileRef = 9ACA6E8730D07F0E004A5FAF /* id.h */; };
+		9ACA6E9830D07F0E004A5FAF /* audio.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9ACA6E8630D07F0E004A5FAF /* audio.cpp */; };
+		9ACA6E9A30D07F0E004A5FAF /* audio.h in Headers */ = {isa = PBXBuildFile; fileRef = 9ACA6E8530D07F0E004A5FAF /* audio.h */; };
+		9ACA6E9B30D07F0E004A5FAF /* _.h in Headers */ = {isa = PBXBuildFile; fileRef = 9ACA6E8430D07F0E004A5FAF /* _.h */; };
+		9ACA6E9D30D07F0E004A5FAF /* id.h in Headers */ = {isa = PBXBuildFile; fileRef = 9ACA6E8730D07F0E004A5FAF /* id.h */; };
+		9ACA6E9F30D07F0E004A5FAF /* audio.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9ACA6E8630D07F0E004A5FAF /* audio.cpp */; };
 		9ACD2BCB9531C1890DA20886 /* block.h in Headers */ = {isa = PBXBuildFile; fileRef = 1C10757024AF15F0362495C1 /* block.h */; };
 		9ADA7A5E306F937100F8DDEF /* wd16.h in Headers */ = {isa = PBXBuildFile; fileRef = 9ADA7A50306F937100F8DDEF /* wd16.h */; };
 		9ADA7A5F306F937100F8DDEF /* _impl.h in Headers */ = {isa = PBXBuildFile; fileRef = 9ADA7A5B306F937100F8DDEF /* _impl.h */; };
@@ -6849,6 +6861,13 @@
 		9AA394593064BEA400B9551A /* domain.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = domain.h; sourceTree = "<group>"; };
 		9AA3945A3064BEA400B9551A /* domain.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = domain.cpp; sourceTree = "<group>"; };
 		9AC10A7BD2C46699FDF4B262 /* aaa_node.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = aaa_node.cpp; sourceTree = "<group>"; };
+		9ACA6E8430D07F0E004A5FAF /* _.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = _.h; sourceTree = "<group>"; };
+		9ACA6E8530D07F0E004A5FAF /* audio.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = audio.h; sourceTree = "<group>"; };
+		9ACA6E8630D07F0E004A5FAF /* audio.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = audio.cpp; sourceTree = "<group>"; };
+		9ACA6E8730D07F0E004A5FAF /* id.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = id.h; sourceTree = "<group>"; };
+		9ACA6E8830D07F0E004A5FAF /* id.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = id.cpp; sourceTree = "<group>"; };
+		9ACA6E8930D07F0E004A5FAF /* user.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = user.h; sourceTree = "<group>"; };
+		9ACA6E8A30D07F0E004A5FAF /* user.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = user.cpp; sourceTree = "<group>"; };
 		9ADA7A4D306F937100F8DDEF /* _.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = _.h; sourceTree = "<group>"; };
 		9ADA7A4E306F937100F8DDEF /* ansi.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ansi.h; sourceTree = "<group>"; };
 		9ADA7A4F306F937100F8DDEF /* ansi_impl.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ansi_impl.h; sourceTree = "<group>"; };
@@ -9282,6 +9301,20 @@
 			path = quality;
 			sourceTree = "<group>";
 		};
+		9ACA6E8B30D07F0E004A5FAF /* audio */ = {
+			isa = PBXGroup;
+			children = (
+				9ACA6E8430D07F0E004A5FAF /* _.h */,
+				9ACA6E8530D07F0E004A5FAF /* audio.h */,
+				9ACA6E8630D07F0E004A5FAF /* audio.cpp */,
+				9ACA6E8730D07F0E004A5FAF /* id.h */,
+				9ACA6E8830D07F0E004A5FAF /* id.cpp */,
+				9ACA6E8930D07F0E004A5FAF /* user.h */,
+				9ACA6E8A30D07F0E004A5FAF /* user.cpp */,
+			);
+			path = audio;
+			sourceTree = "<group>";
+		};
 		9ADA7A56306F937100F8DDEF /* coupling */ = {
 			isa = PBXGroup;
 			children = (
@@ -10616,6 +10649,7 @@
 			children = (
 				0CD7D101D7F6A0F063EDF446 /* account */,
 				A9F7FB161A4B308C61B2CCF2 /* archive */,
+				9ACA6E8B30D07F0E004A5FAF /* audio */,
 				2B458CAE0EAB5D671987EF56 /* compress */,
 				1666371CB366301513E83625 /* graphics */,
 				211777D19F0FFA7EF465192B /* http */,
@@ -11257,6 +11291,9 @@
 				9A1F3046B9C91F6345435495 /* tracer.h in Headers */,
 				6C8F9843F0E7487A83BA6A9C /* path.h in Headers */,
 				D347A66C828822C08E8DDFAB /* from_numeric_type.h in Headers */,
+				9ACA6E9A30D07F0E004A5FAF /* audio.h in Headers */,
+				9ACA6E9B30D07F0E004A5FAF /* _.h in Headers */,
+				9ACA6E9D30D07F0E004A5FAF /* id.h in Headers */,
 				963847EA0EBE3A33205D86AA /* _initial_concepts.h in Headers */,
 				3CCE8DF96EB50534A2E79F64 /* cast.h in Headers */,
 				BEC47C22121E4FD9E2831088 /* _dump_context.h in Headers */,
@@ -12617,6 +12654,9 @@
 				CDED260ED5E184D1CBB8DE73 /* ansi.h in Headers */,
 				357A5BE19B94D595160222D4 /* windows.h in Headers */,
 				CAEB436D7491CD0A499D461B /* cpp.h in Headers */,
+				9ACA6E8F30D07F0E004A5FAF /* audio.h in Headers */,
+				9ACA6E9030D07F0E004A5FAF /* _.h in Headers */,
+				9ACA6E9230D07F0E004A5FAF /* id.h in Headers */,
 				1E358055692E3D4B352FF28C /* _str.h in Headers */,
 				204FFE10E4A64B5C1D2B656F /* _.h in Headers */,
 				0CA83F53F52786F95C02B454 /* _papaya_impl.h in Headers */,
@@ -14119,6 +14159,9 @@
 				758C3624C35DD82275CB2278 /* single_lock.h in Headers */,
 				412D4AEAFAF2F993A538F96E /* _system_color.h in Headers */,
 				39D9A6174F5D8B3148859E2B /* flags.h in Headers */,
+				9ACA6E9330D07F0E004A5FAF /* audio.h in Headers */,
+				9ACA6E9430D07F0E004A5FAF /* _.h in Headers */,
+				9ACA6E9630D07F0E004A5FAF /* id.h in Headers */,
 				93CE1E5BD2F0048AED23B3D7 /* number_f64.h in Headers */,
 				BFB60A57F133D65F1E4BE1A3 /* debug.h in Headers */,
 				2B4FD185A0692200684D55BB /* aaa__sort_map_impl.h in Headers */,
@@ -14969,6 +15012,7 @@
 				347BC4A5F7563A8D570EC9CF /* os_alloc.cpp in Sources */,
 				BF4EE509BF5943CE0F0EE449 /* mcrtdbg.cpp in Sources */,
 				80A84E6606DEF7DE0FE3B581 /* memory.cpp in Sources */,
+				9ACA6E9830D07F0E004A5FAF /* audio.cpp in Sources */,
 				C3BA46C33450508E17FE3BF7 /* plex.cpp in Sources */,
 				9490A63F2864C5C8139B02D8 /* plex_heap_alloc_sync.cpp in Sources */,
 				9A20B0B330AAE6CF00B67EBE /* exception_pointer.cpp in Sources */,
@@ -15347,6 +15391,7 @@
 				D45D5398343FE7B1C128933B /* subparticle.cpp in Sources */,
 				105A979AB2672376A3AF4FEF /* time.cpp in Sources */,
 				891B20E35448C04CA153F9B0 /* windowing.cpp in Sources */,
+				9ACA6E9F30D07F0E004A5FAF /* audio.cpp in Sources */,
 				D3494BBFA6E13A7A0A4EE188 /* error_code.cpp in Sources */,
 				D5A3C9F8A7F6267FAFE870AF /* environment.cpp in Sources */,
 				952A6DED2F48A50B63CCE491 /* dynamic_library.cpp in Sources */,
@@ -15847,6 +15892,7 @@
 				73B4058DFEF197175F0A20DD /* winpr_keycode.cpp in Sources */,
 				1BEB98C4BB134E5A035382B4 /* as_string.cpp in Sources */,
 				C3DCBCCDD3ED63B19FC0BAE0 /* array.cpp in Sources */,
+				9ACA6E8D30D07F0E004A5FAF /* audio.cpp in Sources */,
 				5E708BCD4EB6163A2C0ED232 /* unicode_wd16.cpp in Sources */,
 				C0D0ED9D7838EB1B40B09932 /* debug.cpp in Sources */,
 				BE2295A5FB679009BD0D669D /* popup_button.cpp in Sources */,
@@ -16564,6 +16610,9 @@
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				EXCLUDED_ARCHS = "";
 				EXECUTABLE_PREFIX = lib;
+				"FRAMEWORK_SEARCH_PATHS[sdk=macosx*]" = (
+					"$(DEVELOPER_FRAMEWORKS_DIR)",
+				);
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(DEVELOPER_FRAMEWORKS_DIR)",
@@ -16594,6 +16643,10 @@
 				LD_RUNPATH_SEARCH_PATHS = (
 					"@executable_path",
 					"@loader_path",
+				);
+				"LIBRARY_SEARCH_PATHS[sdk=macosx*]" = (
+					"$(WorkspaceDir)/operating_system",
+					"$(WorkspaceDir)/../operating_system/$(CONFIGURATION)/library",
 				);
 				LIBRARY_SEARCH_PATHS = (
 					"$(inherited)",
@@ -16698,6 +16751,9 @@
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				EXCLUDED_ARCHS = "";
 				EXECUTABLE_PREFIX = lib;
+				"FRAMEWORK_SEARCH_PATHS[sdk=macosx*]" = (
+					"$(DEVELOPER_FRAMEWORKS_DIR)",
+				);
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(DEVELOPER_FRAMEWORKS_DIR)",
@@ -16726,6 +16782,10 @@
 				LD_RUNPATH_SEARCH_PATHS = (
 					"@executable_path",
 					"@loader_path",
+				);
+				"LIBRARY_SEARCH_PATHS[sdk=macosx*]" = (
+					"$(WorkspaceDir)/operating_system",
+					"$(WorkspaceDir)/../operating_system/$(CONFIGURATION)/library",
 				);
 				LIBRARY_SEARCH_PATHS = (
 					"$(inherited)",

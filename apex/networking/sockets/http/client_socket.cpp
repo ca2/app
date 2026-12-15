@@ -335,6 +335,18 @@ namespace sockets
 
       m_pmemoryfile->set_size(0);
 
+      if (has_property("remaining_response_bytes"))
+      {
+         auto encoding = outheader("content-encoding").as_string();
+         if ((encoding.has_character() && !encoding.case_insensitive_equals("identity")) ||
+             (m_iContentLength != (memsize)-1 && m_iContentLength > payload("remaining_response_bytes").as_i64()))
+         {
+            payload("response_limit_exceeded") = true;
+            SetCloseAndDelete();
+            return;
+         }
+      }
+
       bool bGzip = outheader("content-encoding").case_insensitive_equals("gzip");
       bool bIsRedirect = m_response.attr("http_status_code") >= 300 && m_response.attr("http_status_code") < 400;
 
@@ -399,6 +411,7 @@ namespace sockets
 
    void http_client_socket::OnDataComplete()
    {
+      if (is_true("response_limit_exceeded")) return;
       
 #if HEAVY_HTTP_LOG
 
@@ -477,6 +490,17 @@ namespace sockets
 
    void http_client_socket::OnData(const_char_pointer pszBuffer,memsize len)
    {
+      if (has_property("remaining_response_bytes"))
+      {
+         auto & remaining = payload("remaining_response_bytes");
+         if (is_true("response_limit_exceeded") || len > remaining.as_i64())
+         {
+            payload("response_limit_exceeded") = true;
+            SetCloseAndDelete();
+            return;
+         }
+         remaining = remaining.as_i64() - len;
+      }
 
       if(m_response.attr("http_status_code").as_i32() >= 300 && m_response.attr("http_status_code").as_i32() <= 399)
       {

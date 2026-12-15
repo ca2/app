@@ -2792,6 +2792,8 @@
     <ClCompile Include="parallelization\thread.cpp" />
     <ClCompile Include="parallelization\threading.cpp" />
     <ClCompile Include="parallelization\_.cpp" />
+    <ClCompile Include="secure_store\store.cpp" />
+    <ClCompile Include="secure_store\store_cache.cpp" />
     <ClCompile Include="platform\api.cpp" />
     <ClCompile Include="platform\api_client.cpp" />
     <ClCompile Include="platform\application.cpp" />
@@ -3000,6 +3002,8 @@
     <ClInclude Include="parallelization\_.h" />
     <ClInclude Include="parallelization\_impl.h" />
     <ClInclude Include="platform\api.h" />
+    <ClInclude Include="secure_store\store.h" />
+    <ClInclude Include="secure_store\store_cache.h" />
     <ClInclude Include="platform\api_client.h" />
     <ClInclude Include="platform\api_client_base.h" />
     <ClInclude Include="platform\application.h" />

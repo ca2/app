@@ -11,6 +11,8 @@
 #include "apex/platform/context.h"
 #include "apex/platform/system.h"
 
+#include "apex/secure_store/store.h"
+
 
 api::api()
 {
@@ -464,15 +466,37 @@ void api::_api_get(::string & strNetworkPayload, const ::scoped_string & scopeds
    }
 
 
+   string api::pkce_s256_challenge(const ::scoped_string & verifier)
+   {
+      return base64urlencodeNoPadding(sha256(verifier));
+   }
+
+
+   string api::read_user_secret(const ::string & target)
+   {
+      string secret;
+      ::secure_store::open_store(this)->read(target, secret);
+      return secret;
+   }
+
+
+   bool api::write_user_secret(const ::string & target, const ::string & secret)
+   {
+      return ::secure_store::open_store(this)->write(target, secret);
+   }
+
+
+   void api::erase_user_secret(const ::string & target)
+   {
+      ::secure_store::open_store(this)->erase(target);
+   }
+
+
    string api::randomDataBase64url(::u32 length)
    {
-
       memory m;
-
       m.set_size(length);
-
-      mathematics()->random(m);
-
+      ::secure_store::open_store(this)->random_bytes(m);
       return base64urlencodeNoPadding(m);
 
    }

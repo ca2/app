@@ -993,7 +993,7 @@ m_ibuf(isize)
       if (timeout.tv_sec > 0 || timeout.tv_usec > microseconds)
       {
          timeout.tv_sec = 0;
-         timeout.tv_usec = (long)microseconds;
+         timeout.tv_usec = (decltype(timeout.tv_usec))microseconds;
       }
    }
 
@@ -1781,6 +1781,7 @@ m_ibuf(isize)
       bool repeat = false;
 
       memsize sz = m_transfer_limit ? GetOutputLength() : 0;
+      (void) sz;
 
       do
       {

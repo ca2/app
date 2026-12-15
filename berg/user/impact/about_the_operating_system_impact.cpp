@@ -214,6 +214,7 @@ namespace berg
       // auto origin = pdraw2dgraphics->origin();
 
       auto opacity = ::opacity(48);
+      (void) opacity;
 
       pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
@@ -283,6 +284,7 @@ namespace berg
       auto stra = m_papp->get_operating_system_information_lines();
 
       ::f64 x = 0.;
+      (void) x;
 
       ::f64 y = 0.;
 

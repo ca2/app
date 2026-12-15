@@ -1048,7 +1048,7 @@ enum enum_command
    /// target system and session, but not application itself
    //e_command_start_application,
    //e_command_start_application,
-   e_command_kick_application,
+   //e_command_kick_application,
    e_command_file_new,
    e_command_file_open,
    e_command_file_print,

@@ -1317,7 +1317,7 @@
 		29BA6B4B04A79DB0E6DF30F2 /* handler.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = handler.cpp; sourceTree = "<group>"; };
 		2A75204CE86AB9AE4CA551F9 /* tls_socket.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = tls_socket.cpp; sourceTree = "<group>"; };
 		2A9A1FEBB09B957D0794125A /* socket_thread.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = socket_thread.h; sourceTree = "<group>"; };
-		2B739E6BFDD2BC2777CEF700 /* libcrypto.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libcrypto.dylib; path = "../../../../operating_system/storage-macos/Debug/library/libcrypto.dylib"; sourceTree = "<group>"; };
+		2B739E6BFDD2BC2777CEF700 /* libcrypto.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; path = libcrypto.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
 		2BEE17EF1C249E4662BFB6D0 /* message.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = message.cpp; sourceTree = "<group>"; };
 		2C11AA08C16108BA3284FAF9 /* ios.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = ios.h; sourceTree = "<group>"; };
 		2C2318DF302ACADA367F0FAE /* language_map.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = language_map.cpp; sourceTree = "<group>"; };
@@ -1499,7 +1499,7 @@
 		8F2802077A03AB86F893892E /* simple_command.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = simple_command.cpp; sourceTree = "<group>"; };
 		8F5EE7777A329F650FF422C9 /* change_event.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = change_event.h; sourceTree = "<group>"; };
 		8F804C02F8EF964DBF32E279 /* incoming_socket.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = incoming_socket.cpp; sourceTree = "<group>"; };
-		8F94436089979B8A5A7B02F7 /* libssl.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libssl.dylib; path = "../../../../operating_system/storage-macos/Debug/library/libssl.dylib"; sourceTree = "<group>"; };
+		8F94436089979B8A5A7B02F7 /* libssl.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; path = libssl.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
 		90028A7C0645A8A67F2B149A /* machine_event_data.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = machine_event_data.cpp; sourceTree = "<group>"; };
 		9041C30A87DE16BBD38E8D4E /* application.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = application.cpp; sourceTree = "<group>"; };
 		90A7AC7240CD07CCD6F05FA7 /* client.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = client.h; sourceTree = "<group>"; };
@@ -3371,7 +3371,7 @@
 			outputFileListPaths = (
 			);
 			outputPaths = (
-				"$(WorkspaceDir)/build/$(PLATFORM_MODIFIER)/$(CONFIIGURATION)/$(EXECUTABLE_NAME)",
+				"$(WorkspaceDir)/build/$(PLATFORM_MODIFIER)/$(CONFIGURATION)/$(EXECUTABLE_NAME)",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -3995,6 +3995,9 @@
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				EXCLUDED_ARCHS = "";
 				EXECUTABLE_PREFIX = lib;
+				"FRAMEWORK_SEARCH_PATHS[sdk=macosx*]" = (
+					"$(DEVELOPER_FRAMEWORKS_DIR)",
+				);
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(DEVELOPER_FRAMEWORKS_DIR)",
@@ -4026,6 +4029,10 @@
 				LD_RUNPATH_SEARCH_PATHS = (
 					"@executable_path",
 					"@loader_path",
+				);
+				"LIBRARY_SEARCH_PATHS[sdk=macosx*]" = (
+					"$(WorkspaceDir)/operating_system",
+					"$(WorkspaceDir)/../operating_system/$(CONFIGURATION)/library",
 				);
 				LIBRARY_SEARCH_PATHS = (
 					"$(inherited)",
@@ -4148,6 +4155,9 @@
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				EXCLUDED_ARCHS = "";
 				EXECUTABLE_PREFIX = lib;
+				"FRAMEWORK_SEARCH_PATHS[sdk=macosx*]" = (
+					"$(DEVELOPER_FRAMEWORKS_DIR)",
+				);
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(DEVELOPER_FRAMEWORKS_DIR)",
@@ -4177,6 +4187,10 @@
 				LD_RUNPATH_SEARCH_PATHS = (
 					"@executable_path",
 					"@loader_path",
+				);
+				"LIBRARY_SEARCH_PATHS[sdk=macosx*]" = (
+					"$(WorkspaceDir)/operating_system",
+					"$(WorkspaceDir)/../operating_system/$(CONFIGURATION)/library",
 				);
 				LIBRARY_SEARCH_PATHS = (
 					"$(inherited)",

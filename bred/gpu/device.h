@@ -161,11 +161,8 @@ namespace gpu
       
       //virtual ::gpu::context_pointer create_draw2d_gpu_context(::acme::windowing::window * pacmewindowingwindow, const ::i32_size & size);
 
-//<<<<<<< HEAD
 //      virtual ::gpu::context_pointer create_draw2d_context(const ::gpu::enum_output& eoutput, ::acme::windowing::window * pwindow, const ::i32_size & size);
-//=======
       //virtual ::gpu::context_pointer create_draw2d_context(const ::gpu::enum_output& eoutput, const ::i32_size & size);
-//>>>>>>> origin/main
 
       virtual ::gpu::context_lease acquire_gpu_context(
          const ::gpu::enum_output & eoutput,

@@ -6451,7 +6451,7 @@ namespace user
       {
 
       throw "error";
-   
+#if 0
          ::draw2d::save_context savecontext(pdraw2dgraphics);
    
          payload("draw_control_background_counter") = 0;
@@ -6468,6 +6468,7 @@ namespace user
          {
    
          }
+#endif
    
    //      auto pwindowing = windowing();
    //

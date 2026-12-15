@@ -705,7 +705,7 @@
 			outputFileListPaths = (
 			);
 			outputPaths = (
-				"$(WorkspaceDir)/build/$(PLATFORM_MODIFIER)/$(CONFIIGURATION)/$(EXECUTABLE_NAME)",
+				"$(WorkspaceDir)/build/$(PLATFORM_MODIFIER)/$(CONFIGURATION)/$(EXECUTABLE_NAME)",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -928,6 +928,9 @@
 					"@executable_path",
 					"@loader_path",
 				);
+				"LIBRARY_SEARCH_PATHS[sdk=macosx*]" = (
+					"$(WorkspaceDir)/../operating_system/$(CONFIGURATION)/library",
+				);
 				LIBRARY_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(WorkspaceDir)/../operating_system/storage-$(PLATFORM_MODIFIER)/$(CONFIGURATION)/library",
@@ -1038,6 +1041,9 @@
 				LD_RUNPATH_SEARCH_PATHS = (
 					"@executable_path",
 					"@loader_path",
+				);
+				"LIBRARY_SEARCH_PATHS[sdk=macosx*]" = (
+					"$(WorkspaceDir)/../operating_system/$(CONFIGURATION)/library",
 				);
 				LIBRARY_SEARCH_PATHS = (
 					"$(inherited)",

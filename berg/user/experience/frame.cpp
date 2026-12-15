@@ -1007,8 +1007,10 @@ namespace experience
       ::i32_rectangle rectangleRaw;
 
       auto & sizeSketch = pframewindow->const_layout().state(::user::e_layout_sketch).m_size;
+      (void) sizeSketch;
 
       auto & sizeRaw = pframewindow->const_layout().state(::user::e_layout_lading).m_size;
+      (void) sizeRaw;
 
       rectangleRaw = pframewindow->raw_rectangle(::user::e_layout_lading);
 

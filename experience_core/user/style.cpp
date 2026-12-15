@@ -1235,6 +1235,7 @@ namespace experience_core
             ::f64_size size;
             
             auto psz = str.c_str();
+            (void) psz;
 
             ptab->m_pgraphicsextension->get_text_extent(pdraw2dgraphics, str, size);
 

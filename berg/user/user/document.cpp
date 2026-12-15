@@ -434,6 +434,7 @@ namespace user
       auto strToolbarId = atomToolbarId.as_string();
 
       auto pszToolbarId = strToolbarId.c_str();
+      (void) pszToolbarId;
 
       auto toolbartransport = pframewindow->m_puserframewindow->get_toolbar(atomToolbarId, bCreate);
 

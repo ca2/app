@@ -4487,19 +4487,19 @@ void pixmap::copy_from(::pixmap * ppixmap, const ::i32_size & size, const ::i32_
 
       throw ::exception(error_wrong_state);
 
-      //create_as_descriptor(ppixmap->size(), DEFAULT_CREATE_IMAGE_FLAG, ppixmap->scan_size());
-
-      auto ppixmapTarget = this->map({pointDst, size});
-
-      auto ppixmapSource = ppixmap->map({pointSrc, size});
-
-      auto sizeCopy1 = m_size.constrained(pointDst, size);
-
-      auto sizeCopy2 = ppixmap->m_size.constrained(pointSrc, size);
-
-      auto sizeCopy = sizeCopy1.minimum(sizeCopy2);
-
-      ppixmapSource->copy_from(ppixmapSource, size, pointDst, pointSrc);
+//      //create_as_descriptor(ppixmap->size(), DEFAULT_CREATE_IMAGE_FLAG, ppixmap->scan_size());
+//
+//      auto ppixmapTarget = this->map({pointDst, size});
+//
+//      auto ppixmapSource = ppixmap->map({pointSrc, size});
+//
+//      auto sizeCopy1 = m_size.constrained(pointDst, size);
+//
+//      auto sizeCopy2 = ppixmap->m_size.constrained(pointSrc, size);
+//
+//      auto sizeCopy = sizeCopy1.minimum(sizeCopy2);
+//
+//      ppixmapSource->copy_from(ppixmapSource, size, pointDst, pointSrc);
 
       return;
 
@@ -6722,7 +6722,7 @@ void pixmap::e_rotate_270_flip_horizontally()
 
 
 /// @brief  This function acts only in a cpu buffer
-/// @param uch 
+/// @param uch byte to fill pixmap with
 void pixmap::fill_byte(uchar uch)
 {
 

@@ -352,9 +352,7 @@
 					"@executable_path",
 					"@loader_path",
 				);
-				LIBRARY_SEARCH_PATHS = (
-					"$(WorkspaceDir)/../operating_system/$(CONFIGURATION)/library",
-				);
+
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
@@ -365,6 +363,7 @@
 				SDKROOT = macosx;
 				SKIP_INSTALL = YES;
 				SYSTEM_HEADER_SEARCH_PATHS = (
+					"$(inherited)",
 					"$(WorkspaceDir)/operating_system/operating_system-$(PLATFORM_MODIFIER)/include",
 					"$(WorkspaceDir)/operating_system/operating_system-$(PLATFORM_MODIFIER)/configuration",
 					"$(WorkspaceDir)/port/include",
@@ -456,9 +455,7 @@
 					"@executable_path",
 					"@loader_path",
 				);
-				LIBRARY_SEARCH_PATHS = (
-					"$(WorkspaceDir)/../operating_system/$(CONFIGURATION)/library",
-				);
+
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
@@ -468,6 +465,7 @@
 				SDKROOT = macosx;
 				SKIP_INSTALL = YES;
 				SYSTEM_HEADER_SEARCH_PATHS = (
+					"$(inherited)",
 					"$(WorkspaceDir)/operating_system/operating_system-$(PLATFORM_MODIFIER)/include",
 					"$(WorkspaceDir)/operating_system/operating_system-$(PLATFORM_MODIFIER)/configuration",
 					"$(WorkspaceDir)/port/include",

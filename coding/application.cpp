@@ -461,9 +461,10 @@ namespace coding
 #if JETBRAINS_CLION
       case     e_install_jetbrains_clion:
          return __is_jetbrains_clion_installed();
-            return __is_jetbrains_toolbox_installed();
+#ifndef MACOS
       case     e_install_jetbrains_toolbox:
             return __is_jetbrains_toolbox_installed();
+#endif
 #endif //  JETBRAINS_CLION
       case     e_install_cloud_data_provider:
          {
@@ -1406,6 +1407,10 @@ fi
    bool application::__is_jetbrains_clion_installed()
    {
 
+#ifdef MACOS
+      return file_system()->exists("/Applications/CLion.app/Contents/MacOS/clion")
+         || file_system()->exists(directory_system()->home() / "Applications/CLion.app/Contents/MacOS/clion");
+#else
       bool bInstalled1 = node()->_is_jetbrains_clion_installed();
 
       auto pathClion = directory_system()->home() / "application_opt/clion";
@@ -1413,18 +1418,19 @@ fi
       bool bInstalled2 = directory_system()->is(pathClion);
 
       return bInstalled1 && bInstalled2;
+#endif
 
    }
 
 
+#ifndef MACOS
    bool application::__is_jetbrains_toolbox_installed()
    {
 
-      bool bInstalled = node()->_is_jetbrains_clion_installed();
-
-      return bInstalled;
+      return node()->_is_jetbrains_clion_installed();
 
    }
+#endif
 
 #endif //JETBRAINS_CLION
 
@@ -1648,6 +1654,14 @@ fi
          return false;
 
       }
+
+#ifdef MACOS
+      // Existing macOS tool checkouts also use the tool-macos repository name.
+      if (strRepository.case_insensitive_equals("tool-macos"))
+      {
+         return true;
+      }
+#endif
 
       ::string strOperatingSystemName = OPERATING_SYSTEM_NAME;
 

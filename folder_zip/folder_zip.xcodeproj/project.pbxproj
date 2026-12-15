@@ -132,7 +132,6 @@
 		924C346B45D2FC4ADECC44C1 /* file.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = file.h; sourceTree = "<group>"; };
 		A30FA5D551B8EC1C7E4DA458 /* crypt.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = crypt.h; sourceTree = "<group>"; };
 		A676510855A70673777BEAFF /* _____debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; path = "_____debug.xcconfig"; sourceTree = "<group>"; };
-		A75A28EDA15654FE56F9C317 /* folder_zip.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; path = folder_zip.xcodeproj; sourceTree = "<group>"; };
 		A9830B0109F213DDF9ADF064 /* zip.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = zip.cpp; sourceTree = "<group>"; };
 		B1EF95C55C647D673B17B345 /* _.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = _.h; sourceTree = "<group>"; };
 		B829E71DEBF7BC2C3857D21E /* folder.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = folder.cpp; sourceTree = "<group>"; };
@@ -160,7 +159,6 @@
 		046EBBA7B105C942A8F0DDDE = {
 			isa = PBXGroup;
 			children = (
-				A75A28EDA15654FE56F9C317 /* folder_zip.xcodeproj */,
 				06E41CF9A41F9EE1D2C63742 /* acme.xcodeproj */,
 				D2BFEEC9051FB4FC78765004 /* Products */,
 				50DA3EEE96043E2883959673 /* Frameworks */,
@@ -203,11 +201,6 @@
 				815551AABB31FEB3ABFA7275 /* libdz.tbd */,
 			);
 			name = Frameworks;
-			sourceTree = "<group>";
-		};
-		8FF46CA234F0342A60BBD393 /* Products */ = {
-			isa = PBXGroup;
-			name = Products;
 			sourceTree = "<group>";
 		};
 		D2BFEEC9051FB4FC78765004 /* Products */ = {
@@ -371,10 +364,6 @@
 					ProductGroup = DA3280BEFD9F6B2453DBFA00 /* Products */;
 					ProjectRef = 06E41CF9A41F9EE1D2C63742 /* acme.xcodeproj */;
 				},
-				{
-					ProductGroup = 8FF46CA234F0342A60BBD393 /* Products */;
-					ProjectRef = A75A28EDA15654FE56F9C317 /* folder_zip.xcodeproj */;
-				},
 			);
 			projectRoot = "";
 			targets = (
@@ -510,6 +499,8 @@
 				PLATFORM_MODIFIER = macos;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
+				OTHER_LIBTOOLFLAGS = ("$(inherited)", "-no_warning_for_no_symbols");
+				STRIP_INSTALLED_PRODUCT = NO;
 			};
 			name = Release;
 		};
@@ -588,14 +579,12 @@
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				EXCLUDED_ARCHS = "";
 				EXECUTABLE_PREFIX = lib;
-				"FRAMEWORK_SEARCH_PATHS[sdk=macosx*]" = (
-					"$(DEVELOPER_FRAMEWORKS_DIR)",
-				);
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(DEVELOPER_FRAMEWORKS_DIR)",
 					"$(WorkspaceDir)/../operating_system/storage-$(PLATFORM_MODIFIER)/$(CONFIGURATION)/framework",
 				);
+				"FRAMEWORK_SEARCH_PATHS[sdk=macosx*]" = "$(DEVELOPER_FRAMEWORKS_DIR)";
 				GCC_C_LANGUAGE_STANDARD = c11;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_ENABLE_CPP_EXCEPTIONS = YES;
@@ -624,13 +613,8 @@
 					"@executable_path",
 					"@loader_path",
 				);
-				"LIBRARY_SEARCH_PATHS[sdk=macosx*]" = (
-					"$(WorkspaceDir)/../operating_system/$(CONFIGURATION)/library",
-				);
-				LIBRARY_SEARCH_PATHS = (
-					"$(inherited)",
-					"$(WorkspaceDir)/../operating_system/storage-$(PLATFORM_MODIFIER)/$(CONFIGURATION)/library",
-				);
+
+				"LIBRARY_SEARCH_PATHS[sdk=macosx*]" = "$(WorkspaceDir)/../operating_system/$(CONFIGURATION)/library";
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -640,6 +624,7 @@
 				SKIP_INSTALL = YES;
 				STRINGS_FILE_OUTPUT_ENCODING = "UTF-8";
 				SYSTEM_HEADER_SEARCH_PATHS = (
+					"$(inherited)",
 					"$(WorkspaceDir)/operating_system/operating_system-$(PLATFORM_MODIFIER)/include",
 					"$(WorkspaceDir)/operating_system/operating_system-$(PLATFORM_MODIFIER)/configuration",
 					"$(WorkspaceDir)/port/include",
@@ -718,14 +703,12 @@
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				EXCLUDED_ARCHS = "";
 				EXECUTABLE_PREFIX = lib;
-				"FRAMEWORK_SEARCH_PATHS[sdk=macosx*]" = (
-					"$(DEVELOPER_FRAMEWORKS_DIR)",
-				);
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(DEVELOPER_FRAMEWORKS_DIR)",
 					"$(WorkspaceDir)/../operating_system/storage-$(PLATFORM_MODIFIER)/$(CONFIGURATION)/framework",
 				);
+				"FRAMEWORK_SEARCH_PATHS[sdk=macosx*]" = "$(DEVELOPER_FRAMEWORKS_DIR)";
 				GCC_C_LANGUAGE_STANDARD = c11;
 				GCC_ENABLE_CPP_EXCEPTIONS = YES;
 				GCC_ENABLE_CPP_RTTI = YES;
@@ -752,13 +735,8 @@
 					"@executable_path",
 					"@loader_path",
 				);
-				"LIBRARY_SEARCH_PATHS[sdk=macosx*]" = (
-					"$(WorkspaceDir)/../operating_system/$(CONFIGURATION)/library",
-				);
-				LIBRARY_SEARCH_PATHS = (
-					"$(inherited)",
-					"$(WorkspaceDir)/../operating_system/storage-$(PLATFORM_MODIFIER)/$(CONFIGURATION)/library",
-				);
+
+				"LIBRARY_SEARCH_PATHS[sdk=macosx*]" = "$(WorkspaceDir)/../operating_system/$(CONFIGURATION)/library";
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				OTHER_LDFLAGS = "-all_load";
@@ -767,6 +745,7 @@
 				SKIP_INSTALL = YES;
 				STRINGS_FILE_OUTPUT_ENCODING = "UTF-8";
 				SYSTEM_HEADER_SEARCH_PATHS = (
+					"$(inherited)",
 					"$(WorkspaceDir)/operating_system/operating_system-$(PLATFORM_MODIFIER)/include",
 					"$(WorkspaceDir)/operating_system/operating_system-$(PLATFORM_MODIFIER)/configuration",
 					"$(WorkspaceDir)/port/include",

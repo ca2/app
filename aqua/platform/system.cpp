@@ -185,6 +185,7 @@ namespace aqua
 
    }
 
+
    void system::create_audio()
    {
 
@@ -264,14 +265,22 @@ namespace aqua
    }
 
 
-::aqua::audio * system::audio()
-{
-    
-    return m_paudio;
-    
-}
+   ::aqua::audio * system::audio()
+   {
 
-bool system::has_audio() const
+      if(!m_paudio)
+      { 
+      
+         create_audio();
+      
+      }
+    
+      return m_paudio;
+    
+   }
+
+
+   bool system::has_audio() const
 { return ::is_set(m_paudio); }
    void system::defer_multimedia()
    {

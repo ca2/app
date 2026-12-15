@@ -258,6 +258,7 @@ namespace user
    {
 
       auto rectangleX = this->rectangle();
+      (void) rectangleX;
 
       auto pusergpushaderrender = get_current_render();
 
@@ -328,6 +329,7 @@ namespace user
    {
 
       auto rectangleX = this->rectangle();
+      (void) rectangleX;
 
       if (rectangleX.is_empty())
       {

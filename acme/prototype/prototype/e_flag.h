@@ -8,7 +8,7 @@
 DECLARE_C_FLAG(e_flag, enum_flag);
 
 
-inline ::logic::boolean __enum_is_ok(const ::enum_flag& e) { return e & e_flag_success; }
+inline ::logic::boolean __enum_is_ok(const ::enum_flag& e) { return (e & e_flag_success) != 0; }
 inline ::logic::boolean __enum_is_failed(const ::enum_flag& e) { return (e & e_flag_failure) || (e & e_flag_timeout); }
 
 

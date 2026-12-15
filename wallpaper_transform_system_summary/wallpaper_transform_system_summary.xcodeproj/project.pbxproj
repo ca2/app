@@ -413,7 +413,7 @@
 			outputFileListPaths = (
 			);
 			outputPaths = (
-				"$(WorkspaceDir)/build/$(PLATFORM_MODIFIER)/$(CONFIIGURATION)/$(EXECUTABLE_NAME)",
+				"$(WorkspaceDir)/build/$(PLATFORM_MODIFIER)/$(CONFIGURATION)/$(EXECUTABLE_NAME)",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;

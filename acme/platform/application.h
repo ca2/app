@@ -586,7 +586,7 @@ namespace platform
 
 #if REFERENCING_DEBUGGING
 
-      virtual void on_after_construct(::reference_referer* preferer);
+      virtual void on_after_construct(::reference_referer* preferer) override;
 
 #endif
 

@@ -2809,7 +2809,9 @@ namespace user
          place(rectangleWindow, ::user::e_layout_layout, pdraw2dgraphics);
 
          auto & p2_1 = m_layout.m_statea[0].m_point2;
+         (void) p2_1;
          auto & p2 = m_layout.m_statea[1].m_point2;
+         (void) p2;
 
          information() << "::user::menu::layout_menu place : " << rectangleWindow;
 

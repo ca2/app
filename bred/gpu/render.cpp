@@ -175,12 +175,14 @@ namespace gpu
 
                   throw ::exception(error_failed);
 
+#if 0
                   if (0)
                   {
 
                      read_to_cpu_buffer2();
 
                   }
+#endif
 
                   ///m_pobject->draw();
 

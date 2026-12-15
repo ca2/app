@@ -236,6 +236,7 @@ namespace gpu
       auto prenderer = pcontext->get_gpu_renderer();
 
       auto prendertarget = prenderer->render_target();
+      (void) prendertarget;
 
       // auto pgpuwindowattachment = ::gpu::window_attachment::get(prendertarget);
 
@@ -583,6 +584,7 @@ namespace gpu
          {
 
             auto pgputexture2 = pgpubitmap->gpu_texture(m_pgpucontextOwned);
+            (void) pgputexture2;
 
             throw ::exception(error_wrong_state, "image bitmap has no GPU texture");
 
@@ -902,6 +904,7 @@ namespace gpu
       auto prenderer = pcontext->get_gpu_renderer();
 
       auto prendertarget = prenderer->render_target();
+      (void) prendertarget;
 
       //auto pdraw2dgraphics = pgraphicscontext->draw2d_graphics();
 
@@ -909,8 +912,10 @@ namespace gpu
       {
 
          auto bUseSwapChain = m_papplication->use_gpu_swap_chain();
+         (void) bUseSwapChain;
 
          auto etypeGpuContext = pcontext->m_etype;
+         (void) etypeGpuContext;
 
          //if (bFirstLayer)
          //{
@@ -941,8 +946,10 @@ namespace gpu
       }
 
       auto iGpuContext1 = pcontext->m_iGpuContext;
+      (void) iGpuContext1;
 
       auto iGpuContext2 = prenderer->m_pgpucontext->m_iGpuContext;
+      (void) iGpuContext2;
 
       ::i32_rectangle rectangle;
 
@@ -1016,6 +1023,7 @@ namespace gpu
       }
 
       auto sizeRaw = pcontext->raw_size();
+      (void) sizeRaw;
 
       auto pointTarget = pcontext->m_pointInput;
 
@@ -2363,6 +2371,7 @@ namespace gpu
          auto prenderer = pcontext->get_gpu_renderer();
 
          auto prendertarget = prenderer->render_target();
+      (void) prendertarget;
 
          auto pgpuwindowattachment = ::gpu::window_attachment::get(pcontext);
 

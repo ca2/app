@@ -406,6 +406,7 @@ namespace gpu
       ::gpu::context_lock contextlock(pgpucontext);
 
       auto pgpurenderer = pgpucontext->get_gpu_renderer();
+      (void) pgpurenderer;
 
       auto pgputexture = createø< texture>();
 

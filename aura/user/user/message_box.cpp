@@ -114,7 +114,7 @@ namespace user
       ///::user_interface::message_box::display_dialog(pmessageboxpayload);
       ///
 
-      on_initialize_dialog();
+      ::user_interface::message_box::on_initialize_dialog();
 
       m_pbuttonClose->initialize(this);
 

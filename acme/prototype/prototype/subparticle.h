@@ -228,8 +228,8 @@ public:
       referencing_debugging(referencing_debugging && referencingdebugging)
       {
 
-         memcpy(this, &referencingdebugging, sizeof(*this));
-         memset(&referencingdebugging, 0, sizeof(referencingdebugging));
+         memcpy((void *)this, &referencingdebugging, sizeof(*this));
+         memset((void *)&referencingdebugging, 0, sizeof(referencingdebugging));
 
       }
 

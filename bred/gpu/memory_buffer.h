@@ -146,7 +146,7 @@ namespace gpu
       void assign(const ::block& block)
       {
 
-         memcpy(m_p, block.data(), block.size());
+         memcpy((void *)m_p, block.data(), block.size());
 
       }
 

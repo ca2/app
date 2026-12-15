@@ -942,6 +942,7 @@ namespace nanoui
       i32_sequence2 pointCursor((::i32)point.x, (::i32)point.y);
 
       auto shift = pointCursor - m_mouse_pos;
+      (void) shift;
 
       m_mouse_pos = pointCursor;
 
@@ -1731,6 +1732,7 @@ namespace nanoui
       p += m_pos;
 
       bool bDown = true;
+      (void) bDown;
 
       bool bRet = mouse_button_event(p, euserkeyMouseButton, true, bDoubleClick);
 

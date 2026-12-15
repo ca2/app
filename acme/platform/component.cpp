@@ -68,7 +68,7 @@ void component::_update_implementations_on_shelf()
 
    }
 
-   if (!false)
+   if (!m_papplication->payload("update_implementations_on_shelf_from_ca2.site").is_true())
    {
 
       return;

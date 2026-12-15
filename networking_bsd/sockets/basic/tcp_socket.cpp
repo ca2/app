@@ -2158,7 +2158,22 @@ m_ibuf(isize)
 
          }
 
-         if (m_bClientSessionSet || m_psslcontext->m_pclientcontext->m_psslsession == nullptr)
+         if (m_ptcpsocketInterface && m_ptcpsocketInterface->is_true("verify_tls_peer"))
+         {
+            // A cached session may have been created with different verification settings.
+            m_bReuseSession = false;
+            SSL_set_verify(m_psslcontext->m_ssl, SSL_VERIFY_PEER, nullptr);
+            SSL_set_hostflags(m_psslcontext->m_ssl, X509_CHECK_FLAG_NO_PARTIAL_WILDCARDS);
+            if (m_strTlsHostName.is_empty() ||
+                SSL_set1_host(m_psslcontext->m_ssl, m_strTlsHostName.c_str()) != 1 ||
+                SSL_set_tlsext_host_name(m_psslcontext->m_ssl, m_strTlsHostName.c_str()) != 1)
+            {
+               SetCloseAndDelete(true);
+               OnSSLConnectFailed();
+               return;
+            }
+         }
+         else if (m_bClientSessionSet || m_psslcontext->m_pclientcontext->m_psslsession == nullptr)
          {
 
             if (m_strTlsHostName.has_character())

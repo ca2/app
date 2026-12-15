@@ -94,6 +94,14 @@ public:
    virtual memory sha256(const ::scoped_string & scopedstrInput);
    virtual string base64urlencodeNoPadding(memory m);
 
+   // RFC 7636, section 4.2. Callers supply a cryptographically random verifier.
+   string pkce_s256_challenge(const ::scoped_string & verifier);
+
+   // User-bound secrets must never be serialized by save_profile().
+   string read_user_secret(const ::string & target);
+   bool write_user_secret(const ::string & target, const ::string & secret);
+   void erase_user_secret(const ::string & target);
+
 
 
 };

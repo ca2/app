@@ -1886,7 +1886,15 @@ namespace http
 
 //      single_lock slFontopus(bSessionAccount ? psession->account()->mutex() : nullptr);
 
-      string strIp;
+      // Keep Host, SNI and the certificate identity tied to the URL. A connection
+      // override must never be reused for a redirect or an explicit proxy.
+      string strIp = set["connect_host"].as_string();
+      if (strIp.has_character())
+      {
+         if (set.has_property("proxy")) throw ::exception(error_bad_argument);
+         set["no_proxy_config"] = true;
+         set["redirect_location"] = "";
+      }
 
       string strSessId;
 
@@ -2018,7 +2026,15 @@ namespace http
    
       psocket->m_transferprogressfunction = set["transfer_progress_function"];
 
-      psocket->EnablePool(psockethandler->PoolEnabled());
+      // A pooled connection can have a different destination or TLS policy.
+      psocket->EnablePool(strIp.is_empty() && !set.is_true("verify_tls_peer") && psockethandler->PoolEnabled());
+
+      if (set.is_true("verify_tls_peer"))
+      {
+         if (strProtocol != "https" || set.is_true("disable_common_name_cert_check"))
+            throw ::exception(error_bad_argument);
+         psocket->payload("verify_tls_peer") = true;
+      }
 
       if (set["disable_common_name_cert_check"].is_true())
       {
@@ -2042,6 +2058,15 @@ namespace http
       }
 
       psocket->inheaders().merge(set["headers"]);
+
+      if (set.has_property("maximum_response_bytes"))
+      {
+         auto limit = set["maximum_response_bytes"].as_i64();
+         if (limit <= 0) throw ::exception(error_bad_argument);
+         set["response_limit_exceeded"] = false;
+         psocket->payload("remaining_response_bytes") = limit;
+         psocket->inheader("accept-encoding") = "identity";
+      }
 
       if (set.has_property("progress_listener"))
       {
@@ -2453,6 +2478,13 @@ namespace http
 
       iStatusCode = psocket->outattr("http_status_code").as_i32();
 
+      if (psocket->is_true("response_limit_exceeded"))
+      {
+         set["http_status_code"] = 0;
+         set["get_status"] = error_failed;
+         set["response_limit_exceeded"] = true;
+         return false;
+      }
       set["http_status_code"] = iStatusCode;
 
       string strStatus;

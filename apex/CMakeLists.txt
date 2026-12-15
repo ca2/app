@@ -478,6 +478,10 @@ graphics/early_configuration.h
    #platform/_system_smart_pointer_impl.h
    #platform/_system_var_impl.h
    #platform/all.h
+   secure_store/store.cpp
+   secure_store/store.h
+   secure_store/store_cache.cpp
+   secure_store/store_cache.h
    platform/api.cpp
    platform/api.h
    platform/api_client_base.cpp

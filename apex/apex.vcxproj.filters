@@ -210,6 +210,9 @@
     <Filter Include="Source Files\graphics">
       <UniqueIdentifier>{f76eda88-5099-46dd-b375-137904e54824}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source Files\secure_store">
+      <UniqueIdentifier>{89e88200-94f9-4ff4-8b42-d1162d7fcb95}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="filesystem\filesystem.h">
@@ -1100,6 +1103,12 @@
     <ClInclude Include="graphics\early_configuration.h">
       <Filter>Header Files\graphics</Filter>
     </ClInclude>
+    <ClInclude Include="secure_store\store.h">
+      <Filter>Source Files\secure_store</Filter>
+    </ClInclude>
+    <ClInclude Include="secure_store\store_cache.h">
+      <Filter>Source Files\secure_store</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="filesystem\file\set.cpp">
@@ -1596,6 +1605,12 @@
     </ClCompile>
     <ClCompile Include="graphics\early_configuration.cpp">
       <Filter>Source Files\graphics</Filter>
+    </ClCompile>
+    <ClCompile Include="secure_store\store.cpp">
+      <Filter>Source Files\secure_store</Filter>
+    </ClCompile>
+    <ClCompile Include="secure_store\store_cache.cpp">
+      <Filter>Source Files\secure_store</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

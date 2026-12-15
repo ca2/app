@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{ad416610-b05f-490d-8835-d3d5fa1c9aa6}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files">
       <UniqueIdentifier>{327263bd-e196-44d7-ab13-69870bdbcb59}</UniqueIdentifier>
     </Filter>
@@ -12,12 +9,6 @@
     </Filter>
     <Filter Include="Source Files\experience">
       <UniqueIdentifier>{4d3ffebc-d888-49ea-9c8b-e5589aafb611}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\user">
-      <UniqueIdentifier>{bfa84ea4-d7d1-45ba-8c58-b9386bf2f892}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\experience">
-      <UniqueIdentifier>{ba84e116-404b-42df-a4f4-7b68b1d6ce69}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -69,52 +60,52 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="_.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="platform.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="experience\_experience.h">
-      <Filter>Header Files\experience</Filter>
+      <Filter>Source Files\experience</Filter>
     </ClInclude>
     <ClInclude Include="experience\control_box.h">
-      <Filter>Header Files\experience</Filter>
+      <Filter>Source Files\experience</Filter>
     </ClInclude>
     <ClInclude Include="experience\control_box_button.h">
-      <Filter>Header Files\experience</Filter>
+      <Filter>Source Files\experience</Filter>
     </ClInclude>
     <ClInclude Include="experience\experience.h">
-      <Filter>Header Files\experience</Filter>
+      <Filter>Source Files\experience</Filter>
     </ClInclude>
     <ClInclude Include="experience\frame.h">
-      <Filter>Header Files\experience</Filter>
+      <Filter>Source Files\experience</Filter>
     </ClInclude>
     <ClInclude Include="experience\frame_001.h">
-      <Filter>Header Files\experience</Filter>
+      <Filter>Source Files\experience</Filter>
     </ClInclude>
     <ClInclude Include="experience\frame_002.h">
-      <Filter>Header Files\experience</Filter>
+      <Filter>Source Files\experience</Filter>
     </ClInclude>
     <ClInclude Include="experience\frame_005.h">
-      <Filter>Header Files\experience</Filter>
+      <Filter>Source Files\experience</Filter>
     </ClInclude>
     <ClInclude Include="experience\frame_008.h">
-      <Filter>Header Files\experience</Filter>
+      <Filter>Source Files\experience</Filter>
     </ClInclude>
     <ClInclude Include="experience\frame_011.h">
-      <Filter>Header Files\experience</Filter>
+      <Filter>Source Files\experience</Filter>
     </ClInclude>
     <ClInclude Include="experience\frame_022.h">
-      <Filter>Header Files\experience</Filter>
+      <Filter>Source Files\experience</Filter>
     </ClInclude>
     <ClInclude Include="experience\frame_Minimal001.h">
-      <Filter>Header Files\experience</Filter>
+      <Filter>Source Files\experience</Filter>
     </ClInclude>
     <ClInclude Include="user\style.h">
-      <Filter>Header Files\user</Filter>
+      <Filter>Source Files\user</Filter>
     </ClInclude>
     <ClInclude Include="user\_user.h">
-      <Filter>Header Files\user</Filter>
+      <Filter>Source Files\user</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

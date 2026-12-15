@@ -646,6 +646,7 @@ namespace experience_anthill
             //    
 
             auto pstyle = pframewindow->get_style(pdraw2dgraphics);
+         (void) pstyle;
 
             crMoveableBorder = pframewindow->get_color(pstyle, ::e_element_button_background);
 
@@ -686,6 +687,7 @@ namespace experience_anthill
          //class fonts & fonts = pdraw2d->fonts();
 
          auto pstyle = pframewindow->get_style(pdraw2dgraphics);
+         (void) pstyle;
 
          auto strWindowText = pframewindow->get_window_text();
 

@@ -130,8 +130,10 @@ namespace graphics3d
          }
 
          auto & pimage32Raw = ppixmap->m_pimage32Raw;
+         (void) pimage32Raw;
 
          auto & pimage32 = ppixmap->m_pimage32;
+         (void) pimage32;
 
          auto sizeSquare = ppixmap->size();
          //::u8* data = stbi_load_from_memory(

@@ -1,21 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
+    <Filter Include="Source Files\time">
+      <UniqueIdentifier>{3343bcd9-5bdf-5bc7-950c-7f3ca0745b34}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
     <Filter Include="Source Files">
       <UniqueIdentifier>{6a469da6-9000-485a-ba10-14127ba57c24}</UniqueIdentifier>
       <Extensions>cpp;c;cxx;rc;def;r;odl;idl;hpj;bat</Extensions>
     </Filter>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{52c0f08d-7446-4123-a142-e600b62aa3a7}</UniqueIdentifier>
-      <Extensions>h;hpp;hxx;hm;inl</Extensions>
-    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="StdAfx.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="salt.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -31,7 +32,7 @@
       <Filter>Source Files</Filter>
     </None>
     <None Include="..\..\..\time\salt.inl">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files\time</Filter>
     </None>
   </ItemGroup>
 </Project>

@@ -12,8 +12,8 @@ namespace networking
    application_handler::application_handler()
    {
 
-      m_iPortStart = 20000;
-      m_iPortEnd = 29999;
+      m_iPortStart = 0;
+      m_iPortEnd = 0;
 
    }
 

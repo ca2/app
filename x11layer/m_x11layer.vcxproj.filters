@@ -1,25 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{0b3593e1-10d1-4115-b210-4b4bd3af5e9f}</UniqueIdentifier>
+    <Filter Include="Source Files\aqua">
+      <UniqueIdentifier>{16f2f9da-bd5b-53b4-91ac-b3cd098e827a}</UniqueIdentifier>
     </Filter>
+  </ItemGroup>
+  <ItemGroup>
     <Filter Include="Source Files">
       <UniqueIdentifier>{53c823a6-a5fb-4437-8585-06b0262da1ae}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\aqua">
-      <UniqueIdentifier>{39b5fc3f-a016-4fbd-874d-e881732077e4}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="platform.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="aqua_graphics_alpha.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="aqua\aqua_aqua.h">
-      <Filter>Header Files\aqua</Filter>
+      <Filter>Source Files\aqua</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

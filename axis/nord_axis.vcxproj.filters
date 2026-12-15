@@ -1,6 +1,77 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
+    <Filter Include="Source Files\primitive">
+      <UniqueIdentifier>{56fd3d82-eba6-58d5-8afb-b9d915f0ceb1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\user\simple">
+      <UniqueIdentifier>{598957f5-1711-5e6e-88b1-4266b2e8cff3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\primitive\api">
+      <UniqueIdentifier>{b85e4f8b-c6e7-5cfe-87ee-3148349b201a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\primitive\comparison">
+      <UniqueIdentifier>{f1874e1a-66c8-5bd1-849c-70f8ccd414b4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\primitive\datetime">
+      <UniqueIdentifier>{f0c961dd-39c8-5c03-be20-d34f9a077383}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\primitive\geometry">
+      <UniqueIdentifier>{5f6b0ca1-c7e6-5a70-af23-afff379bcf24}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\primitive\math">
+      <UniqueIdentifier>{d8455a9c-cbe6-588f-b41e-909aa32a7886}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\primitive\str">
+      <UniqueIdentifier>{f1a7467e-1fec-5689-82ae-137bb4fde4c5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\primitive\str\x">
+      <UniqueIdentifier>{274a0772-8182-5646-b368-d1c758d0f5ae}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\user\experience">
+      <UniqueIdentifier>{b95e1a50-2fd0-5677-baa2-3e913552fa31}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\user\experience\frame">
+      <UniqueIdentifier>{debd3402-8e1f-5055-a9eb-1949596c3c14}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\primitive\string">
+      <UniqueIdentifier>{b5837acd-5683-57ea-a559-d785fe49abc5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\inline">
+      <UniqueIdentifier>{9d5b3201-c29f-5065-84e2-4e7bde317c3b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\inline\application">
+      <UniqueIdentifier>{a81f36ce-cfbe-5917-94ad-3e072881f3f2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\xml">
+      <UniqueIdentifier>{cec7f88e-9d10-55a2-aaf6-fe344208acfd}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\html\elemental">
+      <UniqueIdentifier>{c5964fc8-02bb-554d-b737-3028e9a40217}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\html\hi5">
+      <UniqueIdentifier>{03cfcf34-41d3-5e8a-aa45-928ecda8eaec}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\primitive\data">
+      <UniqueIdentifier>{58b4715c-9f73-5bb5-b897-829f3abf2fdc}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\include">
+      <UniqueIdentifier>{5db9c33e-af90-57bf-841a-92115b3468b2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\primitive\primitive">
+      <UniqueIdentifier>{37cab2f2-5927-55ce-83df-b61423a97e90}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\primitive\collection">
+      <UniqueIdentifier>{d03af2fc-3449-5bcb-9484-6545728ed538}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\networking\sockets\bsd\smtp">
+      <UniqueIdentifier>{e02461f2-edbc-5ef0-9a6b-ea69b7a425f2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\networking\sockets\bsd\webserver">
+      <UniqueIdentifier>{940ef772-f58f-5585-84c2-536fe9881126}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
     <ClCompile Include="platform.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -319,2274 +390,2223 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="platform.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="framework_c.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="primitive\application_bias.h">
-      <Filter>Header Files\primitive</Filter>
+      <Filter>Source Files\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\bit.h">
-      <Filter>Header Files\primitive</Filter>
+      <Filter>Source Files\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\check.h">
-      <Filter>Header Files\primitive</Filter>
+      <Filter>Source Files\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\color.h">
-      <Filter>Header Files\primitive</Filter>
+      <Filter>Source Files\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\command.h">
-      <Filter>Header Files\primitive</Filter>
+      <Filter>Source Files\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\command_line.h">
-      <Filter>Header Files\primitive</Filter>
+      <Filter>Source Files\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\create.h">
-      <Filter>Header Files\primitive</Filter>
+      <Filter>Source Files\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\edit.h">
-      <Filter>Header Files\primitive</Filter>
+      <Filter>Source Files\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\interlocked_long.h">
-      <Filter>Header Files\primitive</Filter>
+      <Filter>Source Files\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\interlocked_long_pulse.h">
-      <Filter>Header Files\primitive</Filter>
+      <Filter>Source Files\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\factory.h">
-      <Filter>Header Files\primitive</Filter>
+      <Filter>Source Files\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\job.h">
-      <Filter>Header Files\primitive</Filter>
+      <Filter>Source Files\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\memory_c.h">
-      <Filter>Header Files\primitive</Filter>
+      <Filter>Source Files\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\object.h">
-      <Filter>Header Files\primitive</Filter>
+      <Filter>Source Files\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\property.h">
-      <Filter>Header Files\primitive</Filter>
+      <Filter>Source Files\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\::property_set.h">
-      <Filter>Header Files\primitive</Filter>
+      <Filter>Source Files\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\relation_set.h">
-      <Filter>Header Files\primitive</Filter>
+      <Filter>Source Files\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\request_interface.h">
-      <Filter>Header Files\primitive</Filter>
+      <Filter>Source Files\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\request_signal.h">
-      <Filter>Header Files\primitive</Filter>
+      <Filter>Source Files\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\type.h">
-      <Filter>Header Files\primitive</Filter>
+      <Filter>Source Files\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\var2.h">
-      <Filter>Header Files\primitive</Filter>
+      <Filter>Source Files\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\id.h">
-      <Filter>Header Files\primitive</Filter>
+      <Filter>Source Files\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\id_space.h">
-      <Filter>Header Files\primitive</Filter>
+      <Filter>Source Files\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\logic.h">
-      <Filter>Header Files\primitive</Filter>
+      <Filter>Source Files\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\memory.h">
-      <Filter>Header Files\primitive</Filter>
+      <Filter>Source Files\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\memory_base.h">
-      <Filter>Header Files\primitive</Filter>
+      <Filter>Source Files\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\memory_container.h">
-      <Filter>Header Files\primitive</Filter>
+      <Filter>Source Files\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\shared_memory.h">
-      <Filter>Header Files\primitive</Filter>
+      <Filter>Source Files\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\var.h">
-      <Filter>Header Files\primitive</Filter>
+      <Filter>Source Files\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\virtual_memory.h">
-      <Filter>Header Files\primitive</Filter>
+      <Filter>Source Files\primitive</Filter>
     </ClInclude>
     <ClInclude Include="user\user.h">
-      <Filter>Header Files\user</Filter>
+      <Filter>Source Files\user</Filter>
     </ClInclude>
     <ClInclude Include="user\simple\message_box.h">
-      <Filter>Header Files\user\simple</Filter>
+      <Filter>Source Files\user\simple</Filter>
     </ClInclude>
     <ClInclude Include="primitive\api\api.h">
-      <Filter>Header Files\primitive\api</Filter>
+      <Filter>Source Files\primitive\api</Filter>
     </ClInclude>
     <ClInclude Include="primitive\api\api_rotate.h">
-      <Filter>Header Files\primitive\api</Filter>
+      <Filter>Source Files\primitive\api</Filter>
     </ClInclude>
     <ClInclude Include="primitive\comparison\compare.h">
-      <Filter>Header Files\primitive\comparison</Filter>
+      <Filter>Source Files\primitive\comparison</Filter>
     </ClInclude>
     <ClInclude Include="primitive\comparison\comparison.h">
-      <Filter>Header Files\primitive\comparison</Filter>
+      <Filter>Source Files\primitive\comparison</Filter>
     </ClInclude>
     <ClInclude Include="primitive\comparison\comparison_binary.h">
-      <Filter>Header Files\primitive\comparison</Filter>
+      <Filter>Source Files\primitive\comparison</Filter>
     </ClInclude>
     <ClInclude Include="primitive\comparison\comparison_compare.h">
-      <Filter>Header Files\primitive\comparison</Filter>
+      <Filter>Source Files\primitive\comparison</Filter>
     </ClInclude>
     <ClInclude Include="primitive\comparison\comparison_equals.h">
-      <Filter>Header Files\primitive\comparison</Filter>
+      <Filter>Source Files\primitive\comparison</Filter>
     </ClInclude>
     <ClInclude Include="primitive\comparison\comparison_hash.h">
-      <Filter>Header Files\primitive\comparison</Filter>
+      <Filter>Source Files\primitive\comparison</Filter>
     </ClInclude>
     <ClInclude Include="primitive\comparison\comparison_less.h">
-      <Filter>Header Files\primitive\comparison</Filter>
+      <Filter>Source Files\primitive\comparison</Filter>
     </ClInclude>
     <ClInclude Include="primitive\comparison\comparison_md5.h">
-      <Filter>Header Files\primitive\comparison</Filter>
+      <Filter>Source Files\primitive\comparison</Filter>
     </ClInclude>
     <ClInclude Include="primitive\comparison\comparison_var_strict.h">
-      <Filter>Header Files\primitive\comparison</Filter>
+      <Filter>Source Files\primitive\comparison</Filter>
     </ClInclude>
     <ClInclude Include="primitive\datetime\datetime.h">
-      <Filter>Header Files\primitive\datetime</Filter>
+      <Filter>Source Files\primitive\datetime</Filter>
     </ClInclude>
     <ClInclude Include="primitive\datetime\datetime_date_span.h">
-      <Filter>Header Files\primitive\datetime</Filter>
+      <Filter>Source Files\primitive\datetime</Filter>
     </ClInclude>
     <ClInclude Include="primitive\datetime\datetime_department.h">
-      <Filter>Header Files\primitive\datetime</Filter>
+      <Filter>Source Files\primitive\datetime</Filter>
     </ClInclude>
     <ClInclude Include="primitive\datetime\datetime_duration.h">
-      <Filter>Header Files\primitive\datetime</Filter>
+      <Filter>Source Files\primitive\datetime</Filter>
     </ClInclude>
     <ClInclude Include="primitive\datetime\datetime_filetime.h">
-      <Filter>Header Files\primitive\datetime</Filter>
+      <Filter>Source Files\primitive\datetime</Filter>
     </ClInclude>
     <ClInclude Include="primitive\datetime\datetime_filetime_span.h">
-      <Filter>Header Files\primitive\datetime</Filter>
+      <Filter>Source Files\primitive\datetime</Filter>
     </ClInclude>
     <ClInclude Include="primitive\datetime\datetime_mktime.h">
-      <Filter>Header Files\primitive\datetime</Filter>
+      <Filter>Source Files\primitive\datetime</Filter>
     </ClInclude>
     <ClInclude Include="primitive\datetime\datetime_time.h">
-      <Filter>Header Files\primitive\datetime</Filter>
+      <Filter>Source Files\primitive\datetime</Filter>
     </ClInclude>
     <ClInclude Include="primitive\datetime\datetime_time_span.h">
-      <Filter>Header Files\primitive\datetime</Filter>
+      <Filter>Source Files\primitive\datetime</Filter>
     </ClInclude>
     <ClInclude Include="primitive\datetime\datetime_value.h">
-      <Filter>Header Files\primitive\datetime</Filter>
+      <Filter>Source Files\primitive\datetime</Filter>
     </ClInclude>
     <ClInclude Include="primitive\datetime\datetime_zonetime.h">
-      <Filter>Header Files\primitive\datetime</Filter>
+      <Filter>Source Files\primitive\datetime</Filter>
     </ClInclude>
     <ClInclude Include="geometry_quaternions.h">
-      <Filter>Header Files\primitive\geometry</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="primitive\geometry\geometry.h">
-      <Filter>Header Files\primitive\geometry</Filter>
+      <Filter>Source Files\primitive\geometry</Filter>
     </ClInclude>
     <ClInclude Include="primitive\geometry\geometry_align.h">
-      <Filter>Header Files\primitive\geometry</Filter>
+      <Filter>Source Files\primitive\geometry</Filter>
     </ClInclude>
     <ClInclude Include="primitive\geometry\geometry_box.h">
-      <Filter>Header Files\primitive\geometry</Filter>
+      <Filter>Source Files\primitive\geometry</Filter>
     </ClInclude>
     <ClInclude Include="primitive\geometry\geometry_geometry.h">
-      <Filter>Header Files\primitive\geometry</Filter>
+      <Filter>Source Files\primitive\geometry</Filter>
     </ClInclude>
     <ClInclude Include="primitive\geometry\geometry_types.h">
-      <Filter>Header Files\primitive\geometry</Filter>
+      <Filter>Source Files\primitive\geometry</Filter>
     </ClInclude>
     <ClInclude Include="primitive\geometry\geometry_point.h">
-      <Filter>Header Files\primitive\geometry</Filter>
+      <Filter>Source Files\primitive\geometry</Filter>
     </ClInclude>
     <ClInclude Include="primitive\geometry\geometry_rect.h">
-      <Filter>Header Files\primitive\geometry</Filter>
+      <Filter>Source Files\primitive\geometry</Filter>
     </ClInclude>
     <ClInclude Include="primitive\geometry\geometry_size.h">
-      <Filter>Header Files\primitive\geometry</Filter>
+      <Filter>Source Files\primitive\geometry</Filter>
     </ClInclude>
     <ClInclude Include="primitive\math\math_binary_operation.h">
-      <Filter>Header Files\primitive\math</Filter>
+      <Filter>Source Files\primitive\math</Filter>
     </ClInclude>
     <ClInclude Include="primitive\math\math_classes.h">
-      <Filter>Header Files\primitive\math</Filter>
+      <Filter>Source Files\primitive\math</Filter>
     </ClInclude>
     <ClInclude Include="primitive\math\math_clip.h">
-      <Filter>Header Files\primitive\math</Filter>
+      <Filter>Source Files\primitive\math</Filter>
     </ClInclude>
     <ClInclude Include="primitive\math\math_complex.h">
-      <Filter>Header Files\primitive\math</Filter>
+      <Filter>Source Files\primitive\math</Filter>
     </ClInclude>
     <ClInclude Include="primitive\math\math_count.h">
-      <Filter>Header Files\primitive\math</Filter>
+      <Filter>Source Files\primitive\math</Filter>
     </ClInclude>
     <ClInclude Include="primitive\math\math_c_number.h">
-      <Filter>Header Files\primitive\math</Filter>
+      <Filter>Source Files\primitive\math</Filter>
     </ClInclude>
     <ClInclude Include="primitive\math\math_department.h">
-      <Filter>Header Files\primitive\math</Filter>
+      <Filter>Source Files\primitive\math</Filter>
     </ClInclude>
     <ClInclude Include="primitive\math\math_filestream.h">
-      <Filter>Header Files\primitive\math</Filter>
+      <Filter>Source Files\primitive\math</Filter>
     </ClInclude>
     <ClInclude Include="primitive\math\math_index.h">
-      <Filter>Header Files\primitive\math</Filter>
+      <Filter>Source Files\primitive\math</Filter>
     </ClInclude>
     <ClInclude Include="primitive\math\math_int_biunique.h">
-      <Filter>Header Files\primitive\math</Filter>
+      <Filter>Source Files\primitive\math</Filter>
     </ClInclude>
     <ClInclude Include="primitive\math\math_math.h">
-      <Filter>Header Files\primitive\math</Filter>
+      <Filter>Source Files\primitive\math</Filter>
     </ClInclude>
     <ClInclude Include="primitive\math\math_natural.h">
-      <Filter>Header Files\primitive\math</Filter>
+      <Filter>Source Files\primitive\math</Filter>
     </ClInclude>
     <ClInclude Include="primitive\math\math_number.h">
-      <Filter>Header Files\primitive\math</Filter>
+      <Filter>Source Files\primitive\math</Filter>
     </ClInclude>
     <ClInclude Include="primitive\math\math_number_double.h">
-      <Filter>Header Files\primitive\math</Filter>
+      <Filter>Source Files\primitive\math</Filter>
     </ClInclude>
     <ClInclude Include="primitive\math\math_number_float.h">
-      <Filter>Header Files\primitive\math</Filter>
+      <Filter>Source Files\primitive\math</Filter>
     </ClInclude>
     <ClInclude Include="primitive\math\math_number_integer.h">
-      <Filter>Header Files\primitive\math</Filter>
+      <Filter>Source Files\primitive\math</Filter>
     </ClInclude>
     <ClInclude Include="primitive\math\math_numeric_info.h">
-      <Filter>Header Files\primitive\math</Filter>
+      <Filter>Source Files\primitive\math</Filter>
     </ClInclude>
     <ClInclude Include="primitive\math\math_objects.h">
-      <Filter>Header Files\primitive\math</Filter>
+      <Filter>Source Files\primitive\math</Filter>
     </ClInclude>
     <ClInclude Include="primitive\math\math_rng.h">
-      <Filter>Header Files\primitive\math</Filter>
+      <Filter>Source Files\primitive\math</Filter>
     </ClInclude>
     <ClInclude Include="primitive\math\math_scalar.h">
-      <Filter>Header Files\primitive\math</Filter>
+      <Filter>Source Files\primitive\math</Filter>
     </ClInclude>
     <ClInclude Include="primitive\math\math_scalar_enum.h">
-      <Filter>Header Files\primitive\math</Filter>
+      <Filter>Source Files\primitive\math</Filter>
     </ClInclude>
     <ClInclude Include="primitive\math\math_static_numeric_info.h">
-      <Filter>Header Files\primitive\math</Filter>
+      <Filter>Source Files\primitive\math</Filter>
     </ClInclude>
     <ClInclude Include="primitive\math\math_mkint_c.h">
-      <Filter>Header Files\primitive\math</Filter>
+      <Filter>Source Files\primitive\math</Filter>
     </ClInclude>
     <ClInclude Include="primitive\math\math_std_template.h">
-      <Filter>Header Files\primitive\math</Filter>
+      <Filter>Source Files\primitive\math</Filter>
     </ClInclude>
     <ClInclude Include="primitive\math\math_value.h">
-      <Filter>Header Files\primitive\math</Filter>
+      <Filter>Source Files\primitive\math</Filter>
     </ClInclude>
     <ClInclude Include="primitive\str\x\x_charcategory.h">
-      <Filter>Header Files\primitive\string\x</Filter>
+      <Filter>Source Files\primitive\str\x</Filter>
     </ClInclude>
     <ClInclude Include="primitive\str\x\x_charcategory2.h">
-      <Filter>Header Files\primitive\string\x</Filter>
+      <Filter>Source Files\primitive\str\x</Filter>
     </ClInclude>
     <ClInclude Include="primitive\str\x\x_charcategory_names.h">
-      <Filter>Header Files\primitive\string\x</Filter>
+      <Filter>Source Files\primitive\str\x</Filter>
     </ClInclude>
     <ClInclude Include="primitive\str\x\x_defines.h">
-      <Filter>Header Files\primitive\string\x</Filter>
+      <Filter>Source Files\primitive\str\x</Filter>
     </ClInclude>
     <ClInclude Include="primitive\str\x\x_encodings.h">
-      <Filter>Header Files\primitive\string\x</Filter>
+      <Filter>Source Files\primitive\str\x</Filter>
     </ClInclude>
     <ClInclude Include="primitive\str\x\x_tables.h">
-      <Filter>Header Files\primitive\string\x</Filter>
+      <Filter>Source Files\primitive\str\x</Filter>
     </ClInclude>
     <ClInclude Include="user\experience\frame\experience_frame_updowninterface.h">
-      <Filter>Header Files\user\experience\frame</Filter>
+      <Filter>Source Files\user\experience\frame</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\___ch_impl.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\__c_ansi.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\__c_ansi_impl.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\__c_wd16.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\__c_wd16_impl.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\__c_wd32.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\__c_wd32_impl.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\__c_wide.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\__c_wide_impl.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_base.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_base_impl.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_c.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_c_impl.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_c_inline.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_c_str.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_c_str_impl.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_c_trait.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_c_trait_ansi.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_c_trait_ansi_impl.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_c_trait_impl.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_c_trait_wd16.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_c_trait_wd16_impl.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_c_trait_wd32.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_c_trait_wd32_impl.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_c_trait_wide.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_c_trait_wide_impl.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_c_unicode.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_compare.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_compare_impl.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_conv.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_conv_ansi.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_conv_ansi_impl.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_defer.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_impl.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_impl_prio.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_international.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_natural.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_str.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_str_impl.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_string_wide.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_trait.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_trait_ansi.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_trait_ansi_impl.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_trait_impl.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_trait_wd16.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_trait_wd16_impl.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_trait_wd32.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_trait_wd32_impl.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_uhash.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_unicode.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\_unicode_impl.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\base64.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\bstring.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\ch.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\ch_class.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\composite.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\from_integer.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\hex.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\international.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\international_locale_schema.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\international2.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\istring.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\parse.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\static_string.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\stdstring.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\str.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\string_buffer.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\string_inst.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\string_wide_conversion.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\stringtow.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\sz.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\to_integer.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\tokenizer.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="primitive\string\x.h">
-      <Filter>Header Files\primitive\string</Filter>
+      <Filter>Source Files\primitive\string</Filter>
     </ClInclude>
     <ClInclude Include="user\user\_const.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\_const_key.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\_impl.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\_user.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\_user_prelude.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\check.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\command.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\const.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\control_descriptor.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\control_descriptor_set.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\control_event.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\controller.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\copydesk.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\create.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\create_struct.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\edit_text.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\edit_window.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\form.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\form_data.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\frame.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\impact_data.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\interaction.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\interaction_child.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\interaction_impl.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\interaction_prodevian.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\interaction_thread.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\item.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\job.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\key.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\keyboard.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\keyboard_layout.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\language_map.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\layout.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\listing.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\menu.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\menu_command.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\menu_interaction.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\menu_item.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\message.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\message_queue.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\message_queue_listener.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\mouse.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\place_holder.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\place_holder_container.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\primitive.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\prototype_impl.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\print_job.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\prodevian.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\scroll_state.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\style.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\style_base.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\style_composite.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\style_coord.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\style_rect.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\text.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\theme.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\tooltip.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\user_interaction.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\validate.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\window_map.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\window_state.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\window_util.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\windowing.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\box.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\control.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\form_callback.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\scroll.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\scroll_bar.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\callback.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="inline\application\linux.h">
-      <Filter>Header Files\inline\application</Filter>
+      <Filter>Source Files\inline\application</Filter>
     </ClInclude>
     <ClInclude Include="inline\application\macos.h">
-      <Filter>Header Files\inline\application</Filter>
+      <Filter>Source Files\inline\application</Filter>
     </ClInclude>
     <ClInclude Include="inline\application\universal_windows.h">
-      <Filter>Header Files\inline\application</Filter>
+      <Filter>Source Files\inline\application</Filter>
     </ClInclude>
     <ClInclude Include="inline\application\windows.h">
-      <Filter>Header Files\inline\application</Filter>
+      <Filter>Source Files\inline\application</Filter>
     </ClInclude>
     <ClInclude Include="inline\__debug_box_clear_impl.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\__debug_box_set_impl.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\_acid_app_impl.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\_app_impl1.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\_application.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\_console.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\_draw2d_impl.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\_new_impl.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\application.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\application_common.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\library.h">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </ClInclude>
     <ClInclude Include="inline\application\android.h">
-      <Filter>Header Files\inline\application</Filter>
+      <Filter>Source Files\inline\application</Filter>
     </ClInclude>
     <ClInclude Include="account\aaa_want_to_remove_account_authentication_map.h">
-      <Filter>Header Files\account</Filter>
+      <Filter>Source Files\account</Filter>
     </ClInclude>
     <ClInclude Include="account\aaa_want_to_remove_account_authorization_task.h">
-      <Filter>Header Files\account</Filter>
+      <Filter>Source Files\account</Filter>
     </ClInclude>
     <ClInclude Include="account\aaa_want_to_remove_account_object.h">
-      <Filter>Header Files\account</Filter>
+      <Filter>Source Files\account</Filter>
     </ClInclude>
     <ClInclude Include="account\aaa_want_to_remove_account_user_authentication.h">
-      <Filter>Header Files\account</Filter>
+      <Filter>Source Files\account</Filter>
     </ClInclude>
     <ClInclude Include="account\authenticator.h">
-      <Filter>Header Files\account</Filter>
+      <Filter>Source Files\account</Filter>
     </ClInclude>
     <ClInclude Include="account\const.h">
-      <Filter>Header Files\account</Filter>
+      <Filter>Source Files\account</Filter>
     </ClInclude>
     <ClInclude Include="account\contact_list.h">
-      <Filter>Header Files\account</Filter>
+      <Filter>Source Files\account</Filter>
     </ClInclude>
     <ClInclude Include="account\credentials.h">
-      <Filter>Header Files\account</Filter>
+      <Filter>Source Files\account</Filter>
     </ClInclude>
     <ClInclude Include="account\department.h">
-      <Filter>Header Files\account</Filter>
+      <Filter>Source Files\account</Filter>
     </ClInclude>
     <ClInclude Include="account\e_status.h">
-      <Filter>Header Files\account</Filter>
+      <Filter>Source Files\account</Filter>
     </ClInclude>
     <ClInclude Include="account\interactive.h">
-      <Filter>Header Files\account</Filter>
+      <Filter>Source Files\account</Filter>
     </ClInclude>
     <ClInclude Include="account\network_authenticator.h">
-      <Filter>Header Files\account</Filter>
+      <Filter>Source Files\account</Filter>
     </ClInclude>
     <ClInclude Include="account\product.h">
-      <Filter>Header Files\account</Filter>
+      <Filter>Source Files\account</Filter>
     </ClInclude>
     <ClInclude Include="account\product_array.h">
-      <Filter>Header Files\account</Filter>
+      <Filter>Source Files\account</Filter>
     </ClInclude>
     <ClInclude Include="account\storage.h">
-      <Filter>Header Files\account</Filter>
+      <Filter>Source Files\account</Filter>
     </ClInclude>
     <ClInclude Include="account\storage_client.h">
-      <Filter>Header Files\account</Filter>
+      <Filter>Source Files\account</Filter>
     </ClInclude>
     <ClInclude Include="account\system_storage.h">
-      <Filter>Header Files\account</Filter>
+      <Filter>Source Files\account</Filter>
     </ClInclude>
     <ClInclude Include="account\user.h">
-      <Filter>Header Files\account</Filter>
+      <Filter>Source Files\account</Filter>
     </ClInclude>
     <ClInclude Include="account\usera.h">
-      <Filter>Header Files\account</Filter>
+      <Filter>Source Files\account</Filter>
     </ClInclude>
     <ClInclude Include="account\user_array.h">
-      <Filter>Header Files\account</Filter>
+      <Filter>Source Files\account</Filter>
     </ClInclude>
     <ClInclude Include="account\user_set.h">
-      <Filter>Header Files\account</Filter>
+      <Filter>Source Files\account</Filter>
     </ClInclude>
     <ClInclude Include="account\_.h">
-      <Filter>Header Files\account</Filter>
+      <Filter>Source Files\account</Filter>
     </ClInclude>
     <ClInclude Include="account\_account.h">
-      <Filter>Header Files\account</Filter>
+      <Filter>Source Files\account</Filter>
     </ClInclude>
     <ClInclude Include="html\html\core_data.h">
-      <Filter>Header Files\html\html</Filter>
+      <Filter>Source Files\html\html</Filter>
     </ClInclude>
     <ClInclude Include="html\html\data.h">
-      <Filter>Header Files\html\html</Filter>
+      <Filter>Source Files\html\html</Filter>
     </ClInclude>
     <ClInclude Include="html\html\_.h">
-      <Filter>Header Files\html\html</Filter>
+      <Filter>Source Files\html\html</Filter>
     </ClInclude>
     <ClInclude Include="xml\attr.h">
-      <Filter>Header Files\xml</Filter>
+      <Filter>Source Files\xml</Filter>
     </ClInclude>
     <ClInclude Include="xml\base_array.h">
-      <Filter>Header Files\xml</Filter>
+      <Filter>Source Files\xml</Filter>
     </ClInclude>
     <ClInclude Include="xml\data.h">
-      <Filter>Header Files\xml</Filter>
+      <Filter>Source Files\xml</Filter>
     </ClInclude>
     <ClInclude Include="xml\department.h">
-      <Filter>Header Files\xml</Filter>
+      <Filter>Source Files\xml</Filter>
     </ClInclude>
     <ClInclude Include="xml\disp_option.h">
-      <Filter>Header Files\xml</Filter>
+      <Filter>Source Files\xml</Filter>
     </ClInclude>
     <ClInclude Include="xml\document.h">
-      <Filter>Header Files\xml</Filter>
+      <Filter>Source Files\xml</Filter>
     </ClInclude>
     <ClInclude Include="xml\edit.h">
-      <Filter>Header Files\xml</Filter>
+      <Filter>Source Files\xml</Filter>
     </ClInclude>
     <ClInclude Include="xml\entity.h">
-      <Filter>Header Files\xml</Filter>
+      <Filter>Source Files\xml</Filter>
     </ClInclude>
     <ClInclude Include="xml\enum.h">
-      <Filter>Header Files\xml</Filter>
+      <Filter>Source Files\xml</Filter>
     </ClInclude>
     <ClInclude Include="xml\exportable.h">
-      <Filter>Header Files\xml</Filter>
+      <Filter>Source Files\xml</Filter>
     </ClInclude>
     <ClInclude Include="xml\glue.h">
-      <Filter>Header Files\xml</Filter>
+      <Filter>Source Files\xml</Filter>
     </ClInclude>
     <ClInclude Include="xml\importable.h">
-      <Filter>Header Files\xml</Filter>
+      <Filter>Source Files\xml</Filter>
     </ClInclude>
     <ClInclude Include="xml\input_tree.h">
-      <Filter>Header Files\xml</Filter>
+      <Filter>Source Files\xml</Filter>
     </ClInclude>
     <ClInclude Include="xml\node.h">
-      <Filter>Header Files\xml</Filter>
+      <Filter>Source Files\xml</Filter>
     </ClInclude>
     <ClInclude Include="xml\output_tree.h">
-      <Filter>Header Files\xml</Filter>
+      <Filter>Source Files\xml</Filter>
     </ClInclude>
     <ClInclude Include="xml\parse_info.h">
-      <Filter>Header Files\xml</Filter>
+      <Filter>Source Files\xml</Filter>
     </ClInclude>
     <ClInclude Include="xml\property_exchange.h">
-      <Filter>Header Files\xml</Filter>
+      <Filter>Source Files\xml</Filter>
     </ClInclude>
     <ClInclude Include="xml\smart_pointer_array.h">
-      <Filter>Header Files\xml</Filter>
+      <Filter>Source Files\xml</Filter>
     </ClInclude>
     <ClInclude Include="xml\stream.h">
-      <Filter>Header Files\xml</Filter>
+      <Filter>Source Files\xml</Filter>
     </ClInclude>
     <ClInclude Include="xml\tree_base.h">
-      <Filter>Header Files\xml</Filter>
+      <Filter>Source Files\xml</Filter>
     </ClInclude>
     <ClInclude Include="xml\tree_schema.h">
-      <Filter>Header Files\xml</Filter>
+      <Filter>Source Files\xml</Filter>
     </ClInclude>
     <ClInclude Include="xml\var_exchange.h">
-      <Filter>Header Files\xml</Filter>
+      <Filter>Source Files\xml</Filter>
     </ClInclude>
     <ClInclude Include="xml\xmlite.h">
-      <Filter>Header Files\xml</Filter>
+      <Filter>Source Files\xml</Filter>
     </ClInclude>
     <ClInclude Include="xml\_.h">
-      <Filter>Header Files\xml</Filter>
+      <Filter>Source Files\xml</Filter>
     </ClInclude>
     <ClInclude Include="xml\_impl.h">
-      <Filter>Header Files\xml</Filter>
+      <Filter>Source Files\xml</Filter>
     </ClInclude>
     <ClInclude Include="platform\aaa_want_to_remove_application_common.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\aaa_want_to_remove_common.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\aaa_want_to_remove_console_window2.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\aaa_want_to_remove_extras.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\aaa_want_to_remove_runnable.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\aaa_want_to_remove_system_common.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\aaa_want_to_remove_template.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\all.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\app.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\application.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\application_array.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\application_consumer.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\application_container.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\application_heap.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\application_impl.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\application_menu.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\application_message.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\application_signal_details.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\app_core.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\app_launcher.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\assert_running_task.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\async.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\atomic2.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\aura.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\aura_aura.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\aura_main_struct.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\aura_regex.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\aura_status.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\auto.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\auto_pointer.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\back_insert_iterator.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\class.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\cmp.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\cmp2.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\common.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\console_application.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\const.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\constraint.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\context.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\conv.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\core.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\core1.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\cpu_architecture.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\cregexp.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\cregexp_util.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\debug.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\definition.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\department.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\department_container.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\display.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\document_manager_container.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\drawable.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\draw_context2.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\enum.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\error.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\exclusive.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\e_status.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\factory.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\filestream.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\fixed_alloc.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\fixed_alloc_impl.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\flags.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\gudo2.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\Header.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\history.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\hyperlink.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\international.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\ipc.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\ipi.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\keep.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\keep_true.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\launcher.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\less.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\library.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\library_object_allocator.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\live_signal.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\log.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\logic.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\lparam.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\machine_event2.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\machine_event_central2.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\machine_event_data2.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\main.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\match.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\message_loop.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\muldiv32.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\muldiv64.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\net.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\number.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\os_context.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\os_history.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\patch.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\plane.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\printer.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\printf.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\process_data.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\profiler2.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\progress.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\progress_interface.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\regex.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\restore.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\runnable2.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\runnable_pred.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\run_start_installer.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\savings.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\serial.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\serializable.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\serial_impl.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\session.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\session_common.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\session_heap.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\shell_launcher.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\simple_app.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\simple_log.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\smart_pointer_query.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\sprintf.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\static_setup.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\static_start.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\status.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\std_pair.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\strn.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\struct.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\str_context.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\system.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\system_heap.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\system_str.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\theme.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\this_build_number.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\millis.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\timer.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\timer_array.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\timer_callback.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\timer_event.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\timer_item.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\trace.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\trace_category.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\types.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\update (2).h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\user_edit_window.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\util1.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\v8stdint.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\version.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\_platform.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\_defer.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\_features.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\_impl.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\_system_id_impl.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\_system_object_impl.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\_system_smart_pointer_impl.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\_system_var_impl.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\_system_xml_impl.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="html\html_lite\_.h">
-      <Filter>Header Files\html\html_lite</Filter>
+      <Filter>Source Files\html\html_lite</Filter>
     </ClInclude>
     <ClInclude Include="html\html_lite\attributes.h">
-      <Filter>Header Files\html\html_lite</Filter>
+      <Filter>Source Files\html\html_lite</Filter>
     </ClInclude>
     <ClInclude Include="html\html_lite\common.h">
-      <Filter>Header Files\html\html_lite</Filter>
+      <Filter>Source Files\html\html_lite</Filter>
     </ClInclude>
     <ClInclude Include="html\html_lite\entity_resolver.h">
-      <Filter>Header Files\html\html_lite</Filter>
+      <Filter>Source Files\html\html_lite</Filter>
     </ClInclude>
     <ClInclude Include="html\html_lite\enum.h">
-      <Filter>Header Files\html\html_lite</Filter>
+      <Filter>Source Files\html\html_lite</Filter>
     </ClInclude>
     <ClInclude Include="html\html_lite\html.h">
-      <Filter>Header Files\html\html_lite</Filter>
+      <Filter>Source Files\html\html_lite</Filter>
     </ClInclude>
     <ClInclude Include="html\html_lite\reader.h">
-      <Filter>Header Files\html\html_lite</Filter>
+      <Filter>Source Files\html\html_lite</Filter>
     </ClInclude>
     <ClInclude Include="html\html_lite\tag.h">
-      <Filter>Header Files\html\html_lite</Filter>
+      <Filter>Source Files\html\html_lite</Filter>
     </ClInclude>
     <ClInclude Include="html\elemental\elemental.h">
-      <Filter>Header Files\html\elemental</Filter>
+      <Filter>Source Files\html\elemental</Filter>
     </ClInclude>
     <ClInclude Include="html\elemental\elemental_elemental.h">
-      <Filter>Header Files\html\elemental</Filter>
+      <Filter>Source Files\html\elemental</Filter>
     </ClInclude>
     <ClInclude Include="html\elemental\internal.h">
-      <Filter>Header Files\html\elemental</Filter>
+      <Filter>Source Files\html\elemental</Filter>
     </ClInclude>
     <ClInclude Include="html\user\child_frame.h">
-      <Filter>Header Files\html\user</Filter>
+      <Filter>Source Files\html\user</Filter>
     </ClInclude>
     <ClInclude Include="html\user\document.h">
-      <Filter>Header Files\html\user</Filter>
+      <Filter>Source Files\html\user</Filter>
     </ClInclude>
     <ClInclude Include="html\user\form.h">
-      <Filter>Header Files\html\user</Filter>
+      <Filter>Source Files\html\user</Filter>
     </ClInclude>
     <ClInclude Include="html\user\form_impact.h">
-      <Filter>Header Files\html\user</Filter>
+      <Filter>Source Files\html\user</Filter>
     </ClInclude>
     <ClInclude Include="html\user\frame.h">
-      <Filter>Header Files\html\user</Filter>
+      <Filter>Source Files\html\user</Filter>
     </ClInclude>
     <ClInclude Include="html\user\internal.h">
-      <Filter>Header Files\html\user</Filter>
+      <Filter>Source Files\html\user</Filter>
     </ClInclude>
     <ClInclude Include="html\user\user.h">
-      <Filter>Header Files\html\user</Filter>
+      <Filter>Source Files\html\user</Filter>
     </ClInclude>
     <ClInclude Include="html\user\impact.h">
-      <Filter>Header Files\html\user</Filter>
+      <Filter>Source Files\html\user</Filter>
     </ClInclude>
     <ClInclude Include="html\impl\cell.h">
-      <Filter>Header Files\html\impl</Filter>
+      <Filter>Source Files\html\impl</Filter>
     </ClInclude>
     <ClInclude Include="html\impl\elemental.h">
-      <Filter>Header Files\html\impl</Filter>
+      <Filter>Source Files\html\impl</Filter>
     </ClInclude>
     <ClInclude Include="html\impl\form.h">
-      <Filter>Header Files\html\impl</Filter>
+      <Filter>Source Files\html\impl</Filter>
     </ClInclude>
     <ClInclude Include="html\impl\image.h">
-      <Filter>Header Files\html\impl</Filter>
+      <Filter>Source Files\html\impl</Filter>
     </ClInclude>
     <ClInclude Include="html\impl\input_button.h">
-      <Filter>Header Files\html\impl</Filter>
+      <Filter>Source Files\html\impl</Filter>
     </ClInclude>
     <ClInclude Include="html\impl\input_checkbox.h">
-      <Filter>Header Files\html\impl</Filter>
+      <Filter>Source Files\html\impl</Filter>
     </ClInclude>
     <ClInclude Include="html\impl\input_text.h">
-      <Filter>Header Files\html\impl</Filter>
+      <Filter>Source Files\html\impl</Filter>
     </ClInclude>
     <ClInclude Include="html\impl\select.h">
-      <Filter>Header Files\html\impl</Filter>
+      <Filter>Source Files\html\impl</Filter>
     </ClInclude>
     <ClInclude Include="html\impl\table.h">
-      <Filter>Header Files\html\impl</Filter>
+      <Filter>Source Files\html\impl</Filter>
     </ClInclude>
     <ClInclude Include="html\impl\table_elemental.h">
-      <Filter>Header Files\html\impl</Filter>
+      <Filter>Source Files\html\impl</Filter>
     </ClInclude>
     <ClInclude Include="html\impl\table_row.h">
-      <Filter>Header Files\html\impl</Filter>
+      <Filter>Source Files\html\impl</Filter>
     </ClInclude>
     <ClInclude Include="html\impl\text.h">
-      <Filter>Header Files\html\impl</Filter>
+      <Filter>Source Files\html\impl</Filter>
     </ClInclude>
     <ClInclude Include="html\impl\_.h">
-      <Filter>Header Files\html\impl</Filter>
+      <Filter>Source Files\html\impl</Filter>
     </ClInclude>
     <ClInclude Include="html\impl\_impl.h">
-      <Filter>Header Files\html\impl</Filter>
+      <Filter>Source Files\html\impl</Filter>
     </ClInclude>
     <ClInclude Include="html\hi5\hi5_twitter_authorization.h">
-      <Filter>Header Files\html\hi5</Filter>
+      <Filter>Source Files\html\hi5</Filter>
     </ClInclude>
     <ClInclude Include="html\graphics\attribute.h">
-      <Filter>Header Files\html\graphics</Filter>
+      <Filter>Source Files\html\graphics</Filter>
     </ClInclude>
     <ClInclude Include="html\graphics\base.h">
-      <Filter>Header Files\html\graphics</Filter>
+      <Filter>Source Files\html\graphics</Filter>
     </ClInclude>
     <ClInclude Include="html\graphics\border.h">
-      <Filter>Header Files\html\graphics</Filter>
+      <Filter>Source Files\html\graphics</Filter>
     </ClInclude>
     <ClInclude Include="html\graphics\box.h">
-      <Filter>Header Files\html\graphics</Filter>
+      <Filter>Source Files\html\graphics</Filter>
     </ClInclude>
     <ClInclude Include="html\graphics\ex.h">
-      <Filter>Header Files\html\graphics</Filter>
+      <Filter>Source Files\html\graphics</Filter>
     </ClInclude>
     <ClInclude Include="html\graphics\font.h">
-      <Filter>Header Files\html\graphics</Filter>
+      <Filter>Source Files\html\graphics</Filter>
     </ClInclude>
     <ClInclude Include="html\graphics\form.h">
-      <Filter>Header Files\html\graphics</Filter>
+      <Filter>Source Files\html\graphics</Filter>
     </ClInclude>
     <ClInclude Include="html\graphics\graphics.h">
-      <Filter>Header Files\html\graphics</Filter>
+      <Filter>Source Files\html\graphics</Filter>
     </ClInclude>
     <ClInclude Include="html\graphics\html2.h">
-      <Filter>Header Files\html\graphics</Filter>
+      <Filter>Source Files\html\graphics</Filter>
     </ClInclude>
     <ClInclude Include="html\graphics\html_html2.h">
-      <Filter>Header Files\html\graphics</Filter>
+      <Filter>Source Files\html\graphics</Filter>
     </ClInclude>
     <ClInclude Include="html\graphics\internal.h">
-      <Filter>Header Files\html\graphics</Filter>
+      <Filter>Source Files\html\graphics</Filter>
     </ClInclude>
     <ClInclude Include="html\graphics\message.h">
-      <Filter>Header Files\html\graphics</Filter>
+      <Filter>Source Files\html\graphics</Filter>
     </ClInclude>
     <ClInclude Include="html\graphics\point.h">
-      <Filter>Header Files\html\graphics</Filter>
+      <Filter>Source Files\html\graphics</Filter>
     </ClInclude>
     <ClInclude Include="html\graphics\reader.h">
-      <Filter>Header Files\html\graphics</Filter>
+      <Filter>Source Files\html\graphics</Filter>
     </ClInclude>
     <ClInclude Include="html\graphics\size.h">
-      <Filter>Header Files\html\graphics</Filter>
+      <Filter>Source Files\html\graphics</Filter>
     </ClInclude>
     <ClInclude Include="html\graphics\style.h">
-      <Filter>Header Files\html\graphics</Filter>
+      <Filter>Source Files\html\graphics</Filter>
     </ClInclude>
     <ClInclude Include="html\graphics\style_sheet.h">
-      <Filter>Header Files\html\graphics</Filter>
+      <Filter>Source Files\html\graphics</Filter>
     </ClInclude>
     <ClInclude Include="html\graphics\style_sheet_array.h">
-      <Filter>Header Files\html\graphics</Filter>
+      <Filter>Source Files\html\graphics</Filter>
     </ClInclude>
     <ClInclude Include="html\graphics\tag.h">
-      <Filter>Header Files\html\graphics</Filter>
+      <Filter>Source Files\html\graphics</Filter>
     </ClInclude>
     <ClInclude Include="html\graphics\value.h">
-      <Filter>Header Files\html\graphics</Filter>
+      <Filter>Source Files\html\graphics</Filter>
     </ClInclude>
     <ClInclude Include="primitive\data\_tree.h">
-      <Filter>Header Files\primitive\data</Filter>
+      <Filter>Source Files\primitive\data</Filter>
     </ClInclude>
     <ClInclude Include="primitive\data\_impl.h">
-      <Filter>Header Files\primitive\data</Filter>
+      <Filter>Source Files\primitive\data</Filter>
     </ClInclude>
     <ClInclude Include="primitive\data\_data.h">
-      <Filter>Header Files\primitive\data</Filter>
+      <Filter>Source Files\primitive\data</Filter>
     </ClInclude>
     <ClInclude Include="primitive\data\_.h">
-      <Filter>Header Files\primitive\data</Filter>
+      <Filter>Source Files\primitive\data</Filter>
     </ClInclude>
     <ClInclude Include="primitive\data\container.h">
-      <Filter>Header Files\primitive\data</Filter>
+      <Filter>Source Files\primitive\data</Filter>
     </ClInclude>
     <ClInclude Include="primitive\data\data.h">
-      <Filter>Header Files\primitive\data</Filter>
+      <Filter>Source Files\primitive\data</Filter>
     </ClInclude>
     <ClInclude Include="primitive\data\item.h">
-      <Filter>Header Files\primitive\data</Filter>
+      <Filter>Source Files\primitive\data</Filter>
     </ClInclude>
     <ClInclude Include="primitive\data\listener.h">
-      <Filter>Header Files\primitive\data</Filter>
+      <Filter>Source Files\primitive\data</Filter>
     </ClInclude>
     <ClInclude Include="primitive\data\simple_item.h">
-      <Filter>Header Files\primitive\data</Filter>
+      <Filter>Source Files\primitive\data</Filter>
     </ClInclude>
     <ClInclude Include="primitive\data\tree.h">
-      <Filter>Header Files\primitive\data</Filter>
+      <Filter>Source Files\primitive\data</Filter>
     </ClInclude>
     <ClInclude Include="primitive\data\tree_item.h">
-      <Filter>Header Files\primitive\data</Filter>
+      <Filter>Source Files\primitive\data</Filter>
     </ClInclude>
     <ClInclude Include="include\_.h">
-      <Filter>Header Files\include</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\_c.h">
-      <Filter>Header Files\include</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\_c_bridge.h">
-      <Filter>Header Files\include</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\_include.h">
-      <Filter>Header Files\include</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\_no_templates.h">
-      <Filter>Header Files\include</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\_setup.h">
-      <Filter>Header Files\include</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\objc.h">
-      <Filter>Header Files\include</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\objcpp.h">
-      <Filter>Header Files\include</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="include\winrt.h">
-      <Filter>Header Files\include</Filter>
+      <Filter>Source Files\include</Filter>
     </ClInclude>
     <ClInclude Include="_defer.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\_.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\_c_memory.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\_defer.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\_factory_impl.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\_factory_prefix.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\_impl.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\_memory.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\_papaya.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\_papaya_impl.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\_property_set_composite_impl.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\aaa_want_to_remove_app_object.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\aaa_want_to_remove_array.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\aaa_want_to_remove_context_object.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\aaa_want_to_remove_object.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\aaa_want_to_remove_pointer1.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\aaa_want_to_remove_relation_set.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\aaa_want_to_remove_stick.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\aaa_want_to_remove_topic_text_string.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\aaa_want_to_remove_transport_object.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\action_context.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\application_bias.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\atomic.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\bit.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\block.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\cflag.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\collection.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\collection_file.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\command.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\command_line.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\compare_pred.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\context_object.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\create.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\edit.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\enum.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\enum_type.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\eobject.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\estatus.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\factory.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\form_property_set.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\function.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\function_arg.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\function_base.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\generic.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\id.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\id_space.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\interlocked_long.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\interlocked_long_pulse.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\job.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\logic.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\malloc.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\map.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\math_math.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\member.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\memory.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\memory_base.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\memory_container.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\natural.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\number.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\object.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\object_meta.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\papaya.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\pointer.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\pointer2.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\prototype_update.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\promise.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\property.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\::property_set.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\property_set_papaya.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\request_interface.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\request_signal.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\runnable.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\shared_memory.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\simple_object.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\smillis.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\str.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\trait.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\trait_pred.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\traits.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\type.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\uid.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\update.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\util.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\value.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\var.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\var2.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="primitive\primitive\virtual_memory.h">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </ClInclude>
     <ClInclude Include="platform\aura_main_data.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\_.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\_array_base_impl.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\_array_impl.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\_array_impl2.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\_collection_impl.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\_collection_impl1.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\_collection_impl2.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\_fifo_map_impl.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\_list_impl.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\_map_impl.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\_papaya.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\_papaya_array.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\_papaya_array_impl.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\_papaya_array2d_impl.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\_papaya_heap.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\_papaya_impl.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\_papaya_map.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\_papaya_map_impl.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\_papaya_weak.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\_point_array.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\_raw_array_impl.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\_raw_array_impl2.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\_sort_array_impl.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\_sort_map_impl.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\_string_array_impl.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\aaa_want_to_remove_collection_point_array.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\aaa_want_to_remove_collection_rect_array.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\aaa_want_to_remove_collection_size_array.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\aaa_want_to_remove_papaya_array_decl.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\aaa_want_to_remove_primitive_array.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\address_array.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\array.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\array_base.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\attrib_map.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\back_insert_iterator.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\base_2array.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\base_enum.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\bit_array.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\bitset.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\common.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\comparable_array.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\comparable_eq_array.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\comparable_eq_list.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\comparable_list.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\comparable_primitive_array.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\comparable_raw_array.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\composite_array.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\decl.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\deque.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\fifo_map.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\file_path_map.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\forward.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\insert_iterator.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\int_map.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\iterable.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\iterator.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\list.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\logic_array.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\map.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\set_node.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\map_to_smart_pointer.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\numeric_array.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\numeric_array_range.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\packset.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\pair.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\pointer_array.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\pointer_array_process.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\priority_queue.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\ptr_array.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\queue.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\raw_array_decl.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\runnable_array.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\set.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\sort.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\sort_array.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\sort_list.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\sort_map.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\spreadset.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\stack.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\std_iterator.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\std_pair.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\strid_map.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\string_array.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\string_iterable.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\string_list.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\string_map.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\string_to_string_map.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\stringl.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\template.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\unique_array.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="primitive\collection\var_array.h">
-      <Filter>Header Files\primitive\collection</Filter>
+      <Filter>Source Files\primitive\collection</Filter>
     </ClInclude>
     <ClInclude Include="graphics\render\water_routine.h">
-      <Filter>Header Files\graphics\render</Filter>
+      <Filter>Source Files\graphics\render</Filter>
     </ClInclude>
     <ClInclude Include="constant\idpool.h">
-      <Filter>Header Files\constant</Filter>
+      <Filter>Source Files\constant</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\_sockets.h">
-      <Filter>Header Files\networking\sockets</Filter>
+      <Filter>Source Files\networking\sockets</Filter>
     </ClInclude>
     <ClInclude Include="networking\email_department.h">
-      <Filter>Header Files\networking</Filter>
+      <Filter>Source Files\networking</Filter>
     </ClInclude>
     <ClInclude Include="networking\_networking.h">
-      <Filter>Header Files\networking</Filter>
+      <Filter>Source Files\networking</Filter>
     </ClInclude>
     <ClInclude Include="networking\_impl.h">
-      <Filter>Header Files\networking</Filter>
+      <Filter>Source Files\networking</Filter>
     </ClInclude>
     <ClInclude Include="networking\_.h">
-      <Filter>Header Files\networking</Filter>
+      <Filter>Source Files\networking</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\bsd\sockets.h">
-      <Filter>Header Files\networking\sockets\bsd</Filter>
+      <Filter>Source Files\networking\sockets\bsd</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\bsd\socket_id_list.h">
-      <Filter>Header Files\networking\sockets\bsd</Filter>
+      <Filter>Source Files\networking\sockets\bsd</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\bsd\config.h">
-      <Filter>Header Files\networking\sockets\bsd</Filter>
+      <Filter>Source Files\networking\sockets\bsd</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\bsd\aaa_want_to_remove_sockets_sockets.h">
-      <Filter>Header Files\networking\sockets\bsd</Filter>
+      <Filter>Source Files\networking\sockets\bsd</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\bsd\_strconv.h">
-      <Filter>Header Files\networking\sockets\bsd</Filter>
+      <Filter>Source Files\networking\sockets\bsd</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\bsd\_.h">
-      <Filter>Header Files\networking\sockets\bsd</Filter>
+      <Filter>Source Files\networking\sockets\bsd</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\bsd\smtp\smtpd_socket.h">
-      <Filter>Header Files\networking\sockets\bsd\smtp</Filter>
+      <Filter>Source Files\networking\sockets\bsd\smtp</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\bsd\smtp\smtp_socket.h">
-      <Filter>Header Files\networking\sockets\bsd\smtp</Filter>
+      <Filter>Source Files\networking\sockets\bsd\smtp</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\bsd\timer\ievent_owner.h">
-      <Filter>Header Files\networking\sockets\bsd\timer</Filter>
+      <Filter>Source Files\networking\sockets\bsd\timer</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\bsd\timer\ievent_handler.h">
-      <Filter>Header Files\networking\sockets\bsd\timer</Filter>
+      <Filter>Source Files\networking\sockets\bsd\timer</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\bsd\timer\event_time.h">
-      <Filter>Header Files\networking\sockets\bsd\timer</Filter>
+      <Filter>Source Files\networking\sockets\bsd\timer</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\bsd\timer\event_handler.h">
-      <Filter>Header Files\networking\sockets\bsd\timer</Filter>
+      <Filter>Source Files\networking\sockets\bsd\timer</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\bsd\timer\event.h">
-      <Filter>Header Files\networking\sockets\bsd\timer</Filter>
+      <Filter>Source Files\networking\sockets\bsd\timer</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\bsd\timer\_.h">
-      <Filter>Header Files\networking\sockets\bsd\timer</Filter>
+      <Filter>Source Files\networking\sockets\bsd\timer</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\bsd\webserver\ajp_base_socket.h">
-      <Filter>Header Files\networking\sockets\bsd\webserver</Filter>
+      <Filter>Source Files\networking\sockets\bsd\webserver</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\bsd\webserver\ajp13.h">
-      <Filter>Header Files\networking\sockets\bsd\webserver</Filter>
+      <Filter>Source Files\networking\sockets\bsd\webserver</Filter>
     </ClInclude>
     <ClInclude Include="networking\sockets\bsd\webserver\ajp13_socket.h">
-      <Filter>Header Files\networking\sockets\bsd\webserver</Filter>
+      <Filter>Source Files\networking\sockets\bsd\webserver</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{b7eda4ed-89d1-41cf-9075-dd86737c5b3a}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\primitive">
-      <UniqueIdentifier>{41080c7b-9620-48c4-9067-179ac83cbc63}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\user">
-      <UniqueIdentifier>{41a5bddc-53a7-471b-9ee9-dec2b3eba49d}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\user\simple">
-      <UniqueIdentifier>{55796a5c-733e-4e2f-b5c4-45ce822571b2}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files">
       <UniqueIdentifier>{51a31782-ed58-419d-9476-4a5951159132}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\user">
       <UniqueIdentifier>{df13b398-35ae-4305-a145-16f8952586f3}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\user\user">
-      <UniqueIdentifier>{08e2a220-5913-4f59-b0bc-95076e0fe8d8}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\primitive\api">
-      <UniqueIdentifier>{afea8c9c-ab84-4327-8481-dcf74df87464}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\primitive\collection">
-      <UniqueIdentifier>{2a64a02f-8de2-4980-858b-0d41f30be40c}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\primitive\comparison">
-      <UniqueIdentifier>{093f621b-e9ea-479a-b9ed-dbe0a7bab56d}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\primitive\data">
-      <UniqueIdentifier>{48effab1-6668-453e-9fd1-706d5def7696}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\primitive\datetime">
-      <UniqueIdentifier>{c4744f04-7e8a-4898-bab0-c7147f5d34b8}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\primitive\geometry">
-      <UniqueIdentifier>{157e3772-5d32-42a2-9b7b-08bafdf96e7a}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\primitive\math">
-      <UniqueIdentifier>{99f9377a-0123-432d-b731-12bffdb421d7}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\graphics">
       <UniqueIdentifier>{a716de10-68ec-4d99-b270-0abd7ac15732}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\graphics">
-      <UniqueIdentifier>{7049813b-6cde-4b7a-9f35-d7df833bf16d}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\user\experience">
-      <UniqueIdentifier>{61ad17b7-f87c-4fc1-91ee-ce02bf8e8ffa}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\user\experience\frame">
-      <UniqueIdentifier>{367005ba-6258-437f-98ca-72defa185d31}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\primitive\string">
-      <UniqueIdentifier>{3a6fa529-1d54-41a6-8a8e-aa2198fa529e}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\primitive\string\x">
-      <UniqueIdentifier>{6d709f7a-4023-48d3-8958-d8abc124a9a3}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\database">
       <UniqueIdentifier>{220305b3-f16d-4676-b2f5-22d495f36a06}</UniqueIdentifier>
@@ -2597,12 +2617,6 @@
     <Filter Include="Source Files\database\simpledb">
       <UniqueIdentifier>{ea6fc466-272b-4680-baf1-72d4eff4cee4}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\inline">
-      <UniqueIdentifier>{4405361e-a438-46bb-bddd-7ada62a9af80}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\inline\application">
-      <UniqueIdentifier>{888e24b3-7902-4b63-84fd-2913fa2c8fe7}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\account">
       <UniqueIdentifier>{f21756af-3502-4e54-b460-768c9392619d}</UniqueIdentifier>
     </Filter>
@@ -2612,83 +2626,20 @@
     <Filter Include="Source Files\html\html">
       <UniqueIdentifier>{c6e49127-72f2-4e42-8528-1b55802a6017}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\account">
-      <UniqueIdentifier>{2cabc219-1cfe-4a45-8fc3-018c75239f58}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\html">
-      <UniqueIdentifier>{ddf517e5-ee2a-489d-8c05-affebf3cfe6f}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\html\html">
-      <UniqueIdentifier>{d625b2af-5340-4c34-a1cc-9d6b32937fb4}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\xml">
-      <UniqueIdentifier>{5c26e669-9088-418b-909b-2f131c335b36}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\platform">
-      <UniqueIdentifier>{66e8e9cd-90bc-4d6f-8c23-60b1a841dd5a}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\html\html_lite">
       <UniqueIdentifier>{4ec654d9-d404-42e6-9476-066468a12f20}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\html\html_lite">
-      <UniqueIdentifier>{70d09af1-18ac-4468-a5bf-de31389a11f6}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\html\elemental">
-      <UniqueIdentifier>{b3aa5d7a-2c8f-4dcf-9f37-8ca0a012b6a7}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\html\user">
-      <UniqueIdentifier>{04a6084c-6cc3-4de2-b71f-7d903873d889}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\html\impl">
-      <UniqueIdentifier>{c9b13c19-8f5c-4020-bdae-4fdb511c5759}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\html\hi5">
-      <UniqueIdentifier>{09c2fb6c-8dee-4275-aeb7-e2a7fb71f372}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\html\graphics">
-      <UniqueIdentifier>{5d7ebb9f-01a2-4dad-9a53-384797c38330}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\platform">
       <UniqueIdentifier>{cd4f1040-a2e4-41f8-9c63-0de5fbf31c0e}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\include">
-      <UniqueIdentifier>{f521b2ca-b3aa-4fcd-a2d4-2306a8d92f0b}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\primitive\primitive">
-      <UniqueIdentifier>{188768d1-6867-4673-aa21-f909cb02ff1e}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\graphics\render">
       <UniqueIdentifier>{a3159866-bf3a-45af-8c0c-f0223f23c9a6}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\graphics\render">
-      <UniqueIdentifier>{1727cfaf-62fa-4d87-ab4b-3ad63b421631}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\geoip">
       <UniqueIdentifier>{dbe71c43-de39-4dbc-a56c-3cbe9aa4d55b}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\constant">
       <UniqueIdentifier>{fc532802-f9c7-4ab1-a2d3-920c73189b3d}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\constant">
-      <UniqueIdentifier>{2394a59d-c038-42d3-b280-e6187148c923}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\networking">
-      <UniqueIdentifier>{514e6656-970c-4227-b852-9553d9042cc8}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\networking\sockets">
-      <UniqueIdentifier>{68599de8-0fe4-43a9-8bb2-338e6887fd06}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\networking\sockets\bsd">
-      <UniqueIdentifier>{24efd964-43b0-4e1a-9fcb-37fcec65b197}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\networking\sockets\bsd\webserver">
-      <UniqueIdentifier>{22012729-1070-44c2-999b-b0d805fe6bca}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\networking\sockets\bsd\timer">
-      <UniqueIdentifier>{23d39cb9-79a9-4483-9dcb-701d6402af9b}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\networking\sockets\bsd\smtp">
-      <UniqueIdentifier>{3f129dc3-8af1-4c56-92a6-5c3b7d030982}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\networking">
       <UniqueIdentifier>{ef0ad70c-7c4d-4778-89dd-63fae2a367fb}</UniqueIdentifier>
@@ -2735,28 +2686,28 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="primitive\factory_impl.inl">
-      <Filter>Header Files\primitive</Filter>
+      <Filter>Source Files\primitive</Filter>
     </None>
     <None Include="primitive\primitive.inl">
-      <Filter>Header Files\primitive</Filter>
+      <Filter>Source Files\primitive</Filter>
     </None>
     <None Include="primitive\geometry\geometry_size.inl">
-      <Filter>Header Files\primitive\geometry</Filter>
+      <Filter>Source Files\primitive\geometry</Filter>
     </None>
     <None Include="inline\aaa_want_to_remove_app_prelude.inl">
-      <Filter>Header Files\inline</Filter>
+      <Filter>Source Files\inline</Filter>
     </None>
     <None Include="platform\aura1.inl">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </None>
     <None Include="platform\aura2.inl">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </None>
     <None Include="platform\gudo_application2.inl">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </None>
     <None Include="primitive\primitive\block.inl">
-      <Filter>Header Files\primitive\primitive</Filter>
+      <Filter>Source Files\primitive\primitive</Filter>
     </None>
   </ItemGroup>
 </Project>

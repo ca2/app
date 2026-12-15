@@ -72,6 +72,20 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		0AA38EF4CAF66EA488F53D9E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = ABCF631C96E197FFE3EE8491 /* libssl.xcodeproj */;
+			proxyType = 2;
+			remoteGlobalIDString = F656A47D4E1E63D46DD5D6DE;
+			remoteInfo = ssl;
+		};
+		A0C749768163B09F6DA74062 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = ABCF631C96E197FFE3EE8491 /* libssl.xcodeproj */;
+			proxyType = 1;
+			remoteGlobalIDString = 58FBA68363BF04B89D5B1D26;
+			remoteInfo = ssl;
+		};
 		09D098A90C48C65BBA3F831F /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 8F0C331BA55B86B851801E73 /* apex.xcodeproj */;
@@ -138,6 +152,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		ABCF631C96E197FFE3EE8491 /* libssl.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; name = libssl.xcodeproj; path = ../../../port/common/openssl/libssl/libssl.xcodeproj; sourceTree = SOURCE_ROOT; };
 		004237AC93A21E06543E1C52 /* _.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = _.cpp; sourceTree = "<group>"; };
 		03B23768B637712FD4CAF935 /* udp_socket.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = udp_socket.h; sourceTree = "<group>"; };
 		03DBC4158BC290094CEF81F9 /* client_context.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = client_context.cpp; sourceTree = "<group>"; };
@@ -146,7 +161,6 @@
 		0D6F7349C5019893A4CF1253 /* nano_idn_libidn.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; name = nano_idn_libidn.xcodeproj; path = ../nano_idn_libidn/nano_idn_libidn.xcodeproj; sourceTree = SOURCE_ROOT; };
 		107737079A17D2899F0B1928 /* _.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = _.h; sourceTree = "<group>"; };
 		17B8330596719AB81630C63D /* debug_socket.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = debug_socket.h; sourceTree = "<group>"; };
-		1831D98D72091E328E8B2635 /* libssl.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libssl.dylib; path = "../../../../operating_system/storage-macos/Debug/library/libssl.dylib"; sourceTree = "<group>"; };
 		1D48204F54126E0BFCBD4660 /* transfer_socket.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = transfer_socket.h; sourceTree = "<group>"; };
 		1E9FBA6778481247816EB274 /* config.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = config.h; sourceTree = "<group>"; };
 		1F479B798B06C3A0750315B2 /* context.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = context.cpp; sourceTree = "<group>"; };
@@ -226,7 +240,7 @@
 		C6A914CB6DCE7237EEF20FD2 /* platform.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = platform.cpp; sourceTree = "<group>"; };
 		C7818A4FC0F2C2E4215ABACB /* _.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = _.cpp; sourceTree = "<group>"; };
 		C8379954F392C6BA9E428F41 /* ip_enum.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = ip_enum.cpp; sourceTree = "<group>"; };
-		C9E094E36BA521C23BA2D767 /* libcrypto.dylib */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.dylib"; name = libcrypto.dylib; path = "../../../../operating_system/storage-macos/Debug/library/libcrypto.dylib"; sourceTree = "<group>"; };
+		C9E094E36BA521C23BA2D767 /* libcrypto.dylib */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.dylib"; path = libcrypto.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
 		CB1F5808D7606F74318521E9 /* sctp_socket.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = sctp_socket.cpp; sourceTree = "<group>"; };
 		D46B78820EB90FB46E4DCC31 /* http_batch_buffer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = http_batch_buffer.h; sourceTree = "<group>"; };
 		D53C607513855913ADCCE64D /* websocket_client.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = websocket_client.h; sourceTree = "<group>"; };
@@ -267,6 +281,14 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		47F267747F4FA7ACD76593E1 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				1831D98D72091E328E8B2635 /* libssl.dylib */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
 		0974F839E0CB68CED2DD0E9F /* base */ = {
 			isa = PBXGroup;
 			children = (
@@ -352,7 +374,6 @@
 		906036C9633282BCAF40843E /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
-				1831D98D72091E328E8B2635 /* libssl.dylib */,
 				C9E094E36BA521C23BA2D767 /* libcrypto.dylib */,
 				A43AAFB266F57EFF4B8CD559 /* libios_acme.a */,
 				3AE3EFBF16023CB8203E7B97 /* libacme.dylib */,
@@ -467,6 +488,7 @@
 		EB451E0D03F899C7F118174F = {
 			isa = PBXGroup;
 			children = (
+				ABCF631C96E197FFE3EE8491 /* libssl.xcodeproj */,
 				8F0C331BA55B86B851801E73 /* apex.xcodeproj */,
 				0D6F7349C5019893A4CF1253 /* nano_idn_libidn.xcodeproj */,
 				EA6DECC59222E6031943105B /* networking_bsd */,
@@ -565,6 +587,7 @@
 			buildRules = (
 			);
 			dependencies = (
+				82EE6453729C55676D17E4AA /* PBXTargetDependency */,
 				158C66326304D81199D7B6FF /* PBXTargetDependency */,
 				5C804A88D1475439DC2F4E2F /* PBXTargetDependency */,
 			);
@@ -601,6 +624,10 @@
 			projectDirPath = "";
 			projectReferences = (
 				{
+					ProductGroup = 47F267747F4FA7ACD76593E1 /* Products */;
+					ProjectRef = ABCF631C96E197FFE3EE8491 /* libssl.xcodeproj */;
+				},
+				{
 					ProductGroup = 69F4FC9A531316B43EF49E48 /* Products */;
 					ProjectRef = 8F0C331BA55B86B851801E73 /* apex.xcodeproj */;
 				},
@@ -619,6 +646,13 @@
 /* End PBXProject section */
 
 /* Begin PBXReferenceProxy section */
+		1831D98D72091E328E8B2635 /* libssl.dylib */ = {
+			isa = PBXReferenceProxy;
+			fileType = "compiled.mach-o.dylib";
+			path = libssl.dylib;
+			remoteRef = 0AA38EF4CAF66EA488F53D9E /* PBXContainerItemProxy */;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
 		07D0DA8C871E2DDED1101F4F /* libapex.dylib */ = {
 			isa = PBXReferenceProxy;
 			fileType = "compiled.mach-o.dylib";
@@ -671,7 +705,7 @@
 			outputFileListPaths = (
 			);
 			outputPaths = (
-				"$(WorkspaceDir)/time-$(PLATFORM_MODIFIER)/output-$(CONFIIGURATION)/$(EXECUTABLE_NAME)",
+				"$(WorkspaceDir)/build/$(PLATFORM_MODIFIER)/$(CONFIGURATION)/$(EXECUTABLE_NAME)",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -762,6 +796,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		82EE6453729C55676D17E4AA /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = ssl;
+			targetProxy = A0C749768163B09F6DA74062 /* PBXContainerItemProxy */;
+		};
 		158C66326304D81199D7B6FF /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = nano_idn_libidn;
@@ -883,10 +922,14 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
+				"HEADER_SEARCH_PATHS[sdk=macosx*]" = "$(WorkspaceDir)/../operating_system/$(CONFIGURATION)/include";
 				HEADER_SEARCH_PATHS = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"@executable_path",
 					"@loader_path",
+				);
+				"LIBRARY_SEARCH_PATHS[sdk=macosx*]" = (
+					"$(WorkspaceDir)/../operating_system/$(CONFIGURATION)/library",
 				);
 				LIBRARY_SEARCH_PATHS = (
 					"$(inherited)",
@@ -993,10 +1036,14 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
+				"HEADER_SEARCH_PATHS[sdk=macosx*]" = "$(WorkspaceDir)/../operating_system/$(CONFIGURATION)/include";
 				HEADER_SEARCH_PATHS = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"@executable_path",
 					"@loader_path",
+				);
+				"LIBRARY_SEARCH_PATHS[sdk=macosx*]" = (
+					"$(WorkspaceDir)/../operating_system/$(CONFIGURATION)/library",
 				);
 				LIBRARY_SEARCH_PATHS = (
 					"$(inherited)",

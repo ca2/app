@@ -3331,6 +3331,47 @@ bool directory_context::is_inside(const ::file::path & pathFolder, const ::file:
 }
 
 
+::file::path directory_context::cloud_image()
+{
+
+   auto pathCloudRoot = directory_system()->cloud_protocol();
+
+   if (pathCloudRoot.is_empty())
+   {
+
+      return {};
+
+   }
+
+   if (pathCloudRoot.case_insensitive_begins("onedrive:"))
+   {
+
+      return pathCloudRoot / "Pictures";
+
+   }
+
+   return pathCloudRoot / "Photos";
+
+}
+
+
+::file::path directory_context::cloud_userconfig()
+{
+
+   auto pathCloudRoot = directory_system()->cloud_protocol();
+
+   if (pathCloudRoot.is_empty())
+   {
+
+      return {};
+
+   }
+
+   return pathCloudRoot / "application" / "_user";
+
+}
+
+
 //::file::path directory_context::dropbox()
 //{
 //

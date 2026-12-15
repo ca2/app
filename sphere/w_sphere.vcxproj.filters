@@ -1,30 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{661a378d-f8e2-46ec-92aa-8f34fabf7b10}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\calculator">
-      <UniqueIdentifier>{0483c278-92b9-46c6-9303-cb493c388fce}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\command">
-      <UniqueIdentifier>{60f28b42-18a1-4886-85b4-ee009f0ec29a}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\filehandler">
-      <UniqueIdentifier>{0ceed817-de0a-40ec-89ef-04b909282cc2}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\userstack">
-      <UniqueIdentifier>{8e18dd88-5cd5-4bbf-b18a-4fe77bec1ac4}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\asphere">
-      <UniqueIdentifier>{90f44042-a1cd-4384-8ef6-fd9889ed187b}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\sphere">
-      <UniqueIdentifier>{955567bb-dca3-44b3-bf94-9181a3795379}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\console">
-      <UniqueIdentifier>{843221c5-f4e8-49c0-8785-c1407370e0f5}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files">
       <UniqueIdentifier>{641d0607-2b77-428e-9728-667fd729f52e}</UniqueIdentifier>
     </Filter>
@@ -67,136 +43,133 @@
     <Filter Include="Source Files\hi5">
       <UniqueIdentifier>{43e18868-cd08-4040-a667-db3ea33332b0}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\hi5">
-      <UniqueIdentifier>{02edd376-643c-4ad6-8039-82c0cac7defa}</UniqueIdentifier>
-    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="platform.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="calculator\calculator.h">
-      <Filter>Header Files\calculator</Filter>
+      <Filter>Source Files\calculator</Filter>
     </ClInclude>
     <ClInclude Include="calculator\calculator_application.h">
-      <Filter>Header Files\calculator</Filter>
+      <Filter>Source Files\calculator</Filter>
     </ClInclude>
     <ClInclude Include="calculator\calculator_document.h">
-      <Filter>Header Files\calculator</Filter>
+      <Filter>Source Files\calculator</Filter>
     </ClInclude>
     <ClInclude Include="calculator\calculator_frame.h">
-      <Filter>Header Files\calculator</Filter>
+      <Filter>Source Files\calculator</Filter>
     </ClInclude>
     <ClInclude Include="calculator\calculator_impact.h">
-      <Filter>Header Files\calculator</Filter>
+      <Filter>Source Files\calculator</Filter>
     </ClInclude>
     <ClInclude Include="command\command.h">
-      <Filter>Header Files\command</Filter>
+      <Filter>Source Files\command</Filter>
     </ClInclude>
     <ClInclude Include="command\command_application.h">
-      <Filter>Header Files\command</Filter>
+      <Filter>Source Files\command</Filter>
     </ClInclude>
     <ClInclude Include="command\command_document.h">
-      <Filter>Header Files\command</Filter>
+      <Filter>Source Files\command</Filter>
     </ClInclude>
     <ClInclude Include="command\command_form_callback.h">
-      <Filter>Header Files\command</Filter>
+      <Filter>Source Files\command</Filter>
     </ClInclude>
     <ClInclude Include="command\command_frame.h">
-      <Filter>Header Files\command</Filter>
+      <Filter>Source Files\command</Filter>
     </ClInclude>
     <ClInclude Include="command\command_pane_impact.h">
-      <Filter>Header Files\command</Filter>
+      <Filter>Source Files\command</Filter>
     </ClInclude>
     <ClInclude Include="command\command_primary_impact.h">
-      <Filter>Header Files\command</Filter>
+      <Filter>Source Files\command</Filter>
     </ClInclude>
     <ClInclude Include="command\command_impact.h">
-      <Filter>Header Files\command</Filter>
+      <Filter>Source Files\command</Filter>
     </ClInclude>
     <ClInclude Include="filehandler\filehandler.h">
-      <Filter>Header Files\filehandler</Filter>
+      <Filter>Source Files\filehandler</Filter>
     </ClInclude>
     <ClInclude Include="filehandler\filehandler_application.h">
-      <Filter>Header Files\filehandler</Filter>
+      <Filter>Source Files\filehandler</Filter>
     </ClInclude>
     <ClInclude Include="filehandler\filehandler_document.h">
-      <Filter>Header Files\filehandler</Filter>
+      <Filter>Source Files\filehandler</Filter>
     </ClInclude>
     <ClInclude Include="filehandler\filehandler_frame.h">
-      <Filter>Header Files\filehandler</Filter>
+      <Filter>Source Files\filehandler</Filter>
     </ClInclude>
     <ClInclude Include="filehandler\filehandler_pane_impact.h">
-      <Filter>Header Files\filehandler</Filter>
+      <Filter>Source Files\filehandler</Filter>
     </ClInclude>
     <ClInclude Include="filehandler\filehandler_impact.h">
-      <Filter>Header Files\filehandler</Filter>
+      <Filter>Source Files\filehandler</Filter>
     </ClInclude>
     <ClInclude Include="userstack\userstack.h">
-      <Filter>Header Files\userstack</Filter>
+      <Filter>Source Files\userstack</Filter>
     </ClInclude>
     <ClInclude Include="userstack\userstack_document.h">
-      <Filter>Header Files\userstack</Filter>
+      <Filter>Source Files\userstack</Filter>
     </ClInclude>
     <ClInclude Include="userstack\userstack_form_callback.h">
-      <Filter>Header Files\userstack</Filter>
+      <Filter>Source Files\userstack</Filter>
     </ClInclude>
     <ClInclude Include="userstack\userstack_frame.h">
-      <Filter>Header Files\userstack</Filter>
+      <Filter>Source Files\userstack</Filter>
     </ClInclude>
     <ClInclude Include="userstack\userstack_pane_impact.h">
-      <Filter>Header Files\userstack</Filter>
+      <Filter>Source Files\userstack</Filter>
     </ClInclude>
     <ClInclude Include="userstack\userstack_application.h">
-      <Filter>Header Files\userstack</Filter>
+      <Filter>Source Files\userstack</Filter>
     </ClInclude>
     <ClInclude Include="userstack\userstack_impact.h">
-      <Filter>Header Files\userstack</Filter>
+      <Filter>Source Files\userstack</Filter>
     </ClInclude>
     <ClInclude Include="asphere\asphere_application.h">
-      <Filter>Header Files\asphere</Filter>
+      <Filter>Source Files\asphere</Filter>
     </ClInclude>
     <ClInclude Include="sphere\sphere_application.h">
-      <Filter>Header Files\sphere</Filter>
+      <Filter>Source Files\sphere</Filter>
     </ClInclude>
     <ClInclude Include="sphere\sphere_library.h">
-      <Filter>Header Files\sphere</Filter>
+      <Filter>Source Files\sphere</Filter>
     </ClInclude>
     <ClInclude Include="console\console_prompt_document.h">
-      <Filter>Header Files\console</Filter>
+      <Filter>Source Files\console</Filter>
     </ClInclude>
     <ClInclude Include="console\console_prompt_frame.h">
-      <Filter>Header Files\console</Filter>
+      <Filter>Source Files\console</Filter>
     </ClInclude>
     <ClInclude Include="console\console.h">
-      <Filter>Header Files\console</Filter>
+      <Filter>Source Files\console</Filter>
     </ClInclude>
     <ClInclude Include="console\console_application.h">
-      <Filter>Header Files\console</Filter>
+      <Filter>Source Files\console</Filter>
     </ClInclude>
     <ClInclude Include="console\console_prompt.h">
-      <Filter>Header Files\console</Filter>
+      <Filter>Source Files\console</Filter>
     </ClInclude>
     <ClInclude Include="console\console_prompt_impact.h">
-      <Filter>Header Files\console</Filter>
+      <Filter>Source Files\console</Filter>
     </ClInclude>
     <ClInclude Include="sphere\sphere.h">
-      <Filter>Header Files\sphere</Filter>
+      <Filter>Source Files\sphere</Filter>
     </ClInclude>
     <ClInclude Include="asphere\asphere.h">
-      <Filter>Header Files\asphere</Filter>
+      <Filter>Source Files\asphere</Filter>
     </ClInclude>
     <ClInclude Include="hi5\hi5.h">
-      <Filter>Header Files\hi5</Filter>
+      <Filter>Source Files\hi5</Filter>
     </ClInclude>
     <ClInclude Include="hi5\hi5_oauth.h">
-      <Filter>Header Files\hi5</Filter>
+      <Filter>Source Files\hi5</Filter>
     </ClInclude>
     <ClInclude Include="hi5\hi5_twit.h">
-      <Filter>Header Files\hi5</Filter>
+      <Filter>Source Files\hi5</Filter>
     </ClInclude>
     <ClInclude Include="hi5\hi5_youtube_api.h">
-      <Filter>Header Files\hi5</Filter>
+      <Filter>Source Files\hi5</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

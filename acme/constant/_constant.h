@@ -389,7 +389,7 @@ enum enum_trace_level
 constexpr ::i8 trace_level_letter(enum_trace_level etracelevel)
 {
 
-   return etracelevel < 0|| etracelevel >= e_trace_level_count? ' ': " IWEF"[(::i32)etracelevel];
+   return etracelevel < 0|| etracelevel >= e_trace_level_count? ' ': " FEWMI"[(::i32)etracelevel];
 
 }
 
@@ -1046,8 +1046,9 @@ enum enum_command
    //e_command_application_started,
 
    /// target system and session, but not application itself
-   e_command_start_application,
-   e_command_default_start,
+   //e_command_start_application,
+   //e_command_start_application,
+   //e_command_kick_application,
    e_command_file_new,
    e_command_file_open,
    e_command_file_print,
@@ -1055,7 +1056,7 @@ enum enum_command
    e_command_file_dde,
    e_command_app_unregister,
    e_command_request_exit,
-   e_command_protocol
+   e_command_protocol,
 
 };
 

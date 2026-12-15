@@ -106,7 +106,7 @@ namespace gpu
 //
 //      }
 //
-//      //m_pparticle_001OnFrameSynchronization = node()->create_mutex();
+//      //m_pmutex001OnFrame = create_newø<::parallelization::mutex>();
 //
 //      //branch_synchronously();
 //
@@ -469,9 +469,7 @@ namespace gpu
 
          }
 
-//<<<<<<< HEAD
 //         pcontext = create_draw2d_context(eoutput, m_pwindow, size);
-//=======
          pcontext = allocate_gpu_context();
 
          auto pacmeuserinteractionMain = m_papplication->main_acme_user_interaction();
@@ -481,8 +479,6 @@ namespace gpu
          ::i32_size sizeRaw = pacmewindowingwindow->get_raw_buffer_size().maximum(size);
 
          pcontext->create_draw2d_gpu_context(this, pdraw2ddomain, pdraw2dgraphics, {}, {}, size, sizeRaw);
-
-//>>>>>>> origin/main
          //pcontext->m_pgpucompositor = nullptr;
 
       }

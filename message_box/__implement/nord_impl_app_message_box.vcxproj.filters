@@ -9,8 +9,5 @@
     <Filter Include="Source Files">
       <UniqueIdentifier>{ae3e0de7-c3e8-4f3a-816c-b4bea3be0434}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{184c09f4-64ce-4305-bb19-58844e5c54ef}</UniqueIdentifier>
-    </Filter>
   </ItemGroup>
 </Project>

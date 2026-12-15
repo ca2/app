@@ -424,7 +424,7 @@
 			outputFileListPaths = (
 			);
 			outputPaths = (
-				"$(WorkspaceDir)/time-$(PLATFORM_MODIFIER)/output-$(CONFIIGURATION)/$(EXECUTABLE_NAME)",
+				"$(WorkspaceDir)/build/$(PLATFORM_MODIFIER)/$(CONFIGURATION)/$(EXECUTABLE_NAME)",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -588,6 +588,9 @@
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				EXCLUDED_ARCHS = "";
 				EXECUTABLE_PREFIX = lib;
+				"FRAMEWORK_SEARCH_PATHS[sdk=macosx*]" = (
+					"$(DEVELOPER_FRAMEWORKS_DIR)",
+				);
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(DEVELOPER_FRAMEWORKS_DIR)",
@@ -620,6 +623,9 @@
 				LD_RUNPATH_SEARCH_PATHS = (
 					"@executable_path",
 					"@loader_path",
+				);
+				"LIBRARY_SEARCH_PATHS[sdk=macosx*]" = (
+					"$(WorkspaceDir)/../operating_system/$(CONFIGURATION)/library",
 				);
 				LIBRARY_SEARCH_PATHS = (
 					"$(inherited)",
@@ -712,6 +718,9 @@
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				EXCLUDED_ARCHS = "";
 				EXECUTABLE_PREFIX = lib;
+				"FRAMEWORK_SEARCH_PATHS[sdk=macosx*]" = (
+					"$(DEVELOPER_FRAMEWORKS_DIR)",
+				);
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(DEVELOPER_FRAMEWORKS_DIR)",
@@ -742,6 +751,9 @@
 				LD_RUNPATH_SEARCH_PATHS = (
 					"@executable_path",
 					"@loader_path",
+				);
+				"LIBRARY_SEARCH_PATHS[sdk=macosx*]" = (
+					"$(WorkspaceDir)/../operating_system/$(CONFIGURATION)/library",
 				);
 				LIBRARY_SEARCH_PATHS = (
 					"$(inherited)",

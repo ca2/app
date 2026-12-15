@@ -185,6 +185,7 @@ namespace aqua
 
    }
 
+
    void system::create_audio()
    {
 
@@ -264,14 +265,22 @@ namespace aqua
    }
 
 
-::aqua::audio * system::audio()
-{
-    
-    return m_paudio;
-    
-}
+   ::aqua::audio * system::audio()
+   {
 
-bool system::has_audio() const
+      if(!m_paudio)
+      { 
+      
+         create_audio();
+      
+      }
+    
+      return m_paudio;
+    
+   }
+
+
+   bool system::has_audio() const
 { return ::is_set(m_paudio); }
    void system::defer_multimedia()
    {
@@ -435,33 +444,45 @@ bool system::has_audio() const
 
    }
 
+
    void system::defer_audio()
    {
 
-      if(application()->m_bAudio.is_set_true())
-      {
+      // Try to make gradually ca2 more "on demand",
+      // and less dependent of preparation or pre-knowledge from the
+      // application developer that something need to be prepared
+      // or initialized even when it maybe be not used later, just 
+      // because it may be used later.
+      // This sort of pre initialization can be done with
+      // a different approach, where the application developer can
+      // improve the user experience by preparing or initializing
+      // something, but not required to do so, because the platform
+      // is able to do it automatically.
 
-         if (!m_paudio)
-         {
+      //if(application()->m_bAudio.is_set_true())
+      //{
 
-            //auto estatus =
-            
-            create_audio();
+      //   if (!m_paudio)
+      //   {
 
-            //if (!estatus)
-            //{
+      //      //auto estatus =
+      //      
+      //      create_audio();
 
-            //   return estatus;
+      //      //if (!estatus)
+      //      //{
 
-            //}
+      //      //   return estatus;
 
-            application()->m_bAudio = ::is_set(m_paudio);
+      //      //}
 
-            //return estatus;
+      //      application()->m_bAudio = ::is_set(m_paudio);
 
-         }
+      //      //return estatus;
 
-      }
+      //   }
+
+      //}
 
       //return ::success_none;
 

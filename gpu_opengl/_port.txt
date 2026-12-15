@@ -1,0 +1,4 @@
+graphics3d/glad
+externalize_build base/zlib
+externalize_build graphics3d/assimp
+externalize_build graphics3d/ktx

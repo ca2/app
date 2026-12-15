@@ -26,12 +26,14 @@
 //#include "acme/prototype/prototype/payload.h"
 #include "acme/filesystem/filesystem/path_system.h"
 #include "acme/windowing/windowing.h"
-
+#include "acme/platform/simple_log.h"
 
 #if defined(__BSD__) || defined(__APPLE__)
 #include <stdio.h>
 #endif
 
+
+CLASS_DECL_ACME ::platform::tracer * platform_tracer();
 
 
 particle::~particle()
@@ -1230,10 +1232,12 @@ void particle::fatal(const scoped_string& scopedstr) const
 
    auto ptask = get_task();
 
-   if (!ptask)
+   if (::is_null(ptask))
    {
 
-      return ::system();
+      auto pplatformtracer= ::platform_tracer();
+
+      return pplatformtracer;
 
    }
 
@@ -2954,11 +2958,128 @@ memory_file_pointer particle::create_memory_file_by_reading(::file::file* pfile)
 //#endif
 
 
+::pointer < ::platform::logger > g_pplatformlogger;
+
+CLASS_DECL_ACME ::platform::logger * platform_logger()
+{
+
+    if (g_pplatformlogger)
+    {
+
+       auto psystem = ::system();
+
+       REFDBG_THIS(psystem);
+
+       g_pplatformlogger = psystem->create_newø< simple_log>();
+
+    }
+
+    return g_pplatformlogger;
+
+}
+
+
+::platform::tracer * g_pplatformtracer = nullptr;
+
+CLASS_DECL_ACME ::platform::tracer * platform_tracer()
+{
+
+    if (::is_null(g_pplatformtracer))
+    {
+
+        g_pplatformtracer = new platform::tracer();
+
+        g_pplatformtracer->m_plogger = platform_logger();
+
+    }
+
+    return g_pplatformtracer;
+
+}
+
+
+class CLASS_DECL_ACME logger_particle :
+virtual public particle
+{
+public:
+
+
+    ::platform::tracer * m_pplatformtracer;
+
+
+    logger_particle()
+    {
+
+
+        m_pplatformtracer = nullptr;
+
+
+    }
+
+
+    ~logger_particle()
+    {
+
+
+    }
+
+
+    ::platform::tracer * tracer() const override
+    {
+
+        return m_pplatformtracer;
+
+    }
+
+
+};
+
+
+::particle * g_pparticleTracer = nullptr;
+
+
+CLASS_DECL_ACME ::particle * _tracer_particle()
+{
+
+    if (::is_null(g_pparticleTracer))
+    {
+
+        auto ploggerparticle = new ::logger_particle();
+
+        g_pparticleTracer = ploggerparticle;
+
+        ploggerparticle->m_pplatformtracer = platform_tracer();
+
+    }
+
+    return g_pparticleTracer;
+
+}
+
+CLASS_DECL_ACME ::particle * tracer_particle()
+{
+
+    auto psystem = ::system();
+
+    if (::is_null(psystem))
+    {
+
+        return _tracer_particle();
+
+    }
+
+    return psystem;
+
+}
+
+
 
 CLASS_DECL_ACME::trace_statement debug()
 {
 
-   return ::transfer(system()->debug());
+   auto ptracerparticle = ::tracer_particle();
+
+   return ::transfer(ptracerparticle->debug());
 
 }
 
@@ -2966,7 +3087,9 @@ CLASS_DECL_ACME::trace_statement debug()
 CLASS_DECL_ACME::trace_statement information()
 {
 
-   return ::transfer(system()->information());
+   auto ptracerparticle = ::tracer_particle();
+
+   return ::transfer(ptracerparticle->information());
 
 }
 
@@ -2974,25 +3097,29 @@ CLASS_DECL_ACME::trace_statement information()
 CLASS_DECL_ACME::trace_statement warning()
 {
 
-   return ::transfer(system()->warning());
+    auto ptracerparticle = ::tracer_particle();
+
+    return ::transfer(ptracerparticle->warning());
 
 }
-
 
 
 CLASS_DECL_ACME::trace_statement error()
 {
 
-   return ::transfer(system()->error());
+    auto ptracerparticle = ::tracer_particle();
+
+    return ::transfer(ptracerparticle->error());
 
 }
-
 
 
 CLASS_DECL_ACME::trace_statement fatal()
 {
 
-   return ::transfer(system()->fatal());
+    auto ptracerparticle = ::tracer_particle();
+
+    return ::transfer(ptracerparticle->fatal());
 
 }
 
@@ -3000,15 +3127,20 @@ CLASS_DECL_ACME::trace_statement fatal()
 CLASS_DECL_ACME void debug(const ::scoped_string& scopedstr)
 {
 
-   system()->debug(scopedstr);
+    auto ptracerparticle = ::tracer_particle();
+
+    ptracerparticle->debug(scopedstr);
 
 }
+
 
 
 CLASS_DECL_ACME void information(const ::scoped_string& scopedstr)
 {
 
-   system()->information(scopedstr);
+    auto ptracerparticle = ::tracer_particle();
+
+    ptracerparticle->information(scopedstr);
 
 }
 
@@ -3016,7 +3148,9 @@ CLASS_DECL_ACME void information(const ::scoped_string& scopedstr)
 CLASS_DECL_ACME void warning(const ::scoped_string& scopedstr)
 {
 
-   system()->warning(scopedstr);
+    auto ptracerparticle = ::tracer_particle();
+
+    ptracerparticle->warning(scopedstr);
 
 }
 
@@ -3024,7 +3158,9 @@ CLASS_DECL_ACME void warning(const ::scoped_string& scopedstr)
 CLASS_DECL_ACME void error(const ::scoped_string& scopedstr)
 {
 
-   system()->error(scopedstr);
+    auto ptracerparticle = ::tracer_particle();
+
+    ptracerparticle->error(scopedstr);
 
 }
 
@@ -3032,10 +3168,11 @@ CLASS_DECL_ACME void error(const ::scoped_string& scopedstr)
 CLASS_DECL_ACME void fatal(const ::scoped_string& scopedstr)
 {
 
-   system()->fatal(scopedstr);
+    auto ptracerparticle = ::tracer_particle();
+
+    ptracerparticle->fatal(scopedstr);
 
 }
-
 
 
 CLASS_DECL_ACME void debugf(const ::ansi_character* pszFormat, ...)
@@ -3045,7 +3182,9 @@ CLASS_DECL_ACME void debugf(const ::ansi_character* pszFormat, ...)
 
    va_start(arguments, pszFormat);
 
-   system()->formatf_trace(e_trace_level_debug, pszFormat, arguments);
+   auto ptracerparticle = ::tracer_particle();
+
+   ptracerparticle->formatf_trace(e_trace_level_debug, pszFormat, arguments);
 
    va_end(arguments);
 
@@ -3059,7 +3198,9 @@ CLASS_DECL_ACME void informationf(const ::ansi_character* pszFormat, ...)
 
    va_start(arguments, pszFormat);
 
-   system()->formatf_trace(e_trace_level_information, pszFormat, arguments);
+   auto ptracerparticle = ::tracer_particle();
+
+   ptracerparticle->formatf_trace(e_trace_level_information, pszFormat, arguments);
 
    va_end(arguments);
 
@@ -3073,7 +3214,9 @@ CLASS_DECL_ACME void warningf(const ::ansi_character* pszFormat, ...)
 
    va_start(arguments, pszFormat);
 
-   system()->formatf_trace(e_trace_level_warning, pszFormat, arguments);
+   auto ptracerparticle = ::tracer_particle();
+
+   ptracerparticle->formatf_trace(e_trace_level_warning, pszFormat, arguments);
 
    va_end(arguments);
 
@@ -3087,7 +3230,9 @@ CLASS_DECL_ACME void errorf(const ::ansi_character* pszFormat, ...)
 
    va_start(arguments, pszFormat);
 
-   system()->formatf_trace(e_trace_level_error, pszFormat, arguments);
+   auto ptracerparticle = ::tracer_particle();
+
+   ptracerparticle->formatf_trace(e_trace_level_error, pszFormat, arguments);
 
    va_end(arguments);
 
@@ -3101,7 +3246,9 @@ CLASS_DECL_ACME void fatalf(const ::ansi_character* pszFormat, ...)
 
    va_start(arguments, pszFormat);
 
-   system()->formatf_trace(e_trace_level_fatal, pszFormat, arguments);
+   auto ptracerparticle = ::tracer_particle();
+
+   ptracerparticle->formatf_trace(e_trace_level_fatal, pszFormat, arguments);
 
    va_end(arguments);
 

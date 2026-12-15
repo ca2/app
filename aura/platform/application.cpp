@@ -3821,7 +3821,7 @@ retry_license:
             if (puserinteraction)
             {
 
-//                _synchronous_lock synchronouslock(puserinteraction->window()->m_pparticleChildrenSynchronization, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+//                _synchronous_lock synchronouslock(puserinteraction->window()->m_pmutexChildren, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 //
 //                auto pacmeuserinteractionaChildren = puserinteraction->m_pacmeuserinteractionaChildren;
 //

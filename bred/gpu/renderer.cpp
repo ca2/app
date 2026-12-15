@@ -410,12 +410,15 @@ namespace gpu
       auto pgpuwindowattachment = ::gpu::window_attachment::get(pgpurendertarget);
 
       int iFrameCount = pgpuwindowattachment->get_frame_count();
+      (void) iFrameCount;
 
       int iFrameIndex = pgpuwindowattachment->get_frame_index3();
+      (void) iFrameIndex;
 
       bool bIsFrameInProgress = isFrameInProgress();
 
       ASSERT(bIsFrameInProgress);
+      (void) bIsFrameInProgress;
 
       auto pgpulayer = ::gpu::current_layer();
 
@@ -477,6 +480,7 @@ namespace gpu
 
       assert(egpuframestate == e_gpu_frame_state_began_frame &&
              "Cannot get command buffer when frame not in progress");
+      (void) egpuframestate;
 
       if (pgpulayer)
       {
@@ -485,6 +489,7 @@ namespace gpu
 
          assert(egpulayerstate == e_gpu_layer_state_began_render &&
                 "Cannot get command buffer when frame not in progress");
+         (void) egpulayerstate;
 
          return pgpulayer->getCurrentCommandBuffer4();
 
@@ -775,7 +780,9 @@ namespace gpu
 
                   throw todo;
 
+#if 0
                   read_to_cpu_buffer21();
+#endif
 
                   ///m_pobject->draw();
 
@@ -861,11 +868,8 @@ namespace gpu
 
       throw todo;
 
+#if 0
       //      ::gpu::context_lock lock(m_pgpucontext);
-
-            //if (::is_set(m_papplication) && ::is_set(m_papplication->m_pbuffer)
-            //   && m_papplication->m_pbuffer->m_pimage.ok()
-            //   && ::is_set(m_pprogram))
       if (::is_set(m_pgpucontext) && ::is_set(m_pgpucontext->m_pbuffer)
          && m_pgpucontext->m_pbuffer->m_ppixmap.ok())
       {
@@ -972,6 +976,7 @@ namespace gpu
 //#endif
 
       }
+#endif
 
       //_001OnDraw1Through3(pdraw2dgraphics);
       //return {};
@@ -1202,7 +1207,9 @@ namespace gpu
 
       throw todo;
 
+#if 0
       read_to_cpu_buffer21();
+#endif
 
    }
 
@@ -1312,6 +1319,7 @@ namespace gpu
       pgpulayer->start_layer_render();
 
       auto pgpurendertarget = this->render_target();
+      (void) pgpurendertarget;
 
       auto ptexturesite = pgpulayer->texture(true);
 
@@ -1325,12 +1333,14 @@ namespace gpu
          auto pcontext = this->m_pgpucontext;
 
          auto pgpurendertarget = this->render_target();
+         (void) pgpurendertarget;
 
          ///::cast<::gpu_directx12::render_target> prendertarget = pgpurendertarget;
 
          //::cast < render_pass > prenderpass = prendertarget->render_pass();
 
          auto psynchronization = ptexture->synchronization();
+         (void) psynchronization;
 
          /// VkFence fence = psynchronization->in_flight_fence();
 
@@ -1474,6 +1484,7 @@ namespace gpu
       //}
 
       bool bLayerPresent = false;
+      (void) bLayerPresent;
 
       pgpulayer->layer_end();
 

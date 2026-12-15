@@ -19,18 +19,22 @@ namespace windows
 
 
    
-   windowing * g_pwindowing = nullptr;
+   //windowing * g_pwindowing = nullptr;
+
+   ::pointer< ::windows::windowing > windowing::g_pwindowswindowing;
 
 
    windowing::windowing()
    {
 
-      if (!g_pwindowing)
+      if (g_pwindowswindowing)
       {
 
-         g_pwindowing = this;
+         throw ::exception(error_failed, "windows::windowing already exists");
 
       }
+
+      g_pwindowswindowing = this;
 
    }
 
@@ -42,6 +46,49 @@ namespace windows
 
    }
 
+   
+   void windowing::_set_hwnd_window(HWND hwnd, ::windows::window* pwindow)
+   {
+
+      _synchronous_lock synchronouslock(this->synchronization());
+
+      if (::is_set(pwindow))
+      {
+
+         pwindow->m_windowswindow = hwnd;
+
+         m_hwndwindowmap[hwnd] = pwindow;
+
+      }
+      else
+      {
+
+         m_hwndwindowmap.erase(hwnd);
+
+      }
+
+   }
+   
+   
+   ::windows::window* windowing::_get_hwnd_window(HWND hwnd)
+   {
+
+      _synchronous_lock synchronouslock(this->synchronization());
+
+      auto p = m_hwndwindowmap.find(hwnd);
+
+      if (!p)
+      {
+
+         return nullptr;
+
+      }
+
+      return p->element2();
+
+   }
+
+
 
    ::acme::windowing::window * windowing::acme_windowing_window(const ::operating_system::window & operatingsystemwindow)
    {
@@ -50,7 +97,7 @@ namespace windows
 
       auto hwnd = ::as_HWND(operatingsystemwindow);
 
-      auto pacmewindowingwindow = m_windowmap[hwnd];
+      auto pacmewindowingwindow = _get_hwnd_window(hwnd);
 
       return pacmewindowingwindow;
 
@@ -65,8 +112,10 @@ namespace windows
       auto operatingsystemwindow = pacmewindowingwindow->operating_system_window();
 
       auto hwnd = ::as_HWND(operatingsystemwindow);
+
+      ::cast < ::windows::window > pwindowswindow = pacmewindowingwindow;
       
-      m_windowmap[hwnd] = pacmewindowingwindow;
+      _set_hwnd_window(hwnd, pwindowswindow);
    
    }
 
@@ -76,7 +125,9 @@ namespace windows
    void windowing::each_window(const ::function<void(::acme::windowing::window *)> &function)
    {
 
-      for (auto &pair: m_windowmap)
+      _synchronous_lock synchronouslock(this->synchronization());
+
+      for (auto &pair: m_hwndwindowmap)
       {
 
          auto pacmewindowingwindow = pair.element2();
@@ -156,6 +207,26 @@ namespace windows
 
    }
 
+
+   void windowing::destroy()
+   {
+
+      ::acme::windowing::windowing::destroy();
+
+      if (g_pwindowswindowing == this)
+      {
+         
+         g_pwindowswindowing.release();
+
+      }
+      else
+      {
+
+         throw ::exception(error_failed, "windows::windowing is not the current instance");
+
+      }
+
+   }
 
 
 

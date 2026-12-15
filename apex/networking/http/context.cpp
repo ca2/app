@@ -8,6 +8,7 @@
 #include "acme/nano/http/get.h"
 #include "acme/filesystem/filesystem/directory_context.h"
 #include "acme/filesystem/filesystem/file_context.h"
+#include "acme/filesystem/filesystem/file_system.h"
 #include "acme/prototype/prototype/url.h"
 #include "acme/prototype/prototype/url_domain.h"
 #include "acme/parallelization/manual_reset_happening.h"
@@ -123,6 +124,13 @@ namespace http
    {
 
       ::property_set set(defer_get->property_set());
+
+      if (defer_get->m_timeSyncTimeout > 0_s && !set.has_property("timeout"))
+      {
+
+         set["timeout"] = defer_get->m_timeSyncTimeout;
+
+      }
       
       get(defer_get->get_memory_response(), defer_get->url(), set);
       
@@ -2930,6 +2938,65 @@ namespace http
       }
 
       return true;
+
+   }
+
+
+   void context::download(const ::payload & payloadFile, const ::url::url & url, const class ::time & timeTimeout)
+   {
+
+      ::property_set set;
+
+      download(payloadFile, url, set, timeTimeout);
+
+   }
+
+
+   void context::download(const ::payload & payloadFile, const ::url::url & url, ::property_set & set, const class ::time & timeTimeout)
+   {
+
+      auto pfile = file_system()->get_writer(payloadFile,
+         ::file::e_open_create
+         | ::file::e_open_truncate
+         | ::file::e_open_binary
+         | ::file::e_open_defer_create_directory);
+
+      if (!pfile)
+      {
+
+         throw ::exception(error_failed, "Failed to open download target file");
+
+      }
+
+      if (timeTimeout > 0_s && !set.has_property("timeout"))
+      {
+
+         set["timeout"] = timeTimeout;
+
+      }
+
+      ::pointer<::sockets::http_client_socket> psocket;
+
+      set["file"] = pfile;
+
+      try
+      {
+
+         http_get(psocket, url, process_set(set, url));
+
+      }
+      catch (...)
+      {
+
+         set.erase_by_name("file");
+
+         throw;
+
+      }
+
+      set.erase_by_name("file");
+
+      pfile->seek_to_begin();
 
    }
 

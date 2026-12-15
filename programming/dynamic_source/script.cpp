@@ -182,7 +182,7 @@ namespace dynamic_source
          if (!m_pmutexFolderEnumerate)
          {
 
-            m_pmutexFolderEnumerate = node()->create_mutex();
+            m_pmutexFolderEnumerate = create_newø<::parallelization::mutex>();
 
          }
 

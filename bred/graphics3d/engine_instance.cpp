@@ -228,6 +228,7 @@ namespace graphics3d
       {
 
          auto pgpurendertarget = prenderer->render_target();
+         (void) pgpurendertarget;
 
          {
 
@@ -238,6 +239,7 @@ namespace graphics3d
             pgpucontext->update_current_scene();
 
             auto pgpuwindowattachment = ::gpu::window_attachment::get(pgpucontext);
+            (void) pgpuwindowattachment;
 
             //bool bFrameStarted = false;
 
@@ -1181,6 +1183,7 @@ namespace graphics3d
    {
 
       auto eoutput = get_gpu_context()->m_eoutput;
+      (void) eoutput;
 
       /*if (eoutput == ::gpu::e_output_cpu_buffer)
       {
@@ -1544,6 +1547,7 @@ namespace graphics3d
             auto * pblockGlobalUbo1 = pscene->global_ubo1(pcontext);
 
             ASSERT(::is_set(pblockGlobalUbo1));
+            (void) pblockGlobalUbo1;
 
             //auto iGlobalUboSize = pscene->global_ubo1(pcontext).size(true);
 

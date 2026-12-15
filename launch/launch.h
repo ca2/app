@@ -49,6 +49,7 @@ namespace launch
 
       virtual void on_main_status(const ::scoped_string& scopedstr);
       virtual void on_detail_status(const ::scoped_string& scopedstr);
+      virtual void on_progress_status(const ::scoped_string& scopedstr);
       virtual void on_error_status(const ::scoped_string& scopedstr);
 
 

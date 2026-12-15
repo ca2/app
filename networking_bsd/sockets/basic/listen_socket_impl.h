@@ -110,10 +110,7 @@ namespace sockets_bsd
       ::i32 Bind(::networking::address * paddress,const string & protocol,::i32 depth) override;
 
       /** Return assigned port number. */
-//         ::networking::port_t GetPort()
-//       {
-//        return GetSockPort();
-      //   }
+      ::networking::port_t GetPort() override;
 
       /** Return listen queue depth. */
       ::i32 GetDepth() override;

@@ -236,8 +236,8 @@ namespace platform
 
 
       //bool m_bPostedCommandLineFileOpen;
-      bool m_bCommandLineProcessed = false;
-      bool m_bPostedApplicationStartRequest = false;
+      //bool m_bCommandLineProcessed = false;
+      //bool m_bPostedApplicationFirstRequest = false;
       ::pointer<::request> m_prequestCommandLine;
       //::payload_array m_payloadFilesToOpenOnApplicationStart;
 
@@ -586,7 +586,7 @@ namespace platform
 
 #if REFERENCING_DEBUGGING
 
-      virtual void on_after_construct(::reference_referer* preferer);
+      virtual void on_after_construct(::reference_referer* preferer) override;
 
 #endif
 
@@ -743,8 +743,8 @@ namespace platform
       void term_task() override;
 
 
-      virtual void defer_process_command_line();
-      void post_request(::request * prequest) override;
+      virtual ::request * get_command_line_request();
+      void post_request(::request* prequest) override;
       //void _post_request(::request * prequest) override;
 
 

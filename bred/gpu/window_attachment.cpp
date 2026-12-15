@@ -102,6 +102,7 @@ namespace gpu
          ::gpu::enum_output eoutput = ::gpu::e_output_none;
 
          auto sizeWindow = pacmewindowingwindow->m_sizeWindow;
+         (void) sizeWindow;
 
          auto rectangleTarget = pacmewindowingwindow->get_window_rectangle();
 
@@ -244,6 +245,7 @@ namespace gpu
                   auto pinteraction = (::user::interaction *)puserinteraction.m_p;
 
                   auto eoutput = m_pgpucontextDraw2d->m_eoutput;
+                  (void) eoutput;
 
                   auto pwindow = pinteraction->window();
 
@@ -257,11 +259,8 @@ namespace gpu
 
                   auto sizeRaw = pwindow->get_raw_buffer_size();
 
-                  //<<<<<<< HEAD
                   //                  m_pgpucontextMainDraw2d->create_draw2d_context(
-                  //=======
                   m_pgpucontextDraw2d->create_draw2d_gpu_context(
-//>>>>>>> origin/main
 m_pgpucontextWindow->m_pgpudevice,
 pwindow->draw2d_domain(),
 nullptr,

@@ -546,10 +546,12 @@ namespace gpu
       pthis->m_ppixmapOwned->m_sizeRaw = sizeRaw;
 
       auto iScanAreaInBytes = pthis->scan_area_in_bytes();
+      (void) iScanAreaInBytes;
 
       pthis->m_ppixmapOwned->m_iScan = pthis->m_iScan;
 
       auto iScanWidth = pthis->m_iScan / 4;
+      (void) iScanWidth;
 
       int iHeightThis = pthis->m_sizeRaw.height();
 

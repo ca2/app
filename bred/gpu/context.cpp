@@ -218,15 +218,12 @@ namespace gpu
 
    //   }
 
-//<<<<<<< HEAD
       //throw todo;
 
       //_create_cpu_buffer21(pwindow->get_window_rectangle().size());
-//=======
    //   throw todo;
 
    //   _create_cpu_buffer21(pwindow->get_window_rectangle().size());
-//>>>>>>> origin/main
 
    //   m_bCreated = true;
 
@@ -595,6 +592,7 @@ namespace gpu
          auto pgpuwindowattachment = ::gpu::window_attachment::get(this);
 
          auto iFrameCount = pgpuwindowattachment->get_frame_count();
+         (void) iFrameCount;
 
          ///         pgpuwindowattachment->m_iCurrentFrame3 = (pgpuwindowattachment->m_iCurrentFrame3 + 1) % iFrameCount;
 
@@ -1766,11 +1764,8 @@ namespace gpu
    }
 
 
-//<<<<<<< HEAD
   // void context::create_draw2d_context(::gpu::device* pgpudevice, const ::gpu::enum_output& eoutput, ::acme::windowing::window * pwindow, const ::i32_size& size)
-//=======
    void context::create_draw2d_gpu_context(::gpu::device* pgpudevice, ::draw2d::domain * pdraw2ddomain,  ::draw2d::graphics * pdraw2dgraphics, const ::i32_point & pointInput, const ::i32_point & pointOutput, const ::i32_size & size, const ::i32_size & sizeRaw)
-//>>>>>>> origin/main
    {
 
       if (::is_null(pgpudevice))
@@ -2052,7 +2047,6 @@ namespace gpu
 
    //      defer_create_window_context(pwindow);
 
-//<<<<<<< HEAD
 //      }
 //      else if(eoutput == ::gpu::e_output_gpu_buffer)
 //      {
@@ -2079,7 +2073,6 @@ namespace gpu
 //      {
 //
 //         throw ::exception(error_wrong_state, "not expected/implemented output for this gpu context");
-////=======
 //   //   }
 //   //   else
 //   //   {
@@ -2099,7 +2092,6 @@ namespace gpu
 //   //   //   {
 //
 //   //   //      throw todo;
-//>>>>>>> origin/main
 //
 //   //   //      _create_cpu_buffer21(r.size());
 //
@@ -4426,12 +4418,14 @@ float4 main(PS_INPUT input) : SV_TARGET
 
                   //::cast < ::gpu_directx12::texture > ptextureSrc = ptexturesiteSrc->gpu_texture();
                   auto ptextureSrc = ptexturesiteSrc->gpu_texture();
+                  (void) ptextureSrc;
 
                   //ptextureSrc->set_state(pgpucommandbuffer, ::gpu::e_texture_state_shader_read);
 
                   if (iLayer == 0)
                   {
 
+#if 0
                      if (0)
                      {
 
@@ -4442,12 +4436,13 @@ float4 main(PS_INPUT input) : SV_TARGET
                         pgpucommandbuffer->clear_rectangle(ptextureSrc, { 100, 100, 500, 500 }, color);
 
                      }
-
+#endif
 
                   }
                   else if (iLayer == 1)
                   {
 
+#if 0
                      if (0)
                      {
 
@@ -4458,12 +4453,13 @@ float4 main(PS_INPUT input) : SV_TARGET
                         pgpucommandbuffer->clear_rectangle(ptextureSrc, { 500, 100, 600, 200 }, color);
 
                      }
-
+#endif
 
                   }
                   else if (iLayer == 2)
                   {
 
+#if 0
                      if (0)
                      {
 
@@ -4474,7 +4470,7 @@ float4 main(PS_INPUT input) : SV_TARGET
                         pgpucommandbuffer->clear_rectangle(ptextureSrc, { 600, 100, 700, 200 }, color);
 
                      }
-
+#endif
 
                   }
 
@@ -5458,6 +5454,8 @@ return {};
       ::i32 w2 = pgputextureRoughness->width();
       ::i32 h2 = pgputextureRoughness->height();
       ASSERT(w1 == w2 && h1 == h2);
+      (void) w2;
+      (void) h2;
 
       auto pgputexturesiteMetallicRoughness = create_newø<::gpu::texture_site>();
       auto pgputextureMetallicRoughness = createø<::gpu::texture>();

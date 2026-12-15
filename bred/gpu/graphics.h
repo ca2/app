@@ -69,8 +69,8 @@ namespace gpu
       //::gpu::context_lease & context_lease();
       
       /// @brief Can be called more than once per before calling end_draw
-      /// @param pimageTarget 
-      /// @param rectangleFrame 
+      /// @param pimageTarget Target image.
+      /// @param rectangleFrame Frame rectangle.
       void begin_draw(bool bExternalRendering, ::user::interaction * puserinteraction, const ::i32_rectangle & rectangleFrame, ::image::image * pimageTarget = nullptr) override;
 
       /// @brief Can be called just once after begin_draw

@@ -10,9 +10,6 @@
     <Filter Include="Source Files\Source Files\Plugins">
       <UniqueIdentifier>{b79b7d28-ba53-471d-951a-1c570a18eb05}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{e9f43053-49f3-4902-a5fd-ca51d4230e8d}</UniqueIdentifier>
-    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Source\FreeImage\PluginJPEG.cpp">

@@ -118,7 +118,7 @@ namespace apex
 
       }
       //else if (has_property("run"))
-      else if (prequest->m_ecommand == e_command_default_start)
+      else if (prequest->m_ecommand == e_command_kick_application)
       {
 
          if (!m_pservicehandler)

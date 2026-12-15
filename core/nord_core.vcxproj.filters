@@ -1,6 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
+    <Filter Include="Source Files\aura">
+      <UniqueIdentifier>{873d3777-a422-5b09-9255-870a2b278ce4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\aura\plugin">
+      <UniqueIdentifier>{ee655bd9-6e02-58e4-9143-77dc813c232b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\aura\node">
+      <UniqueIdentifier>{38e2e16d-0abd-508b-925e-e2781096184b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\aura\aura">
+      <UniqueIdentifier>{fdf9b1d4-9137-5a31-bb75-83efd91a8008}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\user\menu">
+      <UniqueIdentifier>{60e64bf2-a5e1-57ed-8558-c4fa21090ccc}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\user\experience">
+      <UniqueIdentifier>{ea902cbd-4b35-5ff9-9fb8-8a2ec6df755c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\html\user">
+      <UniqueIdentifier>{bde14cf4-c32d-5caa-9aad-9c6aa6f7fc0d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\node">
+      <UniqueIdentifier>{24abe5d5-0d94-50bc-87e9-83e6335f28cd}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\node\android">
+      <UniqueIdentifier>{8cc7e70d-1071-5386-8235-16212e70bc45}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
     <ClCompile Include="platform.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -485,1034 +514,992 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="filesystem\userfs\userfs.h">
-      <Filter>Header Files\filesystem\userfs</Filter>
+      <Filter>Source Files\filesystem\userfs</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\userfs\userfs_document.h">
-      <Filter>Header Files\filesystem\userfs</Filter>
+      <Filter>Source Files\filesystem\userfs</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\userfs\userfs_userfs.h">
-      <Filter>Header Files\filesystem\userfs</Filter>
+      <Filter>Source Files\filesystem\userfs</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\userfs\userfs_list.h">
-      <Filter>Header Files\filesystem\userfs</Filter>
+      <Filter>Source Files\filesystem\userfs</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\userfs\userfs_list_data.h">
-      <Filter>Header Files\filesystem\userfs</Filter>
+      <Filter>Source Files\filesystem\userfs</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\userfs\userfs_list_item.h">
-      <Filter>Header Files\filesystem\userfs</Filter>
+      <Filter>Source Files\filesystem\userfs</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\userfs\userfs_list_item_array.h">
-      <Filter>Header Files\filesystem\userfs</Filter>
+      <Filter>Source Files\filesystem\userfs</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\userfs\userfs_main_impact.h">
-      <Filter>Header Files\filesystem\userfs</Filter>
+      <Filter>Source Files\filesystem\userfs</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\userfs\userfs_tree.h">
-      <Filter>Header Files\filesystem\userfs</Filter>
+      <Filter>Source Files\filesystem\userfs</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\userfs\userfs_item.h">
-      <Filter>Header Files\filesystem\userfs</Filter>
+      <Filter>Source Files\filesystem\userfs</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filehandler\filehandler.h">
-      <Filter>Header Files\filesystem\filehandler</Filter>
+      <Filter>Source Files\filesystem\filehandler</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filehandler\filehandler_handler.h">
-      <Filter>Header Files\filesystem\filehandler</Filter>
+      <Filter>Source Files\filesystem\filehandler</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filehandler\filehandler_library.h">
-      <Filter>Header Files\filesystem\filehandler</Filter>
+      <Filter>Source Files\filesystem\filehandler</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filehandler\filehandler_menu_library.h">
-      <Filter>Header Files\filesystem\filehandler</Filter>
+      <Filter>Source Files\filesystem\filehandler</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filehandler\filehandler_tree_interface.h">
-      <Filter>Header Files\filesystem\filehandler</Filter>
+      <Filter>Source Files\filesystem\filehandler</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filehandler\filehandler_item.h">
-      <Filter>Header Files\filesystem\filehandler</Filter>
+      <Filter>Source Files\filesystem\filehandler</Filter>
     </ClInclude>
     <ClInclude Include="aura\plugin\plugin.h">
-      <Filter>Header Files\aura\plugin</Filter>
+      <Filter>Source Files\aura\plugin</Filter>
     </ClInclude>
     <ClInclude Include="aura\plugin\plugin_gen.h">
-      <Filter>Header Files\aura\plugin</Filter>
+      <Filter>Source Files\aura\plugin</Filter>
     </ClInclude>
     <ClInclude Include="aura\plugin\plugin_history.h">
-      <Filter>Header Files\aura\plugin</Filter>
+      <Filter>Source Files\aura\plugin</Filter>
     </ClInclude>
     <ClInclude Include="aura\plugin\plugin_host_interaction.h">
-      <Filter>Header Files\aura\plugin</Filter>
+      <Filter>Source Files\aura\plugin</Filter>
     </ClInclude>
     <ClInclude Include="aura\plugin\plugin_instance.h">
-      <Filter>Header Files\aura\plugin</Filter>
+      <Filter>Source Files\aura\plugin</Filter>
     </ClInclude>
     <ClInclude Include="aura\plugin\plugin_plugin.h">
-      <Filter>Header Files\aura\plugin</Filter>
+      <Filter>Source Files\aura\plugin</Filter>
     </ClInclude>
     <ClInclude Include="aura\plugin\plugin_run_start_installer.h">
-      <Filter>Header Files\aura\plugin</Filter>
+      <Filter>Source Files\aura\plugin</Filter>
     </ClInclude>
     <ClInclude Include="aura\plugin\plugin_system.h">
-      <Filter>Header Files\aura\plugin</Filter>
+      <Filter>Source Files\aura\plugin</Filter>
     </ClInclude>
     <ClInclude Include="platform.h">
-      <Filter>Header Files</Filter>
+      <Filter>Source Files</Filter>
     </ClInclude>
     <ClInclude Include="aura\node\node.h">
-      <Filter>Header Files\aura\node</Filter>
+      <Filter>Source Files\aura\node</Filter>
     </ClInclude>
     <ClInclude Include="aura\aura\util1.h">
-      <Filter>Header Files\aura\aura</Filter>
+      <Filter>Source Files\aura\aura</Filter>
     </ClInclude>
     <ClInclude Include="aura\aura\types.h">
-      <Filter>Header Files\aura\aura</Filter>
+      <Filter>Source Files\aura\aura</Filter>
     </ClInclude>
     <ClInclude Include="aura\aura\theme.h">
-      <Filter>Header Files\aura\aura</Filter>
+      <Filter>Source Files\aura\aura</Filter>
     </ClInclude>
     <ClInclude Include="aura\aura\system.h">
-      <Filter>Header Files\aura\aura</Filter>
+      <Filter>Source Files\aura\aura</Filter>
     </ClInclude>
     <ClInclude Include="aura\aura\strn.h">
-      <Filter>Header Files\aura\aura</Filter>
+      <Filter>Source Files\aura\aura</Filter>
     </ClInclude>
     <ClInclude Include="aura\aura\std_pair.h">
-      <Filter>Header Files\aura\aura</Filter>
+      <Filter>Source Files\aura\aura</Filter>
     </ClInclude>
     <ClInclude Include="aura\aura\smart_pointer_query.h">
-      <Filter>Header Files\aura\aura</Filter>
+      <Filter>Source Files\aura\aura</Filter>
     </ClInclude>
     <ClInclude Include="aura\aura\session.h">
-      <Filter>Header Files\aura\aura</Filter>
+      <Filter>Source Files\aura\aura</Filter>
     </ClInclude>
     <ClInclude Include="aura\aura\run_start_installer.h">
-      <Filter>Header Files\aura\aura</Filter>
+      <Filter>Source Files\aura\aura</Filter>
     </ClInclude>
     <ClInclude Include="aura\aura\progress_interface.h">
-      <Filter>Header Files\aura\aura</Filter>
+      <Filter>Source Files\aura\aura</Filter>
     </ClInclude>
     <ClInclude Include="aura\aura\process_data.h">
-      <Filter>Header Files\aura\aura</Filter>
+      <Filter>Source Files\aura\aura</Filter>
     </ClInclude>
     <ClInclude Include="aura\aura\plane.h">
-      <Filter>Header Files\aura\aura</Filter>
+      <Filter>Source Files\aura\aura</Filter>
     </ClInclude>
     <ClInclude Include="aura\aura\patch.h">
-      <Filter>Header Files\aura\aura</Filter>
+      <Filter>Source Files\aura\aura</Filter>
     </ClInclude>
     <ClInclude Include="aura\aura\os_history.h">
-      <Filter>Header Files\aura\aura</Filter>
+      <Filter>Source Files\aura\aura</Filter>
     </ClInclude>
     <ClInclude Include="aura\aura\muldiv32.h">
-      <Filter>Header Files\aura\aura</Filter>
+      <Filter>Source Files\aura\aura</Filter>
     </ClInclude>
     <ClInclude Include="aura\aura\match.h">
-      <Filter>Header Files\aura\aura</Filter>
+      <Filter>Source Files\aura\aura</Filter>
     </ClInclude>
     <ClInclude Include="aura\aura\main.h">
-      <Filter>Header Files\aura\aura</Filter>
+      <Filter>Source Files\aura\aura</Filter>
     </ClInclude>
     <ClInclude Include="aura\aura\logic.h">
-      <Filter>Header Files\aura\aura</Filter>
+      <Filter>Source Files\aura\aura</Filter>
     </ClInclude>
     <ClInclude Include="aura\aura\library.h">
-      <Filter>Header Files\aura\aura</Filter>
+      <Filter>Source Files\aura\aura</Filter>
     </ClInclude>
     <ClInclude Include="aura\aura\less.h">
-      <Filter>Header Files\aura\aura</Filter>
+      <Filter>Source Files\aura\aura</Filter>
     </ClInclude>
     <ClInclude Include="aura\aura\iterator.h">
-      <Filter>Header Files\aura\aura</Filter>
+      <Filter>Source Files\aura\aura</Filter>
     </ClInclude>
     <ClInclude Include="aura\aura\insert_iterator.h">
-      <Filter>Header Files\aura\aura</Filter>
+      <Filter>Source Files\aura\aura</Filter>
     </ClInclude>
     <ClInclude Include="aura\aura\history.h">
-      <Filter>Header Files\aura\aura</Filter>
+      <Filter>Source Files\aura\aura</Filter>
     </ClInclude>
     <ClInclude Include="aura\aura\document_manager_container.h">
-      <Filter>Header Files\aura\aura</Filter>
+      <Filter>Source Files\aura\aura</Filter>
     </ClInclude>
     <ClInclude Include="aura\aura\debug.h">
-      <Filter>Header Files\aura\aura</Filter>
+      <Filter>Source Files\aura\aura</Filter>
     </ClInclude>
     <ClInclude Include="aura\aura\core1.h">
-      <Filter>Header Files\aura\aura</Filter>
+      <Filter>Source Files\aura\aura</Filter>
     </ClInclude>
     <ClInclude Include="aura\aura\constraint.h">
-      <Filter>Header Files\aura\aura</Filter>
+      <Filter>Source Files\aura\aura</Filter>
     </ClInclude>
     <ClInclude Include="aura\aura\const.h">
-      <Filter>Header Files\aura\aura</Filter>
+      <Filter>Source Files\aura\aura</Filter>
     </ClInclude>
     <ClInclude Include="aura\aura\bstr.h">
-      <Filter>Header Files\aura\aura</Filter>
+      <Filter>Source Files\aura\aura</Filter>
     </ClInclude>
     <ClInclude Include="aura\aura\back_insert_iterator.h">
-      <Filter>Header Files\aura\aura</Filter>
+      <Filter>Source Files\aura\aura</Filter>
     </ClInclude>
     <ClInclude Include="aura\aura\application.h">
-      <Filter>Header Files\aura\aura</Filter>
+      <Filter>Source Files\aura\aura</Filter>
     </ClInclude>
     <ClInclude Include="aura\aura\_impl.h">
-      <Filter>Header Files\aura\aura</Filter>
+      <Filter>Source Files\aura\aura</Filter>
     </ClInclude>
     <ClInclude Include="aura\aura\_.h">
-      <Filter>Header Files\aura\aura</Filter>
+      <Filter>Source Files\aura\aura</Filter>
     </ClInclude>
     <ClInclude Include="user\user\_.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\_impl.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\_interaction_impl.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\00.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\button.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\check_box.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\color_combo_box.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\combo_box.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\list_box.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\composition_imm_client.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\control_bar.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\control_ddx_dbflags.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\control_property.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\data_exchange.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\document.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\document_data_map.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\document_manager.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\edit_plain_text_impact.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\elastic_slider.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\font_combo_box.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\font_list.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\form_callback.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\form_control.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\form_document.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\form_list.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\form_list_impact.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\form_mesh.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\form_update_hint.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\form_impact.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\form_window.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\frame_window.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\image_manager.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\imm_client.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\impact.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\impact_creator.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\impact_host.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\impact_system.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\impact_update.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\impact_update_hint.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\inline.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\keyboard_layout_cfg.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\list.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\list_cache.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\list_column.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\list_column_array.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\list_data.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\list_header.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\list_item.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\list_impact.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\main_frame.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\margin.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\mesh.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\mesh_cache.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\mesh_cache_interface.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\mesh_data.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\mesh_item.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\multiple_document_template.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\network_configuration.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\notification_area.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\notify_icon.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\notify_icon_listener.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\notify_icon_mm.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\notify_icon_mm_bridge.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\orto_button.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\picture.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\picture_interaction.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\plain_edit.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\plain_text_data.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\progress.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\schema_button.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\schema_composite.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\schema_menu.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\server.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\shell.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\shell_android.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\shell_ios.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\shell_linux.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\shell_macos.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\shell_uwp.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\shell_windows.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\simple_impact.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\single_document_template.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\slider.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\split_bar.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\split_layout.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\split_impact.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\static_control.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\statusbar.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\step_slider.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\still.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\tab.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\tab_callback.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\tab_impact.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\toggle_switch.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\tool_command.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\tool_tip_tool.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\tool_tip_window.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\tool_window.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\toolbar.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\toolbar_control.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\tree.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\tree_data.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\user.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\wait_cursor.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\xfplayer_impact_line.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\xfplayer_impact_line_selection.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\user\xfplayer_impact_lines.h">
-      <Filter>Header Files\user\user</Filter>
+      <Filter>Source Files\user\user</Filter>
     </ClInclude>
     <ClInclude Include="user\userex\_.h">
-      <Filter>Header Files\user\userex</Filter>
+      <Filter>Source Files\user\userex</Filter>
     </ClInclude>
     <ClInclude Include="user\userex\color_impact.h">
-      <Filter>Header Files\user\userex</Filter>
+      <Filter>Source Files\user\userex</Filter>
     </ClInclude>
     <ClInclude Include="user\userex\const.h">
-      <Filter>Header Files\user\userex</Filter>
+      <Filter>Source Files\user\userex</Filter>
     </ClInclude>
     <ClInclude Include="user\userex\dialog.h">
-      <Filter>Header Files\user\userex</Filter>
+      <Filter>Source Files\user\userex</Filter>
     </ClInclude>
     <ClInclude Include="user\userex\error_dialog.h">
-      <Filter>Header Files\user\userex</Filter>
+      <Filter>Source Files\user\userex</Filter>
     </ClInclude>
     <ClInclude Include="user\userex\font_format_tool.h">
-      <Filter>Header Files\user\userex</Filter>
+      <Filter>Source Files\user\userex</Filter>
     </ClInclude>
     <ClInclude Include="user\userex\font_impact.h">
-      <Filter>Header Files\user\userex</Filter>
+      <Filter>Source Files\user\userex</Filter>
     </ClInclude>
     <ClInclude Include="user\userex\form_child_frame.h">
-      <Filter>Header Files\user\userex</Filter>
+      <Filter>Source Files\user\userex</Filter>
     </ClInclude>
     <ClInclude Include="user\userex\form_document.h">
-      <Filter>Header Files\user\userex</Filter>
+      <Filter>Source Files\user\userex</Filter>
     </ClInclude>
     <ClInclude Include="user\userex\form_frame.h">
-      <Filter>Header Files\user\userex</Filter>
+      <Filter>Source Files\user\userex</Filter>
     </ClInclude>
     <ClInclude Include="user\userex\form_impact.h">
-      <Filter>Header Files\user\userex</Filter>
+      <Filter>Source Files\user\userex</Filter>
     </ClInclude>
     <ClInclude Include="user\userex\home_impact.h">
-      <Filter>Header Files\user\userex</Filter>
+      <Filter>Source Files\user\userex</Filter>
     </ClInclude>
     <ClInclude Include="user\userex\impact_host.h">
-      <Filter>Header Files\user\userex</Filter>
+      <Filter>Source Files\user\userex</Filter>
     </ClInclude>
     <ClInclude Include="user\userex\keyboard_layout.h">
-      <Filter>Header Files\user\userex</Filter>
+      <Filter>Source Files\user\userex</Filter>
     </ClInclude>
     <ClInclude Include="user\userex\menu_document.h">
-      <Filter>Header Files\user\userex</Filter>
+      <Filter>Source Files\user\userex</Filter>
     </ClInclude>
     <ClInclude Include="user\userex\menu_frame.h">
-      <Filter>Header Files\user\userex</Filter>
+      <Filter>Source Files\user\userex</Filter>
     </ClInclude>
     <ClInclude Include="user\userex\menu_impact.h">
-      <Filter>Header Files\user\userex</Filter>
+      <Filter>Source Files\user\userex</Filter>
     </ClInclude>
     <ClInclude Include="user\userex\message_box.h">
-      <Filter>Header Files\user\userex</Filter>
+      <Filter>Source Files\user\userex</Filter>
     </ClInclude>
     <ClInclude Include="user\userex\mini_dock_frame_window.h">
-      <Filter>Header Files\user\userex</Filter>
+      <Filter>Source Files\user\userex</Filter>
     </ClInclude>
     <ClInclude Include="user\userex\pane_split_impact.h">
-      <Filter>Header Files\user\userex</Filter>
+      <Filter>Source Files\user\userex</Filter>
     </ClInclude>
     <ClInclude Include="user\userex\pane_tab_impact.h">
-      <Filter>Header Files\user\userex</Filter>
+      <Filter>Source Files\user\userex</Filter>
     </ClInclude>
     <ClInclude Include="user\userex\pane_impact.h">
-      <Filter>Header Files\user\userex</Filter>
+      <Filter>Source Files\user\userex</Filter>
     </ClInclude>
     <ClInclude Include="user\userex\property_page.h">
-      <Filter>Header Files\user\userex</Filter>
+      <Filter>Source Files\user\userex</Filter>
     </ClInclude>
     <ClInclude Include="user\userex\property_sheet.h">
-      <Filter>Header Files\user\userex</Filter>
+      <Filter>Source Files\user\userex</Filter>
     </ClInclude>
     <ClInclude Include="user\userex\split_impact.h">
-      <Filter>Header Files\user\userex</Filter>
+      <Filter>Source Files\user\userex</Filter>
     </ClInclude>
     <ClInclude Include="user\userex\top_edit_impact.h">
-      <Filter>Header Files\user\userex</Filter>
+      <Filter>Source Files\user\userex</Filter>
     </ClInclude>
     <ClInclude Include="user\userex\top_toggle_impact.h">
-      <Filter>Header Files\user\userex</Filter>
+      <Filter>Source Files\user\userex</Filter>
     </ClInclude>
     <ClInclude Include="user\userex\top_impact.h">
-      <Filter>Header Files\user\userex</Filter>
+      <Filter>Source Files\user\userex</Filter>
     </ClInclude>
     <ClInclude Include="user\userex\userex.h">
-      <Filter>Header Files\user\userex</Filter>
+      <Filter>Source Files\user\userex</Filter>
     </ClInclude>
     <ClInclude Include="user\userex\wait_message_dialog.h">
-      <Filter>Header Files\user\userex</Filter>
+      <Filter>Source Files\user\userex</Filter>
     </ClInclude>
     <ClInclude Include="user\simple\tree_impact.h">
-      <Filter>Header Files\user\simple</Filter>
+      <Filter>Source Files\user\simple</Filter>
     </ClInclude>
     <ClInclude Include="user\simple\toolbar.h">
-      <Filter>Header Files\user\simple</Filter>
+      <Filter>Source Files\user\simple</Filter>
     </ClInclude>
     <ClInclude Include="user\simple\tab_impact.h">
-      <Filter>Header Files\user\simple</Filter>
+      <Filter>Source Files\user\simple</Filter>
     </ClInclude>
     <ClInclude Include="user\simple\tab_control.h">
-      <Filter>Header Files\user\simple</Filter>
+      <Filter>Source Files\user\simple</Filter>
     </ClInclude>
     <ClInclude Include="user\simple\status_bar.h">
-      <Filter>Header Files\user\simple</Filter>
+      <Filter>Source Files\user\simple</Filter>
     </ClInclude>
     <ClInclude Include="user\simple\static.h">
-      <Filter>Header Files\user\simple</Filter>
+      <Filter>Source Files\user\simple</Filter>
     </ClInclude>
     <ClInclude Include="user\simple\simple_scroll_bar.h">
-      <Filter>Header Files\user\simple</Filter>
+      <Filter>Source Files\user\simple</Filter>
     </ClInclude>
     <ClInclude Include="user\simple\simple.h">
-      <Filter>Header Files\user\simple</Filter>
+      <Filter>Source Files\user\simple</Filter>
     </ClInclude>
     <ClInclude Include="user\simple\printer_list_impact.h">
-      <Filter>Header Files\user\simple</Filter>
+      <Filter>Source Files\user\simple</Filter>
     </ClInclude>
     <ClInclude Include="user\simple\pane_document.h">
-      <Filter>Header Files\user\simple</Filter>
+      <Filter>Source Files\user\simple</Filter>
     </ClInclude>
     <ClInclude Include="user\simple\mesh_data.h">
-      <Filter>Header Files\user\simple</Filter>
+      <Filter>Source Files\user\simple</Filter>
     </ClInclude>
     <ClInclude Include="user\simple\menu_bar.h">
-      <Filter>Header Files\user\simple</Filter>
+      <Filter>Source Files\user\simple</Filter>
     </ClInclude>
     <ClInclude Include="user\simple\main_frame.h">
-      <Filter>Header Files\user\simple</Filter>
+      <Filter>Source Files\user\simple</Filter>
     </ClInclude>
     <ClInclude Include="user\simple\list_impact.h">
-      <Filter>Header Files\user\simple</Filter>
+      <Filter>Source Files\user\simple</Filter>
     </ClInclude>
     <ClInclude Include="user\simple\list_header_control.h">
-      <Filter>Header Files\user\simple</Filter>
+      <Filter>Source Files\user\simple</Filter>
     </ClInclude>
     <ClInclude Include="user\simple\list_data.h">
-      <Filter>Header Files\user\simple</Filter>
+      <Filter>Source Files\user\simple</Filter>
     </ClInclude>
     <ClInclude Include="user\simple\list_control.h">
-      <Filter>Header Files\user\simple</Filter>
+      <Filter>Source Files\user\simple</Filter>
     </ClInclude>
     <ClInclude Include="user\simple\frame_window.h">
-      <Filter>Header Files\user\simple</Filter>
+      <Filter>Source Files\user\simple</Filter>
     </ClInclude>
     <ClInclude Include="user\simple\form_impact.h">
-      <Filter>Header Files\user\simple</Filter>
+      <Filter>Source Files\user\simple</Filter>
     </ClInclude>
     <ClInclude Include="user\simple\form_list_impact.h">
-      <Filter>Header Files\user\simple</Filter>
+      <Filter>Source Files\user\simple</Filter>
     </ClInclude>
     <ClInclude Include="user\simple\child_frame.h">
-      <Filter>Header Files\user\simple</Filter>
+      <Filter>Source Files\user\simple</Filter>
     </ClInclude>
     <ClInclude Include="user\simple\_impl.h">
-      <Filter>Header Files\user\simple</Filter>
+      <Filter>Source Files\user\simple</Filter>
     </ClInclude>
     <ClInclude Include="user\simple\_.h">
-      <Filter>Header Files\user\simple</Filter>
+      <Filter>Source Files\user\simple</Filter>
     </ClInclude>
     <ClInclude Include="user\menu\_.h">
-      <Filter>Header Files\user\menu</Filter>
+      <Filter>Source Files\user\menu</Filter>
     </ClInclude>
     <ClInclude Include="user\menu\button.h">
-      <Filter>Header Files\user\menu</Filter>
+      <Filter>Source Files\user\menu</Filter>
     </ClInclude>
     <ClInclude Include="user\menu\central.h">
-      <Filter>Header Files\user\menu</Filter>
+      <Filter>Source Files\user\menu</Filter>
     </ClInclude>
     <ClInclude Include="user\menu\list_impact.h">
-      <Filter>Header Files\user\menu</Filter>
+      <Filter>Source Files\user\menu</Filter>
     </ClInclude>
     <ClInclude Include="user\menu\list_window.h">
-      <Filter>Header Files\user\menu</Filter>
+      <Filter>Source Files\user\menu</Filter>
     </ClInclude>
     <ClInclude Include="user\experience\_.h">
-      <Filter>Header Files\user\experience</Filter>
+      <Filter>Source Files\user\experience</Filter>
     </ClInclude>
     <ClInclude Include="user\experience\_const.h">
-      <Filter>Header Files\user\experience</Filter>
+      <Filter>Source Files\user\experience</Filter>
     </ClInclude>
     <ClInclude Include="user\experience\button.h">
-      <Filter>Header Files\user\experience</Filter>
+      <Filter>Source Files\user\experience</Filter>
     </ClInclude>
     <ClInclude Include="user\experience\control_box.h">
-      <Filter>Header Files\user\experience</Filter>
+      <Filter>Source Files\user\experience</Filter>
     </ClInclude>
     <ClInclude Include="user\experience\department.h">
-      <Filter>Header Files\user\experience</Filter>
+      <Filter>Source Files\user\experience</Filter>
     </ClInclude>
     <ClInclude Include="user\experience\dock_manager.h">
-      <Filter>Header Files\user\experience</Filter>
+      <Filter>Source Files\user\experience</Filter>
     </ClInclude>
     <ClInclude Include="user\experience\experience.h">
-      <Filter>Header Files\user\experience</Filter>
+      <Filter>Source Files\user\experience</Filter>
     </ClInclude>
     <ClInclude Include="user\experience\frame.h">
-      <Filter>Header Files\user\experience</Filter>
+      <Filter>Source Files\user\experience</Filter>
     </ClInclude>
     <ClInclude Include="user\experience\frame_window.h">
-      <Filter>Header Files\user\experience</Filter>
+      <Filter>Source Files\user\experience</Filter>
     </ClInclude>
     <ClInclude Include="user\experience\menu_manager.h">
-      <Filter>Header Files\user\experience</Filter>
+      <Filter>Source Files\user\experience</Filter>
     </ClInclude>
     <ClInclude Include="user\experience\move_manager.h">
-      <Filter>Header Files\user\experience</Filter>
+      <Filter>Source Files\user\experience</Filter>
     </ClInclude>
     <ClInclude Include="user\experience\size_manager.h">
-      <Filter>Header Files\user\experience</Filter>
+      <Filter>Source Files\user\experience</Filter>
     </ClInclude>
     <ClInclude Include="user\databaseuser\_.h">
-      <Filter>Header Files\user\databaseuser</Filter>
+      <Filter>Source Files\user\databaseuser</Filter>
     </ClInclude>
     <ClInclude Include="user\databaseuser\key_mesh_data.h">
-      <Filter>Header Files\user\databaseuser</Filter>
+      <Filter>Source Files\user\databaseuser</Filter>
     </ClInclude>
     <ClInclude Include="user\databaseuser\mesh_data.h">
-      <Filter>Header Files\user\databaseuser</Filter>
+      <Filter>Source Files\user\databaseuser</Filter>
     </ClInclude>
     <ClInclude Include="user\account\account.h">
-      <Filter>Header Files\user\account</Filter>
+      <Filter>Source Files\user\account</Filter>
     </ClInclude>
     <ClInclude Include="user\account\account_dialog.h">
-      <Filter>Header Files\user\account</Filter>
+      <Filter>Source Files\user\account</Filter>
     </ClInclude>
     <ClInclude Include="user\account\account_login.h">
-      <Filter>Header Files\user\account</Filter>
+      <Filter>Source Files\user\account</Filter>
     </ClInclude>
     <ClInclude Include="user\account\account_simple_ui.h">
-      <Filter>Header Files\user\account</Filter>
+      <Filter>Source Files\user\account</Filter>
     </ClInclude>
     <ClInclude Include="user\account\simple_ui_style.h">
-      <Filter>Header Files\user\account</Filter>
+      <Filter>Source Files\user\account</Filter>
     </ClInclude>
     <ClInclude Include="user\account\impact.h">
-      <Filter>Header Files\user\account</Filter>
+      <Filter>Source Files\user\account</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\_.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\_data.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\_filemanager.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\_tree.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\aaa_want_to_erase_callback.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\aaa_want_to_erase_form_impact.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\aaa_want_to_erase_item_action.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\child_frame.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\component.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\const.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\context_menu.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\data.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\document.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\file_list.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\file_list_callback.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\file_properties_form.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\folder_list.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\folder_list_data.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\folder_list_impact.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\folder_selection_list_impact.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\form.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\form_child_frame.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\form_document.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\frame.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\fs_simple_list_impact.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\fs_simple_tree.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\fs_simple_impact.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\icon.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\iconoverlayer.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\impact.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\left_impact.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\main_frame.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\main_impact.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\operation.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\operation_child_frame.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\operation_document.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\operation_info_impact.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\operation_list_impact.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\operation_thread.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\operation_impact.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\path_impact.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\thumbnail.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\save_as_name_impact.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\tab_impact.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\tree.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\update_hint.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\impact.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="html\user\impact.h">
-      <Filter>Header Files\html\user</Filter>
+      <Filter>Source Files\html\user</Filter>
     </ClInclude>
     <ClInclude Include="html\user\frame.h">
-      <Filter>Header Files\html\user</Filter>
+      <Filter>Source Files\html\user</Filter>
     </ClInclude>
     <ClInclude Include="html\user\form_impact.h">
-      <Filter>Header Files\html\user</Filter>
+      <Filter>Source Files\html\user</Filter>
     </ClInclude>
     <ClInclude Include="html\user\form.h">
-      <Filter>Header Files\html\user</Filter>
+      <Filter>Source Files\html\user</Filter>
     </ClInclude>
     <ClInclude Include="html\user\document.h">
-      <Filter>Header Files\html\user</Filter>
+      <Filter>Source Files\html\user</Filter>
     </ClInclude>
     <ClInclude Include="html\user\child_frame.h">
-      <Filter>Header Files\html\user</Filter>
+      <Filter>Source Files\html\user</Filter>
     </ClInclude>
     <ClInclude Include="html\user\_user.h">
-      <Filter>Header Files\html\user</Filter>
+      <Filter>Source Files\html\user</Filter>
     </ClInclude>
     <ClInclude Include="html\user\_.h">
-      <Filter>Header Files\html\user</Filter>
+      <Filter>Source Files\html\user</Filter>
     </ClInclude>
     <ClInclude Include="node\android\_android.h">
-      <Filter>Header Files\node\android</Filter>
+      <Filter>Source Files\node\android</Filter>
     </ClInclude>
     <ClInclude Include="node\android\shell.h">
-      <Filter>Header Files\node\android</Filter>
+      <Filter>Source Files\node\android</Filter>
     </ClInclude>
     <ClInclude Include="platform\user.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\system.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\session.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="platform\application.h">
-      <Filter>Header Files\platform</Filter>
+      <Filter>Source Files\platform</Filter>
     </ClInclude>
     <ClInclude Include="user\userex\calculator_edit_impact.h">
-      <Filter>Header Files\user\userex</Filter>
+      <Filter>Source Files\user\userex</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\impact.h" />
     <ClInclude Include="filesystem\filemanager\save_as_impact.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\save_as_edit_impact.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="filesystem\filemanager\save_as_button_impact.h">
-      <Filter>Header Files\filesystem\filemanager</Filter>
+      <Filter>Source Files\filesystem\filemanager</Filter>
     </ClInclude>
     <ClInclude Include="user\rich_text\_.h">
-      <Filter>Header Files\user\rich_text</Filter>
+      <Filter>Source Files\user\rich_text</Filter>
     </ClInclude>
     <ClInclude Include="user\rich_text\_binary_stream.h">
-      <Filter>Header Files\user\rich_text</Filter>
+      <Filter>Source Files\user\rich_text</Filter>
     </ClInclude>
     <ClInclude Include="user\rich_text\_constant.h">
-      <Filter>Header Files\user\rich_text</Filter>
+      <Filter>Source Files\user\rich_text</Filter>
     </ClInclude>
     <ClInclude Include="user\rich_text\_impl.h">
-      <Filter>Header Files\user\rich_text</Filter>
+      <Filter>Source Files\user\rich_text</Filter>
     </ClInclude>
     <ClInclude Include="user\rich_text\box.h">
-      <Filter>Header Files\user\rich_text</Filter>
+      <Filter>Source Files\user\rich_text</Filter>
     </ClInclude>
     <ClInclude Include="user\rich_text\data.h">
-      <Filter>Header Files\user\rich_text</Filter>
+      <Filter>Source Files\user\rich_text</Filter>
     </ClInclude>
     <ClInclude Include="user\rich_text\edit.h">
-      <Filter>Header Files\user\rich_text</Filter>
+      <Filter>Source Files\user\rich_text</Filter>
     </ClInclude>
     <ClInclude Include="user\rich_text\edit_impl.h">
-      <Filter>Header Files\user\rich_text</Filter>
+      <Filter>Source Files\user\rich_text</Filter>
     </ClInclude>
     <ClInclude Include="user\rich_text\format.h">
-      <Filter>Header Files\user\rich_text</Filter>
+      <Filter>Source Files\user\rich_text</Filter>
     </ClInclude>
     <ClInclude Include="user\rich_text\format_host.h">
-      <Filter>Header Files\user\rich_text</Filter>
+      <Filter>Source Files\user\rich_text</Filter>
     </ClInclude>
     <ClInclude Include="user\rich_text\format_tool.h">
-      <Filter>Header Files\user\rich_text</Filter>
+      <Filter>Source Files\user\rich_text</Filter>
     </ClInclude>
     <ClInclude Include="user\rich_text\global.h">
-      <Filter>Header Files\user\rich_text</Filter>
+      <Filter>Source Files\user\rich_text</Filter>
     </ClInclude>
     <ClInclude Include="user\rich_text\layout.h">
-      <Filter>Header Files\user\rich_text</Filter>
+      <Filter>Source Files\user\rich_text</Filter>
     </ClInclude>
     <ClInclude Include="user\rich_text\line.h">
-      <Filter>Header Files\user\rich_text</Filter>
+      <Filter>Source Files\user\rich_text</Filter>
     </ClInclude>
     <ClInclude Include="user\rich_text\rich_text.h">
-      <Filter>Header Files\user\rich_text</Filter>
+      <Filter>Source Files\user\rich_text</Filter>
     </ClInclude>
     <ClInclude Include="user\rich_text\selection.h">
-      <Filter>Header Files\user\rich_text</Filter>
+      <Filter>Source Files\user\rich_text</Filter>
     </ClInclude>
     <ClInclude Include="user\rich_text\span.h">
-      <Filter>Header Files\user\rich_text</Filter>
+      <Filter>Source Files\user\rich_text</Filter>
     </ClInclude>
     <ClInclude Include="user\rich_text\text_format.h">
-      <Filter>Header Files\user\rich_text</Filter>
+      <Filter>Source Files\user\rich_text</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <Filter Include="Header Files">
-      <UniqueIdentifier>{b5708f70-da76-4e59-8ab1-78491eb46632}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\user">
-      <UniqueIdentifier>{c8d6e7b5-8ebc-4d88-900a-71299a456094}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\user\simple">
-      <UniqueIdentifier>{3006fce3-c296-46ab-83a0-80013be4ae2d}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\user\userex">
-      <UniqueIdentifier>{3d7d18be-62cd-40f9-8f1e-6b1c8e36c295}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\user\menu">
-      <UniqueIdentifier>{2331a1ff-9e4a-4060-bfaa-2990612b1d5b}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\user\user">
-      <UniqueIdentifier>{779a20ed-f5b5-48c4-b9ea-b08b5114fb3f}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\user\experience">
-      <UniqueIdentifier>{011c6183-9b1a-4c72-8b6a-b4b780fd6c3c}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\filesystem">
-      <UniqueIdentifier>{129b05ae-8043-41ee-9185-bfc145fb3ffa}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\filesystem\filemanager">
-      <UniqueIdentifier>{6aadc1b7-67e3-476a-8a2a-a796e2fbd41f}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\filesystem\userfs">
-      <UniqueIdentifier>{ab5dcac6-e5fb-46a5-a821-da362421fcb6}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\filesystem\filehandler">
-      <UniqueIdentifier>{c8b61747-0896-4209-8c64-d39c3faa2020}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\aura">
-      <UniqueIdentifier>{419b7e39-5919-4e23-9241-a94f418624ca}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\aura\plugin">
-      <UniqueIdentifier>{f8ea19b3-628f-4d27-b90e-f979e7a7cf6c}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\aura\aura">
-      <UniqueIdentifier>{b0bcd86a-d789-47ff-82e6-f4bcc91276a2}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files">
       <UniqueIdentifier>{64996864-2477-4c39-9fe9-080783d20ff0}</UniqueIdentifier>
     </Filter>
@@ -1540,17 +1527,8 @@
     <Filter Include="Source Files\filesystem\filehandler">
       <UniqueIdentifier>{476730ad-42ff-4f92-8159-1f05842a5ad7}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\user\databaseuser">
-      <UniqueIdentifier>{beee4451-034d-4089-a662-f6bb5852516d}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\user\account">
       <UniqueIdentifier>{dd5f19b8-d041-4d3d-a174-ba75ed271064}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\user\account">
-      <UniqueIdentifier>{8b0dcb1c-8e37-4f97-b014-55228bac8934}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\aura\node">
-      <UniqueIdentifier>{81e0d155-7aa9-45f7-82cb-cc539d4ce748}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\html">
       <UniqueIdentifier>{eda1b021-121a-420b-b2fa-83eea1768f00}</UniqueIdentifier>
@@ -1561,26 +1539,11 @@
     <Filter Include="Source Files\user\rich_text">
       <UniqueIdentifier>{42f034f7-8e0d-4c63-af7f-3d8fb6466eee}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\html">
-      <UniqueIdentifier>{45f51571-9c6d-43e6-b63a-7bb01119a62b}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\html\user">
-      <UniqueIdentifier>{321832c5-8ccf-4d3b-a415-035b0d9786bd}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\user\userpresence">
       <UniqueIdentifier>{607820e2-3a53-4e44-9f70-ab9fc7a5501c}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\node">
-      <UniqueIdentifier>{abbaa03b-b439-439d-bd13-f638bd0aa90d}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\node\android">
-      <UniqueIdentifier>{1f913882-ee56-411f-b15f-c956a0857f05}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\platform">
       <UniqueIdentifier>{45dc04e7-0ede-4ebb-b7eb-191e2b083d9d}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\platform">
-      <UniqueIdentifier>{736361af-d961-4100-94a9-f93803e078ec}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\operating_system">
       <UniqueIdentifier>{ed4d7f3c-0729-4578-bd20-ab48dad973d9}</UniqueIdentifier>
@@ -1590,9 +1553,6 @@
     </Filter>
     <Filter Include="Source Files\html\hi5">
       <UniqueIdentifier>{1ead309b-79a9-46b6-923e-e1e460574bb8}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Header Files\user\rich_text">
-      <UniqueIdentifier>{82349d8e-dbf8-4a50-b176-96265003b041}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source Files\graphics">
       <UniqueIdentifier>{43ec78c5-44ff-4c58-9bbe-42d720a381b9}</UniqueIdentifier>

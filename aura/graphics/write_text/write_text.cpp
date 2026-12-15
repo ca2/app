@@ -41,7 +41,7 @@ namespace write_text
 
       defer_create_synchronization();
 
-      //m_pparticleFontTextMapSynchronization = node()->create_mutex();
+      //m_pparticleFontTextMapSynchronization = create_newø<::parallelization::mutex>();
 
 #ifdef __ANDROID__
 

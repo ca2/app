@@ -34,6 +34,10 @@ namespace api_ca2
 
       defer_create_synchronization();
       m_uAuthenticationAttempt = 0;
+      m_bProbingProviders = false;
+      m_bLandingTabOpen = false;
+      m_bLandingNavigatedToProvider = false;
+      m_bLandingTabClosed = false;
 
    }
 
@@ -69,8 +73,16 @@ namespace api_ca2
       m_bAuthenticated = false;
       m_bAuthenticating = false;
       m_bWaitingResponseFromUser = false;
+      m_bProbingProviders = false;
+      m_bLandingTabOpen = false;
+      m_bLandingNavigatedToProvider = false;
+      m_bLandingTabClosed = false;
       m_strState.empty();
       m_strAppLogin.empty();
+      m_strAccountFallbackUrl.empty();
+      m_strProvidersState.empty();
+      m_strProvidersMessage.empty();
+      m_payloadProviders.unset();
       m_strToken.empty();
       m_happeningResponse.set_happening();
       // Clear the saved token as well as appstate/applogin credentials.
@@ -114,6 +126,14 @@ namespace api_ca2
             m_bWaitingResponseFromUser = true;
             m_bAuthenticating = true;
             m_timeAuthenticationStarted.Now();
+            m_timeLastActivity.Now();
+            m_bLandingTabOpen = false;
+            m_bLandingNavigatedToProvider = false;
+            m_bLandingTabClosed = false;
+            m_bProbingProviders = false;
+            m_strProvidersState = "checking";
+            m_strProvidersMessage = "Connecting to ca2.site to prepare sign-in options.";
+            m_payloadProviders.unset();
             ++m_uAuthenticationAttempt;
             bOwner = true;
          }
@@ -135,40 +155,75 @@ namespace api_ca2
                throw ::exception(error_failed);
             }
             m_strState = system()->mathematics()->random_alphanumeric(64);
-            string strUrl = ::string("http://ca2.site/account/?platform=" PLATFORM_STRING);
-            strUrl += "&applogin=" + ::url::encode(m_strAppLogin);
-            strUrl += "&appstate=" + ::url::encode(m_strState);
+            string strAccountUrl = ::string("https://ca2.site/account/?platform=" PLATFORM_STRING);
+            strAccountUrl += "&applogin=" + ::url::encode(m_strAppLogin);
+            strAccountUrl += "&appstate=" + ::url::encode(m_strState);
+            m_strAccountFallbackUrl = strAccountUrl;
+#ifdef APPLE_IOS
+            string strUrl = strAccountUrl;
+#else
+            string strUrl = m_strAppLogin + "login?appstate=" + ::url::encode(m_strState);
+#endif
             m_phyperlinkPreLoginScreen = create_newø <::hyperlink >();
             m_phyperlinkPreLoginScreen->m_strLink = strUrl;
             m_phyperlinkPreLoginScreen->m_strBrowserAccount = m_strBrowserAccount;
             m_timeLastNotifyOnPreLoginScreen.Now();
+            m_timeLastActivity.Now();
             information() << "ca2_auth: browser_open app=" << get_app()->m_strAppId;
             auto phyperlink = m_phyperlinkPreLoginScreen;
             lock.unlock();
+#ifndef APPLE_IOS
+            start_provider_probe(uAttempt);
+#endif
             phyperlink->run();
          }
 
          while (::task_get_run())
          {
             m_happeningResponse.wait(1_s);
-            _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
-            if (uAttempt != m_uAuthenticationAttempt)
+            bool bShouldRetryProbe = false;
             {
-               throw ::exception(error_failed);
-            }
-            if (!m_bWaitingResponseFromUser)
-            {
-               if (m_bAuthenticated && m_strToken.has_character())
+               _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+               if (uAttempt != m_uAuthenticationAttempt)
                {
-                  return;
+                  throw ::exception(error_failed);
                }
-               throw ::exception(error_failed);
+               if (!m_bWaitingResponseFromUser)
+               {
+                  if (m_bAuthenticated && m_strToken.has_character())
+                  {
+                     return;
+                  }
+                  throw ::exception(error_failed);
+               }
+               if (m_bLandingTabClosed && !m_bLandingNavigatedToProvider)
+               {
+                  information() << "ca2_auth: landing_tab_closed app=" << get_app()->m_strAppId;
+                  throw ::exception(error_failed);
+               }
+               bool bLandingActive = m_bLandingTabOpen && m_timeLastLandingHeartbeat.elapsed() < 15_s;
+               if (bLandingActive)
+               {
+                  m_timeLastActivity.Now();
+                  class ::time timeProbeInterval = (m_strProvidersState == "ready") ? 15_s : 10_s;
+                  if (!m_bProbingProviders && m_timeLastProviderProbe.elapsed() >= timeProbeInterval)
+                  {
+                     bShouldRetryProbe = true;
+                  }
+               }
+               else
+               {
+                  // Timeout only when no local landing tab is actively open.
+                  if (m_timeLastActivity.elapsed() >= 5_min)
+                  {
+                     information() << "ca2_auth: timeout app=" << get_app()->m_strAppId;
+                     throw ::exception(error_timeout);
+                  }
+               }
             }
-            // A missing heartbeat is not permission to open another tab.
-            if (m_timeAuthenticationStarted.elapsed() >= 5_min)
+            if (bShouldRetryProbe)
             {
-               information() << "ca2_auth: timeout app=" << get_app()->m_strAppId;
-               throw ::exception(error_timeout);
+               start_provider_probe(uAttempt);
             }
          }
          throw_exit_exception();
@@ -182,6 +237,9 @@ namespace api_ca2
             {
                m_bWaitingResponseFromUser = false;
                m_bAuthenticating = false;
+               m_bLandingTabOpen = false;
+               m_bLandingNavigatedToProvider = false;
+               m_bLandingTabClosed = false;
                m_strState.empty();
                m_happeningResponse.set_happening();
                information() << "ca2_auth: attempt_finished app=" << get_app()->m_strAppId;
@@ -296,6 +354,152 @@ namespace api_ca2
 
          }
 
+         if (strScript == m_strScriptLogin)
+         {
+            psocket->outheader("cache-control") = "private, no-store";
+            psocket->outheader("connection") = "close";
+
+            string strAppState = ::url::get_parameter(scopedstrUrl, "appstate");
+
+            _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+            string strAppId = get_app()->m_strAppId;
+            string strAppName = get_app()->application_title();
+            string strAppIcon;
+            try
+            {
+               auto memoryIcon = get_app()->file()->as_memory("matter://main/icon.png");
+               strAppIcon = memoryIcon.to_base64();
+            }
+            catch (...)
+            {
+            }
+
+            if (m_bAuthenticated && m_strToken.has_character())
+            {
+               strHtml = html_page::message_page(
+                  "Login successful",
+                  "ca2 account",
+                  "Login successful",
+                  "The login process has completed successfully.",
+                  "You can return to the application.",
+                  true, strAppId, strAppName, strAppIcon);
+               return ::success;
+            }
+
+            if (!m_bWaitingResponseFromUser || strAppState != m_strState)
+            {
+               strHtml = html_page::message_page(
+                  "Authentication expired",
+                  "ca2 account",
+                  "Sign-in link expired",
+                  "This authentication attempt is no longer pending.",
+                  "Return to the application and start sign-in again.",
+                  false, strAppId, strAppName, strAppIcon);
+               return ::success;
+            }
+
+            m_bLandingTabOpen = true;
+            m_bLandingTabClosed = false;
+            m_timeLastLandingHeartbeat.Now();
+            m_timeLastActivity.Now();
+
+            strHtml = html_page::landing_page(
+               strAppId,
+               strAppName,
+               strAppIcon,
+               strAppState,
+               m_strScriptAuthStatus,
+               m_strScriptAuthClosed,
+               m_strAccountFallbackUrl);
+
+            return ::success;
+         }
+
+         if (strScript == m_strScriptAuthStatus)
+         {
+            psocket->outheader("content-type") = "application/json; charset=UTF-8";
+            psocket->outheader("cache-control") = "private, no-store";
+            psocket->outheader("connection") = "close";
+
+            string strAppState = ::url::get_parameter(scopedstrUrl, "appstate");
+            string strRetry = ::url::get_parameter(scopedstrUrl, "retry");
+
+            ::payload payloadStatus;
+            bool bTriggerProbe = false;
+            ::u64 uAttempt = 0;
+
+            {
+               _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+               if (m_bAuthenticated && m_strToken.has_character())
+               {
+                  payloadStatus["status"] = "authenticated";
+               }
+               else if (!m_bWaitingResponseFromUser || strAppState != m_strState)
+               {
+                  payloadStatus["status"] = "expired";
+               }
+               else
+               {
+                  m_bLandingTabOpen = true;
+                  m_bLandingTabClosed = false;
+                  m_timeLastLandingHeartbeat.Now();
+                  m_timeLastActivity.Now();
+
+                  if (strRetry == "1" && !m_bProbingProviders)
+                  {
+                     m_strProvidersState = "checking";
+                     m_strProvidersMessage = "Retrying connection to ca2.site...";
+                     bTriggerProbe = true;
+                     uAttempt = m_uAuthenticationAttempt;
+                  }
+
+                  payloadStatus["status"] = m_strProvidersState.has_character() ? m_strProvidersState : ::string("checking");
+                  payloadStatus["message"] = m_strProvidersMessage;
+                  payloadStatus["account_url"] = m_strAccountFallbackUrl;
+                  if (m_payloadProviders.get_type() == e_type_payload_array)
+                  {
+                     payloadStatus["providers"] = m_payloadProviders;
+                  }
+               }
+            }
+
+            if (bTriggerProbe)
+            {
+               start_provider_probe(uAttempt);
+            }
+
+            strHtml = payloadStatus.get_network_payload();
+            return ::success;
+         }
+
+         if (strScript == m_strScriptAuthClosed)
+         {
+            psocket->outheader("cache-control") = "private, no-store";
+            psocket->outheader("connection") = "close";
+
+            string strAppState = ::url::get_parameter(scopedstrUrl, "appstate");
+            string strNavigated = ::url::get_parameter(scopedstrUrl, "navigated");
+
+            _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+            if (m_bWaitingResponseFromUser && strAppState == m_strState)
+            {
+               m_bLandingTabOpen = false;
+               m_timeLastActivity.Now();
+               if (strNavigated == "1")
+               {
+                  m_bLandingNavigatedToProvider = true;
+               }
+               else if (!m_bLandingNavigatedToProvider)
+               {
+                  m_bLandingTabClosed = true;
+                  m_happeningResponse.set_happening();
+               }
+            }
+
+            strHtml = "ok";
+            return ::success;
+         }
+
          if (strScript == m_strScriptNotifyOnPreLoginScreen)
          {
 
@@ -333,7 +537,7 @@ namespace api_ca2
       }
 
       if (!m_bWaitingResponseFromUser || strAppState != m_strState
-         || m_timeAuthenticationStarted.elapsed() >= 5_min)
+         || m_timeLastActivity.elapsed() >= 5_min)
       {
          strHtml = html_page::message_page(
             "Authentication expired",
@@ -406,6 +610,9 @@ namespace api_ca2
       // The caller owns failure recovery; the callback must not release it.
       m_bWaitingResponseFromUser = false;
       m_bAuthenticating = false;
+      m_bLandingTabOpen = false;
+      m_bLandingNavigatedToProvider = false;
+      m_bLandingTabClosed = false;
       m_strState.empty();
       try
       {
@@ -531,9 +738,21 @@ namespace api_ca2
 
       string strAppId = papp->m_strAppId;
 
+      papp->networking_application()->add_handler(strAppId + "/login", this);
+
+      papp->networking_application()->add_handler(strAppId + "/auth_status", this);
+
+      papp->networking_application()->add_handler(strAppId + "/auth_closed", this);
+
       papp->networking_application()->add_handler(strAppId + "/redirect", this);
 
       papp->networking_application()->add_handler(strAppId + "/notify_on_pre_login_screen", this);
+
+      m_strScriptLogin = "/" + strAppId + "/login";
+
+      m_strScriptAuthStatus = "/" + strAppId + "/auth_status";
+
+      m_strScriptAuthClosed = "/" + strAppId + "/auth_closed";
 
       m_strScriptNotifyOnPreLoginScreen = "/" + strAppId + "/notify_on_pre_login_screen";
 
@@ -554,6 +773,118 @@ namespace api_ca2
 
 #endif
 
+   }
+
+
+   void api::start_provider_probe(::u64 uAttempt)
+   {
+      {
+         _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+         if (uAttempt != m_uAuthenticationAttempt || !m_bWaitingResponseFromUser || m_bProbingProviders)
+         {
+            return;
+         }
+         m_bProbingProviders = true;
+         m_timeLastProviderProbe.Now();
+      }
+
+      ::pointer<api> hold = this;
+      fork([hold, uAttempt]()
+      {
+         hold->probe_providers_once(uAttempt);
+      });
+   }
+
+
+   void api::probe_providers_once(::u64 uAttempt)
+   {
+      string strAppLogin;
+      string strAppState;
+      {
+         _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+         if (uAttempt != m_uAuthenticationAttempt || !m_bWaitingResponseFromUser)
+         {
+            m_bProbingProviders = false;
+            return;
+         }
+         strAppLogin = m_strAppLogin;
+         strAppState = m_strState;
+      }
+
+      string strProvidersUrl = ::string("https://ca2.site/account/providers?platform=" PLATFORM_STRING);
+      strProvidersUrl += "&applogin=" + ::url::encode(strAppLogin);
+      strProvidersUrl += "&appstate=" + ::url::encode(strAppState);
+
+      ::property_set set;
+      set["raw_http"] = true;
+      set["disable_common_name_cert_check"] = true;
+      set["timeout"] = 8_s;
+
+      bool bReady = false;
+      ::payload payloadProviders;
+      string strAccountUrl;
+      string strMessage;
+
+      try
+      {
+         string strResponse;
+         http()->get(strResponse, strProvidersUrl, set);
+         ::i32 iStatus = set["http_status_code"].as_i32();
+         if (iStatus == 200 && strResponse.has_character())
+         {
+            ::payload payloadParsed;
+            payloadParsed.parse_network_payload(strResponse);
+            if (payloadParsed["ok"].as_bool() && payloadParsed.has_property("providers"))
+            {
+               payloadProviders = payloadParsed["providers"];
+               strAccountUrl = payloadParsed["account_url"];
+               bReady = true;
+            }
+            else
+            {
+               strMessage = "ca2.site sign-in providers are currently unavailable. Retrying automatically...";
+            }
+         }
+         else if (iStatus == 404)
+         {
+            // Older ca2.site deployment without /account/providers: fall back to direct /account/ link.
+            bReady = true;
+            strMessage = "Continue to ca2.site to sign in.";
+         }
+         else
+         {
+            strMessage = "ca2.site is currently unreachable or restarting. Retrying automatically...";
+         }
+      }
+      catch (...)
+      {
+         strMessage = "ca2.site is currently unreachable or restarting. Retrying automatically...";
+      }
+
+      _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      m_bProbingProviders = false;
+      m_timeLastProviderProbe.Now();
+      if (uAttempt != m_uAuthenticationAttempt || !m_bWaitingResponseFromUser)
+      {
+         return;
+      }
+
+      if (bReady)
+      {
+         m_strProvidersState = "ready";
+         m_strProvidersMessage = strMessage.has_character() ? strMessage : ::string("Choose a sign-in provider to continue.");
+         m_payloadProviders = payloadProviders;
+         if (strAccountUrl.has_character())
+         {
+            m_strAccountFallbackUrl = strAccountUrl;
+         }
+      }
+      else
+      {
+         m_strProvidersState = "offline";
+         m_strProvidersMessage = strMessage;
+         m_payloadProviders.unset();
+      }
    }
 
 

@@ -96,6 +96,7 @@ namespace sockets_bsd
 
       /** add base_socket instance to base_socket map_base. Removal is always automatic. */
       void restart_socket(SOCKET socket) override;
+      void replace_hostname_connect_socket(SOCKET oldsocket, SOCKET newsocket);
 
       //void add(const ::sockets::socket_pointer & psocket) override;
       void add(::sockets::base_socket * psocket) override;

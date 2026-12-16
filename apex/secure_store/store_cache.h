@@ -15,10 +15,12 @@ namespace secure_store
       string m_packageUrl;
       string m_origin;
       string m_cacheKey;
+      ::file::path m_storeRoot;
 
       void run() override;
       virtual bool authorize() = 0;
       virtual bool purge() = 0;
+      virtual void log_event(const ::scoped_string & scopedstrMessage);
 
    protected:
       string marker();
@@ -27,5 +29,6 @@ namespace secure_store
       bool verify(const string_array_base & entries, bool direct);
       bool commit(const ::file::path & path, const string & value);
       bool publish();
+      bool publish_target(const ::file::path & root, const ::file::path & state, const string & packageUrl);
    };
 }

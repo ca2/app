@@ -162,7 +162,6 @@ namespace dynamic_source
       //m_pathNetnodenetNet = path_system()->logical_path(m_pathBase / "netnodenet/net");
 
       m_pmutexShouldBuild = create_newø<::parallelization::mutex>();
-      m_pmutexBrowserPreparation = create_newø<::parallelization::mutex>();
       m_pmutexSession = create_newø<::parallelization::mutex>();
       m_pmutexOutLink = create_newø<::parallelization::mutex>();
       m_pmutexInLink = create_newø<::parallelization::mutex>();
@@ -184,8 +183,8 @@ namespace dynamic_source
 
       init1();
 
-      m_bPrepareBrowserCpp = get_app()->is_true("prepare_browser_cpp");
-      if (m_bPrepareBrowserCpp) start_browser_preparation();
+      // m_bPrepareBrowserCpp = get_app()->is_true("prepare_browser_cpp");
+      // if (m_bPrepareBrowserCpp) start_browser_preparation();
 
       //if (!estatus)
       //{
@@ -236,13 +235,6 @@ namespace dynamic_source
 
    void script_manager::destroy()
    {
-
-      {
-         synchronous_lock lock(m_pmutexBrowserPreparation);
-         if (m_pprocessBrowserBuilder)
-            m_pprocessBrowserBuilder->kill();
-         m_pprocessBrowserBuilder.release();
-      }
 
       m_pcache.defer_destroy_and_release();
 
@@ -343,104 +335,13 @@ namespace dynamic_source
    }
 
 
-   string script_manager::browser_build_command()
-   {
-      auto pathRoot = m_pathNetnodenet / "net";
-      auto pathBuilder = pathRoot / "tools/front-end/build.py";
-      if (!file()->exists(pathBuilder))
-         throw ::parsing_exception("Browser builder missing: tools/front-end/build.py");
-
-      string strPython = node()->get_environment_variable("NETNODE_BROWSER_PYTHON");
-      auto pathConfiguration = pathRoot / "tools/front-end/toolchain.local.json";
-      if (strPython.is_empty() && file()->exists(pathConfiguration))
-         strPython = file()->as_network_payload(pathConfiguration)["python"].as_string();
-      if (strPython.is_empty()) strPython = "python";
-      if (strPython.contains("\""))
-         throw ::parsing_exception("Browser Python setting must be an executable path, without arguments");
-      return "\"" + strPython + "\" -u \"" + pathBuilder + "\" --automatic --parent-pid "
-         + ::as_string(node()->current_process_identifier());
-   }
-
-
    void script_manager::start_browser_preparation()
    {
-      try
-      {
-         ::operating_system::process_pointer process(e_create, this);
-         if (!process->create_child_process(browser_build_command() + " --watch", true, m_pathNetnodenet / "net"))
-            throw ::parsing_exception("Unable to start automatic browser preparation; configure NETNODE_BROWSER_PYTHON");
-         {
-            synchronous_lock lock(m_pmutexBrowserPreparation);
-            m_pprocessBrowserBuilder = process;
-         }
-         fork([this, process]()
-         {
-            while (::task_get_run())
-            {
-               auto strOutput = process->read();
-               if (strOutput.has_character()) informationf("Browser preparation: %s", strOutput.c_str());
-               if (process->has_exited())
-               {
-                  auto strRemaining = process->read();
-                  if (strRemaining.has_character()) informationf("Browser preparation: %s", strRemaining.c_str());
-                  break;
-               }
-               preempt(100_ms);
-            }
-            if (!process->has_exited()) process->kill();
-         });
-      }
-      catch (...)
-      {
-         // Regular pages remain usable even if the optional toolchain is absent.
-         warningf("Automatic browser preparation unavailable; check Python and Emscripten configuration");
-      }
    }
 
 
    void script_manager::prepare_browser_page(const ::file::path & pathPage)
    {
-      if (!m_bPrepareBrowserCpp) return;
-      synchronous_lock lock(m_pmutexBrowserPreparation);
-      string command;
-      try
-      {
-         command = browser_build_command();
-      }
-      catch (const ::parsing_exception & error)
-      {
-         throw browser_build_error(error.get_message());
-      }
-
-      ::operating_system::process_pointer process(e_create, this);
-      if (!process->create_child_process(command + " \"" + pathPage + "\"", true, m_pathNetnodenet / "net"))
-         throw browser_build_error("Unable to start the browser compiler. Check the Python configuration.");
-
-      string diagnostics;
-      auto collect = [&](const string & output)
-      {
-         if (output.is_empty()) return;
-         informationf("Browser compilation: %s", output.c_str());
-         constexpr character_count maximum = 64 * 1024;
-         if (diagnostics.length() < maximum)
-            diagnostics += output.left(maximum - diagnostics.length());
-      };
-
-      auto start = ::time::now();
-      while (::task_get_run())
-      {
-         collect(process->read());
-         if (process->has_exited())
-         {
-            collect(process->read());
-            if (process->m_exitstatus.m_iExitCode == 0) return;
-            throw browser_build_error("Browser build failed.\n\n" + diagnostics);
-         }
-         if (start.elapsed() > 180_s) break;
-         preempt(100_ms);
-      }
-      process->kill();
-      throw browser_build_error("Browser compilation cancelled or timed out.\n\n" + diagnostics);
    }
 
 

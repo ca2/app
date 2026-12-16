@@ -167,8 +167,6 @@ namespace dynamic_source
       void expire_debug_access_requests();
 
       bool                                                  m_bPrepareBrowserCpp = false;
-      ::pointer < ::parallelization::mutex >                 m_pmutexBrowserPreparation;
-      ::operating_system::process_pointer                    m_pprocessBrowserBuilder;
       class ::time                                          m_timeSessionExpiration;
       ///::pointer < ::programming::file_system_cache >        m_pfilesystemcache;
 
@@ -187,9 +185,8 @@ namespace dynamic_source
 
       virtual void init1();
 
-      void start_browser_preparation();
-      void prepare_browser_page(const ::file::path & pathPage);
-      string browser_build_command();
+      virtual void start_browser_preparation();
+      virtual void prepare_browser_page(const ::file::path & pathPage);
 
 
       ::file_system_real_path_interface* get_file_system_real_path_interface() override;

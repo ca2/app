@@ -183,8 +183,8 @@ namespace dynamic_source
 
       init1();
 
-      m_bPrepareBrowserCpp = get_app()->is_true("prepare_browser_cpp");
-      if (m_bPrepareBrowserCpp) start_browser_preparation();
+      // m_bPrepareBrowserCpp = get_app()->is_true("prepare_browser_cpp");
+      // if (m_bPrepareBrowserCpp) start_browser_preparation();
 
       //if (!estatus)
       //{

@@ -1245,7 +1245,7 @@ namespace dynamic_source
          auto pathAsset = m_pscriptmanager2->m_pathNetnodenet / "net/js/front_end_ca2" / strRelative;
          if (!file()->exists(pathAsset + ".source") || !file()->exists(pathAsset + ".loader")
             || file()->as_string(pathAsset + ".source") != strBrowserSource)
-            throw ::parsing_exception("Browser C++ assets missing or stale; run tools/front-end/build.py");
+            throw ::parsing_exception("Browser C++ assets missing or stale");
 
          strBrowserLoader = "js/front_end_ca2/" + strRelative + ".loader";
       }

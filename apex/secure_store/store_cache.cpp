@@ -85,20 +85,25 @@ namespace secure_store
       return timestamp(file()->as_string(m_root / "latest_change.txt"));
    }
 
-   // The marker carries no file list. Compare the complete, ordered ZIP inventory.
+   // The marker carries no file list. Compare the complete, ordered publish inventory.
    string_array_base store_cache::inventory()
    {
       ::file::listing_base listing;
       listing.set_file_listing(m_root, e_depth_recursively);
       directory()->enumerate(listing);
       string_array_base entries;
+      const bool isMacOSStore = m_packageUrl == "https://macos.ca2.site/";
       for (auto & path : listing)
       {
-         if (!path.case_insensitive_ends(".zip")) continue;
+         string relative = path.substr(m_root.length() + 1);
+         const bool isMacOSTool = isMacOSStore &&
+            (relative == "application_build_helper" ||
+             relative == "ui_application_build_helper" ||
+             relative == "coding_setup");
+         if (!path.case_insensitive_ends(".zip") && !isMacOSTool) continue;
          if (!task_get_run()) return {};
          auto digest = file()->get_hash(path, e_hash_sha256);
          if (digest.length() != 64) return {};
-         string relative = path.substr(m_root.length() + 1);
          string url;
          constexpr auto hex = "0123456789ABCDEF";
          for (auto ch : relative)

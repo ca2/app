@@ -22,6 +22,9 @@ protected:
 
    ::pointer < ::procedure_array >                                      m_pprocedureaDestroying;
    ::pointer < ::comparable_array< ::particle * > >                     m_pparticleaNotify;
+   ::particle_array                                                     m_particleaOwned;
+
+
 
 
 public:
@@ -31,9 +34,24 @@ public:
 
    ::object_meta *               m_pmeta;
 
-
-   object() : m_pmeta(nullptr), m_pparticleContext(nullptr) { }
+   object();
    ~object() override;
+
+
+   template < typename TYPE >
+   TYPE& create_owned_particle()
+   {
+
+      auto p = create_newø<TYPE>();
+
+      add_owned_particle(p);
+
+      return *p;
+
+   }
+
+
+   virtual void add_owned_particle(::particle* pparticle);
 
 
 #ifdef _DEBUG

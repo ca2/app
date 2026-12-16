@@ -47,22 +47,6 @@ public:
    property_object& operator =(const ::property_object& propertyobject);
 
 
-   virtual ::particle* _id_particle(const ::atom& atom, const ::function < ::pointer < ::particle >() > & functionCreate);
-
-
-   template < typename TYPE >
-   TYPE & id_particle(const ::atom& atom)
-   {
-
-      auto pparticle = _id_particle(atom, [this]() { return (::pointer < ::particle > )create_newø<TYPE>(); });
-
-      ::cast < TYPE > p = pparticle;
-
-      return *p;
-
-   }
-
-
    void destroy() override;
 
 

@@ -23,6 +23,15 @@
 #include "acme/prototype/text/text.h"
 
 
+object::object() : 
+   m_pmeta(nullptr), 
+   m_pparticleContext(nullptr) 
+{
+
+
+}
+
+
 object::~object()
 {
 
@@ -120,6 +129,25 @@ string object::as_string() const
 {
 
    return ::platform::type(this).name() + " (0x" + ::hex::lower_case_from((uptr)this) + ")";
+
+}
+
+
+void object::add_owned_particle(::particle* pparticle)
+{
+   
+   if (::is_null(pparticle))
+   {
+      
+      throw ::exception(error_bad_argument);
+      
+      return;
+
+   }
+   
+   _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+   
+   m_particleaOwned.add_unique(pparticle);
 
 }
 
@@ -1568,6 +1596,24 @@ void object::destroy()
       {
 
          pparticle->on_notify(this, id_destroy);
+
+      }
+
+   }
+
+   auto particleaOwned = ::transfer(m_particleaOwned);
+
+   for (auto& pparticleOwned : particleaOwned)
+   {
+      
+      try
+      {
+         
+         pparticleOwned.defer_destroy_and_release();
+
+      }
+      catch (...)
+      {
 
       }
 

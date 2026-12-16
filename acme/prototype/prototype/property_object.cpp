@@ -1209,28 +1209,28 @@ bool property_object::is_true_or_empty(const ::atom & atom) const
 //
 
 
-::particle* property_object::_id_particle(const ::atom& atom, const ::function < ::pointer < ::particle >() >& functionCreate)
-{
-
-   _synchronous_lock synchronouslock(this->synchronization());
-
-   auto & propertyParticle = this->property(atom);
-
-   auto pparticle = propertyParticle.cast < ::particle >();
-
-   if (::is_null(pparticle))
-   {
-      
-      pparticle = functionCreate();
-
-      propertyParticle = pparticle;
-
-
-   }
-
-   return pparticle;
-
-}
+//::pointer < ::particle > property_object::_id_particle(const ::atom& atom, const ::function < ::pointer < ::particle >() >& functionCreate)
+//{
+//
+//   _synchronous_lock synchronouslock(this->synchronization());
+//
+//   auto & propertyParticle = this->property(atom);
+//
+//   ::pointer < ::particle > pparticle = propertyParticle.cast < ::particle >();
+//
+//   if (::is_null(pparticle))
+//   {
+//      
+//      pparticle = functionCreate();
+//
+//      propertyParticle = pparticle;
+//
+//
+//   }
+//
+//   return ::transfer(pparticle);
+//
+//}
 
 
 

@@ -4131,6 +4131,13 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
    void system::on_open_untitled_file()
    {
 
+      if (has_finishing_flag() || !m_papplication || m_papplication->has_finishing_flag())
+      {
+
+         return;
+
+      }
+
       //if(!m_papplication->m_bPostedApplicationDefaultStartOrFileOpenRequest)
       //{
          
@@ -6128,6 +6135,13 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
 ::i64 system_id_topic(::platform::system* psystem, ::i32 iId, ::i64 llWparam, ::i64 llLparam)
 {
 
+   if (!psystem)
+   {
+
+      return 0;
+
+   }
+
    auto ll = psystem->call_id_topic((::enum_id) iId, llWparam, llLparam);
    
    return ll;
@@ -6149,6 +6163,13 @@ void system_on_open_file(::platform::system* psystem, const_char_pointer pszFile
 void node_will_finish_launching(::platform::system* psystem)
 {
 
+   if (!psystem)
+   {
+
+      return;
+
+   }
+
    psystem->node_will_finish_launching();
 
 }
@@ -6156,6 +6177,13 @@ void node_will_finish_launching(::platform::system* psystem)
 
 void node_did_finish_launching(::platform::system* psystem)
 {
+
+   if (!psystem)
+   {
+
+      return;
+
+   }
 
    psystem->node_did_finish_launching();
 
@@ -6165,6 +6193,13 @@ void node_did_finish_launching(::platform::system* psystem)
 void system_on_open_untitled_file(::platform::system* psystem)
 {
 
+   if (!psystem)
+   {
+
+      return;
+
+   }
+
    psystem->on_open_untitled_file();
 
 }
@@ -6172,6 +6207,13 @@ void system_on_open_untitled_file(::platform::system* psystem)
 
 void system_on_open_file(::platform::system* psystem, const_char_pointer pszFile)
 {
+
+   if (!psystem)
+   {
+
+      return;
+
+   }
 
    psystem->on_open_file(pszFile);
 

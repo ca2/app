@@ -7,7 +7,11 @@
 
 
 __BEGIN_RELEASE_TIME(app_message_box)
+#if __has_include(<release_time.txt>)
+#include <release_time.txt>
+#else
 #include "release_time.txt"
+#endif
 __END_RELEASE_TIME()
 
 

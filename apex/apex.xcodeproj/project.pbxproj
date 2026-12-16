@@ -7,6 +7,12 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		3F6CD5B9F3484181B231AABD /* store_cache.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 17874BC73F0240D1BA71917A; };
+		858FFFA69D074E44B2785D99 /* store_cache.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 17874BC73F0240D1BA71917A; };
+		CF6D7B0C588346A8A3AAA0D7 /* store_cache.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 17874BC73F0240D1BA71917A; };
+		9829E70A8D3F417580C366CA /* store.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 96BDD59D7525450EB6C206D3; };
+		A33C9547CEE742DD9C6402BE /* store.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 96BDD59D7525450EB6C206D3; };
+		8A8E58221D78466A80F52CFE /* store.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 96BDD59D7525450EB6C206D3; };
 		0099A11C0BF33C7E28B786A7 /* event_source.h in Headers */ = {isa = PBXBuildFile; fileRef = 671C5CFDA4C0A8A1CD3FA37F /* event_source.h */; };
 		00B1C2740653A46919128C7D /* filesystem.h in Headers */ = {isa = PBXBuildFile; fileRef = D25E28D21858F6A997F2C8D8 /* filesystem.h */; };
 		00B6F7FCEAF9BE0B5E77EA83 /* signal.h in Headers */ = {isa = PBXBuildFile; fileRef = 9C8F4982B2CBADA56F4E5591 /* signal.h */; };
@@ -1249,6 +1255,8 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		17874BC73F0240D1BA71917A /* store_cache.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = secure_store/store_cache.cpp; sourceTree = SOURCE_ROOT; };
+		96BDD59D7525450EB6C206D3 /* store.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = secure_store/store.cpp; sourceTree = SOURCE_ROOT; };
 		0006F959D43EE64377E9A7B5 /* event_change.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = event_change.cpp; sourceTree = "<group>"; };
 		00AEC8E5368558E8F22630ED /* language.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = language.h; sourceTree = "<group>"; };
 		00F88F8E77483B71ED562538 /* pac.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = pac.h; sourceTree = "<group>"; };
@@ -3422,6 +3430,8 @@
 				055DC6A72F89C96EC9ADACD4 /* native.cpp in Sources */,
 				85096C36C93B3F9E7472BA67 /* application_incoming_socket_thread.cpp in Sources */,
 				AA5358D3DA51556EF4168091 /* api.cpp in Sources */,
+				CF6D7B0C588346A8A3AAA0D7 /* store_cache.cpp in Sources */,
+				8A8E58221D78466A80F52CFE /* store.cpp in Sources */,
 				4AD61DD576BB9162CF13CEA7 /* simple_command.cpp in Sources */,
 				A099408A90805C9D8758EE04 /* sctp_socket.cpp in Sources */,
 				9FD097B3704A5F5FD0F18EEF /* application_incoming_socket.cpp in Sources */,
@@ -3604,6 +3614,8 @@
 				39C5C295C38C5DAB0095CE00 /* form.cpp in Sources */,
 				7E870F3230B6234F7B7B1A57 /* native.cpp in Sources */,
 				75A604E0E3A79670EE9FCD81 /* api.cpp in Sources */,
+				858FFFA69D074E44B2785D99 /* store_cache.cpp in Sources */,
+				A33C9547CEE742DD9C6402BE /* store.cpp in Sources */,
 				2809C4F7BD974BD31C8089E9 /* simple_command.cpp in Sources */,
 				97D2FC2854B93EFD6B960C7C /* sctp_socket.cpp in Sources */,
 				95CD954AC96410D6BAF0F524 /* application_incoming_socket.cpp in Sources */,
@@ -3886,6 +3898,8 @@
 				40DF085039A1EBD832F23BCB /* link_out_socket.cpp in Sources */,
 				F4F10D34F483D75E13599CAC /* email_address.cpp in Sources */,
 				744CEA0F7866DF2E68C72168 /* api.cpp in Sources */,
+				3F6CD5B9F3484181B231AABD /* store_cache.cpp in Sources */,
+				9829E70A8D3F417580C366CA /* store.cpp in Sources */,
 				3F71798BB8A2CF216FC21664 /* stream_socket.cpp in Sources */,
 				F9E2DDF76F4DFBAE02FE29CC /* socket_thread.cpp in Sources */,
 				E234A5E3E9F7C08BED2C3A15 /* link_in_socket.cpp in Sources */,
@@ -4037,7 +4051,6 @@
 				LIBRARY_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(WorkspaceDir)/operating_system",
-					"$(WorkspaceDir)/../operating_system/storage-$(PLATFORM_MODIFIER)/$(CONFIGURATION)/library",
 				);
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
@@ -4049,6 +4062,7 @@
 				STRINGS_FILE_OUTPUT_ENCODING = "UTF-8";
 				STRIP_INSTALLED_PRODUCT = NO;
 				SYSTEM_HEADER_SEARCH_PATHS = (
+					"$(inherited)",
 					"$(WorkspaceDir)/operating_system/operating_system-$(PLATFORM_MODIFIER)/include",
 					"$(WorkspaceDir)/operating_system/operating_system-$(PLATFORM_MODIFIER)/configuration",
 					"$(WorkspaceDir)/port/include",
@@ -4195,7 +4209,6 @@
 				LIBRARY_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(WorkspaceDir)/operating_system",
-					"$(WorkspaceDir)/../operating_system/storage-$(PLATFORM_MODIFIER)/$(CONFIGURATION)/library",
 				);
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
@@ -4206,6 +4219,7 @@
 				STRINGS_FILE_OUTPUT_ENCODING = "UTF-8";
 				STRIP_INSTALLED_PRODUCT = NO;
 				SYSTEM_HEADER_SEARCH_PATHS = (
+					"$(inherited)",
 					"$(WorkspaceDir)/operating_system/operating_system-$(PLATFORM_MODIFIER)/include",
 					"$(WorkspaceDir)/operating_system/operating_system-$(PLATFORM_MODIFIER)/configuration",
 					"$(WorkspaceDir)/port/include",

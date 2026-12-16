@@ -157,7 +157,7 @@ APPLICATION_NAMESPACE_MAIN_EXPORT void APPLICATION_NAMESPACE_MAIN(initialize_con
 APPLICATION_NAMESPACE_MAIN_EXPORT int APPLICATION_NAMESPACE_MAIN(main)()
 {
 
-#if defined(WINDOWS)
+#if defined(WINDOWS) || defined(MACOS)
    // The system worker must not destroy the runtime while the main thread
    // still returns through windowing, thread cleanup, and exit-code retrieval.
    ::pointer<::platform::system> systemlifetime(::system());

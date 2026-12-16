@@ -230,7 +230,9 @@ namespace coding
 
 #if JETBRAINS_CLION
       virtual void install_jetbrains_clion();
+#ifndef MACOS
       virtual void install_jetbrains_toolbox();
+#endif
 #endif
 
 

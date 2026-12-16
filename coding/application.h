@@ -193,7 +193,9 @@ class ::time      m_timeFoldersSetupDetected;
          //bool defer_install_smart_git(::i32 iTry);
          //void install_smart_git();
          virtual bool __is_jetbrains_clion_installed();
+#ifndef MACOS
          virtual bool __is_jetbrains_toolbox_installed();
+#endif
 #endif
 #if INSTALL_GIT_ServiceControlManager
       //bool defer_install_git_scm(::i32 iTry);

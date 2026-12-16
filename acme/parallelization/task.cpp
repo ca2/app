@@ -1261,7 +1261,14 @@ void task::unset_task()
 
    //::system()->set_task_off(::current_task_index());
 
-   system()->unset_task(this);
+   auto psystem = system();
+
+   if (psystem)
+   {
+
+      psystem->unset_task(this);
+
+   }
 
    //::set_task(nullptr);
 
@@ -1956,7 +1963,7 @@ void * task::s_os_task(void * p)
 
    ::i32 iExitCode = 0;
 
-#if defined(WINDOWS)
+#if defined(WINDOWS) || defined(MACOS)
    // Keep the runtime alive until the handler and thread-handle cleanup finish.
    ::pointer<::task> tasklifetime;
 #endif
@@ -1967,7 +1974,7 @@ void * task::s_os_task(void * p)
 
       auto ptaskhandler = ::transfer_as_pointer((::task_handler *)p);
 
-#if defined(WINDOWS)
+#if defined(WINDOWS) || defined(MACOS)
       tasklifetime = ptaskhandler->m_ptask;
 #endif
 
@@ -1986,7 +1993,7 @@ void * task::s_os_task(void * p)
 
          auto itask = ptaskhandler->m_itaskHandler;
          
-#if defined(WINDOWS)
+#if defined(WINDOWS) || defined(MACOS)
          // The handler may have released and destroyed the system task.
          // Windows allows closing this thread's handle before the thread exits.
          _os_task_destroy(htask, itask);

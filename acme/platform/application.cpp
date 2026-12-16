@@ -3528,7 +3528,7 @@ namespace platform
 ::platform::system * application_system(::platform::application * papplication)
 {
 
-   return papplication->system();
+   return papplication ? papplication->system() : nullptr;
 
 }
 
@@ -3551,7 +3551,14 @@ CLASS_DECL_ACME void application_send_status(::enum_status estatus, ::particle* 
 
 void application_handle_command(::platform::application * papplication, const_char_pointer pszCommand, ::user::activation_token * puseractivationtoken)
 {
-   
+
+   if (!papplication)
+   {
+
+      return;
+
+   }
+
    papplication->on_command_final(pszCommand, puseractivationtoken);
    
 }

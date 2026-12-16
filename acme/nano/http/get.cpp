@@ -42,20 +42,9 @@ namespace nano
    
    
       bool get::only_headers() const
-   {
-    
-      if(!payload("in_header").has_property("only_headers"))
       {
-       
-         return false;
-         
-         
-         
+         return payload("only_headers").as_bool();
       }
-      
-      return payload("only_headers").as_bool();
-      
-   }
       //
       //
       // void get::set_out_headers(const ::scoped_string & scopedstrOutHeaders)

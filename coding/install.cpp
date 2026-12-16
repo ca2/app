@@ -4,6 +4,7 @@
 #include "platform.h"
 //#include "impact.h"
 #include "install.h"
+#include "application.h"
 #include "code.h"
 #include "code_application.h"
 //#include "install_impact_interface.h"
@@ -34,6 +35,85 @@
 
 namespace coding
 {
+
+
+#ifdef MACOS
+   static void install_macos_clion(::platform::node * pnode)
+   {
+      auto status = pnode->posix_shell_command(R"SH(
+set -eu
+
+# Check the hardware so a setup process running under Rosetta still installs the native app.
+if [ "$(/usr/sbin/sysctl -n hw.optional.arm64 2>/dev/null || true)" = 1 ]; then
+    distribution=macM1
+else
+    distribution=mac
+fi
+
+applications="$HOME/Applications"
+destination="$applications/CLion.app"
+/bin/mkdir -p "$applications"
+lock="$applications/.clion-install-lock"
+if ! /bin/mkdir "$lock"; then
+    echo "Could not acquire CLion installation lock: $lock" >&2
+    exit 1
+fi
+
+work=
+mounted=false
+cleanup() {
+    /bin/rm -rf "$lock"
+    if "$mounted" && ! /usr/bin/hdiutil detach "$work/mount"; then
+        echo "Could not detach the CLion disk image at $work/mount" >&2
+        return
+    fi
+    if [ -n "$work" ]; then
+        /bin/rm -rf "$work"
+    fi
+}
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+
+if [ -e "$destination" ] || [ -L "$destination" ]; then
+    echo "CLion is already present at $destination" >&2
+    exit 1
+fi
+
+work=$(/usr/bin/mktemp -d "${TMPDIR:-/tmp}/clion.XXXXXXXX")
+/bin/mkdir "$work/mount"
+/usr/bin/curl --fail --show-error --location --retry 2 --proto '=https' --proto-redir '=https' \
+    --output "$work/clion.dmg" "https://download.jetbrains.com/product?code=CL&latest&distribution=$distribution"
+/usr/bin/hdiutil attach "$work/clion.dmg" -readonly -nobrowse -mountpoint "$work/mount"
+mounted=true
+app="$work/mount/CLion.app"
+/usr/bin/codesign --verify --deep --strict -R='anchor apple generic and identifier "com.jetbrains.CLion" and certificate leaf[subject.OU] = "2ZEFAR8TH3"' "$app"
+/usr/bin/ditto "$app" "$lock/CLion.app"
+/bin/mv -n "$lock/CLion.app" "$destination"
+test ! -e "$lock/CLion.app"
+)SH", e_posix_shell_system_default);
+      if (status != 0)
+      {
+         throw ::exception(error_failed, "Could not install CLion from the JetBrains disk image into ~/Applications.");
+      }
+   }
+
+   void application::start_install_clion()
+   {
+      __install_jetbrains_clion();
+   }
+
+   void application::__install_jetbrains_clion()
+   {
+      install_macos_clion(node());
+   }
+
+   void install::install_jetbrains_clion()
+   {
+      install_macos_clion(node());
+      on_finished();
+   }
+
+#endif
 
 
    install::install()// :
@@ -168,9 +248,11 @@ namespace coding
       case e_install_jetbrains_clion:
          install_jetbrains_clion();
          break;
+#ifndef MACOS
       case e_install_jetbrains_toolbox:
          install_jetbrains_toolbox();
          break;
+#endif
 #endif
 #ifdef MACOS
          case e_install_xcode:
@@ -966,13 +1048,6 @@ namespace coding
 
    void install::install_user_ssh_keys()
    {
-
-      auto callbackStatus2 = [this](const ::scoped_string& scopedstr)
-         {
-
-            set_status2(scopedstr);
-
-         };
 
       set_status2("Setting up SSH keys... please wait...");
 

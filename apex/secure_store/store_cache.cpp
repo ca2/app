@@ -120,6 +120,11 @@ namespace secure_store
       return entries;
    }
 
+   void store_cache::log_event(const ::scoped_string & scopedstrMessage)
+   {
+      information() << scopedstrMessage;
+   }
+
    bool store_cache::verify(const string_array_base & entries, bool direct)
    {
       for (auto & entry : entries)
@@ -128,6 +133,8 @@ namespace secure_store
          if (!request(entry.substr(64), direct, hash) || hash != entry.left(64))
          {
             warning() << (direct ? "Origin" : "Public") << " verification failed: " << entry.substr(64);
+            log_event(string(direct ? "origin_verify_failed" : "public_verify_failed")
+               + " url=" + m_packageUrl + " path=" + entry.substr(64));
             return false;
          }
       }
@@ -144,49 +151,126 @@ namespace secure_store
 
    bool store_cache::publish()
    {
+      auto markerPath = m_root / "latest_change.txt";
       auto stamp = marker();
-      if (stamp.is_empty()) return false;
+      if (stamp.is_empty())
+      {
+         if (file()->exists(markerPath))
+         {
+            log_event("latest_change.txt invalid_marker path=" + string(markerPath));
+         }
+         return false;
+      }
       auto processed = m_state / "processed.txt";
+      string previous;
       if (file()->exists(processed))
       {
-         auto previous = timestamp(file()->as_string(processed));
-         if (previous.is_empty()) return false;
+         previous = timestamp(file()->as_string(processed));
+         if (previous.is_empty())
+         {
+            log_event("latest_change.txt invalid_processed_marker path=" + string(processed));
+            return false;
+         }
          if (stamp <= previous) return true;
       }
 
+      log_event("latest_change.txt detected path=" + string(markerPath) + " stamp=" + stamp
+         + " previous=" + (previous.has_character() ? previous : string("-")) + " url=" + m_packageUrl);
+
       auto entries = inventory();
-      if (entries.is_empty()) return false;
+      if (entries.is_empty())
+      {
+         log_event("latest_change.txt empty_inventory root=" + string(m_root) + " stamp=" + stamp);
+         return false;
+      }
       auto snapshot = entries.implode("|");
       auto stable = [&]()
       {
          return task_get_run() && marker() == stamp && inventory().implode("|") == snapshot;
       };
-      if (!task_sleep(60_s) || !stable() || !verify(entries, true) || !stable()) return false;
+      if (!task_sleep(60_s) || !stable())
+      {
+         log_event("latest_change.txt unstable_or_stopped root=" + string(m_root) + " stamp=" + stamp);
+         return false;
+      }
+      if (!verify(entries, true) || !stable())
+      {
+         return false;
+      }
+      log_event("latest_change.txt origin_verified root=" + string(m_root) + " stamp=" + stamp
+         + " files=" + ::as_string(entries.get_count()));
 
       // A stale edge response must not cause a second full-zone purge on retry.
       auto receipt = m_state / "purged.txt";
       auto key = m_cacheKey + "|" + stamp + "|" + snapshot;
       if (!file()->exists(receipt) || file()->as_string(receipt) != key)
       {
-         if (!purge() || !commit(receipt, key)) return false;
+         log_event("cloudflare cache_purge_started root=" + string(m_root) + " stamp=" + stamp
+            + " url=" + m_packageUrl + " zone_id=" + m_cacheKey);
+         if (!purge())
+         {
+            log_event("cloudflare cache_purge_failed root=" + string(m_root) + " stamp=" + stamp
+               + " url=" + m_packageUrl + " zone_id=" + m_cacheKey);
+            return false;
+         }
+         if (!commit(receipt, key))
+         {
+            log_event("cloudflare cache_purge_receipt_commit_failed root=" + string(m_root) + " stamp=" + stamp);
+            return false;
+         }
+         log_event("cloudflare cache_purge_succeeded root=" + string(m_root) + " stamp=" + stamp
+            + " url=" + m_packageUrl + " zone_id=" + m_cacheKey);
       }
-      return verify(entries, false) && stable() && commit(processed, stamp);
+      else
+      {
+         log_event("cloudflare cache_purge_skipped_already_purged root=" + string(m_root) + " stamp=" + stamp
+            + " url=" + m_packageUrl);
+      }
+      bool ok = verify(entries, false) && stable() && commit(processed, stamp);
+      if (ok)
+      {
+         log_event("latest_change.txt published root=" + string(m_root) + " stamp=" + stamp + " url=" + m_packageUrl);
+      }
+      else
+      {
+         log_event("latest_change.txt publish_incomplete root=" + string(m_root) + " stamp=" + stamp + " url=" + m_packageUrl);
+      }
+      return ok;
+   }
+
+   bool store_cache::publish_target(const ::file::path & root, const ::file::path & state, const string & packageUrl)
+   {
+      auto savedRoot = m_root;
+      auto savedState = m_state;
+      auto savedUrl = m_packageUrl;
+      m_root = root;
+      m_state = state;
+      m_packageUrl = packageUrl;
+      directory()->create(m_state);
+      bool ok = publish();
+      m_root = savedRoot;
+      m_state = savedState;
+      m_packageUrl = savedUrl;
+      return ok;
    }
 
    void store_cache::run()
    {
       m_store = open_store(this);
-      m_state = m_store->local_folder() / m_state;
+      auto stateBase = m_store->local_folder();
+      m_state = stateBase / m_state;
       directory()->create(m_state);
       auto lock = file()->get_file(m_state / "watch.lock", ::file::e_open_write | ::file::e_open_create |
          ::file::e_open_no_truncate | ::file::e_open_share_exclusive | ::file::e_open_no_exception_on_open);
       if (!lock || !lock->is_opened())
       {
          warning() << "Cannot lock store cache watcher. Check for another instance.";
+         log_event("store_cache lock_failed: Cannot lock store cache watcher. Check for another instance.");
          return;
       }
       auto changed = allocateø ::manual_reset_happening();
       ::file::watch * watch = nullptr;
+      ::file::watch * storeWatch = nullptr;
       while (task_get_run())
       {
          try
@@ -194,16 +278,49 @@ namespace secure_store
             if (!authorize()) break;
             if (!watch && directory()->is(m_root))
             {
-               watch = file_watcher()->add_watch_listener(m_root, [changed](::file::action * action)
+               watch = file_watcher()->add_watch_listener(m_root, [this, changed](::file::action * action)
                {
                   if (action->m_pathFile.name().case_insensitive_equals("latest_change.txt"))
+                  {
+                     log_event("latest_change.txt file_changed path=" + string(action->m_pathFile));
                      changed->set_happening();
+                  }
                }, false);
+               log_event("latest_change.txt watch_started root=" + string(m_root));
+            }
+            if (!storeWatch && m_storeRoot.has_character() && directory()->is(m_storeRoot))
+            {
+               storeWatch = file_watcher()->add_watch_listener(m_storeRoot, [this, changed](::file::action * action)
+               {
+                  if (action->m_pathFile.name().case_insensitive_equals("latest_change.txt"))
+                  {
+                     log_event("latest_change.txt file_changed path=" + string(action->m_pathFile));
+                     changed->set_happening();
+                  }
+               }, true);
+               log_event("latest_change.txt watch_started store_root=" + string(m_storeRoot));
             }
             changed->reset_happening();
-            if (!publish())
+            bool ok = publish();
+            if (m_storeRoot.has_character() && directory()->is(m_storeRoot))
+            {
+               ::file::listing_base osListing;
+               osListing.set_folder_listing(m_storeRoot, e_depth_none);
+               directory()->enumerate(osListing);
+               for (auto & osFolder : osListing)
+               {
+                  if (!task_get_run()) break;
+                  if (!file()->exists(osFolder / "latest_change.txt")) continue;
+                  string osName = osFolder.name();
+                  if (osName.is_empty()) continue;
+                  if (!publish_target(osFolder, stateBase / "netnode/store-cache" / osName, "https://" + osName + ".ca2.site/"))
+                     ok = false;
+               }
+            }
+            if (!ok)
             {
                warning() << "Store cache publication pending, retrying in 60 seconds.";
+               log_event("store_cache publish_pending: retrying in 60 seconds.");
                task_sleep(60_s);
                continue;
             }
@@ -214,9 +331,11 @@ namespace secure_store
          catch (...)
          {
             warning() << "Store cache check failed, retrying in 60 seconds.";
+            log_event("store_cache check_failed: retrying in 60 seconds.");
             task_sleep(60_s);
          }
       }
       if (watch) file_watcher()->erase_watch(watch);
+      if (storeWatch) file_watcher()->erase_watch(storeWatch);
    }
 }

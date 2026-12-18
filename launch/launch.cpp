@@ -908,6 +908,13 @@ namespace launch
 
       calculate_distro__branch_and_release();
 
+#if defined(__linux__)
+      if (m_strArchitecture == "x86_64" || m_strArchitecture == "amd64" || m_strArchitecture == "x64")
+      {
+         return "https://linux.ca2.site/x64/" + m_strAppRoot + "/" + m_strAppName + ".zip";
+      }
+#endif
+
       if (m_strSystem.is_empty() || m_strRelease.is_empty())
       {
 

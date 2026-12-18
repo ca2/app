@@ -269,8 +269,20 @@ void url_domain::create(const ::scoped_string & scopedstrServerName)
    {
       
       m_strRadix.assign(m_pszRadix, m_iLenRadix);
+      m_strTextRadix = m_strRadix;
 
-      m_strTextRadix = nano()->idn()->idn_from_punycode(m_strRadix);
+      // Only Punycode labels need the optional IDN service.
+      if ((m_strRadix.case_insensitive_begins("xn--")
+           || m_strRadix.case_insensitive_contains(".xn--")) && system())
+      {
+         if (auto pnano = nano())
+         {
+            if (auto pidn = pnano->idn())
+            {
+               m_strTextRadix = pidn->idn_from_punycode(m_strRadix);
+            }
+         }
+      }
 
    }
 
@@ -279,16 +291,12 @@ void url_domain::create(const ::scoped_string & scopedstrServerName)
 
       m_strSuffix.assign(m_pszSuffix, m_iLenSuffix);
 
-      m_strTextRadix = nano()->idn()->idn_from_punycode(m_strRadix);
-
    }
 
    if(m_pszDomain != nullptr)
    {
 
       m_strDomain.assign(m_pszDomain, m_iLenDomain);
-
-      m_strTextRadix = nano()->idn()->idn_from_punycode(m_strRadix);
 
    }
 
@@ -297,8 +305,6 @@ void url_domain::create(const ::scoped_string & scopedstrServerName)
 
       m_strPrefix.assign(m_pszPrefix, m_iLenPrefix);
 
-      m_strTextRadix = nano()->idn()->idn_from_punycode(m_strRadix);
-
    }
 
    if(m_pszTopLevel != nullptr)
@@ -306,16 +312,12 @@ void url_domain::create(const ::scoped_string & scopedstrServerName)
 
       m_strTopLevel.assign(m_pszTopLevel, m_iLenTopLevel);
 
-      m_strTextRadix = nano()->idn()->idn_from_punycode(m_strRadix);
-
    }
 
    if(m_pszName != nullptr)
    {
 
       m_strName.assign(m_pszName, m_iLenName);
-
-      m_strTextRadix = nano()->idn()->idn_from_punycode(m_strRadix);
 
    }
 

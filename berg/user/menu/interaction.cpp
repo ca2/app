@@ -99,7 +99,7 @@ namespace user
 
       interaction::_001OnDraw(pdraw2dgraphics);
 
-      if (m_pmenuitem.is_set() && m_pmenuitem->m_bPopup)
+      if (m_pmenuitem.is_set() && m_pmenuitem->is_popup())
       {
 
          auto pdraw2dbrush = createø < ::draw2d::brush > ();

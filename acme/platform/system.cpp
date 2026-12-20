@@ -5595,6 +5595,16 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
 
    ::string system::get_operating_ambient()
    {
+#if defined(__LINUX__) && defined(__WAYLAND_DESKTOP__)
+      // This profile ships the native Wayland factories for both rendering modes.
+#if defined(CA2_JAMMY_WAYLAND)
+      payload("linux_selected_windowing_toolkit") = "jammy_wayland";
+      return "jammy_wayland";
+#else
+      payload("linux_selected_windowing_toolkit") = "wayland";
+      return "wayland";
+#endif
+#else
       // Retire the old override in every location it used to be read from.
       // Its contents are deliberately not promoted to the new forced setting.
       if (m_papplication)
@@ -5646,6 +5656,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
       return selected.ambient.c_str();
 #else
       return desktop;
+#endif
 #endif
    }
 
@@ -5944,6 +5955,11 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
       if (!m_paccessibility)
       {
 
+#if defined(CA2_JAMMY_WAYLAND) && defined(__WAYLAND_DESKTOP__)
+         ::string strOperatingAmbientName = "jammy_wayland";
+#elif defined(__LINUX__) && defined(__WAYLAND_DESKTOP__)
+         ::string strOperatingAmbientName = "wayland";
+#else
          ::string strOperatingAmbientName = ::windowing::get_eoperating_ambient_name();
 
 #ifdef __SUNOS__
@@ -5955,6 +5971,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
          if (strOperatingAmbientName != "kde6")
             strOperatingAmbientName = "gtk4";
 
+#endif
 #endif
 
          information("Going to do accessibility factory with this operating ambient name: {}", strOperatingAmbientName);

@@ -1839,6 +1839,16 @@ namespace user
    //}
 
 
+   void plain_edit::read_edit_text(::string & text, character_count start, character_count end) const
+   {
+      const auto size = end - start;
+      auto buffer = text.get_buffer(size + 1);
+      m_ptree->m_peditfile->seek(start, ::e_seek_set);
+      const auto read = m_ptree->m_peditfile->read(buffer, size);
+      text.release_buffer(read);
+   }
+
+
    void plain_edit::get_text(string & str, ::collection::index iBegParam, ::collection::index iEndParam,
                              ::collection::index *piBeg, ::collection::index *piEnd,
                              ::string *pstrWithDataPacks) const
@@ -1852,6 +1862,7 @@ namespace user
          {
 
             str.empty();
+            return;
 
          }
 
@@ -1864,19 +1875,7 @@ namespace user
 
          }
 
-         filesize iSize = iEndParam - iBegParam;
-
-         //::string str;
-
-         char_pointer psz = str.get_buffer((character_count)(iSize + 1));
-
-         m_ptree->m_peditfile->seek(iBegParam, ::e_seek_set);
-
-         m_ptree->m_peditfile->read(psz, (memsize)iSize);
-
-         psz[(memsize)iSize] = '\0';
-
-         str.release_buffer();
+         read_edit_text(str, iBegParam, iEndParam);
 
          if (piBeg)
          {
@@ -2725,6 +2724,7 @@ namespace user
                get_text_selection(iBegOld, iEndOld);
 
                iBegNew = plain_edit_char_hit_test(pdraw2dgraphics, point);
+               bool selectedPack = false;
 
                if (bShiftKeyPressed)
                {
@@ -2739,13 +2739,42 @@ namespace user
 
                   iEndNew = iBegNew;
 
+                  _synchronous_lock lock(synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+                  if (iBegNew >= 0 && m_ptree && m_iaLineIndex.has_element() && m_base64map.get_count() > 0)
+                  {
+                     // The caret hit test rounds to the nearest glyph edge.
+                     // A click on the right half still belongs to that glyph.
+                     const auto line = plain_edit_sel_to_line(pdraw2dgraphics, iBegNew);
+                     const auto lineStart = m_iaLineIndex[::minimum(line, m_iaLineIndex.get_upper_bound())];
+                     ::i32_rectangle focusRectangle;
+                     GetFocusRect(focusRectangle);
+                     const auto x = point.x - focusRectangle.left + get_context_offset().x;
+                     auto hit = iBegNew;
+                     if (hit > lineStart && x < plain_edit_get_line_extent(pdraw2dgraphics, line, hit - lineStart))
+                        --hit;
+
+                     ::string rawText;
+                     read_edit_text(rawText, 0, m_ptree->m_peditfile->get_length());
+                     auto packEnd = hit;
+                     selectedPack = x >= 0 && expand_data_pack_range(rawText, hit, packEnd);
+                     if (selectedPack)
+                     {
+                        iBegNew = hit;
+                        iEndNew = packEnd;
+                        m_bNewFocusSelectAll = false;
+                        m_iNewFocusSelectAllSelBeg = -1;
+                        m_iNewFocusSelectAllSelEnd = -1;
+                        m_iNewFocusSelectAllColumn = -1;
+                     }
+                  }
+
                }
 
                informationf("LeftButtonDown(%d,%d)-queue_graphics_call", iBegNew, iEndNew);
 
                auto iColumnNew = plain_edit_sel_to_column_x(pdraw2dgraphics, m_ptree->m_iSelEnd, m_iColumnX);
 
-               if (bNewFocusSelectAll)
+               if (bNewFocusSelectAll && !selectedPack)
                {
 
                   m_iNewFocusSelectAllSelBeg = iBegNew;
@@ -6519,6 +6548,58 @@ namespace user
    }
 
 
+   bool plain_edit::expand_data_pack_range(const ::string & text, character_count & start, character_count & end) const
+   {
+      // The displayed tag and its encoded payload have different byte lengths.
+      // Only match registered tags in the edit file, including the URI header.
+      const auto originalStart = start;
+      const auto originalEnd = end;
+      bool foundPack = false;
+      constexpr auto prefix = "data:";
+      for (auto dataStart = text.find_index(prefix); dataStart >= 0 && dataStart - 6 <= originalEnd;
+           dataStart = text.find_index(prefix, dataStart + 1))
+      {
+         const auto mimeStart = dataStart + ansi_length(prefix);
+         auto mimeEnd = mimeStart;
+         character_count slash = -1;
+         for (; mimeEnd < text.length(); ++mimeEnd)
+         {
+            const auto ch = text[mimeEnd];
+            if (ch == '/' && slash < 0 && mimeEnd > mimeStart)
+               slash = mimeEnd;
+            else if (!ansi_char_isalnum(ch) && ch != '+' && ch != '-' && ch != '.')
+               break;
+         }
+         if (slash < 0 || mimeEnd == slash + 1 || !text.substr(mimeEnd, 7).case_insensitive_equals(";base64"))
+            continue;
+         const auto separator = mimeEnd + 7;
+         if (separator >= text.length() || (text[separator] != ',' && text[separator] != ';'))
+            continue;
+         const auto tokenStart = separator + 1;
+         if (!text.substr(tokenStart, 5).begins("%pack")) continue;
+         const auto tokenEnd = text.find_index('%', tokenStart + 5);
+         if (tokenEnd < originalStart) continue;
+         auto token = text.substr(tokenStart, tokenEnd + 1 - tokenStart);
+         if (m_base64map.find(token) == m_base64map.end()) continue;
+
+         auto packStart = dataStart;
+         if (packStart >= 6 && text.substr(packStart - 6, 6) == "image:"
+            && text.substr(mimeStart, slash - mimeStart).case_insensitive_equals("image"))
+            packStart -= 6;
+         const bool touchesPack = originalStart == originalEnd
+            ? packStart <= originalStart && originalStart <= tokenEnd
+            : packStart < originalEnd && originalStart <= tokenEnd;
+         if (touchesPack)
+         {
+            start = ::minimum(start, packStart);
+            end = ::maximum(end, tokenEnd + 1);
+            foundPack = true;
+         }
+      }
+      return foundPack;
+   }
+
+
    bool plain_edit::_plain_edit_on_delete(::draw2d::graphics_pointer & pdraw2dgraphics, ::collection::index & iLineUpdate, ::character_count & i1, ::character_count & i2, bool bBackIfSelectionEmpty)
    {
 
@@ -6563,7 +6644,7 @@ namespace user
 
             iSample2 = i2;
 
-            get_text(strSel, iSample1, iSample2);
+            read_edit_text(strSel, iSample1, iSample2);
 
             auto pszBefore = _001UnicodePrior(strSel.end(), strSel.begin());
 
@@ -6593,7 +6674,7 @@ namespace user
 
             iSample2 = ::minimum(i2 + 16, m_ptree->m_peditfile->get_length());
 
-            get_text(strSel, iSample1, iSample2);
+            read_edit_text(strSel, iSample1, iSample2);
 
             // unicode_next receives the available byte count, not an error flag.
             character_count countRemaining = strSel.length();
@@ -6628,23 +6709,21 @@ namespace user
       //if (i1 != i2)
       //{
 
+      if (m_base64map.get_count() > 0)
+      {
+         ::string rawText;
+         read_edit_text(rawText, 0, m_ptree->m_peditfile->get_length());
+         expand_data_pack_range(rawText, i1, i2);
+      }
+
       on_before_change_text();
-
-      ::collection::index a1 = i1;
-      ::collection::index a2 = i2;
-
-      ::string strSelWithoutDataPacks;
-
-      get_text(strSel, i1, i2, &a1, &a2, &strSelWithoutDataPacks);
-
-      i1 = a1;
-      i2 = a2;
+      read_edit_text(strSel, i1, i2);
 
       ::collection::index iLine1 = -1;
       
       ::collection::index iLine2 = -1;
 
-      _plain_edit_update_for_delete(pdraw2dgraphics, strSelWithoutDataPacks, i1, iLine1, iLine2);
+      _plain_edit_update_for_delete(pdraw2dgraphics, strSel, i1, iLine1, iLine2);
 
       m_ptree->m_peditfile->seek(i1, ::e_seek_set);
 
@@ -7427,6 +7506,13 @@ namespace user
 
          return false;
 
+      }
+
+      if (i1 < i2 && m_base64map.get_count() > 0)
+      {
+         ::string rawText;
+         read_edit_text(rawText, 0, m_ptree->m_peditfile->get_length());
+         expand_data_pack_range(rawText, i1, i2);
       }
 
       on_before_change_text();
@@ -10692,6 +10778,18 @@ namespace user
 
    void plain_edit::on_set_keyboard_focus()
    {
+      update_keyboard_focus(true);
+   }
+
+
+   void plain_edit::on_restore_keyboard_focus()
+   {
+      update_keyboard_focus(false);
+   }
+
+
+   void plain_edit::update_keyboard_focus(bool select_all)
+   {
 
       information() << "plain_edit::on_set_keyboard_focus";
 
@@ -10709,7 +10807,7 @@ namespace user
       }
 
 
-      if (!m_bMultiLine)
+      if (select_all && !m_bMultiLine)
       {
 
          character_count iBegAll = 0;

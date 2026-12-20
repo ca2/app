@@ -1507,6 +1507,13 @@ namespace dynamic_source
 
       ::pointer<::crypto::rsa>prsa = get_rsa_key();
 
+      if (!prsa || prsa->n.is_empty())
+      {
+
+         throw ::exception(error_failed, "Failed to generate an RSA key with a modulus");
+
+      }
+
       pscriptinterface->set_session_payload("rsa", prsa);
 
       return prsa->n;

@@ -439,6 +439,9 @@ list(APPEND library_source
         nano/archive/_.h
         nano/archive/archive.cpp
         nano/archive/archive.h
+        nano/audio/_.h
+        nano/audio/audio.cpp
+        nano/audio/audio.h
         nano/compress/_.h
         nano/compress/compress.cpp
         nano/compress/compress.h

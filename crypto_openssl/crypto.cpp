@@ -7,6 +7,7 @@
 #include "acme/filesystem/filesystem/file_context.h"
 #include "acme/prototype/prototype/memory.h"
 #include "acme/crypto/initializer.h"
+#include "acme/platform/auto.h"
 #include "apex/platform/context.h"
 
 
@@ -23,6 +24,9 @@
 #include <openssl/whrlpool.h>
 #endif
 #include <openssl/pem.h>
+#if OPENSSL_VERSION_NUMBER >= 0x30000000
+#include <openssl/core_names.h>
+#endif
 
 
 #undef boolean
@@ -1249,6 +1253,15 @@ namespace crypto_openssl
 
 #if OPENSSL_VERSION_NUMBER >= 0x30000000
 
+      auto& pkey = popensslrsa->m_pkey;
+      pkey = EVP_RSA_gen(1024);
+      if (!pkey)
+      {
+
+         return nullptr;
+
+      }
+
       BIGNUM* n = nullptr;
       BIGNUM* e = nullptr;
       BIGNUM* d = nullptr;
@@ -1257,70 +1270,31 @@ namespace crypto_openssl
       BIGNUM* dmp1 = nullptr;
       BIGNUM* dmq1 = nullptr;
       BIGNUM* iqmp = nullptr;
+      AUTO(
+         BN_free(n);
+         BN_free(e);
+         BN_clear_free(d);
+         BN_clear_free(p);
+         BN_clear_free(q);
+         BN_clear_free(dmp1);
+         BN_clear_free(dmq1);
+         BN_clear_free(iqmp);
+      );
 
-      popensslrsa->m_pkey = EVP_RSA_gen(1024);
-
-      auto& pkey = popensslrsa->m_pkey;
-
-      auto pparams = EVP_PKEY_gettable_params(pkey);
-
-#define FREE_BN_HERE 1
-
+      if (EVP_PKEY_get_bn_param(pkey, OSSL_PKEY_PARAM_RSA_N, &n) != 1
+         || EVP_PKEY_get_bn_param(pkey, OSSL_PKEY_PARAM_RSA_E, &e) != 1
+         || EVP_PKEY_get_bn_param(pkey, OSSL_PKEY_PARAM_RSA_D, &d) != 1)
       {
 
-         auto pparamN = OSSL_PARAM_locate_const(pparams, "n");
-         OSSL_PARAM_get_BN(pparamN, &n);
+         return nullptr;
 
       }
 
-      {
-
-         auto pparamE = OSSL_PARAM_locate_const(pparams, "e");
-         OSSL_PARAM_get_BN(pparamE, &e);
-
-      }
-
-      {
-
-         auto pparamD = OSSL_PARAM_locate_const(pparams, "d");
-         OSSL_PARAM_get_BN(pparamD, &d);
-
-      }
-
-      {
-
-         auto pparamP = OSSL_PARAM_locate_const(pparams, "p");
-         OSSL_PARAM_get_BN(pparamP, &p);
-
-      }
-
-      {
-
-         auto pparamQ = OSSL_PARAM_locate_const(pparams, "q");
-         OSSL_PARAM_get_BN(pparamQ, &q);
-
-      }
-
-      {
-
-         auto pparamDmp1 = OSSL_PARAM_locate_const(pparams, "dmp1");
-         OSSL_PARAM_get_BN(pparamDmp1, &dmp1);
-
-      }
-
-      {
-
-         auto pparamDmq1 = OSSL_PARAM_locate_const(pparams, "dmq1");
-         OSSL_PARAM_get_BN(pparamDmq1, &dmq1);
-
-      }
-
-      {
-
-         auto pparamIqmp = OSSL_PARAM_locate_const(pparams, "iqmp");
-         OSSL_PARAM_get_BN(pparamIqmp, &iqmp);
-
-      }
+      EVP_PKEY_get_bn_param(pkey, OSSL_PKEY_PARAM_RSA_FACTOR1, &p);
+      EVP_PKEY_get_bn_param(pkey, OSSL_PKEY_PARAM_RSA_FACTOR2, &q);
+      EVP_PKEY_get_bn_param(pkey, OSSL_PKEY_PARAM_RSA_EXPONENT1, &dmp1);
+      EVP_PKEY_get_bn_param(pkey, OSSL_PKEY_PARAM_RSA_EXPONENT2, &dmq1);
+      EVP_PKEY_get_bn_param(pkey, OSSL_PKEY_PARAM_RSA_COEFFICIENT1, &iqmp);
 
 #else // OPENSSL_VERSION_NUMBER < 0x30000000
       
@@ -1361,8 +1335,6 @@ namespace crypto_openssl
 
 #if OPENSSL_VERSION_NUMBER < 0x10100000L
 
-#define FREE_BN_HERE 0
-
       n = prsa->n;
       e = prsa->e;
       d = prsa->d;
@@ -1373,8 +1345,6 @@ namespace crypto_openssl
       iqmp = prsa->iqmp;
 
 #else
-
-#define FREE_BN_HERE 1
 
       RSA_get0_key(prsa, &n, &e, &d);
       RSA_get0_factors(prsa, &p, &q);
@@ -1399,7 +1369,7 @@ namespace crypto_openssl
          char_pointer hexP = p ? BN_bn2hex(p) : nullptr;
          char_pointer hexQ = q ? BN_bn2hex(q) : nullptr;
          char_pointer hexDmp1 = dmp1 ? BN_bn2hex(dmp1) : nullptr;
-         char_pointer hexDmq1 = dmp1 ? BN_bn2hex(dmq1) : nullptr;
+         char_pointer hexDmq1 = dmq1 ? BN_bn2hex(dmq1) : nullptr;
          char_pointer hexIqmp = iqmp ? BN_bn2hex(iqmp) : nullptr;
 
          popensslrsa->n = hexN;
@@ -1421,21 +1391,6 @@ namespace crypto_openssl
          if (hexIqmp)   OPENSSL_free(hexIqmp);
 
       }
-
-#if OPENSSL_VERSION_NUMBER >= 0x30000000
-
-      if (n)      BN_free(n);
-      if (e)      BN_free(e);
-      if (d)      BN_free(d);
-      if (p)      BN_free(p);
-      if (q)      BN_free(q);
-      if (dmp1)   BN_free(dmp1);
-      if (dmq1)   BN_free(dmq1);
-      if (iqmp)   BN_free(iqmp);
-
-#endif
-
-#undef FREE_BN_HERE
 
       return popensslrsa;
 

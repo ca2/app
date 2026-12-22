@@ -231,7 +231,7 @@ namespace platform
       virtual bool handle_application_call(::payload & payload, const ::scoped_string & scopedstrMember, ::property_set & propertyset);
 
 
-      virtual ::file::path get_app_localconfig_folder();
+      //virtual ::file::path get_app_localconfig_folder();
       virtual ::property_set get_ini(const ::scoped_string& scopedstrIniName = {});
 
 

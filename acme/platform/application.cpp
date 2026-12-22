@@ -1846,36 +1846,44 @@ namespace platform
    }
 
 
-   ::file::path application::get_app_localconfig_folder()
-   {
+   //::file::path application::cloud_app_folder()
+   //{
 
-      ::file::path pathFolder;
+   //   return directory()->cloud_app(m_strAppId);
 
-      if (m_bUseCloudStorageForAppData)
-      {
+   //}
 
-         pathFolder = "cloud-app://";
 
-      }
-      else
-      {
+   //::file::path application::get_app_localconfig_folder()
+   //{
 
-         pathFolder = directory_system()->application_app_data_path(m_strAppId);
+   //   ::file::path pathFolder;
 
-      }
+   //   if (m_bUseCloudStorageForAppData)
+   //   {
 
-      if (m_bUseComputerNameInAppLocalConfigFolder)
-      {
+   //      pathFolder = "cloud-app://";
 
-         auto strComputerName = node()->get_computer_name();
+   //   }
+   //   else
+   //   {
 
-         pathFolder /= strComputerName;
+   //      pathFolder = directory_system()->application_app_data_path(m_strAppId);
 
-      }
+   //   }
 
-      return pathFolder;
+   //   if (m_bUseComputerNameInAppLocalConfigFolder)
+   //   {
 
-   }
+   //      auto strComputerName = node()->get_computer_name();
+
+   //      pathFolder /= strComputerName;
+
+   //   }
+
+   //   return pathFolder;
+
+   //}
 
 
    ::property_set application::get_ini(const ::scoped_string& scopedstrIniName)

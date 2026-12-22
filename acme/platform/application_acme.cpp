@@ -273,10 +273,10 @@ namespace platform
    }
 
 
-   ::file::path acme_application_layer::get_app_localconfig_folder()
-   {
-      return {};
-   }
+   //::file::path acme_application_layer::get_app_localconfig_folder()
+   //{
+   //   return {};
+   //}
 
 
    ::property_set acme_application_layer::get_ini(const ::scoped_string& scopedstrIniName)

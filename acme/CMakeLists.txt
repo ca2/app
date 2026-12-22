@@ -1,5 +1,8 @@
 cmake_minimum_required(VERSION 3.16)
 project(acme CXX)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND LINUX_BASELINE_BUILD)
+   set_property(SOURCE platform/system.cpp APPEND PROPERTY COMPILE_DEFINITIONS CA2_JAMMY_WAYLAND)
+endif()
 
 
 message("PROJECT_NAME = ${PROJECT_NAME}")
@@ -431,6 +434,8 @@ list(APPEND library_source
         nano/account/id.h
         nano/account/user.cpp
         nano/account/user.h
+        nano/audio/audio.cpp
+        nano/audio/audio.h
         nano/archive/_.h
         nano/archive/archive.cpp
         nano/archive/archive.h

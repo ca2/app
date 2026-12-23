@@ -1906,7 +1906,7 @@ namespace user
       if (strIcon.case_insensitive_begins_eat("icon://"))
       {
 
-         ::file::path pathFolder = directory_system()->ca2roaming() / "matter/icon";
+         ::file::path pathFolder = directory_system()->local() / "matter/icon";
 
          //::file::path pathIco = pathFolder / "ico" / (strIcon + ".ico");
 

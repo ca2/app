@@ -3747,7 +3747,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
 
             STARTUP_DELAY_TRACE_SCOPE("report_system_instance: resolve application data folder");
 
-            pathFolder = directory_system()->application_app_data_path(strAppId);
+            pathFolder = directory_system()->roaming() / strAppId;
 
          }
 
@@ -4802,7 +4802,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
    ::file::path system::local_get_matter_path()
    {
 
-      return directory_system()->ca2roaming() / "appmatter";
+      return directory_system()->local() / "appmatter";
 
    }
 
@@ -4826,7 +4826,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
    ::file::path system::local_get_matter_cache_path()
    {
 
-      return directory_system()->ca2roaming() / "cache/appmatter";
+      return directory_system()->local() / "cache/appmatter";
 
    }
 

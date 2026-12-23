@@ -761,7 +761,8 @@ namespace platform
 
       //virtual ::file::path cloud_app_folder();
       //::file::path get_app_localconfig_folder() override;
-      ::property_set get_ini(const ::scoped_string& scopedstrIniName = {}) override;
+      ::property_set local_ini(const ::scoped_string& scopedstrIniName = {}) override;
+      ::property_set cloud_ini(const ::scoped_string& scopedstrIniName = {}) override;
 
 
       ::string get_visual_studio_build() override;

@@ -232,7 +232,8 @@ namespace platform
 
 
       //virtual ::file::path get_app_localconfig_folder();
-      virtual ::property_set get_ini(const ::scoped_string& scopedstrIniName = {});
+      virtual ::property_set local_ini(const ::scoped_string& scopedstrIniName = {});
+      virtual ::property_set cloud_ini(const ::scoped_string& scopedstrIniName = {});
 
 
       virtual ::string get_visual_studio_build();

@@ -1941,32 +1941,35 @@ bool directory_context::name_is(const ::file::path& strPath)
 }
 
 
-::file::path directory_context::appconfig()
-{
-   return directory_system()->config() / application()->m_strAppId;
-}
+//::file::path directory_context::appconfig()
+//{
+//   return directory_system()->roaming() / application()->m_strAppId;
+//}
 
 ::file::path directory_context::rootconfig()
 {
    ::string root = application()->m_strAppId;
    auto slash = root.find_index('/');
    if (slash >= 0) root = root.left(slash);
-   return directory_system()->config() / root;
+   return directory_system()->roaming() / root;
 }
 
-::file::path directory_context::sharedconfig()
+
+::file::path directory_context::userconfig()
 {
-   return directory_system()->config() / "shared";
+   return directory_system()->roaming() / "user";
+
 }
 
-::file::path directory_context::config()
-{
+
+::file::path directory_context::roaming()
+{  
 
    _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
    auto psystem = system();
 
-   return psystem->directory_system()->ca2_config_path();
+   return psystem->directory_system()->roaming();
 
 }
 
@@ -2502,7 +2505,7 @@ bool directory_context::matter_enumerate(const ::file::path& path, ::file::listi
 
             strMatter = strLs / pathItem;
 
-            path = directory_system()->ca2roaming() / "_matter" / strMatter;
+            path = directory_system()->local_appdata() / "_matter" / strMatter;
 
             //                  if (::path_system()->is_file_or_dir(path, nullptr))
             //                  {
@@ -2962,34 +2965,35 @@ ret:
 }
 
 
-::file::path directory_context::appdata(const ::scoped_string & scopedstrAppIdParameter)
-{
-
-   ::string strAppId(scopedstrAppIdParameter);
-
-   if (strAppId.is_empty())
-   {
-
-      strAppId = application()->m_strAppId;
-
-   }
-
-   if (strAppId == application()->m_strAppId)
-   {
-
-      return directory_system()->application_app_data_path(strAppId);
-
-   }
-
-   return directory_system()->roaming() / strAppId;
-
-}
+//::file::path directory_context::appdata(const ::scoped_string & scopedstrAppIdParameter)
+//{
+//
+//   ::string strAppId(scopedstrAppIdParameter);
+//
+//   if (strAppId.is_empty())
+//   {
+//
+//      strAppId = application()->m_strAppId;
+//
+//   }
+//
+//   return directory_system()->application_app_data_folder(strAppId);
+//
+//}
 
 
 ::file::path directory_context::cache()
 {
 
    return directory_system()->application_home() / "cache";
+
+}
+
+
+::file::path directory_context::appdata()
+{
+
+   return directory_system()->appdata();
 
 }
 

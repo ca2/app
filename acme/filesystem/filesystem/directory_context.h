@@ -116,10 +116,10 @@
       virtual ::file::path netseed();
 
       virtual ::file::path install();
-      virtual ::file::path config();
-        ::file::path appconfig();
-        ::file::path rootconfig();
-        ::file::path sharedconfig();
+      virtual ::file::path roaming();
+      //::file::path appconfig();
+      virtual ::file::path rootconfig();
+      virtual ::file::path userconfig();
 
       virtual ::file::path home();
 
@@ -154,7 +154,8 @@
       virtual ::file::path trash_that_is_not_trash(const ::file::path & path);
 
       virtual ::file::path cache();
-      virtual ::file::path appdata(const ::scoped_string & scopedstrAppId = "");
+      //virtual ::file::path appdata(const ::scoped_string & scopedstrAppId = "");
+      virtual ::file::path appdata();
       virtual ::file::path commonappdata_root();
       virtual ::file::path commonappdata();
       virtual ::file::path element_commonappdata(const ::scoped_string & scopedstrElement);

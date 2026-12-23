@@ -3757,7 +3757,7 @@ void system::open_internet_link_in_browser(const ::scoped_string & scopedstrUrl,
 
       pathFolder = path.folder();
 
-      ::file::path pathAppDataDir(directory_system()->ca2roaming());
+      ::file::path pathAppDataDir(directory_system()->roaming());
 
       ::file::path pathProfile;
 

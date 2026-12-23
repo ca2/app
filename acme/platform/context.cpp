@@ -795,6 +795,47 @@ namespace platform
    {
 
 
+      // app-data: addresses this application's local data folder (e.g. appdata/roaming/MyAppName).
+      if (path.case_insensitive_begins("app-data://")
+         || path.case_insensitive_begins("app-data:/"))
+      {
+
+         auto pathAppDataOriginal = path;
+
+         if (!path.case_insensitive_begins_eat("app-data://"))
+         {
+
+            path.case_insensitive_begins_eat("app-data   :/");
+
+         }
+
+         auto flags = path.flags();
+
+         while (path.begins("/") || path.begins("\\"))
+         {
+
+            path = path.substr(1);
+
+         }
+
+         auto papplication = application();
+
+         if (!papplication || papplication->m_strAppId.is_empty())
+         {
+
+            return pathAppDataOriginal;
+
+         }
+
+         ::file::path pathAppData = directory_system()->appdata();
+
+         pathAppData /= path;
+         pathAppData.flags() = flags;
+         path = pathAppData;
+
+
+      }
+
       if (path.case_insensitive_begins("cloud-app_host:/"))
       {
          auto pathOriginal = path;
@@ -869,6 +910,7 @@ namespace platform
 
          ::file::path pathCloudApp("cloud://application");
 
+         pathCloudApp /= papplication->m_strAppId;
          pathCloudApp /= path;
          pathCloudApp.flags() = flags;
          path = pathCloudApp;

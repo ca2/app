@@ -1130,7 +1130,7 @@ namespace platform
 
       strFolder.replace_with("", ":");
 
-      return directory_system()->ca2roaming() / "appdata" / strFolder / scopedstrAppId / scopedstrPlatform / scopedstrConfiguration / scopedstrLocale / scopedstrSchema;
+      return directory_system()->roaming() / scopedstrAppId / scopedstrPlatform / scopedstrConfiguration / scopedstrLocale / scopedstrSchema;
 
    }
 
@@ -1169,34 +1169,7 @@ namespace platform
 
       string strAppId = scopedstrAppIdParam;
 
-      auto range = strAppId();
-
-      auto pSlash = range.find('/');
-
-      if (::is_set(pSlash))
-      {
-
-         auto pOpenParenthesis = range(pSlash + 1).find('(');
-
-         if (::is_set(pOpenParenthesis))
-         {
-
-            auto pCloseParenthesis = range(pOpenParenthesis + 1).find(')');
-
-            if (::is_set(pCloseParenthesis))
-            {
-
-               strAppId = range(0, pOpenParenthesis) + range(pCloseParenthesis + 1);
-
-            }
-
-         }
-
-      }
-
-      ::file::path pathFile = directory_system()->application_app_data_path(strAppId) / "last_run_path.txt";
-
-      //const ::file::path & pathFile = pathFile;
+      ::file::path pathFile = directory_system()->roaming() / strAppId / "last_run_path.txt";
 
       debug() << "node::get_last_run_application_path_file pathFile: " << pathFile;
 
@@ -1226,7 +1199,7 @@ namespace platform
 
       debug() << "node::set_last_run_application_path path: " << path;
 
-      return file_system()->put_contents(pathFile, path);
+      return file()->put_text_utf8(pathFile, path);
 
    }
 

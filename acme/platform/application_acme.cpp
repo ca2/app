@@ -279,7 +279,13 @@ namespace platform
    //}
 
 
-   ::property_set acme_application_layer::get_ini(const ::scoped_string& scopedstrIniName)
+   ::property_set acme_application_layer::local_ini(const ::scoped_string& scopedstrIniName)
+   {
+      return {};
+   }
+
+
+   ::property_set acme_application_layer::cloud_ini(const ::scoped_string& scopedstrIniName)
    {
       return {};
    }

@@ -33,7 +33,7 @@ string vs_build(::particle * pparticle)
 
    auto pdirectorysystem = pparticle->directory_system();
 
-   path = pdirectorysystem->config() / "programming/vs_build.txt";
+   path = pdirectorysystem->roaming() / "programming/vs_build.txt";
 
    string strVsBuild = pparticle->file_system()->as_string(path);
 

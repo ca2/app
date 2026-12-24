@@ -78,7 +78,7 @@ namespace platform
    {
 
       m_bIsService = false;
-      m_bUseCloudStorageForAppData = true;
+      //m_bUseCloudStorageForAppData = true;
       //use_gpu_swap_chain() = false;
       m_gpu.m_eoutputDraw2d = ::gpu::e_output_none;
       m_gpu.m_eoutputEngine = ::gpu::e_output_none;
@@ -271,6 +271,141 @@ namespace platform
 
 
    }
+
+
+//    ::file::path application::app_executable_path(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration)
+//    {
+//
+// #ifdef WINDOWS
+//
+//       return stage("ca2 Store", scopedstrPlatform, scopedstrConfiguration) / "app.exe";
+//
+// #else
+//
+//       return stage("ca2 Store", scopedstrPlatform, scopedstrConfiguration) / "app";
+//
+// #endif
+//
+//    }
+//
+//
+//    ::file::path application::app_app_admin_executable_path(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration)
+//    {
+//
+//       return stage("ca2 Store", scopedstrPlatform, scopedstrConfiguration) / "app_app_admin.exe";
+//
+//    }
+//
+//
+//    ::file::path application::app_app_nest_executable_path(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration)
+//    {
+//
+//       return stage("ca2 Store", scopedstrPlatform, scopedstrConfiguration) / "app_app_nest.exe";
+//
+//    }
+//
+//
+//    ::file::path application::app_app_executable_path(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration)
+//    {
+//
+// #ifdef WINDOWS
+//
+//       return stage("ca2 Store", scopedstrPlatform, scopedstrConfiguration) / "app_app.exe";
+//
+// #else
+//
+//       return stage("ca2 Store", scopedstrPlatform, scopedstrConfiguration) / "app_app";
+//
+// #endif
+//
+//    }
+
+   ::file::path application::local_appdata()
+   {
+
+      return directory_system()->local() / m_strAppId;
+
+   }
+
+
+   ::file::path application::appdata()
+   {
+
+      return directory_system()->roaming() / m_strAppId;
+
+   }
+
+
+   ::file::path application::local_app_matter_folder()
+   {
+
+      critical_section_lock synchronouslock(&m_criticalsectionLazyPaths);
+
+      if (!m_bLocalAppMatterFolderCalculated)
+      {
+
+#if defined(__APPLE__) || defined(_DEBUG) || defined(__ANDROID__) || defined(UNIVERSAL_WINDOWS)
+         if (is(application()->side_get_matter_path("app/_matter/main")))
+         {
+
+            m_pathLocalAppMatterFolder = application()->side_get_matter_path("");
+
+         }
+         else
+#endif
+         {
+
+            m_pathLocalAppMatterFolder = system()->local_get_matter_path();
+
+         }
+
+         m_bLocalAppMatterFolderCalculated = true;
+
+      }
+
+      return m_pathLocalAppMatterFolder;
+
+   }
+
+
+
+
+
+   ::file::path application::defer_get_file_system_file(const ::file::path& path, bool bExpandAll)
+   {
+
+      if (path.begins("matter://"))
+      {
+
+         auto pathBase = directory_system()->appdata() / "_matter";
+
+         if (!is(pathBase))
+         {
+
+            auto pfolder = file()->resource_folder();
+
+            pfolder->e_extract_all(pathBase);
+
+         }
+
+         ::string str(path);
+
+         if (str.begins_eat("matter://"))
+         {
+
+            auto path = pathBase / m_papplication->m_strRoot / "_matter" /m_papplication->m_strDomain / "_std/_std"/ str;
+
+            return path;
+
+         }
+
+      }
+
+      return path;
+
+
+   }
+
 
 //
 //   ::pointer<::message_box_payload> application::send_message_box(const ::scoped_string & scopedstrMessage,
@@ -1846,39 +1981,47 @@ namespace platform
    }
 
 
-   ::file::path application::get_app_localconfig_folder()
-   {
+   //::file::path application::cloud_app_folder()
+   //{
 
-      ::file::path pathFolder;
+   //   return directory()->cloud_app(m_strAppId);
 
-      if (m_bUseCloudStorageForAppData)
-      {
-
-         pathFolder = "cloud-app://";
-
-      }
-      else
-      {
-
-         pathFolder = directory_system()->application_app_data_path(m_strAppId);
-
-      }
-
-      if (m_bUseComputerNameInAppLocalConfigFolder)
-      {
-
-         auto strComputerName = node()->get_computer_name();
-
-         pathFolder /= strComputerName;
-
-      }
-
-      return pathFolder;
-
-   }
+   //}
 
 
-   ::property_set application::get_ini(const ::scoped_string& scopedstrIniName)
+   //::file::path application::get_app_localconfig_folder()
+   //{
+
+   //   ::file::path pathFolder;
+
+   //   if (m_bUseCloudStorageForAppData)
+   //   {
+
+   //      pathFolder = "cloud-app://";
+
+   //   }
+   //   else
+   //   {
+
+   //      pathFolder = directory_system()->application_app_data_path(m_strAppId);
+
+   //   }
+
+   //   if (m_bUseComputerNameInAppLocalConfigFolder)
+   //   {
+
+   //      auto strComputerName = node()->get_computer_name();
+
+   //      pathFolder /= strComputerName;
+
+   //   }
+
+   //   return pathFolder;
+
+   //}
+
+
+   ::property_set application::local_ini(const ::scoped_string& scopedstrIniName)
    {
 
       ::string strIniName(scopedstrIniName);
@@ -1894,7 +2037,34 @@ namespace platform
 
       strIniFileName = strIniName + ".ini";
 
-      auto pathFolder = get_app_localconfig_folder();
+      ::file::path pathFolder("app-data://");
+
+      auto pathIni = pathFolder / strIniFileName;
+
+      auto set = file()->get_ini(pathIni);
+
+      return ::transfer(set);
+
+   }
+
+
+   ::property_set application::cloud_ini(const ::scoped_string& scopedstrIniName)
+   {
+
+      ::string strIniName(scopedstrIniName);
+
+      if (strIniName.is_empty())
+      {
+
+         strIniName = "this";
+
+      }
+
+      ::string strIniFileName;
+
+      strIniFileName = strIniName + ".ini";
+
+      ::file::path pathFolder("cloud-app://");
 
       auto pathIni = pathFolder / strIniFileName;
 
@@ -1936,7 +2106,7 @@ namespace platform
    string application::get_visual_studio_build()
    {
 
-      ::file::path path = directory_system()->config() / "programming/vs_build.txt";
+      ::file::path path = directory_system()->roaming() / "programming/vs_build.txt";
 
       string strBuild = file_system()->as_string(path);
 

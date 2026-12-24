@@ -1,6 +1,7 @@
 #include "platform.h"
 #include "frame.h"
 #include "aura/user/user/style.h"
+#include "aura/windowing/windowing.h"
 #include "aura/graphics/draw2d/graphics.h"
 #include "aura/graphics/draw2d/graphics_pointer.h"
 #include "aura/graphics/draw2d/draw2d.h"
@@ -833,135 +834,55 @@ namespace experience_tranquillum
 
    ::experience::enum_frame frame::experience_frame_hit_test(const ::i32_point & point, ::user::e_zorder ezorder)
    {
-      //::item_pointer pitemHi etest = ::experience::e_frame_client;
+
+      auto rectangle = outer_frame();
+      if (m_pframewindow->windowing()->has_readily_gettable_absolute_coordinates())
       {
-         //      m_pframewindow->GetEventWindow()->screen_to_client()(point);
-         //::i32_rectangle rectangleEvent;
 
-         auto rectangleEvent = m_pframewindow->window_rectangle();
+         m_pframewindow->client_to_screen()(rectangle);
 
-         ::i32_rectangle rectangle;
-         //::i32_point pointCenter = rectangleEvent.center();
-         auto egrip = m_pframewindow->size_manager()->GetGripMask();
-
-
-         ::i32_rectangle rectangleOuter(rectangleEvent);
-
-         ::i32_rectangle rectangleInner(rectangleEvent);
-
-         rectangleInner.deflate(2);
-
-         ::i32_point pointHitTest = point;
-
-         //               if(rectangleEvent.left < 0)
-         //                  pointHitTest.x -= rectangleEvent.left;
-         //               if(rectangleEvent.top < 0)
-         //                  pointHitTest.y -= rectangleEvent.top;
-
-         if (egrip & e_grip_top_left)
-         {
-            rectangle.top_left() = rectangleOuter.top_left();
-            rectangle.bottom_right() = rectangleInner.top_left();
-            if (rectangle.contains(pointHitTest))
-            {
-               return ::experience::e_frame_sizing_top_left;
-               //goto SizingSuccess;
-            }
-         }
-         if (egrip & e_grip_top_right)
-         {
-            rectangle.top = rectangleOuter.top;
-            rectangle.left = rectangleInner.right;
-            rectangle.bottom = rectangleInner.top;
-            rectangle.right = rectangleOuter.right;
-            if (rectangle.contains(pointHitTest))
-            {
-               return ::experience::e_frame_sizing_top_right;
-               //goto SizingSuccess;
-            }
-         }
-         if (egrip & e_grip_bottom_right)
-         {
-            rectangle.top_left() = rectangleInner.bottom_right();
-            rectangle.bottom_right() = rectangleOuter.bottom_right();
-            if (rectangle.contains(pointHitTest))
-            {
-               return ::experience::e_frame_sizing_bottom_right;
-               //goto SizingSuccess;
-            }
-         }
-         if (egrip & e_grip_bottom_left)
-         {
-            rectangle.top = rectangleInner.bottom;
-            rectangle.left = rectangleOuter.left;
-            rectangle.bottom = rectangleOuter.bottom;
-            rectangle.right = rectangleInner.left;
-            if (rectangle.contains(pointHitTest))
-            {
-               return ::experience::e_frame_sizing_bottom_left;
-               //goto SizingSuccess;
-            }
-         }
-         if (egrip & e_grip_top)
-         {
-            rectangle.top = rectangleOuter.top;
-            rectangle.left = rectangleInner.left;
-            rectangle.right = rectangleInner.right;
-            rectangle.bottom = rectangleInner.top;
-            if (rectangle.contains(pointHitTest))
-            {
-               return ::experience::e_frame_sizing_top;
-               //goto SizingSuccess;
-            }
-         }
-         if (egrip & e_grip_bottom)
-         {
-            rectangle.top = rectangleInner.bottom;
-            rectangle.left = rectangleInner.left;
-            rectangle.right = rectangleInner.right;
-            rectangle.bottom = rectangleOuter.bottom;
-            if (rectangle.contains(pointHitTest))
-            {
-               return ::experience::e_frame_sizing_bottom;
-               //goto SizingSuccess;
-            }
-         }
-         if (egrip & e_grip_left)
-         {
-            rectangle.top = rectangleInner.top;
-            rectangle.left = rectangleOuter.left;
-            rectangle.right = rectangleInner.left;
-            rectangle.bottom = rectangleInner.bottom;
-            if (rectangle.contains(pointHitTest))
-            {
-               return ::experience::e_frame_sizing_left;
-               //goto SizingSuccess;
-            }
-         }
-         if (egrip & e_grip_right)
-         {
-            rectangle.top = rectangleInner.top;
-            rectangle.left = rectangleInner.right;
-            rectangle.right = rectangleOuter.right;
-            rectangle.bottom = rectangleInner.bottom;
-            if (rectangle.contains(pointHitTest))
-            {
-               return ::experience::e_frame_sizing_right;
-               //goto SizingSuccess;
-            }
-         }
-         if (m_rectangleCaption.contains(pointHitTest))
-         {
-            return ::experience::e_frame_title_bar;
-         }
-         return ::experience::e_frame_client;
-         //goto SizingNone;
-      //SizingSuccess:
-         //return etest;
-      //SizingNone:
-        // ;
       }
-      //return  ::experience::e_frame_client;
+
+      if (point.x < rectangle.left || point.x >= rectangle.right
+          || point.y < rectangle.top || point.y >= rectangle.bottom)
+      {
+
+         return ::experience::e_frame_client;
+
+      }
+
+      constexpr int resizeBorderWidth = 5;
+      const bool bLeft = point.x < rectangle.left + resizeBorderWidth;
+      const bool bRight = point.x >= rectangle.right - resizeBorderWidth;
+      const bool bTop = point.y < rectangle.top + resizeBorderWidth;
+      const bool bBottom = point.y >= rectangle.bottom - resizeBorderWidth;
+      const auto egrip = m_pframewindow->size_manager()->GetGripMask();
+
+      if (bTop && bLeft && (egrip & e_grip_top_left))
+         return ::experience::e_frame_sizing_top_left;
+      if (bTop && bRight && (egrip & e_grip_top_right))
+         return ::experience::e_frame_sizing_top_right;
+      if (bBottom && bRight && (egrip & e_grip_bottom_right))
+         return ::experience::e_frame_sizing_bottom_right;
+      if (bBottom && bLeft && (egrip & e_grip_bottom_left))
+         return ::experience::e_frame_sizing_bottom_left;
+
+      if (bTop && (egrip & e_grip_top))
+         return ::experience::e_frame_sizing_top;
+      if (bBottom && (egrip & e_grip_bottom))
+         return ::experience::e_frame_sizing_bottom;
+      if (bLeft && (egrip & e_grip_left))
+         return ::experience::e_frame_sizing_left;
+      if (bRight && (egrip & e_grip_right))
+         return ::experience::e_frame_sizing_right;
+
+      auto rectangleCaption = m_rectangleCaption;
+      rectangleCaption.offset(rectangle.top_left());
+      if (rectangleCaption.contains(point))
+         return ::experience::e_frame_title_bar;
+
+      return ::experience::e_frame_client;
+
    }
 
 

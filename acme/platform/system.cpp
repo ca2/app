@@ -21,6 +21,7 @@
 #include "simple_log.h"
 #include "subsystem.h"
 #include "acme/accessibility/accessibility.h"
+#include "acme/innate_ui/innate_ui.h"
 #include "acme/compress/compress.h"
 #include "acme/compress/uncompress.h"
 #include "acme/constant/id.h"
@@ -2436,6 +2437,72 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
    void system::defer_innate_ui()
    {
 
+      if (!m_pinnateui)
+      {
+
+         if (auto pnode = node())
+         {
+
+            try
+            {
+
+               pnode->defer_innate_ui();
+
+            }
+            catch (...)
+            {
+
+            }
+
+         }
+
+         if (!factory()->has_factory_item<::innate_ui::innate_ui>())
+         {
+
+            auto strToolkit = get_innate_ui_toolkit_id();
+
+            if (strToolkit.has_character())
+            {
+
+               try
+               {
+
+                  auto pfactory = factory("innate_ui", strToolkit);
+
+                  if (pfactory)
+                  {
+
+                     pfactory->merge_to_global_factory();
+
+                  }
+
+               }
+               catch (...)
+               {
+
+               }
+
+            }
+
+         }
+
+         if (!factory()->has_factory_item<::innate_ui::innate_ui>())
+         {
+
+            auto pfactory = factory("innate_ui", "micro");
+
+            if (pfactory)
+            {
+
+               pfactory->merge_to_global_factory();
+
+            }
+
+         }
+
+         constructø(m_pinnateui);
+
+      }
 
    }
 
@@ -3747,7 +3814,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
 
             STARTUP_DELAY_TRACE_SCOPE("report_system_instance: resolve application data folder");
 
-            pathFolder = directory_system()->application_app_data_path(strAppId);
+            pathFolder = directory_system()->roaming() / strAppId;
 
          }
 
@@ -4802,7 +4869,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
    ::file::path system::local_get_matter_path()
    {
 
-      return directory_system()->ca2roaming() / "appmatter";
+      return directory_system()->local() / "appmatter";
 
    }
 
@@ -4826,7 +4893,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
    ::file::path system::local_get_matter_cache_path()
    {
 
-      return directory_system()->ca2roaming() / "cache/appmatter";
+      return directory_system()->local() / "cache/appmatter";
 
    }
 
@@ -5595,6 +5662,38 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
 
    ::string system::get_operating_ambient()
    {
+#if defined(__LINUX__) && defined(__WAYLAND_DESKTOP__)
+      // This profile ships the native Wayland factories for both rendering modes.
+#if defined(CA2_JAMMY_WAYLAND)
+      const char * selected = "jammy_wayland";
+      if (const char * overrideBackend = std::getenv("CA2_WINDOWING"); overrideBackend && *overrideBackend)
+      {
+         ::string strOverride(overrideBackend);
+         if (strOverride.case_insensitive_equals("jammy_x11") || strOverride.case_insensitive_equals("x11"))
+         {
+            selected = "jammy_x11";
+         }
+         else if (strOverride.case_insensitive_equals("jammy_wayland") || strOverride.case_insensitive_equals("wayland"))
+         {
+            selected = "jammy_wayland";
+         }
+      }
+      else
+      {
+         const char * waylandDisplay = std::getenv("WAYLAND_DISPLAY");
+         const char * x11Display = std::getenv("DISPLAY");
+         if ((!waylandDisplay || !*waylandDisplay) && x11Display && *x11Display)
+         {
+            selected = "jammy_x11";
+         }
+      }
+      payload("linux_selected_windowing_toolkit") = selected;
+      return selected;
+#else
+      payload("linux_selected_windowing_toolkit") = "wayland";
+      return "wayland";
+#endif
+#else
       // Retire the old override in every location it used to be read from.
       // Its contents are deliberately not promoted to the new forced setting.
       if (m_papplication)
@@ -5646,6 +5745,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
       return selected.ambient.c_str();
 #else
       return desktop;
+#endif
 #endif
    }
 
@@ -5709,24 +5809,17 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
    string system::get_innate_ui_toolkit_id()
    {
 
-      ::string strInnateUiToolkitId;
+#if defined(WINDOWS) || defined(__APPLE__)
 
       auto strToolkitId = get_user_toolkit_id();
 
-      if (strToolkitId == "x11")
-      {
+      return strToolkitId;
 
-         strInnateUiToolkitId = "xaw";
+#else
 
-      }
-      else
-      {
+      return "micro";
 
-         strInnateUiToolkitId = strToolkitId;
-
-      }
-
-      return strInnateUiToolkitId;
+#endif
 
    }
 
@@ -5944,6 +6037,11 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
       if (!m_paccessibility)
       {
 
+#if defined(CA2_JAMMY_WAYLAND) && defined(__WAYLAND_DESKTOP__)
+         ::string strOperatingAmbientName = get_operating_ambient();
+#elif defined(__LINUX__) && defined(__WAYLAND_DESKTOP__)
+         ::string strOperatingAmbientName = "wayland";
+#else
          ::string strOperatingAmbientName = ::windowing::get_eoperating_ambient_name();
 
 #ifdef __SUNOS__
@@ -5955,6 +6053,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
          if (strOperatingAmbientName != "kde6")
             strOperatingAmbientName = "gtk4";
 
+#endif
 #endif
 
          information("Going to do accessibility factory with this operating ambient name: {}", strOperatingAmbientName);

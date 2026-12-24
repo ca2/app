@@ -5619,12 +5619,12 @@ void application::setResourceName(::i32 iId, const ::scoped_string &scopedstrRes
    //   }
 
 
-   ::file::path application::appconfig_folder()
-   {
+   //::file::path application::appconfig_folder()
+   //{
 
-      return directory_system()->config() / m_strAppName;
+   //   return directory_system()->config() / m_strAppName;
 
-   }
+   //}
 
 
    //::account::user * application::get_user(::file::path pathUrl, bool bFetch, bool bInteractive)
@@ -5791,7 +5791,7 @@ void application::setResourceName(::i32 iId, const ::scoped_string &scopedstrRes
 
       auto psystem = system();
 
-      string strNetworkPayload = file()->safe_get_string(directory_system()->config() / strAppId / +"http.network_payload");
+      string strNetworkPayload = file()->safe_get_string(directory_system()->roaming() / strAppId / +"http.network_payload");
 
       if (strNetworkPayload.has_character())
       {
@@ -10628,6 +10628,8 @@ void application::setResourceName(::i32 iId, const ::scoped_string &scopedstrRes
          system()->defer_innate_ui();
          
          auto pdialog = createø < ::innate_ui::dialog>();
+
+         pdialog->set_dialog_style(::user::e_dialog_simple_non_resizable);
          
 #if defined(__REACTOS__)
          information() << "ABOUT_INNATE creating dialog";
@@ -10731,7 +10733,10 @@ void application::setResourceName(::i32 iId, const ::scoped_string &scopedstrRes
          pbuttonOperatingSystemInformation->set_callback_on_click(
             [this]()
             {
-               system()->show_operating_system_information_box(nullptr);
+               fork([this]()
+               {
+                  system()->show_operating_system_information_box(nullptr);
+               });
             });
 
          pbutton->set_callback_on_click(
@@ -10774,6 +10779,8 @@ void application::setResourceName(::i32 iId, const ::scoped_string &scopedstrRes
 
             auto pdialog = createø<::innate_ui::dialog>();
 
+            pdialog->set_dialog_style(::user::e_dialog_simple_non_resizable);
+
             pdialog->create();
 
             ::f32 max_width = (::f32) system()->acme_windowing()->acme_display()->get_main_screen_size().cx;
@@ -10792,19 +10799,28 @@ void application::setResourceName(::i32 iId, const ::scoped_string &scopedstrRes
 
             ::f32 y_icon = 30 * fWindowScale;
 
+            struct pending_icon
+            {
+               ::pointer<::innate_ui::still> m_pstill;
+               ::string m_strUrl;
+               ::i32_size m_size;
+            };
+            ::array<pending_icon> pendingIcons;
+
             ::i32 iIcon = 0;
             for (const auto & strIconUrl : straIconUrl)
             {
                if (strIconUrl.is_empty())
                   continue;
                auto iSize = iIcon == 0 ? 48 : 32;
+               ::i32_size sizeIcon{(::i32)(iSize * fWindowScale), (::i32)(iSize * fWindowScale)};
                try
                {
                   auto pstillIcon = createø<::innate_ui::still>();
                   pstillIcon->create_icon_still(pdialog);
-                  pstillIcon->set_size({iSize * fWindowScale, iSize * fWindowScale});
+                  pstillIcon->set_size(sizeIcon);
                   pstillIcon->set_position({(30 + 48 - iSize) * fWindowScale, y_icon});
-                  pstillIcon->set_icon_path(strIconUrl, {iSize * fWindowScale, iSize * fWindowScale});
+                  pendingIcons.add({pstillIcon, strIconUrl, sizeIcon});
                }
                catch (...)
                {
@@ -10869,6 +10885,31 @@ void application::setResourceName(::i32 iId, const ::scoped_string &scopedstrRes
                });
 
             pdialog->show_front(puseractivationtoken);
+
+            for (auto & pending : pendingIcons)
+            {
+               auto pstillIcon = pending.m_pstill;
+               auto strIconUrl = pending.m_strUrl;
+               auto sizeIcon = pending.m_size;
+               fork([this, pdialog, pstillIcon, strIconUrl, sizeIcon]()
+               {
+                  try
+                  {
+                     auto picon = innate_ui_icon(strIconUrl, sizeIcon);
+                     if (!picon) return;
+                     main_post([pdialog, pstillIcon, picon]()
+                     {
+                        if (pstillIcon)
+                        {
+                           pstillIcon->set_icon(picon);
+                        }
+                     });
+                  }
+                  catch (...)
+                  {
+                  }
+               });
+            }
 
          });
    }

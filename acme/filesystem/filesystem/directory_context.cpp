@@ -1198,12 +1198,12 @@ bool directory_context::fast_has_subdir(const ::file::path& path)
 
    ::file::path path;
 
-   auto psystem = system();
+   //auto psystem = system();
 
    if (pathParam.case_insensitive_begins("appmatter://"))
    {
 
-      path = psystem->directory_system()->local_app_matter_folder() / path.substr(12);
+      path = application()->local_app_matter_folder() / path.substr(12);
 
    }
    else
@@ -1854,40 +1854,6 @@ bool directory_context::name_is(const ::file::path& strPath)
 //
 
 
-::file::path directory_context::defer_get_file_system_file(const ::file::path& path, bool bExpandAll)
-{
-
-   if (path.begins("matter://"))
-   {
-
-      auto pathBase = directory_system()->appdata() / "_matter";
-
-      if (!is(pathBase))
-      {
-
-         auto pfolder = file()->resource_folder();
-
-         pfolder->e_extract_all(pathBase);
-
-      }
-
-      ::string str(path);
-
-      if (str.begins_eat("matter://"))
-      {
-
-         auto path = pathBase / m_papplication->m_strRoot / "_matter" /m_papplication->m_strDomain / "_std/_std"/ str;
-
-         return path;
-
-      }
-
-   }
-
-   return path;
-
-
-}
 
 ::file::path directory_context::time()
 {
@@ -1941,32 +1907,35 @@ bool directory_context::name_is(const ::file::path& strPath)
 }
 
 
-::file::path directory_context::appconfig()
-{
-   return directory_system()->config() / application()->m_strAppId;
-}
+//::file::path directory_context::appconfig()
+//{
+//   return directory_system()->roaming() / application()->m_strAppId;
+//}
 
 ::file::path directory_context::rootconfig()
 {
    ::string root = application()->m_strAppId;
    auto slash = root.find_index('/');
    if (slash >= 0) root = root.left(slash);
-   return directory_system()->config() / root;
+   return directory_system()->roaming() / root;
 }
 
-::file::path directory_context::sharedconfig()
+
+::file::path directory_context::userconfig()
 {
-   return directory_system()->config() / "shared";
+   return directory_system()->roaming() / "user";
+
 }
 
-::file::path directory_context::config()
-{
+
+::file::path directory_context::roaming()
+{  
 
    _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
    auto psystem = system();
 
-   return psystem->directory_system()->ca2_config_path();
+   return psystem->directory_system()->roaming();
 
 }
 
@@ -1978,7 +1947,7 @@ bool directory_context::name_is(const ::file::path& strPath)
 
    auto psystem = system();
 
-   return psystem->directory_system()->home_path();
+   return psystem->directory_system()->home();
 
 }
 
@@ -2502,7 +2471,7 @@ bool directory_context::matter_enumerate(const ::file::path& path, ::file::listi
 
             strMatter = strLs / pathItem;
 
-            path = directory_system()->ca2roaming() / "_matter" / strMatter;
+            path = directory_system()->local_appdata() / "_matter" / strMatter;
 
             //                  if (::path_system()->is_file_or_dir(path, nullptr))
             //                  {
@@ -2962,34 +2931,35 @@ ret:
 }
 
 
-::file::path directory_context::appdata(const ::scoped_string & scopedstrAppIdParameter)
-{
-
-   ::string strAppId(scopedstrAppIdParameter);
-
-   if (strAppId.is_empty())
-   {
-
-      strAppId = application()->m_strAppId;
-
-   }
-
-   if (strAppId == application()->m_strAppId)
-   {
-
-      return directory_system()->application_app_data_path(strAppId);
-
-   }
-
-   return directory_system()->roaming() / strAppId;
-
-}
+//::file::path directory_context::appdata(const ::scoped_string & scopedstrAppIdParameter)
+//{
+//
+//   ::string strAppId(scopedstrAppIdParameter);
+//
+//   if (strAppId.is_empty())
+//   {
+//
+//      strAppId = application()->m_strAppId;
+//
+//   }
+//
+//   return directory_system()->application_app_data_folder(strAppId);
+//
+//}
 
 
 ::file::path directory_context::cache()
 {
 
    return directory_system()->application_home() / "cache";
+
+}
+
+
+::file::path directory_context::appdata()
+{
+
+   return directory_system()->appdata();
 
 }
 

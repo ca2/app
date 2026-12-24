@@ -132,22 +132,21 @@ namespace berg
       
       ::axis::system::on_initialize_particle();
 
+   }
 
 
+   ::string system::get_innate_ui_toolkit_id()
+   {
 
-      //if (!estatus)
-      //{
+#if defined(WINDOWS) || defined(__APPLE__)
 
-      //   return estatus;
+      return ::axis::system::get_innate_ui_toolkit_id();
 
-      //}
+#else
 
-      //base_factory(factory());
+      return "berg";
 
-
-      //factory()->add_factory_item < ::berg::user, ::user::user >();
-
-      //return estatus;
+#endif
 
    }
 

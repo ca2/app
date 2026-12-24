@@ -64,7 +64,7 @@ namespace aqua
 
             ::file::path pathImplementation;
 
-            pathImplementation = directory()->config() / "config/system/text_to_speech.txt";
+            pathImplementation = directory()->userconfig() / "text_to_speech.txt";
 
             m_strTtsImplementation = file()->safe_get_string(pathImplementation);
 
@@ -89,7 +89,7 @@ namespace aqua
 
       ::file::path pathImplementation;
 
-      pathImplementation = directory()->config() / "config/system/text_to_speech.txt";
+      pathImplementation = directory()->userconfig() / "text_to_speech.txt";
 
       file()->put_text(pathImplementation, scopedstrTtsImplementation);
 

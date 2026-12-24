@@ -91,6 +91,10 @@ namespace platform
 
       };
 
+      critical_section              m_criticalsectionLazyPaths;
+      bool                          m_bInstallPathCalculated = false;
+
+
       bool                                            m_bUserApplication;
       bool m_bIsService;
       //bool                                            m_bTransferToContainer;
@@ -612,6 +616,14 @@ namespace platform
       virtual ::lresult handle_direct_id(const ::enum_id eid, ::wparam wparam, ::lparam lparam);
 
 
+      ::file::path local_appdata() override; // appdata
+      ::file::path appdatar() override; // appdata
+      ::file::path local_app_matter() override;
+
+
+      ::file::path defer_get_file_system_file(const ::file::path & path, bool bExpandAll) override;
+
+
       void on_initialize_particle() override;
 
       ::user::user* user() override;
@@ -759,8 +771,10 @@ namespace platform
        bool handle_application_call(::payload& payload, const ::scoped_string & scopedstrMember, ::property_set& propertyset) override;
 
 
-      ::file::path get_app_localconfig_folder() override;
-      ::property_set get_ini(const ::scoped_string& scopedstrIniName = {}) override;
+      //virtual ::file::path cloud_app_folder();
+      //::file::path get_app_localconfig_folder() override;
+      ::property_set local_ini(const ::scoped_string& scopedstrIniName = {}) override;
+      ::property_set cloud_ini(const ::scoped_string& scopedstrIniName = {}) override;
 
 
       ::string get_visual_studio_build() override;

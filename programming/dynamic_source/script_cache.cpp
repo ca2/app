@@ -251,7 +251,7 @@ namespace dynamic_source
 
          _single_lock slScript(pscript->synchronization());
 
-         if (!slScript._wait(5_s))
+         if (!slScript._wait(0_s))
          {
 
             throw ::heating_up_exception("Compiling script " + pfilesystemcacheitem->path());
@@ -446,47 +446,17 @@ namespace dynamic_source
 
          _single_lock slScript(pscript->synchronization());
 
-         if (!slScript._wait(5_s))
+         if (!slScript._wait(0_s))
          {
 
-            throw ::heating_up_exception("script couldn't be locked in 5s");
-
-            return nullptr;
+            throw ::heating_up_exception("Compiling script " + pfilesystemcacheitem->path());
 
          }
 
          if (pscript->m_bBuilding)
          {
-
-            slScript.unlock();
-
-            auto timeWaitStart = ::time::now();
-
-            while (true)
-            {
-
-               if (timeWaitStart.elapsed() > 30_s)
-               {
-
-                  throw ::heating_up_exception("script is still building " + pfilesystemcacheitem->path());
-
-               }
-
-               preempt(10_ms);
-
-               slScript._lock();
-
-               if (!pscript->m_bBuilding)
-               {
-
-                  break;
-
-               }
-
-               slScript.unlock();
-
-            }
-
+            // The request handler can serve its warm-up response while the build finishes.
+            throw ::heating_up_exception("Compiling script " + pfilesystemcacheitem->path());
          }
 
          pscript->m_bBuilding = true;

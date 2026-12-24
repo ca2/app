@@ -689,14 +689,14 @@ namespace apex
       }
       else if (_001IsProtocol(path, "appconfig:/"))
       {
-         auto applicationPath = directory()->appconfig() / path;
-         auto legacyApplicationPath = get_app()->appconfig_folder() / path;
+         auto applicationPath = directory()->appdata() / path;
+         //auto legacyApplicationPath = get_app()->appconfig_folder() / path;
          auto rootPath = directory()->rootconfig() / path;
-         auto sharedPath = directory()->sharedconfig() / path;
+         auto sharedPath = directory()->userconfig() / path;
          if (file_system()->exists(applicationPath)) path = applicationPath;
          // Existing application-name folders remain application-specific
          // overrides while applications adopt the ID-based directory helper.
-         else if (legacyApplicationPath != applicationPath && file_system()->exists(legacyApplicationPath)) path = legacyApplicationPath;
+         //else if (legacyApplicationPath != applicationPath && file_system()->exists(legacyApplicationPath)) path = legacyApplicationPath;
          else if (file_system()->exists(rootPath)) path = rootPath;
          else if (file_system()->exists(sharedPath)) path = sharedPath;
          else path = applicationPath;
@@ -705,9 +705,9 @@ namespace apex
       {
          path = directory()->rootconfig() / path;
       }
-      else if (_001IsProtocol(path, "sharedconfig:/"))
+      else if (_001IsProtocol(path, "userconfig:/"))
       {
-         path = directory()->sharedconfig() / path;
+         path = directory()->userconfig() / path;
       }
       else if (_001IsProtocol(path, "download:/"))
       {
@@ -1032,41 +1032,41 @@ namespace apex
    // }
 
 
-   ::file::path context::sys_path(const ::scoped_string & scopedstrPath)
-   {
+   //::file::path context::sys_path(const ::scoped_string & scopedstrPath)
+   //{
 
-      return directory_system()->config() / scopedstrPath;
+   //   return directory_system()->config() / scopedstrPath;
 
-   }
-
-
-   void context::sys_set(const ::scoped_string & scopedstrPath, const ::scoped_string & scopedstrValue)
-   {
-
-      auto pathSys = sys_path(scopedstrPath);
-
-      file()->put_text_utf8(pathSys, scopedstrValue);
-
-   }
+   //}
 
 
-   string context::sys_get(const ::scoped_string & scopedstrPath, const ::scoped_string & scopedstrDefault)
-   {
+   //void context::sys_set(const ::scoped_string & scopedstrPath, const ::scoped_string & scopedstrValue)
+   //{
 
-      auto pathSys = sys_path(scopedstrPath);
+   //   auto pathSys = sys_path(scopedstrPath);
 
-      if (!file()->exists(pathSys))
-      {
+   //   file()->put_text_utf8(pathSys, scopedstrValue);
 
-         return scopedstrDefault;
+   //}
 
-      }
 
-      auto strValue = file()->safe_get_string(pathSys);
+   //string context::sys_get(const ::scoped_string & scopedstrPath, const ::scoped_string & scopedstrDefault)
+   //{
 
-      return strValue;
+   //   auto pathSys = sys_path(scopedstrPath);
 
-   }
+   //   if (!file()->exists(pathSys))
+   //   {
+
+   //      return scopedstrDefault;
+
+   //   }
+
+   //   auto strValue = file()->safe_get_string(pathSys);
+
+   //   return strValue;
+
+   //}
 
 
    string context::load_string(const ::scoped_string & scopedstr)

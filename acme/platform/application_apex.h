@@ -556,7 +556,7 @@ namespace platform
       virtual class ::application_menu* application_menu();
 
 
-      virtual ::file::path appconfig_folder();
+      //virtual ::file::path appconfig_folder();
 
 
       //// void assert_ok() const override;

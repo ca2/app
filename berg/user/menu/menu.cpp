@@ -19,6 +19,7 @@
 #include "aura/user/user/button.h"
 #include "aura/user/user/calc_size.h"
 #include "aura/user/menu/command.h"
+#include "aura/windowing/windowing.h"
 #include "berg/user/menu/item.h"
 #include "berg/user/menu/item_ptra.h"
 #include "berg/user/user/style.h"
@@ -223,6 +224,13 @@ namespace user
       update_track_cursor(ptrackpopup->m_pointCursorHint);
 
       update_track_flags(ptrackpopup->m_etrackpopup);
+
+      if (m_bCursorHint && !is_window())
+      {
+
+         set_position(m_pointCursorHint, ::user::e_layout_sketch);
+
+      }
 
    }
 
@@ -519,7 +527,16 @@ namespace user
 
       auto pdraw2d = psystem->draw2d();
 
-      auto pdraw2dgraphics = pdraw2d->create_memory_graphics({}, draw2d_domain());
+      auto pdraw2ddomain = draw2d_domain();
+
+      if (!pdraw2ddomain)
+      {
+
+         pdraw2ddomain = pdraw2d->main_draw2d_domain();
+
+      }
+
+      auto pdraw2dgraphics = pdraw2d->create_memory_graphics({}, pdraw2ddomain);
 
       if (m_bCloseButton)
       {
@@ -790,8 +807,6 @@ namespace user
       m_procedureaOnAfterCreate.add([this]()
          {
 
-            add_graphical_output_purpose(this, ::graphics::e_output_purpose_screen);
-
             display(e_display_normal,
                { ::user::e_activation_set_foreground | ::user::e_activation_for_context_menu,
                nullptr });
@@ -809,6 +824,12 @@ namespace user
          });
 
       track_hints(ptrackpopup);
+
+      add_graphical_output_purpose(this, ::graphics::e_output_purpose_screen);
+
+      display(e_display_normal,
+         { ::user::e_activation_set_foreground | ::user::e_activation_for_context_menu,
+         nullptr });
 
       if (!create_menu(ptrackpopup->m_pchannelNotify, ptrackpopup->m_puserinteractionTarget))
       {
@@ -2803,6 +2824,13 @@ namespace user
          }
 
          //order(e_zorder_top_most);
+
+         if (windowing() && !windowing()->has_readily_gettable_absolute_coordinates())
+         {
+
+            rectangleWindow.move_to(0, 0);
+
+         }
 
          information() << "::user::menu::layout_menu place : " << rectangleWindow;
 

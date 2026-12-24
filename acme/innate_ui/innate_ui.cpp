@@ -55,11 +55,7 @@ namespace innate_ui
 
       auto pacmewindowing = psystem->acme_windowing();
 
-      pacmewindowing->main_post(procedure);      //auto pparticle = (::subparticle *)procedure.m_pbase;
-
-      //pparticle->increment_reference_count();
-
-      //PostThreadMessage(m_dwThread, WM_APP + 123, 0, (LPARAM)pparticle);
+      pacmewindowing->main_post(procedure);
 
    }
 
@@ -71,21 +67,10 @@ namespace innate_ui
 
       auto pacmewindowing = psystem->acme_windowing();
 
-      pacmewindowing->main_send(procedure);      //auto pparticle = (::subparticle *)procedure.m_pbase;
-
-      //pparticle->increment_reference_count();
-
-      //PostThreadMessage(m_dwThread, WM_APP + 123, 0, (LPARAM)pparticle);
+      pacmewindowing->main_send(procedure);
 
    }
 
-
-   //void innate_ui::track_popup_menu(::i32 iMenuResourceId, const ::function<void(::i32)> &functionOnActionId)
-   //{
-
-   //   throw ::interface_only();
-
-   //}
 
    ::pointer<::innate_ui::menu> innate_ui::load_menu_from_resource(::i32 iMenuResourceId)
    {
@@ -99,15 +84,14 @@ namespace innate_ui
    }
 
 
-::pointer<::innate_ui::menu> innate_ui::create_menu()
-{
+   ::pointer<::innate_ui::menu> innate_ui::create_menu()
+   {
 
-   auto pmenu = createø<::innate_ui::menu>();
+      auto pmenu = createø<::innate_ui::menu>();
 
-   return pmenu;
+      return pmenu;
 
-}
-
+   }
 
 
    ::pointer < ::innate_ui::icon > innate_ui::innate_ui_icon(const ::payload & payloadFile, const ::i32_size & size)
@@ -115,18 +99,7 @@ namespace innate_ui
 
       auto picon = createø < ::innate_ui::icon >();
 
-      try
-      {
-
-         picon->create(payloadFile, size);
-
-      }
-      catch (...)
-      {
-
-         return {};
-
-      }
+      picon->create(payloadFile, size);
 
       return picon;
 
@@ -142,4 +115,3 @@ namespace innate_ui
 
 
 } // namespace innate_ui
-

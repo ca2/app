@@ -98,7 +98,10 @@ namespace user
       m_puserprimitiveLastImpact.release();
       m_puserprimitiveCurrentFrame.release();
       m_pimpactdata.release();
-      m_graphicsoutputpurposea.clear();
+      {
+         ::critical_section_lock lock(&m_criticalsectionOutputPurpose);
+         m_graphicsoutputpurposea.clear();
+      }
 
    }
 
@@ -106,21 +109,190 @@ namespace user
    void system::add(::graphics::output_purpose * pgraphicsoutputpurpose)
    {
 
-      if(::is_null(pgraphicsoutputpurpose))
+      if (::is_null(pgraphicsoutputpurpose))
       {
 
          return;
 
       }
 
-      if(pgraphicsoutputpurpose->m_egraphicsoutputpurpose == ::graphics::e_output_purpose_none)
+      if (pgraphicsoutputpurpose->m_egraphicsoutputpurpose == ::graphics::e_output_purpose_none)
       {
 
          return;
 
       }
 
-      m_graphicsoutputpurposea.add(pgraphicsoutputpurpose);
+      ::critical_section_lock lock(&m_criticalsectionOutputPurpose);
+
+      if (auto pparticleOriginator = pgraphicsoutputpurpose->get_graphical_output_purpose_originator())
+      {
+
+         m_graphicsoutputpurposea.predicate_erase([pparticleOriginator](auto & ppurpose)
+            {
+
+               return ppurpose && ppurpose->get_graphical_output_purpose_originator() == pparticleOriginator;
+
+            });
+
+      }
+
+      m_graphicsoutputpurposea.add_unique(pgraphicsoutputpurpose);
+
+   }
+
+
+   void system::erase(::graphics::output_purpose * pgraphicsoutputpurpose)
+   {
+
+      if (::is_null(pgraphicsoutputpurpose))
+      {
+
+         return;
+
+      }
+
+      ::critical_section_lock lock(&m_criticalsectionOutputPurpose);
+
+      m_graphicsoutputpurposea.erase(pgraphicsoutputpurpose);
+
+   }
+
+
+   void system::add_graphical_output_purpose(::particle * pparticle, const ::graphics::e_output_purpose & epurpose)
+   {
+
+      if (::is_null(pparticle) || epurpose == ::graphics::e_output_purpose_none)
+      {
+
+         return;
+
+      }
+
+      auto poutputpurpose = allocateø ::graphics::output_purpose(pparticle, epurpose);
+
+      add(poutputpurpose);
+
+   }
+
+
+   void system::erase_graphical_output_purpose(::particle * pparticle)
+   {
+
+      if (::is_null(pparticle))
+      {
+
+         return;
+
+      }
+
+      ::critical_section_lock lock(&m_criticalsectionOutputPurpose);
+
+      m_graphicsoutputpurposea.predicate_erase([pparticle](auto & ppurpose)
+         {
+
+            return ppurpose && ppurpose->get_graphical_output_purpose_originator() == pparticle;
+
+         });
+
+   }
+
+
+   bool system::has_graphical_output_purpose() const
+   {
+
+      ::critical_section_lock lock(&m_criticalsectionOutputPurpose);
+
+      return m_graphicsoutputpurposea.has_element();
+
+   }
+
+
+   bool system::has_screen_output_purpose() const
+   {
+
+      ::critical_section_lock lock(&m_criticalsectionOutputPurpose);
+
+      for (auto & ppurpose : m_graphicsoutputpurposea)
+      {
+
+         if (ppurpose && ppurpose->m_egraphicsoutputpurpose & ::graphics::e_output_purpose_screen)
+         {
+
+            return true;
+
+         }
+
+      }
+
+      return false;
+
+   }
+
+
+   bool system::has_fps_output_purpose() const
+   {
+
+      ::critical_section_lock lock(&m_criticalsectionOutputPurpose);
+
+      for (auto & ppurpose : m_graphicsoutputpurposea)
+      {
+
+         if (ppurpose && ppurpose->m_egraphicsoutputpurpose & ::graphics::e_output_purpose_fps)
+         {
+
+            return true;
+
+         }
+
+      }
+
+      return false;
+
+   }
+
+
+   bool system::has_particle_fps_purpose(::particle * pparticle) const
+   {
+
+      if (::is_null(pparticle))
+      {
+
+         return false;
+
+      }
+
+      ::critical_section_lock lock(&m_criticalsectionOutputPurpose);
+
+      for (auto & ppurpose : m_graphicsoutputpurposea)
+      {
+
+         if (ppurpose
+            && ppurpose->get_graphical_output_purpose_originator() == pparticle
+            && (ppurpose->m_egraphicsoutputpurpose & ::graphics::e_output_purpose_fps))
+         {
+
+            return true;
+
+         }
+
+      }
+
+      return false;
+
+   }
+
+
+   ::pointer_array<::graphics::output_purpose> system::take_graphical_output_purposes()
+   {
+
+      ::critical_section_lock lock(&m_criticalsectionOutputPurpose);
+
+      ::pointer_array<::graphics::output_purpose> outputpurposea;
+
+      outputpurposea = ::transfer(m_graphicsoutputpurposea);
+
+      return ::transfer(outputpurposea);
 
    }
 

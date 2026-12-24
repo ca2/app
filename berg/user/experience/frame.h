@@ -36,6 +36,7 @@ namespace experience
       status < ::color::color >       m_colorCaptionText;
 
       bool                                   m_bHollow;
+      bool                                   m_bFrameCursor = false;
       string                                 m_strExperience;
       string                                 m_strFrameSchema;
       ::i32_rectangle                        m_rectangleCaption;

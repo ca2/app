@@ -5,12 +5,14 @@
 #include "acme/constant/user_key.h"
 #include "acme/constant/windowing2.h"
 #include "acme/handler/item.h"
+#include "acme/operating_system/a_system_menu.h"
 #include "acme/platform/application_menu.h"
 #include "acme/prototype/geometry2d/_text_stream.h"
 #include "acme/user/user/keyboard_state.h"
 #include "apex/handler/signal.h"
 #include "aura/graphics/draw2d/graphics.h"
 #include "aura/graphics/draw2d/graphics_pointer.h"
+#include "aura/user/menu/track_popup.h"
 #include "aura/user/user/system.h"
 #include "aura/windowing/windowing.h"
 #include "aura/windowing/window.h"
@@ -645,6 +647,58 @@ namespace experience
    }
 
 
+   void frame_window::set_dialog_style(::user::enum_dialog edialog)
+   {
+
+      m_edialog = edialog;
+
+      if (m_edialog == ::user::e_dialog_simple_non_resizable)
+      {
+
+         enable_size(false);
+         disable_dock();
+         m_bResizeable = false;
+         m_bMinimizeBox = false;
+         m_bMaximizeBox = false;
+
+         const enum_button hideButtons[] =
+         {
+            e_button_minimize,
+            e_button_maximize,
+            e_button_restore,
+            e_button_up,
+            e_button_down,
+            e_button_notify_icon,
+            e_button_transparent_frame,
+            e_button_dock,
+         };
+
+         for (auto ebutton : hideButtons)
+         {
+
+            m_ebuttonaHide.add_unique(ebutton);
+
+            if (m_pframe && m_pframe->m_pcontrolbox)
+            {
+
+               m_pframe->m_pcontrolbox->hide_button(ebutton, true);
+
+            }
+
+         }
+
+         if (m_psizemanager)
+         {
+
+            m_psizemanager->SetGripMask(e_grip_none);
+
+         }
+
+      }
+
+   }
+
+
    bool frame_window::is_docking_enabled()
    {
 
@@ -1101,6 +1155,24 @@ namespace experience
 
    void frame_window::route_command(::message::command * pcommand, bool bRouteToKeyDescendant)
    {
+
+      if (pcommand)
+      {
+
+         ::string strCommandId = pcommand->command_id().as_string();
+
+         if (strCommandId.begins_eat("system_menu::"))
+         {
+
+            _on_window_simple_action(strCommandId, pcommand->user_activation_token());
+
+            pcommand->m_bRet = true;
+
+            return;
+
+         }
+
+      }
 
       ::user::frame_window::route_command(pcommand, bRouteToKeyDescendant);
       //::experience::frame_window::route_command(pcommand);
@@ -1856,7 +1928,12 @@ namespace experience
 
       ASSERT(m_pframe != nullptr);
 
-      m_pframe->on_message_left_button_up(pmouse);
+      if (m_pframe->on_message_left_button_up(pmouse))
+      {
+
+         pmouse->m_bRet = true;
+
+      }
 
       if (pmouse->m_bRet)
       {
@@ -1901,6 +1978,15 @@ namespace experience
 
       auto pmouse = pmessage->m_union.m_pmouse;
 
+      if (m_edialog == ::user::e_dialog_simple_non_resizable)
+      {
+
+         pmouse->m_bRet = true;
+
+         return;
+
+      }
+
       if (!is_frame_experience_enabled())
       {
 
@@ -1938,6 +2024,56 @@ namespace experience
          {
 
             information("on_message_right_button_up (title_bar) defer_show_system_menu");
+
+#if !defined(WINDOWS) && !defined(__APPLE__)
+
+            auto psystemmenu = create_system_menu(true);
+
+            if (psystemmenu && psystemmenu->has_element())
+            {
+
+               auto papplicationmenu = create_newø<::application_menu>();
+
+               papplicationmenu->m_bPopup = true;
+               papplicationmenu->m_strName = "System Menu";
+
+               for (auto & psystemmenuitem : *psystemmenu)
+               {
+
+                  if (psystemmenuitem->m_strName.is_empty())
+                  {
+
+                     papplicationmenu->add_separator();
+
+                  }
+                  else
+                  {
+
+                     papplicationmenu->add_item(
+                        false,
+                        psystemmenuitem->m_strName,
+                        "system_menu::" + psystemmenuitem->m_strAtom);
+
+                  }
+
+               }
+
+               auto ptrackpopup = allocateø ::menu::track_popup(
+                  papplicationmenu,
+                  this,
+                  this,
+                  pmouse->m_pointAbsolute,
+                  ::i32_rectangle(pmouse->m_pointAbsolute, ::i32_size(1, 1)));
+
+               ptrackpopup->track({});
+
+               pmouse->m_bRet = true;
+
+               return;
+
+            }
+
+#endif
 
             window()->defer_show_system_menu(pmouse);
 
@@ -2069,7 +2205,15 @@ namespace experience
 
       ASSERT(m_pframe != nullptr);
 
-      m_pframe->_001OnNcMouseMove(pmouse);
+      if (m_pframe->_001OnNcMouseMove(pmouse))
+      {
+         pmouse->m_bRet = true;
+      }
+
+      if (user_mouse_get_cursor(pmouse))
+      {
+         window()->final_mouse_message_handling(pmouse);
+      }
 
       if (pmouse->m_bRet)
       {
@@ -2699,7 +2843,16 @@ namespace experience
 
       }
 
-       auto eframe = m_pframe->experience_frame_hit_test(point, ezorder);
+       auto pointHitTest = point;
+
+       if (windowing() && windowing()->has_readily_gettable_absolute_coordinates())
+       {
+
+          client_to_screen()(pointHitTest);
+
+       }
+
+       auto eframe = m_pframe->experience_frame_hit_test(pointHitTest, ezorder);
 
        if (eframe == ::experience::e_frame_title_bar)
        {

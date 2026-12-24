@@ -390,7 +390,7 @@ list(APPEND library_references
    aura
    nano2d)
 
-if (NOT ${HAS_SYSTEM_UNAC})
+if (NOT ${HAS_SYSTEM_UNAC} OR (LINUX_BASELINE_BUILD AND TARGET unac))
 
    list(APPEND library_references
       unac)
@@ -400,6 +400,10 @@ endif ()
 
 list(APPEND static_library_references ${library_references})
 list(TRANSFORM static_library_references PREPEND static_)
+if(LINUX_BASELINE_BUILD AND TARGET unac)
+   list(REMOVE_ITEM static_library_references static_unac)
+   list(APPEND static_library_references unac)
+endif()
 
 
 add_library(${PROJECT_NAME} SHARED ${library_source})
@@ -470,7 +474,7 @@ elseif (${LINUX} OR ${__BSD__} OR ${__ANDROID__} OR ${__SUNOS__} OR ${__HAIKU__}
    #set_target_properties(${PROJECT_NAME} PROPERTIES CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
 
 
-   if (${HAS_SYSTEM_UNAC})
+   if (${HAS_SYSTEM_UNAC} AND NOT (LINUX_BASELINE_BUILD AND TARGET unac))
 
       message(STATUS "axis has_system_unac is set")
       pkg_check_modules(${PROJECT_NAME}_PKGCONFIG unac)

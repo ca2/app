@@ -142,9 +142,9 @@ namespace apex
 
       virtual bool os_is_alias(const ::file::path & path) override;
 
-      virtual ::file::path sys_path(const ::scoped_string & scopedstrPath) override;
-      virtual void sys_set(const ::scoped_string & scopedstrPath, const ::scoped_string & scopedstrValue) override;
-      virtual string sys_get(const ::scoped_string & scopedstrPath, const ::scoped_string & scopedstrDefault = "") override;
+      //virtual ::file::path sys_path(const ::scoped_string & scopedstrPath) override;
+      //virtual void sys_set(const ::scoped_string & scopedstrPath, const ::scoped_string & scopedstrValue) override;
+      //virtual string sys_get(const ::scoped_string & scopedstrPath, const ::scoped_string & scopedstrDefault = "") override;
 
 
       virtual string load_string(const ::scoped_string & scopedstr) override;

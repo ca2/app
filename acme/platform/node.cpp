@@ -20,6 +20,10 @@
 #include "acme/filesystem/filesystem/file_context.h"
 #include "acme/filesystem/filesystem/file_dialog.h"
 #include "acme/filesystem/filesystem/folder_dialog.h"
+#ifdef CA2_DESKTOP_PORTAL
+#include <type_traits>
+#include "acme/operating_system/linux/desktop_portal.h"
+#endif
 #include "acme/handler/request.h"
 #include "acme/memory/counter.h"
 #include "acme/operating_system/cpu_features.h"
@@ -1126,7 +1130,7 @@ namespace platform
 
       strFolder.replace_with("", ":");
 
-      return directory_system()->ca2roaming() / "appdata" / strFolder / scopedstrAppId / scopedstrPlatform / scopedstrConfiguration / scopedstrLocale / scopedstrSchema;
+      return directory_system()->roaming() / scopedstrAppId / scopedstrPlatform / scopedstrConfiguration / scopedstrLocale / scopedstrSchema;
 
    }
 
@@ -1165,34 +1169,7 @@ namespace platform
 
       string strAppId = scopedstrAppIdParam;
 
-      auto range = strAppId();
-
-      auto pSlash = range.find('/');
-
-      if (::is_set(pSlash))
-      {
-
-         auto pOpenParenthesis = range(pSlash + 1).find('(');
-
-         if (::is_set(pOpenParenthesis))
-         {
-
-            auto pCloseParenthesis = range(pOpenParenthesis + 1).find(')');
-
-            if (::is_set(pCloseParenthesis))
-            {
-
-               strAppId = range(0, pOpenParenthesis) + range(pCloseParenthesis + 1);
-
-            }
-
-         }
-
-      }
-
-      ::file::path pathFile = directory_system()->application_app_data_path(strAppId) / "last_run_path.txt";
-
-      //const ::file::path & pathFile = pathFile;
+      ::file::path pathFile = directory_system()->roaming() / strAppId / "last_run_path.txt";
 
       debug() << "node::get_last_run_application_path_file pathFile: " << pathFile;
 
@@ -1222,7 +1199,7 @@ namespace platform
 
       debug() << "node::set_last_run_application_path path: " << path;
 
-      return file_system()->put_contents(pathFile, path);
+      return file()->put_text_utf8(pathFile, path);
 
    }
 
@@ -3116,11 +3093,64 @@ void node::open_internet_link(const ::scoped_string & scopedstrUrl, const ::scop
    }
 
 
+#ifdef CA2_DESKTOP_PORTAL
+   template <typename Dialog>
+   void run_portal_dialog(Dialog * dialog)
+   {
+      ::pointer<Dialog> held = dialog;
+      desktop_portal::file_request request;
+      request.start_directory = dialog->m_pathStartFolder.c_str();
+      request.directory = dialog->is_folder_dialog();
+      if constexpr (std::is_same_v<Dialog, ::file::file_dialog>)
+      {
+         request.save = dialog->m_bSave;
+         request.multiple = dialog->m_bMultiple;
+         for (const auto & ca2_filter : dialog->m_filedialogfilter)
+         {
+            ::string_array_base patterns;
+            patterns.explode(";", ca2_filter.m_strPatternList);
+            patterns.trim();
+            patterns.erase_empty();
+            desktop_portal::file_filter filter;
+            filter.name = ca2_filter.m_strName.c_str();
+            for (const auto & pattern : patterns)
+               filter.patterns.emplace_back(pattern.c_str());
+            if (filter.patterns.empty())
+               filter.patterns.emplace_back("*");
+            request.filters.push_back(std::move(filter));
+         }
+      }
+      dialog->app_fork([held, request = std::move(request)]
+      {
+         auto response = desktop_portal::choose_files(request);
+         held->node()->user_post([held, response = std::move(response)]
+         {
+            if (!response.error.empty())
+               warning() << "XDG Desktop Portal file chooser: " << response.error.c_str();
+            held->m_patha.erase_all();
+            for (const auto & path : response.paths)
+               held->m_patha.add(path.c_str());
+            if constexpr (std::is_same_v<Dialog, ::file::file_dialog>)
+               held->m_iFilter = response.selected_filter;
+            held->on_dialog_response();
+         });
+      });
+   }
+#endif
+
+
    class file_dialog : virtual public ::file::file_dialog
    {
    public:
       
-      void run() override { node()->_node_file_dialog(this); }
+      void run() override
+      {
+#ifdef CA2_DESKTOP_PORTAL
+         run_portal_dialog(static_cast<::file::file_dialog *>(this));
+#else
+         node()->_node_file_dialog(this);
+#endif
+      }
       
    };
 
@@ -3137,7 +3167,14 @@ void node::open_internet_link(const ::scoped_string & scopedstrUrl, const ::scop
    {
    public:
       
-      void run() override { node()->_node_folder_dialog(this); }
+      void run() override
+      {
+#ifdef CA2_DESKTOP_PORTAL
+         run_portal_dialog(static_cast<::file::folder_dialog *>(this));
+#else
+         node()->_node_folder_dialog(this);
+#endif
+      }
       
    };
 

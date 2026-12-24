@@ -19,6 +19,8 @@ namespace innate_ui
       throw ::interface_only();
 
    }
+
+
    void menu::set_default_menu_item_command_id(::i32 iDefaultMenuItemCommandId)
    {
 
@@ -33,22 +35,22 @@ namespace innate_ui
       throw ::interface_only();
 
    }
-   
 
-   void menu::track_popup_menu(const ::operating_system::window &operatingsystemwindow,
-                               const ::function<void(::i32)> &functionOnActionId)
+
+   void menu::track_popup_menu(const ::operating_system::window & operatingsystemwindow,
+                               const ::function<void(::i32)> & functionOnActionId)
    {
-      
+
       throw ::interface_only();
-          
+
    }
 
 
    void menu::add_item(const ::scoped_string & scopedstr, int iId)
    {
-      
+
       throw ::interface_only();
-      
+
    }
 
 
@@ -56,7 +58,7 @@ namespace innate_ui
    {
 
       throw ::interface_only();
-      
+
    }
 
 

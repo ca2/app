@@ -917,7 +917,7 @@ string file_context::as_string(const ::payload & payloadFile)
    try
    {
 
-      str = as_string(directory_system()->config() / scopedConfigurationFile);
+      str = as_string(directory_system()->roaming() / scopedConfigurationFile);
 
    }
    catch (...)
@@ -945,7 +945,7 @@ void file_context::as_memory(const ::payload & payloadFile, memory_base & mem)
    pfile = get_file(payloadFile, ::file::e_open_share_deny_none | ::file::e_open_read | ::file::e_open_binary);
 
 
-   if (!pfile->is_ok())
+   if (!pfile || !pfile->is_ok())
    {
 
       throw ::exception(error_io);
@@ -4168,7 +4168,7 @@ bool file_context::is_link(const ::file::path & path)
 
    ::file::path pathGlobalIni;
 
-   pathGlobalIni = directory_system()->ca2roaming() / "OneDrive/settings/Personal/global.ini";
+   pathGlobalIni = directory_system()->roaming() / "OneDrive/settings/Personal/global.ini";
 
    return pathGlobalIni;
 
@@ -4197,7 +4197,7 @@ bool file_context::is_link(const ::file::path & path)
 
    strCid = set["cid"];
 
-   ::file::path pathIni = directory_system()->ca2roaming() / "OneDrive/Settings/Personal/" + strCid + ".ini";
+   ::file::path pathIni = directory_system()->roaming() / "OneDrive/Settings/Personal/" + strCid + ".ini";
 
    return pathIni;
 

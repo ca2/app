@@ -20,6 +20,9 @@ public:
    ~path_system() override;
 
 
+   virtual bool is_appid_ok(const ::scoped_string& scopedstrAppId);
+
+
    static ::string file_path_for_trace(const ::string & strPath);
 
    virtual ::string discrete_shell_path(const ::file::path& path);
@@ -39,6 +42,8 @@ public:
    virtual  string from(const ::scoped_string & scopedstr);
 
    virtual void safe_real_path(::file::path & path);
+
+   virtual ::file::path relative(::file::path path);
 
    virtual ::file::path get_uniform_resource_locator(const ::file::path& path);
 

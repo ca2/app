@@ -85,8 +85,6 @@ namespace graphics
    void graphics::destroy()
    {
 
-      m_bufferitema.defer_destroy_and_release();
-
       destroy_buffer();
 
       //auto estatus = 
@@ -105,28 +103,74 @@ namespace graphics
    void graphics::destroy_buffer()
    {
 
+      ::pointer_array<buffer_item> bufferitema;
 
-      m_bufferitema.defer_destroy_and_release();
-      // for (auto & i : m_bufferitema)
-      // {
-      //
-      //    try
-      //    {
-      //
-      //       i.defer_destroy();
-      //
-      //    }
-      //    catch (...)
-      //    {
-      //
-      //
-      //    }
-      //
-      // }
-      //
-      //
-      // m_bufferitema.clear();
+      {
 
+         _synchronous_lock lockGraphics(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+         bufferitema = m_bufferitema;
+
+         m_bufferitema.clear();
+
+      }
+
+      for (auto & pitem : bufferitema)
+      {
+
+         if (!pitem)
+         {
+
+            continue;
+
+         }
+
+         auto pmutex = pitem->m_pmutex;
+
+         if (pmutex)
+         {
+
+            // Non-blocking try-lock: destroy_buffer() can run on the native UI/Wayland
+            // dispatch thread while graphics_thread holds m_pmutex inside on_update_screen()
+            // waiting on that thread. If the item is currently in use, releasing our
+            // pointer lets buffer_item::~buffer_item() destroy the backing image once
+            // the active holder finishes and unmaps its lease.
+            _single_lock lockItem(pmutex, false, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+            if (lockItem._wait(0_s))
+            {
+
+               try
+               {
+
+                  pitem.defer_destroy_and_release();
+
+               }
+               catch (...)
+               {
+
+               }
+
+            }
+
+         }
+         else
+         {
+
+            try
+            {
+
+               pitem.defer_destroy_and_release();
+
+            }
+            catch (...)
+            {
+
+            }
+
+         }
+
+      }
 
    }
 
@@ -275,6 +319,13 @@ namespace graphics
 #endif
 
       auto pbufferitem = get_buffer_item();
+
+      if (!pbufferitem)
+      {
+
+         return {};
+
+      }
 
 #if AURA_FRAME_TRACE_LEVEL >= 3
       debug() << "::graphics::graphics::on_begin_draw : " << (::uptr) pbufferitem;

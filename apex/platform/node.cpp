@@ -356,12 +356,26 @@ namespace apex
 
       auto strToolkit = system()->get_innate_ui_toolkit_id();
 
-      if(strToolkit.has_character())
+      if (strToolkit.has_character())
       {
 
-         auto pfactory = system()->factory("innate_ui", strToolkit);
+         try
+         {
 
-         pfactory->merge_to_global_factory();
+            auto pfactory = system()->factory("innate_ui", strToolkit);
+
+            if (pfactory)
+            {
+
+               pfactory->merge_to_global_factory();
+
+            }
+
+         }
+         catch (...)
+         {
+
+         }
 
       }
 

@@ -53,6 +53,7 @@ namespace user
       ::pointer<::user::interaction_base>              m_puserprimitiveLastImpact;
       ::pointer<::user::interaction_base>              m_puserprimitiveCurrentFrame;
       ::pointer<::matter>                       m_pimpactdata;
+      mutable ::critical_section                m_criticalsectionOutputPurpose;
       ::pointer_array<::graphics::output_purpose>     m_graphicsoutputpurposea;
 
 
@@ -74,6 +75,14 @@ namespace user
       void create_common_construct();
 
       void add(::graphics::output_purpose * pgraphicsoutputpurpose);
+      void erase(::graphics::output_purpose * pgraphicsoutputpurpose);
+      void add_graphical_output_purpose(::particle * pparticle, const ::graphics::e_output_purpose & epurpose);
+      void erase_graphical_output_purpose(::particle * pparticle);
+      bool has_graphical_output_purpose() const;
+      bool has_screen_output_purpose() const;
+      bool has_fps_output_purpose() const;
+      bool has_particle_fps_purpose(::particle * pparticle) const;
+      ::pointer_array<::graphics::output_purpose> take_graphical_output_purposes();
 
       //void set_class_name(const ::scoped_string & scopedstrClassName);
 

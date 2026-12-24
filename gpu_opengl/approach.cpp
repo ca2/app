@@ -112,7 +112,7 @@ namespace gpu_opengl
          if (!pdisplay || (!pdisplay->native_wayland_display() && !pdisplay->_get_x11_display()))
          {
             warning("Native EGL window presentation requires a supported native display; using offscreen presentation");
-            m_papplication->use_gpu_swap_chain() = false;
+            m_papplication->m_gpu.m_bUseSwapChainWindow2 = false;
          }
       }
 #endif

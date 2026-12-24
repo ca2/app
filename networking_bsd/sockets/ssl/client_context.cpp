@@ -9,6 +9,9 @@
 #include <Security/SecTrust.h>
 #elif defined(__FreeBSD__)
 #include <cstdlib>
+#elif defined(__linux__) && !defined(__ANDROID__)
+#include <cstdlib>
+#include <unistd.h>
 #endif
 
 
@@ -296,6 +299,28 @@ meth = SSLv23_client_method();
              SSL_CTX_load_verify_locations(m_psslcontext, "/etc/ssl/cert.pem", nullptr) != 1)
          {
             warning() << "Could not load the FreeBSD TLS trust bundle at /etc/ssl/cert.pem";
+         }
+#elif defined(__linux__) && !defined(__ANDROID__)
+         // Bundled Jammy OpenSSL defaults to /usr/lib/ssl, which is absent on
+         // Fedora/RHEL/openSUSE/Arch. Probe standard system CA bundles.
+         if (!std::getenv(X509_get_default_cert_file_env()) &&
+             !std::getenv(X509_get_default_cert_dir_env()))
+         {
+            static constexpr const char * kLinuxCaBundles[] = {
+               "/etc/ssl/certs/ca-certificates.crt",
+               "/etc/pki/tls/certs/ca-bundle.crt",
+               "/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem",
+               "/etc/ssl/ca-bundle.pem",
+               "/etc/ssl/cert.pem",
+            };
+            for (const char * bundle : kLinuxCaBundles)
+            {
+               if (::access(bundle, R_OK) == 0 &&
+                   SSL_CTX_load_verify_locations(m_psslcontext, bundle, nullptr) == 1)
+               {
+                  break;
+               }
+            }
          }
 #endif
 

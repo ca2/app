@@ -38,7 +38,10 @@ image_pixmap_lease::image_pixmap_lease(image_pixmap_lease &&imagepixmaplease) :
    ::pixmap_lease(::transfer(imagepixmaplease)),
    m_pimage(imagepixmaplease.m_pimage)
 {
-   m_pimage->m_pimagepixmaplease = this;
+   if (m_pimage)
+   {
+      m_pimage->m_pimagepixmaplease = this;
+   }
    imagepixmaplease.m_pimage = nullptr;
 
 }
@@ -79,9 +82,23 @@ image_pixmap_lease &image_pixmap_lease::operator=(image_pixmap_lease &&imagepixm
    if (this != &imagepixmaplease)
    {
 
+      if (m_p && m_pimage)
+      {
+
+         m_pimage->_unmap(this);
+
+      }
+
       ::pointer < ::pixmap>::operator=(::transfer(imagepixmaplease));
 
       m_pimage = imagepixmaplease.m_pimage;
+
+      if (m_pimage)
+      {
+
+         m_pimage->m_pimagepixmaplease = this;
+
+      }
 
       imagepixmaplease.m_pimage = nullptr;
 

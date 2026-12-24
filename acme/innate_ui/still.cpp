@@ -18,6 +18,7 @@ namespace innate_ui
 
    }
 
+
    void still::create_icon_still(window * pwindowParent)
    {
 
@@ -44,7 +45,6 @@ namespace innate_ui
 
       m_dFontSizeEm = dSizeEm;
 
-
    }
 
 
@@ -52,6 +52,7 @@ namespace innate_ui
    {
 
       m_iFontWeight = iWeight;
+
    }
 
 
@@ -70,11 +71,12 @@ namespace innate_ui
 
    }
 
+
    void still::layout()
    {
 
 
    }
 
-} // namespace innate_ui
 
+} // namespace innate_ui

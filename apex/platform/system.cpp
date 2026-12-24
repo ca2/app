@@ -5031,28 +5031,7 @@ namespace apex
    void system::defer_innate_ui()
    {
 
-      if (!m_pinnateui)
-      {
-
-//#ifdef WINDOWS
-//
-//         auto pfactory = factory("innate_ui", "win32");
-//
-//         pfactory->merge_to_global_factory();
-//
-//#elif defined(LINUX)
-
-         node()->defer_innate_ui();
-
-//#elif defined(MACOS)
-//
-//         node()->defer_innate_ui();
-//
-//#endif
-
-         constructø(m_pinnateui);
-
-      }
+      ::platform::system::defer_innate_ui();
 
    }
 

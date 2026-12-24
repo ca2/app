@@ -890,7 +890,9 @@ namespace experience_anthill
                // goto SizingSuccess;
             }
          }
-         if (m_rectangleCaption.contains(point))
+         auto rectangleCaption = m_rectangleCaption;
+         rectangleCaption.offset(rectangleEvent.top_left());
+         if (rectangleCaption.contains(point))
          {
 
             return ::experience::e_frame_title_bar;

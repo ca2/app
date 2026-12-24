@@ -37,6 +37,42 @@ path_system::~path_system()
 }
 
 
+bool path_system::is_appid_ok(const ::scoped_string& scopedstrAppId)
+{
+   
+   if (scopedstrAppId.size())
+   {
+      
+      return false;
+
+   }
+      
+   if (scopedstrAppId.first() == '\\' || scopedstrAppId.first() == '/')
+   {
+
+      return false;
+
+   }
+   
+   if (scopedstrAppId.last() == '\\' || scopedstrAppId.last() == '/')
+   {
+
+      return false;
+
+   }
+      
+   if (!(scopedstrAppId.contains('\\') || scopedstrAppId.contains('/')))
+   {
+    
+      return false;
+
+   }
+
+   return true;
+
+}
+
+
 ::string path_system::file_path_for_trace(const ::string & strPath)
 {
    ::string strTrace = strPath;

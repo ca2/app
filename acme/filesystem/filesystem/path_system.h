@@ -20,6 +20,9 @@ public:
    ~path_system() override;
 
 
+   virtual bool is_appid_ok(const ::scoped_string& scopedstrAppId);
+
+
    static ::string file_path_for_trace(const ::string & strPath);
 
    virtual ::string discrete_shell_path(const ::file::path& path);

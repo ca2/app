@@ -144,38 +144,39 @@ public:
    virtual ::file::path install();
    virtual ::file::path default_install();
    virtual ::file::path installed_path();
-   virtual ::file::path beforeca2();
+   //virtual ::file::path beforeca2();
    virtual ::file::path module();
    virtual ::file::path relative(::file::path path);
    virtual ::string appid();
+   virtual ::file::path local_appdata(); // appdata
    virtual ::file::path appdata(); // appdata
    virtual ::file::path local_app_matter_folder();
    virtual ::file::path local_app_matter_cache_folder();
    virtual ::file::path app_data_path();
-   virtual ::file::path application_app_data_path();
-   virtual ::file::path application_app_data_path(const ::scoped_string & scopedstrAppId);
+   //virtual ::file::path application_app_data_folder();
+   //virtual ::file::path application_app_data_folder(const ::scoped_string & scopedstrAppId);
    virtual ::file::path default_app_data_path();
    virtual ::file::path home_path();
-   virtual ::file::path ca2_config_path();
+   //virtual ::file::path ca2_config_path();
    virtual ::file::path archive();
    virtual ::file::path tool();
    //virtual ::file::path public_system();
    //virtual ::file::path system();
    virtual ::file::path userconfig();
-   virtual ::file::path config();
+   //virtual ::file::path config();
    virtual ::file::path local();
    virtual ::file::path sensitive();
-   virtual ::file::path localconfig(); // #vcs C:\\Users\\user\\AppData\\Roaming\\ca2\\localconfig
-   virtual ::file::path ca2roaming(); // writable root (non-bin, non-exe)
-   virtual ::file::path ca2appdata(); // writable root (non-bin, non-exe)
+   virtual ::file::path localconfig(); // #vcs C:\\Users\\user\\AppData\\LocalAppData\\user
+   //virtual ::file::path ca2roaming(); // writable root (non-bin, non-exe)
+   //virtual ::file::path ca2appdata(); // writable root (non-bin, non-exe)
    virtual ::file::path roaming();
    virtual ::file::path cloud_protocol(); // selected cloud root, overridable by roaming/user/cloud.txt
    virtual ::file::path program_data();
-   virtual ::file::path application_data_base();
-   virtual ::file::path application_data();
-   virtual ::file::path application_data(const ::scoped_string & scopedstrAppId);
+   //virtual ::file::path application_data_folder();
+   //virtual ::file::path application_data();
+   //virtual ::file::path application_data(const ::scoped_string & scopedstrAppId);
    virtual ::file::path application_home();
-   virtual ::file::path application_home(const ::scoped_string & scopedstrAppId);
+   //virtual ::file::path application_home(const ::scoped_string & scopedstrAppId);
    virtual ::file::path public_root(); // writable common root (non-bin, non-exe)
    virtual ::file::path bookmark();
    virtual ::file::path home();

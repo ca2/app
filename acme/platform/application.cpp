@@ -78,7 +78,7 @@ namespace platform
    {
 
       m_bIsService = false;
-      m_bUseCloudStorageForAppData = true;
+      //m_bUseCloudStorageForAppData = true;
       //use_gpu_swap_chain() = false;
       m_gpu.m_eoutputDraw2d = ::gpu::e_output_none;
       m_gpu.m_eoutputEngine = ::gpu::e_output_none;
@@ -1846,39 +1846,47 @@ namespace platform
    }
 
 
-   ::file::path application::get_app_localconfig_folder()
-   {
+   //::file::path application::cloud_app_folder()
+   //{
 
-      ::file::path pathFolder;
+   //   return directory()->cloud_app(m_strAppId);
 
-      if (m_bUseCloudStorageForAppData)
-      {
-
-         pathFolder = "cloud-app://";
-
-      }
-      else
-      {
-
-         pathFolder = directory_system()->application_app_data_path(m_strAppId);
-
-      }
-
-      if (m_bUseComputerNameInAppLocalConfigFolder)
-      {
-
-         auto strComputerName = node()->get_computer_name();
-
-         pathFolder /= strComputerName;
-
-      }
-
-      return pathFolder;
-
-   }
+   //}
 
 
-   ::property_set application::get_ini(const ::scoped_string& scopedstrIniName)
+   //::file::path application::get_app_localconfig_folder()
+   //{
+
+   //   ::file::path pathFolder;
+
+   //   if (m_bUseCloudStorageForAppData)
+   //   {
+
+   //      pathFolder = "cloud-app://";
+
+   //   }
+   //   else
+   //   {
+
+   //      pathFolder = directory_system()->application_app_data_path(m_strAppId);
+
+   //   }
+
+   //   if (m_bUseComputerNameInAppLocalConfigFolder)
+   //   {
+
+   //      auto strComputerName = node()->get_computer_name();
+
+   //      pathFolder /= strComputerName;
+
+   //   }
+
+   //   return pathFolder;
+
+   //}
+
+
+   ::property_set application::local_ini(const ::scoped_string& scopedstrIniName)
    {
 
       ::string strIniName(scopedstrIniName);
@@ -1894,7 +1902,34 @@ namespace platform
 
       strIniFileName = strIniName + ".ini";
 
-      auto pathFolder = get_app_localconfig_folder();
+      ::file::path pathFolder("app-data://");
+
+      auto pathIni = pathFolder / strIniFileName;
+
+      auto set = file()->get_ini(pathIni);
+
+      return ::transfer(set);
+
+   }
+
+
+   ::property_set application::cloud_ini(const ::scoped_string& scopedstrIniName)
+   {
+
+      ::string strIniName(scopedstrIniName);
+
+      if (strIniName.is_empty())
+      {
+
+         strIniName = "this";
+
+      }
+
+      ::string strIniFileName;
+
+      strIniFileName = strIniName + ".ini";
+
+      ::file::path pathFolder("cloud-app://");
 
       auto pathIni = pathFolder / strIniFileName;
 
@@ -1936,7 +1971,7 @@ namespace platform
    string application::get_visual_studio_build()
    {
 
-      ::file::path path = directory_system()->config() / "programming/vs_build.txt";
+      ::file::path path = directory_system()->roaming() / "programming/vs_build.txt";
 
       string strBuild = file_system()->as_string(path);
 

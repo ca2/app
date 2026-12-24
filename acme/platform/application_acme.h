@@ -231,8 +231,9 @@ namespace platform
       virtual bool handle_application_call(::payload & payload, const ::scoped_string & scopedstrMember, ::property_set & propertyset);
 
 
-      virtual ::file::path get_app_localconfig_folder();
-      virtual ::property_set get_ini(const ::scoped_string& scopedstrIniName = {});
+      //virtual ::file::path get_app_localconfig_folder();
+      virtual ::property_set local_ini(const ::scoped_string& scopedstrIniName = {});
+      virtual ::property_set cloud_ini(const ::scoped_string& scopedstrIniName = {});
 
 
       virtual ::string get_visual_studio_build();

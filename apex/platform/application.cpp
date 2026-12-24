@@ -5619,12 +5619,12 @@ void application::setResourceName(::i32 iId, const ::scoped_string &scopedstrRes
    //   }
 
 
-   ::file::path application::appconfig_folder()
-   {
+   //::file::path application::appconfig_folder()
+   //{
 
-      return directory_system()->config() / m_strAppName;
+   //   return directory_system()->config() / m_strAppName;
 
-   }
+   //}
 
 
    //::account::user * application::get_user(::file::path pathUrl, bool bFetch, bool bInteractive)
@@ -5791,7 +5791,7 @@ void application::setResourceName(::i32 iId, const ::scoped_string &scopedstrRes
 
       auto psystem = system();
 
-      string strNetworkPayload = file()->safe_get_string(directory_system()->config() / strAppId / +"http.network_payload");
+      string strNetworkPayload = file()->safe_get_string(directory_system()->roaming() / strAppId / +"http.network_payload");
 
       if (strNetworkPayload.has_character())
       {

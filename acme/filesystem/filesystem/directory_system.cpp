@@ -119,12 +119,12 @@ void directory_system::initialize(::particle * pparticle)
 //}
 
 
-::file::path directory_system::appdata()
-{
-
-   return application_app_data_path();
-
-}
+//::file::path directory_system::appdata()
+//{
+//
+//   return application_app_data_folder();
+//
+//}
 
 
 //::file::path directory_system::user_config()
@@ -198,18 +198,18 @@ void directory_system::initialize(::particle * pparticle)
 }
 
 
-::file::path directory_system::config()
-{
-
-   return ca2roaming() / "config";
-
-}
+//::file::path directory_system::config()
+//{
+//
+//   return ca2roaming() / "config";
+//
+//}
 
 
 ::file::path directory_system::local()
 {
 
-   return ca2roaming() / "local";
+   return home() / ".local";
 
 }
 
@@ -304,41 +304,49 @@ void directory_system::initialize(::particle * pparticle)
 }
 
 
-::file::path directory_system::application_app_data_path()
+::file::path directory_system::local_appdata()
 {
 
-   return application_app_data_path(appid());
+   return local() / appid();
 
 }
 
 
-::file::path directory_system::application_app_data_path(const ::scoped_string & scopedstrAppId)
+::file::path directory_system::appdata()
 {
 
-   critical_section_lock synchronouslock(&m_criticalsectionLazyPaths);
-
-   ::string strAppId(scopedstrAppId);
-   ::file::path pathOverride = system()->has_property("app_folder")
-      ? ::file::path(system()->payload("app_folder")) : ::file::path();
-
-   // The application id and override may become available after early startup.
-   if (!m_bRoamingAppDataPathCalculated
-      || m_strApplicationAppDataAppId != strAppId
-      || m_pathApplicationAppDataOverride != pathOverride)
-   {
-
-      auto pathAppData = pathOverride.has_character() ? pathOverride : roaming() / strAppId;
-
-      m_pathApplicationAppData = pathAppData;
-      m_strApplicationAppDataAppId = strAppId;
-      m_pathApplicationAppDataOverride = pathOverride;
-      m_bRoamingAppDataPathCalculated = true;
-
-   }
-
-   return m_pathApplicationAppData;
+   return roaming() / appid();
 
 }
+
+
+//::file::path directory_system::application_app_data_folder(const ::scoped_string & scopedstrAppId)
+//{
+//
+//   critical_section_lock synchronouslock(&m_criticalsectionLazyPaths);
+//
+//   ::string strAppId(scopedstrAppId);
+//   ::file::path pathOverride = system()->has_property("app_folder")
+//      ? ::file::path(system()->payload("app_folder")) : ::file::path();
+//
+//   // The application id and override may become available after early startup.
+//   if (!m_bRoamingAppDataPathCalculated
+//      || m_strApplicationAppDataAppId != strAppId
+//      || m_pathApplicationAppDataOverride != pathOverride)
+//   {
+//
+//      auto pathAppData = pathOverride.has_character() ? pathOverride : roaming() / strAppId;
+//
+//      m_pathApplicationAppData = pathAppData;
+//      m_strApplicationAppDataAppId = strAppId;
+//      m_pathApplicationAppDataOverride = pathOverride;
+//      m_bRoamingAppDataPathCalculated = true;
+//
+//   }
+//
+//   return m_pathApplicationAppData;
+//
+//}
 
 
 ::file::path directory_system::home_path()
@@ -359,22 +367,22 @@ void directory_system::initialize(::particle * pparticle)
 }
 
 
-::file::path directory_system::ca2_config_path()
-{
-
-   critical_section_lock synchronouslock(&m_criticalsectionLazyPaths);
-
-   if (!m_bCa2ConfigPathCalculated)
-   {
-
-      m_pathCa2Config = ca2roaming() / "config";
-      m_bCa2ConfigPathCalculated = true;
-
-   }
-
-   return m_pathCa2Config;
-
-}
+//::file::path directory_system::ca2_config_path()
+//{
+//
+//   critical_section_lock synchronouslock(&m_criticalsectionLazyPaths);
+//
+//   if (!m_bCa2ConfigPathCalculated)
+//   {
+//
+//      m_pathCa2Config = ca2roaming() / "config";
+//      m_bCa2ConfigPathCalculated = true;
+//
+//   }
+//
+//   return m_pathCa2Config;
+//
+//}
 
 
 ::file::path directory_system::sensitive()
@@ -490,13 +498,9 @@ string directory_system::system_short_name()
 
 #ifdef WINDOWS_DESKTOP
 
-   ::file::path path;
+   ::file::path path(local());
 
-   string strFolder;
-
-   auto pFind = scopedstrAppId.find('/');
-
-   path = ca2roaming();
+   path /= scopedstrAppId;
 
    path /= "_matter";
 
@@ -578,12 +582,12 @@ string directory_system::system_short_name()
 }
 
 
-::file::path directory_system::beforeca2()
-{
-
-   return ::file_path_folder(install());
-
-}
+//::file::path directory_system::beforeca2()
+//{
+//
+//   return ::file_path_folder(install());
+//
+//}
 
 
 
@@ -750,48 +754,43 @@ void directory_system::set_path_install_folder(const ::scoped_string & scopedstr
 }
 
 
-::file::path directory_system::application_data_base()
-{
-
-   // Example at Windows 
-   // C:\\Users\\user\\AppData\\Roaming
-
-   // Example at Linux
-   // /home/user/.config
-
-   return home() / ".config";
-
-}
-
-
-::file::path directory_system::application_data()
-{
-
-   ::string strAppId = application()->m_strAppId;
-
-   return application_data(strAppId);
-
-}
+//::file::path directory_system::appdata()
+//{
+//
+//   // Example at Windows 
+//   // C:\\Users\\user\\AppData\\Roaming
+//
+//   // Example at Linux
+//   // /home/user/.config
+//
+//   return home() / ".config";
+//
+//}
 
 
-::file::path directory_system::application_data(const ::scoped_string & scopedstrAppId)
-{
+//::file::path directory_system::application_data()
+//{
+//
+//   ::string strAppId = application()->m_strAppId;
+//
+//   return application_data(strAppId);
+//
+//}
 
-   if (scopedstrAppId.size() < 3
-      || scopedstrAppId[0] == '\\'
-      || scopedstrAppId[0] == '/'
-      || scopedstrAppId.last() == '\\'
-      || scopedstrAppId.last() == '/'
-      || !(scopedstrAppId.contains('\\') || scopedstrAppId.contains('/')))
-   {
 
-      throw ::exception(error_bad_argument);
-
-   }
-
-   return application_data_base() / scopedstrAppId;
-
-}
+//::file::path directory_system::application_data(const ::scoped_string & scopedstrAppId)
+//{
+//
+//   if (path_system()->is_appid_ok(scopedstrAppId))
+//   {
+//
+//      throw ::exception(error_bad_argument);
+//
+//   }
+//
+//   return application_data() / scopedstrAppId;
+//
+//}
 
 
 ::file::path directory_system::application_home()
@@ -802,20 +801,20 @@ void directory_system::set_path_install_folder(const ::scoped_string & scopedstr
 }
 
 
-::file::path directory_system::application_home(const ::scoped_string & scopedstrAppId)
-{
+//::file::path directory_system::application_home(const ::scoped_string & scopedstrAppId)
+//{
+//
+//   return application_home() / scopedstrAppId;
+//
+//}
 
-   return application_home() / scopedstrAppId;
 
-}
-
-
-::file::path directory_system::ca2appdata()
-{
-
-   return ca2roaming() / "appdata";
-
-}
+//::file::path directory_system::ca2appdata()
+//{
+//
+//   return ca2roaming() / "appdata";
+//
+//}
 
 
 
@@ -826,18 +825,18 @@ void directory_system::set_path_install_folder(const ::scoped_string & scopedstr
 
 }
 
-::file::path directory_system::ca2roaming()
-{
-
-   return roaming() / "ca2";
-
-}
-
+//::file::path directory_system::ca2roaming()
+//{
+//
+//   return roaming() / "ca2";
+//
+//}
+//
 
 ::file::path directory_system::localconfig()
 {
 
-   return ca2roaming() / "localconfig";
+   return local() / "user";
 
 }
 
@@ -900,7 +899,7 @@ void directory_system::set_path_install_folder(const ::scoped_string & scopedstr
 ::file::path directory_system::roaming()
 {
 
-   return "";
+   return home() / ".config";
 
 }
 

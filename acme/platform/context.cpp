@@ -793,40 +793,128 @@ namespace platform
 
    ::file::path context::__defer_process_path(::file::path path)
    {
-      // cloud-app:// addresses this application's directory under the selected
-      // cloud root. Keep provider selection centralized in directory_system.
-      if (path.case_insensitive_begins("cloud-app://")
-         || path.case_insensitive_begins("cloud-app:/"))
+
+
+      // app-data: addresses this application's local data folder (e.g. appdata/roaming/MyAppName).
+      if (path.case_insensitive_begins("app-data://")
+         || path.case_insensitive_begins("app-data:/"))
       {
-         auto pathCloudAppOriginal = path;
-         if (!path.case_insensitive_begins_eat("cloud-app://"))
+
+         auto pathAppDataOriginal = path;
+
+         if (!path.case_insensitive_begins_eat("app-data://"))
          {
-            path.case_insensitive_begins_eat("cloud-app:/");
+
+            path.case_insensitive_begins_eat("app-data   :/");
+
          }
+
          auto flags = path.flags();
 
          while (path.begins("/") || path.begins("\\"))
          {
+
             path = path.substr(1);
+
          }
 
          auto papplication = application();
 
          if (!papplication || papplication->m_strAppId.is_empty())
          {
-            return pathCloudAppOriginal;
+
+            return pathAppDataOriginal;
+
          }
 
-         auto pathCloudApp = directory()->cloud_app(papplication->m_strAppId);
+         ::file::path pathAppData = directory_system()->appdata();
 
-         if (pathCloudApp.is_empty())
+         pathAppData /= path;
+         pathAppData.flags() = flags;
+         path = pathAppData;
+
+
+      }
+
+      if (path.case_insensitive_begins("cloud-app_host:/"))
+      {
+         auto pathOriginal = path;
+         auto pnode = node();
+         if (!pnode)
          {
-            return pathCloudAppOriginal;
+            return pathOriginal;
          }
 
+         auto strHostname = pnode->get_computer_name();
+#ifndef WINDOWS
+         if (strHostname.is_empty())
+         {
+            strHostname = pnode->get_host_name();
+         }
+#endif
+         if (strHostname.is_empty())
+         {
+            return pathOriginal;
+         }
+
+         if (!path.case_insensitive_begins_eat("cloud-app_host://"))
+         {
+            path.case_insensitive_begins_eat("cloud-app_host:/");
+         }
+         while (path.begins("/") || path.begins("\\"))
+         {
+            path = path.substr(1);
+         }
+
+         ::file::path pathHost = ::file::path("cloud-app://") / "_host" / strHostname.lowered();
+         if (path.has_character())
+         {
+            pathHost /= path;
+         }
+         pathHost.flags() = pathOriginal.flags();
+         path = pathHost;
+      }
+
+      // cloud-app:// addresses this application's directory under the selected
+      // cloud root. Keep provider selection centralized in directory_system.
+      if (path.case_insensitive_begins("cloud-app://")
+         || path.case_insensitive_begins("cloud-app:/"))
+      {
+         
+         auto pathCloudAppOriginal = path;
+
+         if (!path.case_insensitive_begins_eat("cloud-app://"))
+         {
+            
+            path.case_insensitive_begins_eat("cloud-app:/");
+
+         }
+         
+         auto flags = path.flags();
+
+         while (path.begins("/") || path.begins("\\"))
+         {
+
+            path = path.substr(1);
+
+         }
+
+         auto papplication = application();
+
+         if (!papplication || papplication->m_strAppId.is_empty())
+         {
+            
+            return pathCloudAppOriginal;
+
+         }
+
+         ::file::path pathCloudApp("cloud://application");
+
+         pathCloudApp /= papplication->m_strAppId;
          pathCloudApp /= path;
          pathCloudApp.flags() = flags;
          path = pathCloudApp;
+
 
       }
 

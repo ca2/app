@@ -141,6 +141,20 @@ namespace platform
 
       //virtual void on_initialize_application();
 
+      virtual ::file::path local_appdata(); // appdata
+      virtual ::file::path appdatar(); // appdata
+      virtual ::file::path local_app_matter();
+      //virtual ::file::path app_data_path();
+
+      //virtual ::file::path sys_temp(const ::scoped_string & scopedstrName, const ::scoped_string & scopedstrExtension);
+      virtual ::file::path app_temp_unique(const ::scoped_string & scopedstrName, const ::scoped_string & scopedstrExtension);
+      //virtual ::file::path sys_temp_unique(const ::file::path & pszName);
+
+
+
+      virtual ::file::path defer_get_file_system_file(const ::file::path & path, bool bExpandAll);
+
+
       virtual class ::application_menu * application_menu();
 
 //      using ::platform::context::factory;

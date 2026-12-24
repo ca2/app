@@ -337,6 +337,18 @@ void path_system::safe_real_path(::file::path & path)
 }
 
 
+::file::path path_system::relative(::file::path path)
+{
+
+   path.find_replace(":", "");
+
+   path.case_insensitive_ends_eat(".exe");
+
+   return path;
+
+}
+
+
 ::file::path path_system::get_uniform_resource_locator(const ::file::path& path)
 {
 

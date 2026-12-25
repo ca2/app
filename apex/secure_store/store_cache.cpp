@@ -29,6 +29,11 @@ namespace secure_store
          }
       };
 
+      string elapsed_ms(const class ::time & start)
+      {
+         return " elapsed_ms=" + ::as_string(start.elapsed().integral_millisecond());
+      }
+
       // Normalize UTC fractions before comparing markers, including old PowerShell checkpoints.
       string timestamp(string value)
       {
@@ -57,7 +62,7 @@ namespace secure_store
    }
 
    // Resolve only the origin request to the supplied IP. Keep the original TLS name and Host.
-   bool store_cache::request(const string & path, bool direct, string & output)
+   bool store_cache::request(const string & path, bool direct, string & output, ::i32 & httpStatus)
    {
       auto sink = allocateø digest_file();
       sink->m_hasher = system()->crypto()->create_hasher(e_hash_sha256);
@@ -75,7 +80,8 @@ namespace secure_store
       options["file"] = sink;
       if (direct) options["connect_host"] = m_origin;
       http()->_get(m_packageUrl + path, options);
-      if (options["http_status_code"].as_i32() != 200) return false;
+      httpStatus = options["http_status_code"].as_i32();
+      if (httpStatus != 200) return false;
       output = ::hex::upper_case_from(sink->m_hasher->get_hash_and_reset());
       return true;
    }
@@ -86,12 +92,15 @@ namespace secure_store
    }
 
    // The marker carries no file list. Compare the complete, ordered publish inventory.
-   string_array_base store_cache::inventory()
+   string_array_base store_cache::inventory(const ::scoped_string & phase)
    {
+      auto started = ::time::now();
+      string context = " phase=" + string(phase) + " root=" + string(m_root);
+      log_event("store_cache inventory_started" + context);
       ::file::listing_base listing;
       listing.set_file_listing(m_root, e_depth_recursively);
       directory()->enumerate(listing);
-      string_array_base entries;
+      ::file::path_array_base packages;
       const bool isMacOSStore = m_packageUrl == "https://macos.ca2.site/";
       for (auto & path : listing)
       {
@@ -100,10 +109,40 @@ namespace secure_store
             (relative == "application_build_helper" ||
              relative == "ui_application_build_helper" ||
              relative == "coding_setup");
-         if (!path.case_insensitive_ends(".zip") && !isMacOSTool) continue;
-         if (!task_get_run()) return {};
-         auto digest = file()->get_hash(path, e_hash_sha256);
-         if (digest.length() != 64) return {};
+         if (path.case_insensitive_ends(".zip") || isMacOSTool)
+            packages.add(path);
+      }
+
+      string_array_base entries;
+      auto total = ::as_string(packages.get_count());
+      log_event("store_cache inventory_listed" + context + " files=" + total + elapsed_ms(started));
+      for (auto & path : packages)
+      {
+         if (!task_get_run())
+         {
+            log_event("store_cache inventory_stopped" + context + elapsed_ms(started));
+            return {};
+         }
+         string relative = path.substr(m_root.length() + 1);
+         auto progress = context + " file=" + ::as_string(entries.get_count() + 1) + "/" + total + " path=" + relative;
+         log_event("store_cache hash_started" + progress);
+         auto hashStart = ::time::now();
+         string digest;
+         try
+         {
+            digest = file()->get_hash(path, e_hash_sha256);
+         }
+         catch (...)
+         {
+            log_event("store_cache hash_failed" + progress + " reason=exception" + elapsed_ms(hashStart));
+            throw;
+         }
+         if (digest.length() != 64)
+         {
+            log_event("store_cache hash_failed" + progress + " reason=invalid_digest" + elapsed_ms(hashStart));
+            return {};
+         }
+         log_event("store_cache hash_completed" + progress + elapsed_ms(hashStart));
          string url;
          constexpr auto hex = "0123456789ABCDEF";
          for (auto ch : relative)
@@ -122,6 +161,7 @@ namespace secure_store
          entries.add(digest + url);
       }
       entries.predicate_sort([](const string & a, const string & b) { return a < b; });
+      log_event("store_cache inventory_completed" + context + " files=" + total + elapsed_ms(started));
       return entries;
    }
 
@@ -132,17 +172,39 @@ namespace secure_store
 
    bool store_cache::verify(const string_array_base & entries, bool direct)
    {
+      auto started = ::time::now();
+      string stage = direct ? "origin_verify" : "public_verify";
+      auto total = ::as_string(entries.get_count());
+      log_event(stage + "_started url=" + m_packageUrl + " files=" + total);
+      ::collection::count index = 0;
       for (auto & entry : entries)
       {
+         string path = entry.substr(64);
+         auto progress = " url=" + m_packageUrl + " file=" + ::as_string(++index) + "/" + total + " path=" + path;
+         log_event(stage + "_file_started" + progress);
+         auto requestStart = ::time::now();
          string hash;
-         if (!request(entry.substr(64), direct, hash) || hash != entry.left(64))
+         ::i32 httpStatus = 0;
+         bool received;
+         try
          {
-            warning() << (direct ? "Origin" : "Public") << " verification failed: " << entry.substr(64);
-            log_event(string(direct ? "origin_verify_failed" : "public_verify_failed")
-               + " url=" + m_packageUrl + " path=" + entry.substr(64));
+            received = request(path, direct, hash, httpStatus);
+         }
+         catch (...)
+         {
+            log_event(stage + "_failed" + progress + " reason=exception" + elapsed_ms(requestStart));
+            throw;
+         }
+         auto result = progress + " http_status=" + ::as_string(httpStatus) + elapsed_ms(requestStart);
+         if (!received || hash != entry.left(64))
+         {
+            warning() << (direct ? "Origin" : "Public") << " verification failed: " << path;
+            log_event(stage + "_failed" + result + (received ? " reason=hash_mismatch" : " reason=request_failed"));
             return false;
          }
+         log_event(stage + "_file_verified" + result);
       }
+      log_event(stage + "_completed url=" + m_packageUrl + " files=" + total + elapsed_ms(started));
       return true;
    }
 
@@ -182,23 +244,50 @@ namespace secure_store
       log_event("latest_change.txt detected path=" + string(markerPath) + " stamp=" + stamp
          + " previous=" + (previous.has_character() ? previous : string("-")) + " url=" + m_packageUrl);
 
-      auto entries = inventory();
+      auto entries = inventory("initial");
       if (entries.is_empty())
       {
          log_event("latest_change.txt empty_inventory root=" + string(m_root) + " stamp=" + stamp);
          return false;
       }
       auto snapshot = entries.implode("|");
-      auto stable = [&]()
+      auto stable = [&](const ::scoped_string & phase)
       {
-         return task_get_run() && marker() == stamp && inventory().implode("|") == snapshot;
+         auto context = " phase=" + string(phase) + " root=" + string(m_root) + " stamp=" + stamp;
+         if (!task_get_run())
+         {
+            log_event("store_cache verification_stopped" + context);
+            return false;
+         }
+         auto checkStart = ::time::now();
+         log_event("store_cache stability_check_started" + context);
+         auto current = marker();
+         if (current != stamp)
+         {
+            log_event("store_cache marker_changed" + context + " current=" + current);
+            return false;
+         }
+         auto currentEntries = inventory(phase);
+         if (currentEntries.is_empty())
+         {
+            log_event("store_cache inventory_unavailable" + context + elapsed_ms(checkStart));
+            return false;
+         }
+         if (currentEntries.implode("|") != snapshot)
+         {
+            log_event("store_cache inventory_changed" + context + elapsed_ms(checkStart));
+            return false;
+         }
+         log_event("store_cache stability_check_passed" + context + elapsed_ms(checkStart));
+         return true;
       };
-      if (!task_sleep(60_s) || !stable())
+      log_event("store_cache stability_wait_started root=" + string(m_root) + " stamp=" + stamp + " seconds=60");
+      if (!task_sleep(60_s) || !stable("after_wait"))
       {
          log_event("latest_change.txt unstable_or_stopped root=" + string(m_root) + " stamp=" + stamp);
          return false;
       }
-      if (!verify(entries, true) || !stable())
+      if (!verify(entries, true) || !stable("after_origin"))
       {
          return false;
       }
@@ -231,7 +320,7 @@ namespace secure_store
          log_event("cloudflare cache_purge_skipped_already_purged root=" + string(m_root) + " stamp=" + stamp
             + " url=" + m_packageUrl);
       }
-      bool ok = verify(entries, false) && stable() && commit(processed, stamp);
+      bool ok = verify(entries, false) && stable("after_public") && commit(processed, stamp);
       if (ok)
       {
          log_event("latest_change.txt published root=" + string(m_root) + " stamp=" + stamp + " url=" + m_packageUrl);

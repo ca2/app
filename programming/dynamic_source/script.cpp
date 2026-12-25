@@ -301,14 +301,23 @@ namespace dynamic_source
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      if (m_bHasFatalError)
+      if (m_strSourcePath.is_empty())
       {
 
-         return false;
+         return true;
 
       }
 
-      if (m_strSourcePath.is_empty())
+      if (m_bShouldBuild)
+      {
+
+         return true;
+
+      }
+
+      bool bManagerShouldBuild = m_pscriptmanager1->should_build(m_strSourcePath);
+
+      if (bManagerShouldBuild)
       {
 
          return true;
@@ -322,22 +331,25 @@ namespace dynamic_source
 
       }
 
-      bool bManagerShouldBuild = m_pscriptmanager1->should_build(m_strSourcePath);
+      bool bDoesntMatchVersion = !DoesMatchVersion();
 
-      if (bManagerShouldBuild)
+      if (bDoesntMatchVersion)
       {
 
          return true;
 
       }
 
-      bool bShouldBuild = m_bShouldBuild;
+      if (m_bHasFatalError)
+      {
+
+         return false;
+
+      }
 
       bool bHasDelayedTempError = HasDelayedTempError();
 
-      bool bDoesntMatchVersion = !DoesMatchVersion();
-
-      return bShouldBuild || bHasDelayedTempError || bDoesntMatchVersion;
+      return bHasDelayedTempError;
 
    }
 
@@ -346,6 +358,10 @@ namespace dynamic_source
    {
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+      m_bHasFatalError           = false;
+
+      m_bShouldBuild             = false;
 
       m_bShouldCalcTempError     = true;
 
@@ -680,7 +696,7 @@ namespace dynamic_source
 
 
       // surgical initialization after profiling/measurements hard work...
-      pinstance->m_papplication = m_papplication;
+      pinstance->m_pcontext = m_pcontext;
       // netnode::script_interface app_consumer m_papp should be initialized where
       // netnode is accessible...
       //pinstance->initialize_script_instance_script(this);:

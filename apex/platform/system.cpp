@@ -4487,8 +4487,11 @@ namespace apex
    bool system::sync_load_url(string & str, const ::scoped_string & scopedstrUrl, ::http::cookies * pcookies)
 
    {
+	   
+	   ::string strName = ::file::path(scopedstrUrl).name();
+	   ::string strSuffix = ::file::path(scopedstrUrl).all_extensions();
 
-      string filename = file()->time_square();
+      string filename = file()->time(directory()->time(), 5, strName, strSuffix);
 
       ::property_set set;
 

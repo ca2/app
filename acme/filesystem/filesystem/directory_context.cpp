@@ -1858,41 +1858,43 @@ bool directory_context::name_is(const ::file::path& strPath)
 ::file::path directory_context::time()
 {
 
-   throw ::interface_only("this is an interface");
+   //throw ::interface_only("this is an interface");
 
-   return "";
+   //return "";
 
-}
-
-
-::file::path directory_context::stage()
-{
-
-   throw ::interface_only("this is an interface");
-
-   return "";
+   return directory_system()->time();
 
 }
 
 
-::file::path directory_context::stageapp()
-{
-
-   throw ::interface_only("this is an interface");
-
-   return "";
-
-}
-
-
-::file::path directory_context::netseed()
-{
-
-   throw ::interface_only("this is an interface");
-
-   return "";
-
-}
+// ::file::path directory_context::stage()
+// {
+//
+//    throw ::interface_only("this is an interface");
+//
+//    return "";
+//
+// }
+//
+//
+// ::file::path directory_context::stageapp()
+// {
+//
+//    throw ::interface_only("this is an interface");
+//
+//    return "";
+//
+// }
+//
+//
+// ::file::path directory_context::netseed()
+// {
+//
+//    throw ::interface_only("this is an interface");
+//
+//    return "";
+//
+// }
 
 
 //::file::path directory_context::install()
@@ -1988,24 +1990,24 @@ bool directory_context::name_is(const ::file::path& strPath)
 //}
 
 
-::file::path directory_context::time_square()
-{
-
-   return time() / "time";
-
-}
-
-
-::file::path directory_context::time_log(const ::scoped_string & scopedstrId)
-{
-
-   __UNREFERENCED_PARAMETER(scopedstrId);
-
-   throw ::interface_only("this is an interface");
-
-   return "";
-
-}
+// ::file::path directory_context::time_square()
+// {
+//
+//    return time() / "time";
+//
+// }
+//
+//
+// ::file::path directory_context::time_log(const ::scoped_string & scopedstrId)
+// {
+//
+//    __UNREFERENCED_PARAMETER(scopedstrId);
+//
+//    throw ::interface_only("this is an interface");
+//
+//    return "";
+//
+// }
 
 
 void directory_context::create(const ::file::path& path)

@@ -1997,7 +1997,7 @@ REFDBG_POINTER(plist);
          try
          {
 
-            plist->file()->move_to_trash(patha);
+            plist->file()->recycle(patha);
 
          }
          catch (const ::exception & exception)
@@ -2775,7 +2775,7 @@ REFDBG_POINTER(plist);
 
          auto pcontext = m_pcontext;
          
-         auto psession = pcontext->m_psession;
+         auto psession = pcontext->m_pplatformsession;
          
          auto puser = psession->m_puser;
 
@@ -2846,7 +2846,7 @@ REFDBG_POINTER(plist);
 
          auto pcontext = m_pcontext;
          
-         auto psession = pcontext->m_psession;
+         auto psession = pcontext->m_pplatformsession;
          
          auto puser = psession->m_puser;
 
@@ -3285,7 +3285,7 @@ REFDBG_POINTER(plist);
 
          auto pcontext = m_pcontext;
          
-         auto psession = pcontext->m_psession;
+         auto psession = pcontext->m_pplatformsession;
          
          auto puser = psession->m_puser;
 

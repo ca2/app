@@ -449,17 +449,29 @@ void file_context::set_length(const ::file::path & path, filesize size)
 //}
 
 
-::file::path file_context::time_square(const ::scoped_string & scopedstrPrefix, const ::scoped_string & scopedstrSuffix)
+// ::file::path file_context::time_square(const ::scoped_string & scopedstrPrefix, const ::scoped_string & scopedstrSuffix)
+// {
+//
+//    return time(directory()->time_square(), 25, scopedstrPrefix, scopedstrSuffix);
+//
+// }
+//
+//
+// ::file::path file_context::time_log(const ::scoped_string & scopedstrId)
+// {
+//    return time(directory()->time_log(scopedstrId), 9);
+// }
+
+
+file_pointer file_context::time_file(const ::scoped_string & scopedstrPrefix, const ::scoped_string & scopedstrSuffix )
 {
 
-   return time(directory()->time_square(), 25, scopedstrPrefix, scopedstrSuffix);
+   auto pathTime = time(directory()->time(), 5, scopedstrPrefix, scopedstrSuffix);
 
-}
+   auto pfileTime = get_writer(pathTime);
 
+   return pfileTime;
 
-::file::path file_context::time_log(const ::scoped_string & scopedstrId)
-{
-   return time(directory()->time_log(scopedstrId), 9);
 }
 
 
@@ -2299,7 +2311,7 @@ void file_context::erase(const ::file::path & path)
 }
 
 
-void file_context::move_to_trash(const ::file::path & path)
+void file_context::recycle(const ::file::path & path)
 {
 
    throw ::interface_only();
@@ -2307,13 +2319,13 @@ void file_context::move_to_trash(const ::file::path & path)
 }
 
 
-void file_context::move_to_trash(const ::file::path_array_base & patha)
+void file_context::recycle(const ::file::path_array_base & patha)
 {
 
    for (const auto & path : patha)
    {
 
-      move_to_trash(path);
+      recycle(path);
 
    }
 
@@ -2373,7 +2385,7 @@ void file_context::trash_that_is_not_trash(::file::path_array_base & patha)
 
 file_system_time_path::file_system_time_path(file_context *pfilecontext,
                       const ::file::path &pathSource):
-    path(pfilecontext->time_square(pathSource.title(), "." + pathSource.all_extensions())), m_pfilecontext(pfilecontext)
+    path(pfilecontext->time(pathSource.title(), 5, "", "." + pathSource.all_extensions())), m_pfilecontext(pfilecontext)
 {
 
 pfilecontext->copy(*this, pathSource);
@@ -2404,7 +2416,7 @@ file_system_time_path::~file_system_time_path() {
    }
 
 
-   auto pathTemp = this->time_square(path.title(), "." + path.all_extensions());
+   auto pathTemp = this->time(path.title(), 5, "", "." + path.all_extensions());
 
    copy(pathTemp, path);
 
@@ -2603,12 +2615,12 @@ file_pointer file_context::resource_get_file(const ::file::path & path)
 //}
 
 
-file_pointer file_context::time_square_file(const ::scoped_string & scopedstrPrefix, const ::scoped_string & scopedstrSuffix)
-{
-
-   return get(time_square(scopedstrPrefix, scopedstrSuffix));
-
-}
+// file_pointer file_context::time_square_file(const ::scoped_string & scopedstrPrefix, const ::scoped_string & scopedstrSuffix)
+// {
+//
+//    return get(time_square(scopedstrPrefix, scopedstrSuffix));
+//
+// }
 
 
 file_pointer file_context::get(const ::file::path & path)

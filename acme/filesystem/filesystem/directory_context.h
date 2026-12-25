@@ -111,9 +111,9 @@
 
       
       virtual ::file::path time();
-      virtual ::file::path stage();
-      virtual ::file::path stageapp();
-      virtual ::file::path netseed();
+      //virtual ::file::path stage();
+      //virtual ::file::path stageapp();
+      //virtual ::file::path netseed();
 
       //virtual ::file::path install();
       virtual ::file::path roaming();
@@ -125,8 +125,8 @@
 
       virtual ::file::path module();
       //virtual ::file::path ca2module();
-      virtual ::file::path time_square();
-      virtual ::file::path time_log(const ::scoped_string & scopedstrId);
+      //virtual ::file::path time_square();
+      //virtual ::file::path time_log(const ::scoped_string & scopedstrId);
 
 
       virtual void get_matter_locator(string_array_base & straMatterLocator, bool bIncludeMain = true);

@@ -94,7 +94,7 @@ namespace introjection
 //
 //         auto pdirectorysystem = directory_system();
 //
-//         path = pdirectorysystem->config() / "programming/vs.txt";
+//         path = pdirectorysystem->roaming() / "programming/vs.txt";
 //
 //         m_strVs = file()->as_string(path);
 //

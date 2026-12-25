@@ -257,7 +257,7 @@ namespace account
 
       }
 
-      auto psession = platform_application()->m_psession;
+      auto psession = platform_application()->m_pplatformsession;
 
       psession->account()->on_user_logon(this);
 

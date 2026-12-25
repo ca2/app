@@ -151,7 +151,7 @@ namespace filemanager
 
          auto pcontext = m_pcontext;
          
-         auto psession = pcontext->m_psession;
+         auto psession = pcontext->m_pplatformsession;
          
          auto puser = psession->m_puser;
 

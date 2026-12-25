@@ -390,7 +390,7 @@ namespace userex
 //
 //            ::file::path path;
 //            
-//            path = pcontext->directory()->appdata() / "debug_ca2/menu_impact" / (get_app()->m_strAppId + ".html");
+//            path = pcontext->pplatformapplication->appdata() / "debug_ca2/menu_impact" / (get_app()->m_strAppId + ".html");
 //
 //            pcontext->file()->put_memory(path, strOptionsImpact);
 //
@@ -634,7 +634,7 @@ namespace userex
 
          auto pcontext = m_pcontext;
          
-         auto psession = pcontext->m_psession;
+         auto psession = pcontext->m_pplatformsession;
          
          auto puser = psession->m_puser;
 
@@ -685,7 +685,7 @@ namespace userex
 
          auto pcontext = m_pcontext;
          
-         auto psession = pcontext->m_psession;
+         auto psession = pcontext->m_pplatformsession;
          
          auto puser = psession->m_puser;
 
@@ -724,7 +724,7 @@ namespace userex
 
          //auto pcontext = m_papplication;
          //
-         //auto psession = pcontext->m_psession;
+         //auto psession = pcontext->m_pplatformsession;
          //
          //auto puser = psession->m_puser;
 
@@ -1044,7 +1044,7 @@ namespace userex
 
    //   auto pcontext = m_papplication;
    //   
-   //   auto psession = pcontext->m_psession;
+   //   auto psession = pcontext->m_pplatformsession;
    //   
    //   auto puser = psession->m_puser;
 

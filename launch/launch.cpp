@@ -913,6 +913,10 @@ namespace launch
       {
          return "https://linux.ca2.site/x64/" + m_strAppRoot + "/" + m_strAppName + ".zip";
       }
+      if (m_strArchitecture == "aarch64" || m_strArchitecture == "arm64")
+      {
+         return "https://linux.ca2.site/aarch64/" + m_strAppRoot + "/" + m_strAppName + ".zip";
+      }
 #endif
 
       if (m_strSystem.is_empty() || m_strRelease.is_empty())

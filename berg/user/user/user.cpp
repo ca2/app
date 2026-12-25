@@ -250,7 +250,7 @@ namespace berg
 
       //xml::document docUser;
 
-      //string strUser = file()->as_string(directory()->appdata()/"langstyle_settings.xml");
+      //string strUser = file()->as_string(pplatformapplication->appdata()/"langstyle_settings.xml");
 
       //string strLangUser;
 

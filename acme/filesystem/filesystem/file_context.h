@@ -75,8 +75,8 @@ public:
    virtual void trash_that_is_not_trash(const ::file::path & path);
    virtual void trash_that_is_not_trash(::file::path_array_base & patha);
 
-   virtual void move_to_trash(const ::file::path & path);
-   virtual void move_to_trash(const ::file::path_array_base & patha);
+   virtual void recycle(const ::file::path & path);
+   virtual void recycle(const ::file::path_array_base & patha);
 
 
    virtual ::file_system_time_path time_path(const ::file::path &path);
@@ -112,11 +112,11 @@ public:
 
    
    ::file::path time(const ::file::path & pathBasePath, ::i32 iDepth = 0, const ::scoped_string & scopedstrPrefix = nullptr, const ::scoped_string & scopedstrSuffix = nullptr, bool bTryDelete = false);
-   ::file::path time_square(const ::scoped_string & scopedstrPrefix = nullptr, const ::scoped_string & scopedstrSuffix = nullptr);
-   ::file::path time_log(const ::scoped_string & scopedstr);
+   //::file::path time_square(const ::scoped_string & scopedstrPrefix = nullptr, const ::scoped_string & scopedstrSuffix = nullptr);
+   //::file::path time_log(const ::scoped_string & scopedstr);
 
 
-   virtual file_pointer time_square_file(const ::scoped_string & scopedstrPrefix = nullptr, const ::scoped_string & scopedstrSuffix = nullptr);
+   virtual file_pointer time_file(const ::scoped_string & scopedstrPrefix = nullptr, const ::scoped_string & scopedstrSuffix = nullptr);
    virtual file_pointer get(const ::file::path & name);
 
    virtual file_pointer get_temporary_upload_file(const ::file::path & pathCurrent);

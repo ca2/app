@@ -3208,7 +3208,7 @@ void task::on_before_branch()
             if (::is_null(m_pobjectParentTask))
             {
 
-               m_pobjectParentTask = m_papplication;
+               m_pobjectParentTask = platform_application();
 
             }
 

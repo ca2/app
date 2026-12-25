@@ -280,13 +280,13 @@ namespace gpu
 
       m_size = size;
 
-      auto pacmeuserinteractionMain = m_papplication->main_acme_user_interaction();
+      auto pacmeuserinteractionMain = platform_application()->main_acme_user_interaction();
 
       auto pacmewindowingwindow = pacmeuserinteractionMain->m_pacmewindowingwindow;
       
       ::cast < ::windowing::window > pwindow = pacmewindowingwindow;
 
-      auto pgpudevice = m_papplication->get_gpu_approach()->get_gpu_device(pwindow->draw2d_domain());
+      auto pgpudevice = platform_application()->get_gpu_approach()->get_gpu_device(pwindow->draw2d_domain());
 
       _synchronous_lock synchronouslock(pgpudevice->synchronization());
 
@@ -458,7 +458,7 @@ namespace gpu
          //                          ->get_gpu_device(m_pacmeuserinteractionMain->m_pacmewindowingwindow)
          //                          ->main_context();
 
-         auto pacmeuserinteractionMain = m_papplication->main_acme_user_interaction();
+         auto pacmeuserinteractionMain = platform_application()->main_acme_user_interaction();
 
          auto pacmewindowingwindow = pacmeuserinteractionMain->m_pacmewindowingwindow;
 

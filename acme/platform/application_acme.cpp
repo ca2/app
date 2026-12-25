@@ -279,6 +279,46 @@ namespace platform
    //}
 
 
+   ::file::path acme_application_layer::appdata() // appdata
+   {
+
+      return {};
+
+   }
+   //virtual ::file::path local_app_matter();
+   ::file::path acme_application_layer::local_appdata() // appdata
+   {
+
+      return {};
+
+   }
+   //virtual ::file::path app_data_path();
+
+
+   ::file::path acme_application_layer::machine_event_file_path()
+   {
+
+      return {};
+
+   }
+
+
+   ::file::path acme_application_layer::app_time()
+   {
+
+      return {};
+
+   }
+
+
+   ::file::path acme_application_layer::app_time_unique(const ::scoped_string& scopedstrName, const ::scoped_string& scopedstrExtension)
+   {
+
+      return {};
+
+   }
+
+
    ::property_set acme_application_layer::local_ini(const ::scoped_string& scopedstrIniName)
    {
       return {};
@@ -325,11 +365,11 @@ namespace platform
    }
 
 
-   ::string acme_application_layer::get_locale_schema_dir(const ::scoped_string& scopedstrLocale,
-                                                          const ::scoped_string& scopedstrSchema)
-   {
-      return {};
-   }
+   //::string acme_application_layer::get_locale_schema_dir(const ::scoped_string& scopedstrLocale,
+   //                                                       const ::scoped_string& scopedstrSchema)
+   //{
+   //   return {};
+   //}
 
 
    ::string acme_application_layer::get_locale_schema_dir(const ::scoped_string& scopedstrLocale)

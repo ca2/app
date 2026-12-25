@@ -137,7 +137,7 @@ namespace gpu_opengl
    void context_egl::__create_egl_context(bool bForWindow)
    {
 
-      auto pgpuapproach = m_papplication->get_gpu_approach();
+      auto pgpuapproach = platform_application()->get_gpu_approach();
 
       ::cast < ::gpu_opengl::device_egl > pegldevice = m_pgpudevice;
 

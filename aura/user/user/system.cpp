@@ -389,7 +389,7 @@ namespace user
 
          }
 
-         auto pcontextJustForInspection = pparticle->m_papplication;
+         auto pcontextJustForInspection = pparticle->platform_application();
 
          string strType = typeid(*pcontextJustForInspection).name();
 

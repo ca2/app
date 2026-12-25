@@ -872,7 +872,7 @@ namespace gpu
 
       pcontext->set_output_placement(rectangleWindow);
 
-      if (bFirstLayer && m_pgraphicsbufferitem && !m_papplication->use_gpu_swap_chain())
+      if (bFirstLayer && m_pgraphicsbufferitem && !platform_application()->use_gpu_swap_chain())
       {
 
          // The software window buffer occupies a subrectangle of the raw bitmap.
@@ -911,7 +911,7 @@ namespace gpu
       if (m_egraphics == e_graphics_draw)
       {
 
-         auto bUseSwapChain = m_papplication->use_gpu_swap_chain();
+         auto bUseSwapChain = platform_application()->use_gpu_swap_chain();
          (void) bUseSwapChain;
 
          auto etypeGpuContext = pcontext->m_etype;
@@ -953,10 +953,10 @@ namespace gpu
 
       ::i32_rectangle rectangle;
 
-      if (!m_puserinteractionTopic && m_papplication->use_gpu_swap_chain())
+      if (!m_puserinteractionTopic && platform_application()->use_gpu_swap_chain())
       {
 
-         auto pacmeuserinteractionMain = m_papplication->main_acme_user_interaction();
+         auto pacmeuserinteractionMain = platform_application()->main_acme_user_interaction();
 
          m_puserinteractionTopic = dynamic_cast<::user::interaction *>(pacmeuserinteractionMain);
 
@@ -987,7 +987,7 @@ namespace gpu
 
       pcontext->start_layer(bFirstLayer, m_estartlayer, puserinteraction);
 
-      if (bFirstLayer && m_papplication->use_gpu_swap_chain())
+      if (bFirstLayer && platform_application()->use_gpu_swap_chain())
       {
 
          // Pure draw2d windows do not load a 3D engine to attach the compositor
@@ -1002,7 +1002,7 @@ namespace gpu
       m_pgputexturesiteTarget = pgputexturesite;
 
       if (bFirstLayer && m_pgraphicsbufferitem
-         && !m_papplication->use_gpu_swap_chain())
+         && !platform_application()->use_gpu_swap_chain())
       {
 
          // Software window presentation must read the layer that receives UI
@@ -2643,7 +2643,7 @@ namespace gpu
    void graphics::defer_create_swap_chain(::user::interaction* puserinteraction)
    {
 
-      if (m_papplication->use_gpu_swap_chain())
+      if (platform_application()->use_gpu_swap_chain())
       {
 
          //auto pgpucontext = m_pgpucontextOwned;

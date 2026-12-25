@@ -25,6 +25,9 @@ public:
 
    static ::string file_path_for_trace(const ::string & strPath);
 
+
+   virtual string get_locale_schema_dir(const ::scoped_string& scopedstrLocale, const ::scoped_string& scopedstrSchema);
+
    virtual ::string discrete_shell_path(const ::file::path& path);
    virtual ::string shell_path(const ::file::path & path);
 

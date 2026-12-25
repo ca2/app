@@ -109,7 +109,7 @@ namespace geo
 
       bool bOk = false;
 
-      auto pcontext = m_papplication->m_papplication;
+      auto pcontext = m_pcontext->m_pcontext;
 
       auto pfile = file();
 
@@ -1979,7 +1979,7 @@ namespace geo
       if (!m_ptaskSaveLocalityTimeZone)
       {
 
-         m_ptaskSaveLocalityTimeZone = m_papplication->fork([this]()
+         m_ptaskSaveLocalityTimeZone = platform_application()->fork([this]()
             {
 
                try

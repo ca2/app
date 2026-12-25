@@ -1169,7 +1169,7 @@ namespace berg
       if (scopedstrXml.case_insensitive_begins("matter://"))
       {
 
-         auto pcontext = pparticleContext->m_papplication;
+         auto pcontext = pparticleContext->m_pcontext;
 
          strXml = pcontext->file()->as_string(scopedstrXml);
 
@@ -1499,7 +1499,7 @@ namespace berg
 
       //m_ptemplateForm->request(prequest);
 
-      ::cast<::berg::application> pbergapplication = m_papplication;
+      ::cast<::berg::application> pbergapplication = platform_application();
           
       pbergapplication->impact_system("form")->request(prequest);
 
@@ -1594,7 +1594,7 @@ namespace berg
 
       //m_ptemplateChildForm->request(prequest);
 
-      ::cast<::berg::application> pbergapplication = m_papplication;
+      ::cast<::berg::application> pbergapplication = platform_application();
 
       pbergapplication->impact_system("child_form")->request(prequest);
 
@@ -1649,7 +1649,7 @@ namespace berg
          if (!pimpactsystem)
          {
 
-            ::cast<::berg::application> pbergapplication = m_papplication;
+            ::cast<::berg::application> pbergapplication = platform_application();
 
             auto typeDocument = pbergapplication->impact_system("child_form")->m_typeDocument;
 

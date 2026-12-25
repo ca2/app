@@ -689,7 +689,7 @@ namespace apex
       }
       else if (_001IsProtocol(path, "appconfig:/"))
       {
-         auto applicationPath = directory()->appdata() / path;
+         auto applicationPath = application()->appdata() / path;
          //auto legacyApplicationPath = get_app()->appconfig_folder() / path;
          auto rootPath = directory()->rootconfig() / path;
          auto sharedPath = directory()->userconfig() / path;

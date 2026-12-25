@@ -115,9 +115,6 @@
     <Filter Include="Source Files\networking\sockets\httpd">
       <UniqueIdentifier>{a62b8d99-510e-44fa-8a41-3f09485af14e}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source Files\innate_ui">
-      <UniqueIdentifier>{07140a3c-3896-49b9-965a-8a3e11eaa3b5}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source Files\windowing">
       <UniqueIdentifier>{fd43cf00-2e93-4b60-bca2-d54094bd0f54}</UniqueIdentifier>
     </Filter>
@@ -942,27 +939,6 @@
     <ClInclude Include="networking\internet.h">
       <Filter>Source Files\networking</Filter>
     </ClInclude>
-    <ClInclude Include="innate_ui\window.h">
-      <Filter>Source Files\innate_ui</Filter>
-    </ClInclude>
-    <ClInclude Include="innate_ui\still.h">
-      <Filter>Source Files\innate_ui</Filter>
-    </ClInclude>
-    <ClInclude Include="innate_ui\dialog.h">
-      <Filter>Source Files\innate_ui</Filter>
-    </ClInclude>
-    <ClInclude Include="innate_ui\button.h">
-      <Filter>Source Files\innate_ui</Filter>
-    </ClInclude>
-    <ClInclude Include="innate_ui\innate_ui.h">
-      <Filter>Source Files\innate_ui</Filter>
-    </ClInclude>
-    <ClInclude Include="innate_ui\icon.h">
-      <Filter>Source Files\innate_ui</Filter>
-    </ClInclude>
-    <ClInclude Include="innate_ui\_.h">
-      <Filter>Source Files\innate_ui</Filter>
-    </ClInclude>
     <ClInclude Include="user\user\interaction_base.h">
       <Filter>Source Files\user\user</Filter>
     </ClInclude>
@@ -1011,9 +987,6 @@
     <ClInclude Include="networking\sockets\http\http_callback.h">
       <Filter>Source Files\networking\sockets\http</Filter>
     </ClInclude>
-    <ClInclude Include="innate_ui\menu.h">
-      <Filter>Source Files\innate_ui</Filter>
-    </ClInclude>
     <ClInclude Include="gpu\window_attachment.h">
       <Filter>Source Files\gpu</Filter>
     </ClInclude>
@@ -1026,6 +999,9 @@
     <ClInclude Include="secure_store\store_cache.h">
       <Filter>Source Files\secure_store</Filter>
     </ClInclude>
+    <ClInclude Include="networking\application\localhost_incoming_socket.h" />
+    <ClInclude Include="networking\application\localhost_socket.h" />
+    <ClInclude Include="networking\application\localhost_thread.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="filesystem\file\set.cpp">
@@ -1460,24 +1436,6 @@
     <ClCompile Include="networking\sockets\http\http_tunnel.cpp">
       <Filter>Source Files\networking\sockets\http</Filter>
     </ClCompile>
-    <ClCompile Include="innate_ui\button.cpp">
-      <Filter>Source Files\innate_ui</Filter>
-    </ClCompile>
-    <ClCompile Include="innate_ui\dialog.cpp">
-      <Filter>Source Files\innate_ui</Filter>
-    </ClCompile>
-    <ClCompile Include="innate_ui\still.cpp">
-      <Filter>Source Files\innate_ui</Filter>
-    </ClCompile>
-    <ClCompile Include="innate_ui\window.cpp">
-      <Filter>Source Files\innate_ui</Filter>
-    </ClCompile>
-    <ClCompile Include="innate_ui\innate_ui.cpp">
-      <Filter>Source Files\innate_ui</Filter>
-    </ClCompile>
-    <ClCompile Include="innate_ui\icon.cpp">
-      <Filter>Source Files\innate_ui</Filter>
-    </ClCompile>
     <ClCompile Include="windowing\window_base.cpp">
       <Filter>Source Files\windowing</Filter>
     </ClCompile>
@@ -1514,9 +1472,6 @@
     <ClCompile Include="networking\sockets\http\http_callback.cpp">
       <Filter>Source Files\networking\sockets\http</Filter>
     </ClCompile>
-    <ClCompile Include="innate_ui\menu.cpp">
-      <Filter>Source Files\innate_ui</Filter>
-    </ClCompile>
     <ClCompile Include="gpu\window_attachment.cpp">
       <Filter>Source Files\gpu</Filter>
     </ClCompile>
@@ -1528,6 +1483,15 @@
     </ClCompile>
     <ClCompile Include="secure_store\store_cache.cpp">
       <Filter>Source Files\secure_store</Filter>
+    </ClCompile>
+    <ClCompile Include="networking\application\localhost_incoming_socket.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="networking\application\localhost_socket.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="networking\application\localhost_thread.cpp">
+      <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>

@@ -166,7 +166,7 @@ namespace image
    ::image::image_pointer image_context::create_image(const ::i32_size & size, ::draw2d::domain * pdraw2ddomain, ::enum_flag eflagCreate)
    {
 
-      auto pimage = m_papplication->createø < ::image::image >();
+      auto pimage = platform_application()->createø < ::image::image >();
 
       if (!pimage)
       {
@@ -217,7 +217,7 @@ namespace image
    ::image::image_pointer image_context::create_image_from_data(const ::pixmap_t& pixmap, ::draw2d::domain * pdraw2ddomain, ::enum_flag eflagCreate)
    {
 
-      auto pimage = m_papplication->createø < ::image::image >();
+      auto pimage = platform_application()->createø < ::image::image >();
 
       if (!pimage)
       {
@@ -402,7 +402,7 @@ namespace image
 
       }
 
-      auto pathProcessed = m_papplication->defer_process_path(path);
+      auto pathProcessed = m_pcontext->defer_process_path(path);
 
       auto &pimage2 = m_mapPathImage[pathProcessed];
 
@@ -439,7 +439,7 @@ namespace image
          return ppixmap;
       }
 
-      auto pathProcessed = m_papplication->defer_process_path(path);
+      auto pathProcessed = m_pcontext->defer_process_path(path);
 
       auto &ppixmap2 = m_mapPathPixmap[pathProcessed];
 
@@ -470,7 +470,7 @@ namespace image
       if (pimage.nok())
       {
 
-         auto pathProcessed = m_papplication->defer_process_path(path);
+         auto pathProcessed = m_pcontext->defer_process_path(path);
 
          auto & pimage2 = m_mapPathImage[pathProcessed];
 
@@ -1789,7 +1789,7 @@ namespace image
 
       }
 
-      path = m_papplication->defer_process_path(path);
+      path = m_pcontext->defer_process_path(path);
 
       if (path.is_empty())
       {

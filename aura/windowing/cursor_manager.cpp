@@ -284,7 +284,7 @@ namespace windowing
 
       // "arrow.png" is a troll/bait for getting the right path of the cursor file, then the directory where found
 
-      auto pcontext = pobjectContext->m_papplication;
+      auto pcontext = pobjectContext->m_pcontext;
 
       ::file::path pathArrow = pcontext->directory()->matter(pathMatter / "arrow.png");
       

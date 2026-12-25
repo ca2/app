@@ -139,7 +139,7 @@ class ::handler::signal * manager::signal(const ::atom & atom, const ::action_co
       else if (psignal->should_poll(psignal->poll_time()))
       {
 
-         m_papplication->branch_procedure(psignal);
+         platform_application()->branch_procedure(psignal);
 
       }
 

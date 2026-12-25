@@ -37,7 +37,7 @@
 void _on_initialize_app_consumer()  override                                           \
 {                                                                                      \
                                                                                        \
-   m_papp = this->m_papplication ? this->m_papplication->m_papplication : nullptr;             \
+   m_papp = this->platform_application();             \
                                                                                     \
 }                                                                                    \
                                                                                        \
@@ -45,7 +45,7 @@ void _on_initialize_app_consumer()  override                                    
 void on_initialize_particle() override                                             \
 {                                                                                      \
                                                                                        \
-   m_papp = this->m_papplication ? this->m_papplication->m_papplication : nullptr;             \
+   m_papp = this->platform_application();             \
                                                                                        \
    BASE1::on_initialize_particle();                                      \
                                                                        \

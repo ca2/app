@@ -646,10 +646,10 @@ namespace gpu_opengl
 
       auto iSampleCount = m_iSampleCount;
 
-      if (iSampleCount <= 1 && m_papplication)
+      if (iSampleCount <= 1 && platform_application())
       {
 
-         iSampleCount = m_papplication->m_gpu.m_iSampleCount;
+         iSampleCount = platform_application()->m_gpu.m_iSampleCount;
 
       }
 

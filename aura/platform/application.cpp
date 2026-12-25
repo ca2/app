@@ -7,6 +7,7 @@
 #include "acme/exception/interface_only.h"
 #include "acme/filesystem/file/folder.h"
 #include "acme/filesystem/file/memory_file.h"
+#include "acme/filesystem/filesystem/path_system.h"
 #include "acme/prototype/prototype/url.h"
 #include "acme/prototype/prototype/memory.h"
 #include "acme/prototype/string/base64.h"
@@ -3386,7 +3387,7 @@ retry_license:
 //
 //         _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 //
-//         file()->add_contents(directory()->appdata() / (file()->module().name() + "_log_error.txt"), strMessage);
+//         file()->add_contents(application()->appdata() / (file()->module().name() + "_log_error.txt"), strMessage);
 //
 //      }
 //
@@ -3418,7 +3419,7 @@ retry_license:
 //
 //      static ::i32 g_iCount = 0;
 //
-//      string strFile = directory()->appdata() / (file()->module().name() + "_log_error.txt");
+//      string strFile = application()->appdata() / (file()->module().name() + "_log_error.txt");
 //
 //      g_iCount++;
 //
@@ -5269,11 +5270,13 @@ retry_license:
 
       informationf("update_appmatter(root=%s, relative=%s, locale=%s, style=%s)", pathRoot.c_str(), scopedstrRelative.as_string().c_str(), scopedstrLocale.as_string().c_str(), scopedstrStyle.as_string().c_str());
 
-      ::file::path strRelative = ::file::path(pathRoot) / "_matter" / scopedstrRelative / get_locale_schema_dir(scopedstrLocale, scopedstrStyle) + ".zip";
+      ::file::path strRelative = ::file::path(pathRoot) / "_matter" / scopedstrRelative / path_system()->get_locale_schema_dir(scopedstrLocale, scopedstrStyle) + ".zip";
 
       // auto pcontext = get_context();
 
-      ::file::path strFile = directory()->install() / strRelative;
+      //::file::path strFile = directory()->install() / strRelative;
+
+      ::string strFile;
 
       ::string strUrl1;
 
@@ -6270,7 +6273,7 @@ namespace aura
 
       }
 
-      ::cast < ::channel > pchannel = m_psession;
+      ::cast < ::channel > pchannel = session();
 
       if (pchannel)
       {

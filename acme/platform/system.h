@@ -1548,16 +1548,25 @@ APPLICATION* main_application()
 
    }
 
-   auto pacmeapplication = psystem->m_papplication;
+   auto pcontext = psystem->m_pcontext;
 
-   if (::is_null(pacmeapplication))
+   if (::is_null(pcontext))
    {
 
       return nullptr;
 
    }
 
-   ::cast < APPLICATION > papplication = pacmeapplication;
+   auto pplatformapplication = pcontext->m_pplatformapplication;
+
+   if (::is_null(pplatformapplication))
+   {
+
+      return nullptr;
+
+   }
+
+   ::cast < APPLICATION > papplication = pplatformapplication;
 
    if (::is_null(papplication))
    {

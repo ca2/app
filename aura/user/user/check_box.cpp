@@ -62,7 +62,7 @@ namespace user
    ::subparticle_pointer check_box::clone()
    {
 
-      auto pcheckbox = m_papplication->create_newø <::user::check_box>();
+      auto pcheckbox = platform_application()->create_newø <::user::check_box>();
 
       return pcheckbox;
 

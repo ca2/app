@@ -299,9 +299,9 @@ namespace account
 
       ::url::parts partsGetFontopus("https://ca2.site/get_account_login");
       
-      partsGetFontopus.arguments()["lang"] = m_papplication->get_locale();
+      partsGetFontopus.arguments()["lang"] = platform_application()->get_locale();
 
-      partsGetFontopus.arguments()["styl"] = m_papplication->get_schema();
+      partsGetFontopus.arguments()["styl"] = platform_application()->get_schema();
 
       string strNode;
 

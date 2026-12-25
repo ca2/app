@@ -294,7 +294,7 @@ namespace draw2d
       ::acme::windowing::window* pacmewindowingwindow)
    {
 
-      if (m_papplication->is_using_gpu())
+      if (platform_application()->is_using_gpu())
       {
 
          return allocate_draw2d_window_attachment_for_gpu(pacmewindowingwindow);
@@ -310,7 +310,7 @@ namespace draw2d
       ::acme::windowing::window* pacmewindowingwindow)
    {
 
-      if (!m_papplication->is_using_gpu())
+      if (!platform_application()->is_using_gpu())
       {
 
          throw ::exception(error_wrong_state);
@@ -326,7 +326,7 @@ namespace draw2d
 
       }
 
-      auto pgpuapproach = m_papplication->get_gpu_approach();
+      auto pgpuapproach = platform_application()->get_gpu_approach();
 
       pgpuwindowattachment = pgpuapproach->_allocate_draw2d_window_attachment_for_gpu(pacmewindowingwindow);
 
@@ -425,7 +425,7 @@ namespace draw2d
          if (::is_null(pacmeuserinteraction))
          {
 
-            pacmeuserinteraction = ::get_task()->m_papplication->main_acme_user_interaction();
+            pacmeuserinteraction = ::get_task()->platform_application()->main_acme_user_interaction();
 
          }
          
@@ -1011,8 +1011,8 @@ namespace draw2d
          m_uMemoryGraphicsPoolHighWater,
          uActive);
 
-      if (m_papplication
-          && m_papplication->m_gpu.m_bPerformanceDiagnostics.load(
+      if (platform_application()
+          && platform_application()->m_gpu.m_bPerformanceDiagnostics.load(
              ::std::memory_order_relaxed))
       {
 
@@ -1237,8 +1237,8 @@ namespace draw2d
 
          }
 
-         if (m_papplication
-             && m_papplication->m_gpu.m_bPerformanceDiagnostics.load(
+         if (platform_application()
+             && platform_application()->m_gpu.m_bPerformanceDiagnostics.load(
                 ::std::memory_order_relaxed))
          {
 
@@ -1287,8 +1287,8 @@ namespace draw2d
 
       }
 
-      if (m_papplication
-          && m_papplication->m_gpu.m_bPerformanceDiagnostics.load(
+      if (platform_application()
+          && platform_application()->m_gpu.m_bPerformanceDiagnostics.load(
              ::std::memory_order_relaxed))
       {
 
@@ -1336,8 +1336,8 @@ namespace draw2d
    void draw2d::report_memory_graphics_pool_diagnostics_if_due()
    {
 
-      if (!m_papplication
-          || !m_papplication->m_gpu.m_bPerformanceDiagnostics.load(
+      if (!platform_application()
+          || !platform_application()->m_gpu.m_bPerformanceDiagnostics.load(
              ::std::memory_order_relaxed))
       {
 
@@ -1346,7 +1346,7 @@ namespace draw2d
       }
 
       auto uGeneration =
-         m_papplication->m_gpu.m_uPerformanceDiagnosticsGeneration.load(
+         platform_application()->m_gpu.m_uPerformanceDiagnosticsGeneration.load(
             ::std::memory_order_relaxed);
       auto uGenerationLast =
          m_uMemoryGraphicsPoolDiagnosticsGenerationLast.load(
@@ -1380,7 +1380,7 @@ namespace draw2d
          100,
          minimum(
             60'000,
-            m_papplication->m_gpu.m_iPerformanceDiagnosticsIntervalMilliseconds.load(
+            platform_application()->m_gpu.m_iPerformanceDiagnosticsIntervalMilliseconds.load(
                ::std::memory_order_relaxed)));
       auto iNextNanoseconds = iNowNanoseconds
                               + (::i64)iIntervalMilliseconds * 1'000'000;

@@ -399,7 +399,7 @@ namespace experience
       if (strExperienceRequest.is_empty())
       {
 
-         strExperienceRequest = m_papplication->preferred_experience();
+         strExperienceRequest = platform_application()->preferred_experience();
 
       }
 

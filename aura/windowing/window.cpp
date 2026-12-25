@@ -1049,10 +1049,10 @@ namespace windowing
 
       // Graphics initialization belongs to the common lifecycle, not native backends.
       // Existing toolkit backends may already have attached graphics during creation.
-      if (puserinteraction && puserinteraction->is_graphical() && m_papplication->is_using_gpu()
+      if (puserinteraction && puserinteraction->is_graphical() && platform_application()->is_using_gpu()
          && !m_papexgpuwindowattachment)
       {
-         m_papplication->get_gpu_approach()->gpu_on_create_window(this);
+         platform_application()->get_gpu_approach()->gpu_on_create_window(this);
       }
 
 
@@ -12713,7 +12713,7 @@ namespace windowing
                }
 
 #ifdef WINDOWS_DESKTOP
-               if (m_papplication->use_gpu_swap_chain())
+               if (platform_application()->use_gpu_swap_chain())
                {
 
                   // Swap-chain presentation bypasses the software buffer's

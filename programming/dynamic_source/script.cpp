@@ -680,7 +680,7 @@ namespace dynamic_source
 
 
       // surgical initialization after profiling/measurements hard work...
-      pinstance->m_papplication = m_papplication;
+      pinstance->m_pcontext = m_pcontext;
       // netnode::script_interface app_consumer m_papp should be initialized where
       // netnode is accessible...
       //pinstance->initialize_script_instance_script(this);:

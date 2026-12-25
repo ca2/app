@@ -70,7 +70,7 @@ namespace gpu_opengl
    void context_cgl::_create_cpu_buffer(const ::i32_size & size)
    {
 
-      auto pgpuapproach = m_papplication->get_gpu_approach();
+      auto pgpuapproach = platform_application()->get_gpu_approach();
 
 //      ::pointer<opengl>popengl = pgpu;
 //

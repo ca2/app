@@ -27,7 +27,7 @@ namespace text
    void translator::translate_text_data(data* ptextdata)
    {
 
-      m_papplication->translate_text_data(ptextdata);
+      platform_application()->translate_text_data(ptextdata);
 
    }
 

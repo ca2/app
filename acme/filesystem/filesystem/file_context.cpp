@@ -118,14 +118,16 @@ void file_context::initialize(::particle * pparticle)
 bool file_context::exists(const ::file::path & pathParam)
 {
 
-   if (::is_null(m_papplication))
+   auto pplatformapplication = platform_application();
+
+   if (::is_null(pplatformapplication))
    {
 
       throw ::exception(error_null_pointer);
 
    }
 
-   ::file::path path = m_papplication->defer_process_path(pathParam);
+   ::file::path path = pplatformapplication->defer_process_path(pathParam);
 
    if (path.flags().is_clear(::file::e_flag_required) && path.is_empty())
    {
@@ -1549,7 +1551,9 @@ resource_folder_lease file_context::resource_folder()
 
             ::pointer < ::folder > pfolder;
 
-            system()->folder_factory()->constructø(m_papplication, pfolder);
+            auto pplatformapplication = platform_application();
+
+            system()->folder_factory()->constructø(pplatformapplication, pfolder);
 
             if (!pfolder)
             {
@@ -2549,55 +2553,54 @@ file_pointer file_context::resource_get_file(const ::file::path & path)
 }
 
 
-::file::path file_context::sys_temp(const ::scoped_string & scopedstrName, const ::scoped_string & scopedstrExtension)
-{
+//::file::path file_context::sys_temp(const ::scoped_string & scopedstrName, const ::scoped_string & scopedstrExtension)
+//{
+//
+//   string strTempDir = directory_system()->sys_temp();
+//
+//   if (!string_ends(strTempDir, "\\") && !string_ends(strTempDir, "/"))
+//   {
+//
+//      strTempDir += "\\";
+//
+//   }
+//
+//   string str;
+//
+//   ::i8 buf[30];
+//
+//   for (::i32 i = 0; i < 1000; i++)
+//   {
+//
+//      sprintf(buf, "%d", i);
+//
+//      str = strTempDir;
+//      str += scopedstrName;
+//      str += "-";
+//      str += buf;
+//      str += ".";
+//      str += scopedstrExtension;
+//
+//      if (!exists(str))
+//      {
+//
+//         return str;
+//
+//      }
+//
+//   }
+//
+//   return "";
+//
+//}
 
 
-   string strTempDir = directory_system()->sys_temp();
-
-   if (!string_ends(strTempDir, "\\") && !string_ends(strTempDir, "/"))
-   {
-
-      strTempDir += "\\";
-
-   }
-
-   string str;
-
-   ::i8 buf[30];
-
-   for (::i32 i = 0; i < 1000; i++)
-   {
-
-      sprintf(buf, "%d", i);
-
-      str = strTempDir;
-      str += scopedstrName;
-      str += "-";
-      str += buf;
-      str += ".";
-      str += scopedstrExtension;
-
-      if (!exists(str))
-      {
-
-         return str;
-
-      }
-
-   }
-
-   return "";
-
-}
-
-
-::file::path file_context::sys_temp_unique(const ::file::path & pszName)
-{
-
-   return directory_system()->sys_temp() / pszName;
-
-}
+//::file::path file_context::sys_temp_unique(const ::file::path & pszName)
+//{
+//
+//   return directory_system()->sys_temp() / pszName;
+//
+//}
 
 
 file_pointer file_context::time_square_file(const ::scoped_string & scopedstrPrefix, const ::scoped_string & scopedstrSuffix)
@@ -2651,7 +2654,7 @@ file_pointer file_context::get(const ::file::path & path)
 
       strIndex.formatf("%08x\\", i);
 
-      strTempFile = m_papplication->system()->directory_system()->m_pathUpload / (strTime + strIndex + pathCurrent);
+      strTempFile = directory_system()->m_pathUpload / (strTime + strIndex + pathCurrent);
 
       if (!exists(strTempFile))
       {
@@ -3882,7 +3885,9 @@ file_pointer file_context::_get_file(const ::payload & payloadFile, ::file::e_op
 
    }
 
-   auto pathProcessed = m_papplication->defer_process_path(path);
+   auto pplatformapplication = platform_application();
+
+   auto pathProcessed = pplatformapplication->defer_process_path(path);
 
    // Path expansion can rebuild the path from a string and lose its flags.
    // Preserve the retry's cache policy through to the HTTP reader.
@@ -4789,7 +4794,9 @@ void file_context::unzip_to_folder(const ::file::path & pathFolder, const ::file
 
    auto pfolder = system()->create < ::folder >("folder", "zip");
 
-   pfolder->initialize(m_papplication);
+   auto pplatformapplication = platform_application();
+
+   pfolder->initialize(pplatformapplication);
 
    pfolder->open_for_reading(pfileZip);
 
@@ -4805,7 +4812,9 @@ void file_context::unzip_to_folder(const ::file::path & pathFolder, const ::file
 
    auto pfolder = system()->create < ::folder >("folder", "zip");
 
-   pfolder->initialize(m_papplication);
+   auto pplatformapplication = platform_application();
+
+   pfolder->initialize(pplatformapplication);
 
    pfolder->open_for_reading(pfileZip);
 

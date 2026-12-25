@@ -2726,6 +2726,13 @@
     <ClCompile Include="graphics\image\frame_array.cpp" />
     <ClCompile Include="graphics\image\image32_t.cpp" />
     <ClCompile Include="graphics\image\image32_t_array.cpp" />
+    <ClCompile Include="innate_ui\button.cpp" />
+    <ClCompile Include="innate_ui\dialog.cpp" />
+    <ClCompile Include="innate_ui\icon.cpp" />
+    <ClCompile Include="innate_ui\innate_ui.cpp" />
+    <ClCompile Include="innate_ui\menu.cpp" />
+    <ClCompile Include="innate_ui\still.cpp" />
+    <ClCompile Include="innate_ui\window.cpp" />
     <ClCompile Include="nano\audio\audio.cpp" />
     <ClCompile Include="nano\audio\id.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='StaticMetaRelease|x64'">true</ExcludedFromBuild>
@@ -2976,6 +2983,14 @@
     <ClInclude Include="graphics\image\pixmap_lease.h" />
     <ClInclude Include="graphics\image\pixmap_t.h" />
     <ClInclude Include="include\_pointer_forward_declaration.h" />
+    <ClInclude Include="innate_ui\button.h" />
+    <ClInclude Include="innate_ui\dialog.h" />
+    <ClInclude Include="innate_ui\icon.h" />
+    <ClInclude Include="innate_ui\innate_ui.h" />
+    <ClInclude Include="innate_ui\menu.h" />
+    <ClInclude Include="innate_ui\still.h" />
+    <ClInclude Include="innate_ui\window.h" />
+    <ClInclude Include="innate_ui\_.h" />
     <ClInclude Include="nano\audio\audio.h" />
     <ClInclude Include="nano\audio\id.h">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='StaticMetaRelease|x64'">true</ExcludedFromBuild>
@@ -4033,6 +4048,7 @@
     <None Include="inline\application\main_application_library.inl" />
     <None Include="inline\application\main_executable.inl" />
     <None Include="inline\__apps.inl" />
+    <None Include="innate_ui\README.md" />
     <None Include="memory\heap_namespace.inl">
       <FileType>Document</FileType>
     </None>

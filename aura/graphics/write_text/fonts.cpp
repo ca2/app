@@ -161,7 +161,7 @@ namespace write_text
 
          };
 
-         m_papplication->fork(procedure);
+         platform_application()->fork(procedure);
 
       }
 

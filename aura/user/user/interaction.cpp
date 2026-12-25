@@ -5304,7 +5304,7 @@ namespace user
 
             auto pwindowing = windowing();
 
-            auto pcontext = m_papplication;
+            auto pcontext = m_pcontext;
 
             ::file::path pathIcon = "matter://main/icon.png";
 
@@ -11454,7 +11454,7 @@ if(get_parent())
 
       }
 
-      if (::is_null(m_papplication))
+      if (::is_null(platform_application()))
       {
 
          initialize(puserinteractionParent);
@@ -19872,9 +19872,9 @@ if(get_parent())
          else
          {
 
-            auto paurasession = m_papplication->m_psession;
+            auto pplatformsession = platform_application()->m_pplatformsession;
 
-            auto puser = paurasession->m_puser;
+            auto puser = pplatformsession->m_puser;
 
             auto pwindowing = system()->windowing();
 

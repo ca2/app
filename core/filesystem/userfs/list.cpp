@@ -1009,7 +1009,7 @@ namespace userfs
 
             ::file::path pathUser = pfsitem->user_path();
 
-            auto pcontext = m_papplication;
+            auto pcontext = m_pcontext;
 
             ::file::path pathProcessed = pfsitem->final_path();
 

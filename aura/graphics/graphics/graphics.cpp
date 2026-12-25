@@ -228,8 +228,8 @@ namespace graphics
       
       //information() << "::graphics::graphics::buffer_size_and_position (3) sizeRaw = " << m_pwindow->m_sizeRaw.cx << ", " << m_pwindow->m_sizeRaw.cy;
 
-      pbufferitem->m_bTightRawBuffer = (puserinteraction->windowing()->m_bTightRawBuffer || m_papplication->is_using_gpu())
-         && !m_papplication->use_gpu_swap_chain();
+      pbufferitem->m_bTightRawBuffer = (puserinteraction->windowing()->m_bTightRawBuffer || platform_application()->is_using_gpu())
+         && !platform_application()->use_gpu_swap_chain();
       auto rectangleBuffer = pbufferitem->m_bTightRawBuffer
          ? ::i32_rectangle(::i32_point{}, rectangleDesign.size()) : rectangleDesign;
       auto rectangleFixed = pbufferitem->m_bTightRawBuffer
@@ -666,7 +666,7 @@ namespace graphics
          // Both branches restore the acquired frame's origin below.
          pbufferitem->m_pimageBufferItem->m_point.clear();
 
-         if (!m_papplication->use_gpu_swap_chain())
+         if (!platform_application()->use_gpu_swap_chain())
          {
 
             //if (m_bDibIsHostingBuffer)
@@ -942,7 +942,7 @@ namespace graphics
 
                m_pdraw2dgraphics->create_for_window_draw2d(m_pwindow->user_interaction(), m_pwindow->m_sizeRaw);
 
-               pbufferitem->m_pimageBufferItem->m_bHintCpuBackingEnabled = !m_papplication->use_gpu_swap_chain();
+               pbufferitem->m_pimageBufferItem->m_bHintCpuBackingEnabled = !platform_application()->use_gpu_swap_chain();
 
             }
 

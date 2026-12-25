@@ -25,6 +25,10 @@ CLASS_DECL_ACME ::string get_operating_system_name();
 #include "acme/prototype/prototype/memory.h"
 #endif
 
+
+CLASS_DECL_ACME string _001Concatenate(const ::scoped_string& scopedstr1, const ::scoped_string& scopedstrMid, const ::scoped_string& scopedstr2);
+
+
 path_system::path_system()
 {
 
@@ -107,6 +111,16 @@ bool path_system::is_appid_ok(const ::scoped_string& scopedstrAppId)
    }
    return strTrace;
 }
+
+
+
+string path_system::get_locale_schema_dir(const ::scoped_string& scopedstrLocale, const ::scoped_string& scopedstrSchema)
+{
+
+   return _001Concatenate(scopedstrLocale, "/", scopedstrSchema);
+
+}
+
 
 
 ::string path_system::discrete_shell_path(const ::file::path& path)

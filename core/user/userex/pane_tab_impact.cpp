@@ -632,7 +632,7 @@ namespace userex
 
          pimpactdata->m_eflag.add(::user::e_flag_modifier_impact);
 
-         auto pcontext = m_papplication;
+         auto pcontext = m_pcontext;
          
          auto psession = pcontext->m_psession;
          
@@ -652,7 +652,7 @@ namespace userex
 
 //         auto pdocument = puser->m_mapimpactsystem["font_selection_impact"]->do_request(get_app(), ::e_type_null, false, pimpactdata->m_pplaceholder);
 
-         ::cast<::berg::application> pbergapplication = m_papplication;
+         ::cast<::berg::application> pbergapplication = platform_application();
 
          auto ptemplate = pbergapplication->impact_system("font_selection_impact");
 
@@ -683,7 +683,7 @@ namespace userex
 
          pimpactdata->m_eflag.add(::user::e_flag_modifier_impact);
 
-         auto pcontext = m_papplication;
+         auto pcontext = m_pcontext;
          
          auto psession = pcontext->m_psession;
          

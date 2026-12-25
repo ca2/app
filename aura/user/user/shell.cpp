@@ -556,7 +556,7 @@ namespace user
       if (getfileimage.m_pathProcessed.is_empty())
       {
 
-         ::file::path pathProcessed = m_papplication->defer_process_path(getfileimage.m_imagekey.m_strPath);
+         ::file::path pathProcessed = m_pcontext->defer_process_path(getfileimage.m_imagekey.m_strPath);
 
          getfileimage.m_pathProcessed = pathProcessed;
 
@@ -1570,7 +1570,7 @@ namespace user
       
       auto pnode = psystem->node();
       
-      auto pcontext = m_papplication;
+      auto pcontext = m_pcontext;
       
       string strPath = pcontext->defer_process_path(getfileimage.m_imagekey.m_strPath);
       
@@ -1731,7 +1731,7 @@ namespace user
 
       synchronouslock.unlock();
 
-      ::file::path path = m_papplication->defer_process_matter_path(pathIcon);
+      ::file::path path = m_pcontext->defer_process_matter_path(pathIcon);
 
       // An optional matter icon may not be installed for this application.
       // Keep the icon worker running instead of trying to open an empty path.
@@ -1854,7 +1854,7 @@ namespace user
 
       ::i32 iReturn = -1;
 
-      auto pcontext = m_papplication;
+      auto pcontext = m_pcontext;
 
       auto pathFinal = pcontext->defer_process_path(scopedstrPath);
 

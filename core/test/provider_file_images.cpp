@@ -70,15 +70,15 @@ int main()
    ::platform::system testSystem;
    ::exception::s_bEnableCallStackBackTrace = false;
    ::pointer < ::platform::application > app(allocate_t{});
-   app->m_papplication = app;
+   app->m_pcontext = app;
    ::pointer < image_decoder > decoder(allocate_t{});
    app->m_pimagecontext = decoder;
    ::pointer < image_provider > provider(allocate_t{});
    ::pointer < ::fs::set > router(allocate_t{});
-   router->m_papplication = app;
+   router->m_pcontext = app;
    router->fsmap()["test://"] = provider;
    ::pointer < image_shell > shell(allocate_t{});
-   shell->m_papplication = app;
+   shell->m_pcontext = app;
    provider->m_info.m_strName = "photo.webp";
    shell->get_file_image("test://opaque-id", ::user::shell::e_file_attribute_normal,
       ::user::shell::e_icon_normal, router);

@@ -543,12 +543,12 @@ namespace platform
       //virtual ::user::interaction * user_interaction_from_oswindow(::windowing::window * pwindow);
 
 
-      virtual void hotplugin_host_starter_start_sync(const ::scoped_string & scopedstrCommandLine, ::apex::application* papp,
-                                                     hotplugin::host* phost, hotplugin::plugin* pplugin = nullptr);
+      //virtual void hotplugin_host_starter_start_sync(const ::scoped_string & scopedstrCommandLine, ::apex::application* papp,
+        //                                             hotplugin::host* phost, hotplugin::plugin* pplugin = nullptr);
 
 
-      virtual void hotplugin_host_host_starter_start_sync(const ::scoped_string & scopedstrCommandLine, ::apex::application* papp,
-                                                          hotplugin::host* phost, hotplugin::plugin* pplugin = nullptr);
+      //virtual void hotplugin_host_host_starter_start_sync(const ::scoped_string & scopedstrCommandLine, ::apex::application* papp,
+      //                                                    hotplugin::host* phost, hotplugin::plugin* pplugin = nullptr);
 
 
       //virtual bool is_local_data() override;
@@ -1033,7 +1033,7 @@ namespace platform
       virtual void install_trace(::f64 dRate);
 
 
-      virtual void register_application_as_spa_file_type_handler();
+      //virtual void register_application_as_spa_file_type_handler();
 
 
       //virtual bool low_is_app_app_admin_running(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration);

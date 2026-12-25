@@ -50,7 +50,7 @@ void api_client::defer_api()
             papi = create_api(m_strImplementation, m_strService);
             if (m_pathProfileFolder.is_empty())
             {
-               m_pathProfileFolder = directory()->appdata() / "api" / m_strImplementation;
+               m_pathProfileFolder = application()->appdata() / "api" / m_strImplementation;
             }
             papi->initialize_api(m_pparticleContext, m_pathProfileFolder, m_strBrowserAccount);
             m_papi = papi;
@@ -81,7 +81,7 @@ void api_client::defer_api()
       }
       if (m_pathProfileFolder.is_empty())
       {
-         auto pathAppData = directory()->appdata();
+         auto pathAppData = application()->appdata();
          m_pathProfileFolder = pathAppData / "api" / m_strImplementation;
       }
       papi = m_papi;

@@ -115,7 +115,7 @@
       virtual ::file::path stageapp();
       virtual ::file::path netseed();
 
-      virtual ::file::path install();
+      //virtual ::file::path install();
       virtual ::file::path roaming();
       //::file::path appconfig();
       virtual ::file::path rootconfig();
@@ -155,10 +155,10 @@
 
       virtual ::file::path cache();
       //virtual ::file::path appdata(const ::scoped_string & scopedstrAppId = "");
-      virtual ::file::path appdata();
-      virtual ::file::path commonappdata_root();
-      virtual ::file::path commonappdata();
-      virtual ::file::path element_commonappdata(const ::scoped_string & scopedstrElement);
+      //virtual ::file::path appdata();
+      //virtual ::file::path commonappdata_root();
+      //virtual ::file::path commonappdata();
+      //virtual ::file::path element_commonappdata(const ::scoped_string & scopedstrElement);
 
       virtual ::file::path localfolder();
 

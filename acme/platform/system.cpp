@@ -305,7 +305,7 @@ namespace platform
 
       }
 
-      m_psystem = this;
+      m_pcontext = nullptr;
       // m_papexsystem = nullptr;
       // m_paquasystem = nullptr;
       // m_paurasystem = nullptr;
@@ -435,7 +435,7 @@ namespace platform
 
       trace_category_static_term();
 
-      m_psystem = nullptr;
+      m_pcontext = nullptr;
       // m_papexsystem = nullptr;
       // m_paquasystem = nullptr;
       // m_paurasystem = nullptr;
@@ -497,6 +497,7 @@ namespace platform
 
       }
 
+      m_pcontext = m_papplicationMain;
       application_main(m_papplicationMain);
 
    }
@@ -507,7 +508,7 @@ namespace platform
 
       m_papplicationMain = ::transfer(papplication);
 
-      m_papplication = m_papplicationMain;
+      m_pcontext = m_papplicationMain;
 
    }
 
@@ -679,7 +680,7 @@ namespace platform
             if (m_iMatterFromHttpCache == -1)
             {
 
-               ::file::path pathSide = m_papplication->side_get_matter_path("app/_matter/main");
+               ::file::path pathSide = m_papplicationMain->appdata() / "_matter";
 
                ::file::path pathLocal = local_get_matter_path("app/_matter/main");
 
@@ -1986,7 +1987,7 @@ namespace platform
    ::string system::http_text(const ::scoped_string& scopedstrPath, const ::scoped_string& scopedstrKey, const scoped_string& strLocale, const ::scoped_string& strSchema)
    {
 
-      if (!m_papplication->m_bFetchFromNetnode)
+      if (!m_papplicationMain->m_bFetchFromNetnode)
       {
 
          return {};
@@ -2327,9 +2328,9 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
 
       //application() = pappStartup;
 
-      m_papplication->initialize(this);
+      m_papplicationMain->initialize(this);
 
-      m_papplication->property_set().merge(property_set());
+      m_papplicationMain->property_set().merge(property_set());
 
       //*((::APPLICATION_FLAGS *)this) = *application();
 
@@ -3117,14 +3118,14 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
 
       psession->initialize(this);
 
-      psession->m_papplication = m_papplication;
+      psession->m_pcontext = m_pcontext;
       //psession->m_psystem = this;
       //psession->m_pnode = m_pnode;
 
-      if (m_papplication)
+      if (m_papplicationMain)
       {
 
-         m_papplication->m_psession = psession;
+         m_papplicationMain->m_pplatformsession = psession;
 
       }
 
@@ -3191,10 +3192,10 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
       if (pacmesession->m_iEdge == 0)
       {
 
-         if (!m_psession)
+         if (m_pcontext && !m_pcontext->m_pplatformsession)
          {
 
-            m_psession = pacmesession;
+            m_pcontext->m_pplatformsession = pacmesession;
 
          }
 
@@ -3922,10 +3923,10 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
 
        return estatus;*/
 
-      if (m_papplication)
+      if (m_papplicationMain)
       {
 
-         m_papplication->m_psystem = this;
+         m_papplicationMain->m_pplatformsystem = this;
 
       }
 
@@ -4198,7 +4199,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
    void system::on_open_untitled_file()
    {
 
-      if (has_finishing_flag() || !m_papplication || m_papplication->has_finishing_flag())
+      if (has_finishing_flag() || !m_papplicationMain || m_papplicationMain->has_finishing_flag())
       {
 
          return;
@@ -4212,7 +4213,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
 
       prequest->m_ecommand = ::e_command_file_new;
 
-      m_papplication->post_request(prequest);
+      m_papplicationMain->post_request(prequest);
 
       //m_papplication->m_bPostedApplicationDefaultStartOrFileOpenRequest = true;
 
@@ -4747,10 +4748,10 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
 
          bool bOk = false;
 
-         if (m_papplication)
+         if (m_papplicationMain)
          {
 
-            if (m_papplication->_handle_call(payload, scopedstrObject, scopedstrMember, propertyset))
+            if (m_papplicationMain->_handle_call(payload, scopedstrObject, scopedstrMember, propertyset))
             {
 
                return true;
@@ -5696,7 +5697,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
 #else
       // Retire the old override in every location it used to be read from.
       // Its contents are deliberately not promoted to the new forced setting.
-      if (m_papplication)
+      if (m_papplicationMain)
       {
          auto deactivate = [this](const ::file::path & path)
          {
@@ -5715,22 +5716,22 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
             else if (!backup.empty())
                informationf("Deactivated legacy windowing setting %s -> %s", path.c_str(), backup.filename().string().c_str());
          };
-         try { deactivate(m_papplication->defer_process_path("cloud-app://windowing.txt")); }
+         try { deactivate(m_papplicationMain->defer_process_path("cloud-app://windowing.txt")); }
          catch (...) { warningf("Could not resolve the legacy cloud windowing setting"); }
-         deactivate(directory_system()->roaming() / m_papplication->m_strAppId / "windowing.txt");
+         deactivate(directory_system()->roaming() / m_papplicationMain->m_strAppId / "windowing.txt");
          deactivate(::get_appconfig_folder_path() / "windowing.txt");
       }
 
       const auto desktop = ::windowing::get_eoperating_ambient_name();
 #if defined(LINUX) && !defined(__ANDROID__)
-      const auto output = m_papplication
-         ? m_papplication->application_file_setting("graphics3d_output.txt") : ::string();
-      const auto forced = m_papplication
-         ? m_papplication->application_file_setting("forced_raw_windowing.txt") : ::string();
-      const auto forcedOnScreen = m_papplication
-         ? m_papplication->application_file_setting("forced_raw_windowing_for_on_screen.txt") : ::string();
-      const auto forcedOffScreen = m_papplication
-         ? m_papplication->application_file_setting("forced_raw_windowing_for_off_screen.txt") : ::string();
+      const auto output = m_papplicationMain
+         ? m_papplicationMain->application_file_setting("graphics3d_output.txt") : ::string();
+      const auto forced = m_papplicationMain
+         ? m_papplicationMain->application_file_setting("forced_raw_windowing.txt") : ::string();
+      const auto forcedOnScreen = m_papplicationMain
+         ? m_papplicationMain->application_file_setting("forced_raw_windowing_for_on_screen.txt") : ::string();
+      const auto forcedOffScreen = m_papplicationMain
+         ? m_papplicationMain->application_file_setting("forced_raw_windowing_for_off_screen.txt") : ::string();
       const auto effectiveForced = ::native_windowing_policy::effective_override(
          output.c_str(), forced.c_str(), forcedOnScreen.c_str(), forcedOffScreen.c_str());
       const auto selected = ::native_windowing_policy::select(true, desktop.c_str(),

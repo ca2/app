@@ -141,7 +141,7 @@ public:
 
    virtual ::file::path install();
    virtual ::file::path default_install();
-   virtual ::file::path installed_path();
+   //virtual ::file::path installed_path();
    //virtual ::file::path beforeca2();
    virtual ::file::path module();
    //virtual ::file::path relative(::file::path path);
@@ -193,7 +193,8 @@ public:
    //virtual ::file::path program_data();
    virtual ::file::path stage(const ::scoped_string & scopedstrAppId, const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration);
    //virtual ::file::path sys_temp();
-   virtual ::file::path temp();
+   //virtual ::file::path temp();
+   virtual ::file::path time();
    virtual ::string dir_root();
    //virtual ::file::path home();
    //virtual ::file::path program_data();
@@ -202,6 +203,10 @@ public:
    //virtual ::file::path ca2ApplicationHome();
    //virtual ::file::path ca2roaming();
    //virtual ::file::path localconfig();
+
+
+   virtual ::file::path defer_get_file_system_file(const ::file::path& path, bool bExpandAll);
+
    virtual string system_short_name();
 
 
@@ -215,9 +220,9 @@ public:
 
    //virtual ::file::path pathfind(const ::scoped_string & scopedstrEnv, const ::scoped_string & scopedstrTopic, const ::scoped_string & scopedstrMode);
 
-   virtual ::file::path machine_event_file_path();
+   //virtual ::file::path machine_event_file_path();
 
-   virtual ::file::path user_ApplicationHome_local();
+   //virtual ::file::path user_ApplicationHome_local();
    //virtual ::file::path tool();
 
    inline ::i32_boolean is(const ::file::path& path) { return file_type(path) & ::file::e_type_folder2; }

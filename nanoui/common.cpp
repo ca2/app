@@ -305,7 +305,7 @@ void CLASS_DECL_NANOUI load_image_directory(::nano2d::context  * pcontext, ::arr
 
    auto pparticle = get_nano2d_object(pcontext);
 
-   auto papexcontext = pparticle->m_papplication;
+   auto papexcontext = pparticle->platform_application();
 
    ::file::listing_base listing;
 

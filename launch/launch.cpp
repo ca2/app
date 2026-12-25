@@ -476,7 +476,7 @@ namespace launch
       };
       setCheckUrlOkDownload["http_status_function"] = httpStatus;
 
-      m_papplication->get_http_user_agent(setCheckUrlOkDownload);
+      platform_application()->get_http_user_agent(setCheckUrlOkDownload);
 
       bool bDownloadAvailable;
 
@@ -689,7 +689,7 @@ namespace launch
 
          });
 
-      m_papplication->get_http_user_agent(set);
+      platform_application()->get_http_user_agent(set);
 
       try
       {

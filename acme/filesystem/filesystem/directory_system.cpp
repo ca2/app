@@ -7,6 +7,7 @@
 //#include "path_array.h"
 #include "listing.h"
 #include "acme/filesystem/file/folder.h"
+#include "acme/filesystem/filesystem/file_context.h"
 #include "acme/exception/interface_only.h"
 #include "acme/operating_system/process_process.h"
 #include "acme/platform/application.h"
@@ -320,24 +321,24 @@ string directory_system::system_short_name()
 }
 
 
-::file::path directory_system::relative(::file::path path)
-{
+//::file::path directory_system::relative(::file::path path)
+//{
+//
+//   path.replace_with("", ":");
+//
+//   path.case_insensitive_ends(".exe");
+//
+//   return path;
+//
+//}
 
-   path.replace_with("", ":");
 
-   path.case_insensitive_ends(".exe");
-
-   return path;
-
-}
-
-
-::string directory_system::appid()
-{
-
-   return application()->m_strAppId;
-
-}
+//::string directory_system::appid()
+//{
+//
+//   return application()->m_strAppId;
+//
+//}
 
 
 ::file::path directory_system::inplace_install(const ::scoped_string & scopedstrAppId, const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration)
@@ -438,24 +439,24 @@ string directory_system::system_short_name()
 }
 
 
-::file::path directory_system::installed_path()
-{
-
-   critical_section_lock synchronouslock(&m_criticalsectionLazyPaths);
-
-   if (!m_bInstallPathCalculated)
-   {
-
-      m_pathInstall = m_pathInstallFolder.is_empty()
-         ? default_install()
-         : m_pathInstallFolder;
-      m_bInstallPathCalculated = true;
-
-   }
-
-   return m_pathInstall;
-
-}
+//::file::path directory_system::installed_path()
+//{
+//
+//   critical_section_lock synchronouslock(&m_criticalsectionLazyPaths);
+//
+//   if (!m_bInstallPathCalculated)
+//   {
+//
+//      m_pathInstall = m_pathInstallFolder.is_empty()
+//         ? default_install()
+//         : m_pathInstallFolder;
+//      m_bInstallPathCalculated = true;
+//
+//   }
+//
+//   return m_pathInstall;
+//
+//}
 
 
 ::file::path directory_system::default_install()
@@ -618,20 +619,20 @@ void directory_system::set_path_install_folder(const ::scoped_string & scopedstr
 }
 
 
-::file::path directory_system::sys_temp()
-{
+//::file::path directory_system::sys_temp()
+//{
+//
+//   return appdata() / "time";
+//
+//}
 
-   return appdata() / "time";
 
-}
-
-
-::file::path directory_system::temp()
-{
-
-   return sys_temp();
-
-}
+//::file::path directory_system::temp()
+//{
+//
+//   return sys_temp();
+//
+//}
 
 
 ::string directory_system::dir_root()
@@ -697,12 +698,12 @@ void directory_system::set_path_install_folder(const ::scoped_string & scopedstr
 //}
 
 
-::file::path directory_system::application_home()
-{
-
-   return home() / "application";
-
-}
+//::file::path directory_system::application_home()
+//{
+//
+//   return home() / "application";
+//
+//}
 
 
 //::file::path directory_system::application_home(const ::scoped_string & scopedstrAppId)
@@ -736,6 +737,13 @@ void directory_system::set_path_install_folder(const ::scoped_string & scopedstr
 //
 //}
 //
+
+
+::file::path directory_system::time()
+{
+   return local() / "_time";
+}
+
 
 ::file::path directory_system::localconfig()
 {
@@ -889,20 +897,57 @@ void directory_system::set_path_install_folder(const ::scoped_string & scopedstr
 //}
 
 
-::file::path directory_system::machine_event_file_path()
+//::file::path directory_system::machine_event_file_path()
+//{
+//
+//   return appdata() / "machine/happening/machine_event.bin";
+//
+//}
+
+
+::file::path directory_system::defer_get_file_system_file(const ::file::path& path, bool bExpandAll)
 {
 
-   return appdata() / "machine/happening/machine_event.bin";
+   if (path.begins("matter://"))
+   {
+
+      auto pathBase = local() / "_matter";
+
+      if (!is(pathBase))
+      {
+
+         auto pfolder = file()->resource_folder();
+
+         pfolder->e_extract_all(pathBase);
+
+      }
+
+      ::string str(path);
+
+      if (str.begins_eat("matter://"))
+      {
+
+         auto pplatformapplication = platform_application();
+
+         auto path = pathBase / pplatformapplication->m_strRoot / "_matter" / pplatformapplication->m_strDomain / "_std/_std" / str;
+
+         return path;
+
+      }
+
+   }
+
+   return path;
+
 
 }
 
-
-::file::path directory_system::user_appdata_local()
-{
-
-   return "";
-
-}
+//::file::path directory_system::user_appdata_local()
+//{
+//
+//   return "";
+//
+//}
 
 
 //::file::path directory_system::tool()

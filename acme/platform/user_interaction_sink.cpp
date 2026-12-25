@@ -12,7 +12,7 @@
 user_interaction_sink::user_interaction_sink()
 {
 
-   initialize(::system()->m_papplication);
+   initialize(::system()->platform_application());
 
 }
 
@@ -21,7 +21,7 @@ user_interaction_sink::user_interaction_sink(const ::operating_system::window & 
 m_operatingsystemwindow(operatingsystemwindow)
 {
 
-   initialize(::system()->m_papplication);
+   initialize(::system()->platform_application());
 
 }
 
@@ -35,7 +35,7 @@ m_operatingsystemwindow(operatingsystemwindow)
 
    return_if_setø(operatingsystemwindow);
 
-   auto papplication = m_papplication;
+   auto papplication = platform_application();
 
    if(papplication)
    {

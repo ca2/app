@@ -118,7 +118,7 @@ namespace userex
 
       strMatter.trim();
 
-      auto pcontext = m_papplication;
+      auto pcontext = m_pcontext;
 
       auto psession = pcontext->m_psession;
 

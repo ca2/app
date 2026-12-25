@@ -931,7 +931,7 @@ namespace filemanager
    void operation::expand(::file::listing_base & listingExpanded,::file::path_array_base & pathaExpand)
    {
 
-      auto papplication = m_papplication;
+      auto papplication = platform_application();
 
       ::cast < ::file::enumerator > pfileenumerator = papplication;
 

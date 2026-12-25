@@ -713,25 +713,25 @@ namespace platform
    }
 
 
-   void acme_node_layer::register_spa_file_type(const ::scoped_string & scopedstrAppIdHandler)
-   {
-   }
+   //void acme_node_layer::register_spa_file_type(const ::scoped_string & scopedstrAppIdHandler)
+   //{
+   //}
 
 
-   bool acme_node_layer::low_is_app_app_admin_running(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration)
-   {
-      return false;
-   }
+   //bool acme_node_layer::low_is_app_app_admin_running(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration)
+   //{
+   //   return false;
+   //}
 
 
-   void acme_node_layer::defer_start_program_files_app_app_admin(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration)
-   {
-   }
+   //void acme_node_layer::defer_start_program_files_app_app_admin(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration)
+   //{
+   //}
 
 
-   void acme_node_layer::start_program_files_app_app_admin(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration)
-   {
-   }
+   //void acme_node_layer::start_program_files_app_app_admin(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration)
+   //{
+   //}
 
 
    void acme_node_layer::get_folder_path_from_user(::file::path& pathFolder)
@@ -1375,9 +1375,9 @@ void acme_node_layer::open_internet_link(const ::scoped_string& scopedstrUrl, co
    }
 
 
-   void acme_node_layer::defer_register_ca2_plugin_for_mozilla()
-   {
-   }
+   //void acme_node_layer::defer_register_ca2_plugin_for_mozilla()
+   //{
+   //}
 
 
    void acme_node_layer::file_extension_get_open_with_list_keys(string_array_base& straKey, const ::scoped_string & scopedstrExtension)

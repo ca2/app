@@ -521,7 +521,7 @@ namespace core
       {
 
                  //}
-         ::cast<::core::application> pcoreapplication = m_papplication;
+         ::cast<::core::application> pcoreapplication = platform_application();
 
                   auto pimpactsystem = 
                //"filemanager", 
@@ -1107,7 +1107,7 @@ return pimpactsystem;
 
       will_use_impact_hint("color_selection_impact");
 
-      ::cast < ::core::application > pcoreapplication = m_papplication;
+      ::cast < ::core::application > pcoreapplication = platform_application();
 
       auto pdocument = pcoreapplication->impact_system("color_selection_impact")->open_document_file(puiOwner->get_app(), ::e_type_null, true);
 
@@ -1336,7 +1336,7 @@ return pimpactsystem;
 
       prequest->m_bHold = false;
 
-      ::cast<::berg::application> pbergapplication = m_papplication;
+      ::cast<::berg::application> pbergapplication = platform_application();
 
       pbergapplication->impact_system("place_holder")->request(prequest);
 

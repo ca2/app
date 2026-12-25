@@ -141,18 +141,25 @@ namespace platform
 
       //virtual void on_initialize_application();
 
+      virtual ::file::path appdata(); // appdata
+      //virtual ::file::path local_app_matter();
       virtual ::file::path local_appdata(); // appdata
-      virtual ::file::path appdatar(); // appdata
-      virtual ::file::path local_app_matter();
       //virtual ::file::path app_data_path();
 
+
+      virtual ::file::path machine_event_file_path();
+
+      virtual ::file::path app_time();
+//      ::file::path app_time_unique(const ::scoped_string& scopedstrName, const ::scoped_string& scopedstrExtension) override;
+
+
       //virtual ::file::path sys_temp(const ::scoped_string & scopedstrName, const ::scoped_string & scopedstrExtension);
-      virtual ::file::path app_temp_unique(const ::scoped_string & scopedstrName, const ::scoped_string & scopedstrExtension);
+      virtual ::file::path app_time_unique(const ::scoped_string & scopedstrName, const ::scoped_string & scopedstrExtension);
       //virtual ::file::path sys_temp_unique(const ::file::path & pszName);
 
 
 
-      virtual ::file::path defer_get_file_system_file(const ::file::path & path, bool bExpandAll);
+      //virtual ::file::path defer_get_file_system_file(const ::file::path & path, bool bExpandAll);
 
 
       virtual class ::application_menu * application_menu();
@@ -261,7 +268,7 @@ namespace platform
       virtual void locale_schema_matter(string_array_base & stra, const string_array_base & straMatterLocator, const ::scoped_string & scopedstrLocale, const ::scoped_string & scopedstrSchema);
       virtual void matter_locator_locale_schema_matter(string_array_base & stra, const string_array_base & straMatterLocator, const ::scoped_string & scopedstrLocale, const ::scoped_string & scopedstrSchema);
 
-      virtual string get_locale_schema_dir(const ::scoped_string & scopedstrLocale, const ::scoped_string & scopedstrSchema);
+      //virtual string get_locale_schema_dir(const ::scoped_string & scopedstrLocale, const ::scoped_string & scopedstrSchema);
       virtual string get_locale_schema_dir(const ::scoped_string & scopedstrLocale);
       virtual string get_locale_schema_dir();
 

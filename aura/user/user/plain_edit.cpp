@@ -10309,7 +10309,7 @@ namespace user
                __check_refdbg
 
                   ::cast<::platform::data_pack_name_filter>
-                     pdatapacknamefilter = m_papplication;
+                     pdatapacknamefilter = platform_application();
 
                   psystem->_001AddPacks(m_base64map, str, pdatapacknamefilter);
 
@@ -10400,7 +10400,7 @@ namespace user
 
             auto psystem = system();
 
-                              ::cast<::platform::data_pack_name_filter> pdatapacknamefilter = m_papplication;
+                              ::cast<::platform::data_pack_name_filter> pdatapacknamefilter = platform_application();
 
 
             psystem->_001AddPacks(m_base64map, str, pdatapacknamefilter);
@@ -11424,7 +11424,7 @@ namespace user
 
       ::string strText(scopedstrText);
 
-                        ::cast<::platform::data_pack_name_filter> pdatapacknamefilter = m_papplication;
+                        ::cast<::platform::data_pack_name_filter> pdatapacknamefilter = platform_application();
 
 
       psystem->_001AddPacks(m_base64map, strText, pdatapacknamefilter);

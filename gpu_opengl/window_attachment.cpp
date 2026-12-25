@@ -36,16 +36,16 @@ namespace gpu_opengl
 
       ::gpu::window_attachment::initialize_gpu_window_attachment(pwindow);
 
-      if (m_papplication->use_gpu_swap_chain())
+      if (platform_application()->use_gpu_swap_chain())
       {
          //::direct2d::get() -> d2d1_factory1()->CreateHwndRenderTarget(rendertargetproperties,
            // hwndrendertargetproperties)
       }
 
-      if (m_papplication->is_using_gpu())
+      if (platform_application()->is_using_gpu())
       {
 
-         auto pgpuapproach = m_papplication->get_gpu_approach();
+         auto pgpuapproach = platform_application()->get_gpu_approach();
 
          //pgpuapproach->gpu_on_create_window(pwindow);
 
@@ -63,7 +63,7 @@ namespace gpu_opengl
 
          ::gpu::enum_output eoutput = ::gpu::e_output_none;
 
-         if (m_papplication->use_gpu_swap_chain())
+         if (platform_application()->use_gpu_swap_chain())
          {
 
             eoutput = ::gpu::e_output_swap_chain;

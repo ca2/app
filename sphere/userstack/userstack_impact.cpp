@@ -130,8 +130,8 @@ namespace userstack
       pframe->m_pimpact = this;
       pframe->m_pdocument = get_document();
 
-
-      string strImageDir = directory()->appdata() / "image";
+auto pplatformapplication = platform_application();
+      string strImageDir = pplatformapplication->appdata() / "image";
       m_straImagePath.m_pprovider = get_app();
       m_straImagePath.rls(strImageDir);
 

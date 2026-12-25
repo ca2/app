@@ -88,7 +88,7 @@ pdirectorysystem->system() / "config\\xmpp_resident\\room\\ca2@livecoding.tv\\xm
 
          auto pdirectorysystem = psystem->m_pdirectorysystem;
 
-pdirectorysystem->config() / "programming/vs_build.txt";
+pdirectorysystem->roaming() / "programming/vs_build.txt";
 
       string strBuild = file()->as_string(path);
 

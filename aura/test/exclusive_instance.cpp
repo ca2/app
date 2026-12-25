@@ -62,7 +62,7 @@ int main()
    ::platform::system runtime;
    ::exception::s_bEnableCallStackBackTrace = false;
    ::pointer<test_app> app(allocate_t{});
-   app->m_papplication = app;
+   app->m_pcontext = app;
    try { app->on_prepare_application(); return 1; }
    catch (const ::exit_exception & exit)
    {
@@ -72,7 +72,7 @@ int main()
    try { app->on_prepare_application(); return 3; }
    catch (const ::exit_exception & exit) { if (exit.m_estatus != error_exit_system) return 4; }
    ::pointer<test_window> window(allocate_t{});
-   window->m_papplication = app;
+   window->m_pcontext = app;
    app->m_pacmeuserinteractionMain = window;
    bool handled = false;
    app->on_additional_local_instance(handled, "weather.exe", 999999, "weather.exe : build=test");
@@ -82,11 +82,11 @@ int main()
    app->on_additional_local_instance(handled, "weather.exe", 999999, "weather.exe : build=test");
    if (window->m_display != 1 || window->m_front != 2) return 6;
    ::pointer<test_communication> communication(allocate_t{});
-   communication->m_papplication = app;
+   communication->m_pcontext = app;
    communication->m_strApp = "test";
    communication->m_atomApp = "123";
    communication->m_caller = ::pointer<test_caller>(allocate_t{});
-   communication->m_caller->m_papplication = app;
+   communication->m_caller->m_pcontext = app;
    ::pointer<::interprocess::call> call(allocate_t{}, communication, "test", "application", "on_additional_local_instance");
    ::interprocess::task delivered(call, 999999, 1);
    ::property_set properties;

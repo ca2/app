@@ -622,7 +622,7 @@ namespace fs
       if (m_pathLocalFolder2.is_empty())
       {
 
-         m_pathLocalFolder2 = m_papplication->defer_process_path(m_pathProtocol);
+         m_pathLocalFolder2 = m_pcontext->defer_process_path(m_pathProtocol);
 
          if (m_pathLocalFolder2.contains("://"))
          {

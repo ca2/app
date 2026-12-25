@@ -54,6 +54,7 @@ CLASS_DECL_ACME::file::path get_module_path();
 
 #endif
 
+CLASS_DECL_ACME string _001Concatenate(const ::scoped_string& scopedstr1, const ::scoped_string& scopedstrMid, const ::scoped_string& scopedstr2);
 
 void _001TestSlashedPath();
 void _001Test001(const ::scoped_string& scopedstr)
@@ -114,7 +115,7 @@ namespace platform
       //m_acme.m_papplication = this;
       //m_acme.m_papplication = this;
 
-      m_papplication = this;
+      m_pplatformapplication = this;
       // m_papexapplication = nullptr;
       // m_paquaapplication = nullptr;
       // m_pauraapplication = nullptr;
@@ -140,17 +141,17 @@ namespace platform
       // m_pbredapplication = nullptr;
       // m_pcoreapplication = nullptr;
 
-      if (session() && session()->m_papplication == this)
+      if (session() && session()->m_pcontext == this)
       {
 
-         session()->m_papplication = nullptr;
+         session()->m_pcontext = nullptr;
 
       }
 
-      if (system() && system()->m_papplication == this)
+      if (system() && system()->m_pcontext == this)
       {
 
-         system()->m_papplication = nullptr;
+         system()->m_pcontext = nullptr;
 
       }
 
@@ -185,10 +186,10 @@ namespace platform
 
       ::platform::context::on_set_platform();
 
-      if (::is_null(system()->m_papplication))
+      if (::is_null(system()->m_pcontext))
       {
 
-         system()->m_papplication = this;
+         system()->m_pcontext = this;
 
       }
 
@@ -271,6 +272,113 @@ namespace platform
 
 
    }
+
+
+//    ::file::path application::app_executable_path(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration)
+//    {
+//
+// #ifdef WINDOWS
+//
+//       return stage("ca2 Store", scopedstrPlatform, scopedstrConfiguration) / "app.exe";
+//
+// #else
+//
+//       return stage("ca2 Store", scopedstrPlatform, scopedstrConfiguration) / "app";
+//
+// #endif
+//
+//    }
+//
+//
+//    ::file::path application::app_app_admin_executable_path(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration)
+//    {
+//
+//       return stage("ca2 Store", scopedstrPlatform, scopedstrConfiguration) / "app_app_admin.exe";
+//
+//    }
+//
+//
+//    ::file::path application::app_app_nest_executable_path(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration)
+//    {
+//
+//       return stage("ca2 Store", scopedstrPlatform, scopedstrConfiguration) / "app_app_nest.exe";
+//
+//    }
+//
+//
+//    ::file::path application::app_app_executable_path(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration)
+//    {
+//
+// #ifdef WINDOWS
+//
+//       return stage("ca2 Store", scopedstrPlatform, scopedstrConfiguration) / "app_app.exe";
+//
+// #else
+//
+//       return stage("ca2 Store", scopedstrPlatform, scopedstrConfiguration) / "app_app";
+//
+// #endif
+//
+//    }
+
+   ::file::path application::local_appdata()
+   {
+
+      return directory_system()->local() / m_strAppId;
+
+   }
+
+
+   ::file::path application::appdata()
+   {
+
+      return directory_system()->roaming() / m_strAppId;
+
+   }
+
+
+//   ::file::path application::local_app_matter()
+//   {
+//
+//      critical_section_lock synchronouslock(&m_criticalsectionLazyPaths);
+//
+//      if (!m_bLocalAppMatterFolderCalculated)
+//      {
+//
+//#if defined(__APPLE__) || defined(_DEBUG) || defined(__ANDROID__) || defined(UNIVERSAL_WINDOWS)
+//         if (is(application()->side_get_matter_path("app/_matter/main")))
+//         {
+//
+//            m_pathLocalAppMatterFolder = application()->side_get_matter_path("");
+//
+//         }
+//         else
+//#endif
+//         {
+//
+//            m_pathLocalAppMatterFolder = system()->local_get_matter_path();
+//
+//         }
+//
+//         m_bLocalAppMatterFolderCalculated = true;
+//
+//      }
+//
+//      return m_pathLocalAppMatterFolder;
+//
+//   }
+
+
+
+   ::file::path application::machine_event_file_path()
+   {
+
+      return appdata() / "machine/happening/machine_event.bin";
+
+   }
+
+
+
 
 //
 //   ::pointer<::message_box_payload> application::send_message_box(const ::scoped_string & scopedstrMessage,
@@ -2105,7 +2213,7 @@ namespace platform
       for (auto& strMatterLocator : straMatterLocator)
       {
 
-         string strLs = get_locale_schema_dir(scopedstrLocale, scopedstrSchema);
+         string strLs = path_system()->get_locale_schema_dir(scopedstrLocale, scopedstrSchema);
 
          stra.add_unique(::file::path(strMatterLocator) / strLs);
 
@@ -2120,7 +2228,7 @@ namespace platform
       if (straMatterLocator.has_elements())
       {
 
-         stra.add_unique(::file::path(straMatterLocator.first()) / get_locale_schema_dir("map_base", "map_base"));
+         stra.add_unique(::file::path(straMatterLocator.first()) / path_system()->get_locale_schema_dir("map_base", "map_base"));
 
       }
 
@@ -2153,20 +2261,61 @@ namespace platform
       if (straMatterLocator.has_elements())
       {
 
-         stra.add_unique(::file::path(straMatterLocator.first()) / get_locale_schema_dir("404", "404"));
+         stra.add_unique(::file::path(straMatterLocator.first()) / path_system()->get_locale_schema_dir("404", "404"));
 
       }
 
    }
 
 
-   string application::get_locale_schema_dir(const ::scoped_string& scopedstrLocale, const ::scoped_string& scopedstrSchema)
+   ::file::path application::app_time()
    {
 
-      return _001Concatenate(scopedstrLocale, "/", scopedstrSchema);
+      return local_appdata() / "_time";
 
    }
 
+
+   ::file::path application::app_time_unique(const ::scoped_string& scopedstrName, const ::scoped_string& scopedstrExtension)
+   {
+
+      string strTempDir = app_time();
+
+      if (!string_ends(strTempDir, "\\") && !string_ends(strTempDir, "/"))
+      {
+
+         strTempDir += "\\";
+
+      }
+
+      string str;
+
+      ::i8 buf[30];
+
+      for (::i32 i = 0; i < 1000; i++)
+      {
+
+         sprintf(buf, "%d", i);
+
+         str = strTempDir;
+         str += scopedstrName;
+         str += "-";
+         str += buf;
+         str += ".";
+         str += scopedstrExtension;
+
+         if (!file_system()->exists(str))
+         {
+
+            return str;
+
+         }
+
+      }
+
+      return "";
+
+   }
 
    void application::fill_locale_schema(::text::international::locale_schema& localeschema, const ::scoped_string& scopedstrLocale, const ::scoped_string& scopedstrSchema)
    {
@@ -3430,11 +3579,12 @@ namespace platform
          }
 
       }
+
       {
 
          ::file::path path;
 
-         path = directory()->appdata() / scopedstrFileName;
+         path = appdata() / scopedstrFileName;
 
          bool bOk = false;
 
@@ -3619,6 +3769,6 @@ bool platform_application_is_swap_chain(::platform::application * papplication)
 char * øget_resource_name_strdup(int iResource)
 {
    
-   return strdup(::system()->m_papplication->getResourceName(iResource));
+   return strdup(::system()->platform_application()->getResourceName(iResource));
    
 }

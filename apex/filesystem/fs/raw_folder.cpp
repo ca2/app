@@ -147,7 +147,7 @@ namespace fs
 
       }
 
-      if(m_papplication->os_is_alias(raw_path(path)))
+      if(platform_application()->os_is_alias(raw_path(path)))
       {
 
          return true;

@@ -55,15 +55,15 @@ int main()
    ::platform::system system;
    runtimePlatform.m_psystem = &system;
    ::platform::application application;
-   application.m_papplication = &application;
-   system.m_papplication = &application;
+   application.m_pcontext = &application;
+   system.m_pcontext = &application;
 #if defined(TEST_MACOS_DIRECTORY_CONTEXT)
    ::pointer<test_directory_system> platformDirectory(allocate_t{});
    system.m_pdirectorysystem = platformDirectory;
    system.m_bFileSystemComponentsInitialized = true;
    application.m_strAppId = "test/app";
    ::acme_macos::directory_context directory;
-   directory.m_papplication = &application;
+   directory.m_pcontext = &application;
    require(platformDirectory->m_pathAppData.is_empty(), "platform path unexpectedly eager");
    require(directory.appdata() == "/test/roaming/test/app", "macOS default appdata empty");
    require(directory.appdata("other/app") == "/test/roaming/other/app", "macOS explicit appdata");

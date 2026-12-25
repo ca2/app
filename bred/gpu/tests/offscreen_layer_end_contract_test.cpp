@@ -35,16 +35,16 @@ int main()
 
    const auto onEndRender = source.substr(begin, end - begin);
    const auto firstSwapChainGuard = onEndRender.find(
-      "if (m_papplication->m_gpu.m_bUseSwapChainWindow)");
+      "if (platform_application()->use_gpu_swap_chain())");
    const auto secondSwapChainGuard = onEndRender.find(
-      "if (m_papplication->m_gpu.m_bUseSwapChainWindow)",
+      "auto bUseSwapChain = platform_application()->use_gpu_swap_chain();",
       firstSwapChainGuard + 1);
    const auto layerEnd = onEndRender.find("pgpulayer->layer_end();");
 
    assert(firstSwapChainGuard != std::string::npos);
    assert(secondSwapChainGuard != std::string::npos);
    assert(layerEnd != std::string::npos);
-   assert(layerEnd < secondSwapChainGuard);
+   assert(layerEnd < firstSwapChainGuard);
    assert(onEndRender.find("pgpulayer->layer_end();", layerEnd + 1) ==
       std::string::npos);
 

@@ -7,6 +7,7 @@
 //#include "path_array.h"
 #include "listing.h"
 #include "acme/filesystem/file/folder.h"
+#include "acme/filesystem/filesystem/file_context.h"
 #include "acme/exception/interface_only.h"
 #include "acme/operating_system/process_process.h"
 #include "acme/platform/application.h"
@@ -43,52 +44,6 @@ void directory_system::initialize(::particle * pparticle)
 }
 
 
-::file::path directory_system::app(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration)
-{
-
-#ifdef WINDOWS
-
-   return stage("ca2 Store", scopedstrPlatform, scopedstrConfiguration) / "app.exe";
-
-#else
-
-   return stage("ca2 Store", scopedstrPlatform, scopedstrConfiguration) / "app";
-
-#endif
-
-}
-
-
-::file::path directory_system::app_app_admin(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration)
-{
-
-   return stage("ca2 Store", scopedstrPlatform, scopedstrConfiguration) / "app_app_admin.exe";
-
-}
-
-
-::file::path directory_system::app_app_nest(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration)
-{
-
-   return stage("ca2 Store", scopedstrPlatform, scopedstrConfiguration) / "app_app_nest.exe";
-
-}
-
-
-::file::path directory_system::app_app(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration)
-{
-
-#ifdef WINDOWS
-
-   return stage("ca2 Store", scopedstrPlatform, scopedstrConfiguration) / "app_app.exe";
-
-#else
-
-   return stage("ca2 Store", scopedstrPlatform, scopedstrConfiguration) / "app_app";
-
-#endif
-
-}
 
 
 ::file::path directory_system::vcredist(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration)
@@ -214,110 +169,60 @@ void directory_system::initialize(::particle * pparticle)
 }
 
 
-::file::path directory_system::local_app_matter_folder()
+::file::path directory_system::application_home()
 {
 
    critical_section_lock synchronouslock(&m_criticalsectionLazyPaths);
 
-   if (!m_bLocalAppMatterFolderCalculated)
+   if (!m_bDefaultApplicationHomePathCalculated)
    {
 
-#if defined(__APPLE__) || defined(_DEBUG) || defined(__ANDROID__) || defined(UNIVERSAL_WINDOWS)
-      if (is(application()->side_get_matter_path("app/_matter/main")))
-      {
-
-         m_pathLocalAppMatterFolder = application()->side_get_matter_path("");
-
-      }
-      else
-#endif
-      {
-
-         m_pathLocalAppMatterFolder = system()->local_get_matter_path();
-
-      }
-
-      m_bLocalAppMatterFolderCalculated = true;
+      m_pathDefaultApplicationHome = compute_application_home();
+      m_bDefaultApplicationHomePathCalculated = true;
 
    }
 
-   return m_pathLocalAppMatterFolder;
+   return m_pathDefaultApplicationHome;
 
 }
 
 
-::file::path directory_system::local_app_matter_cache_folder()
-{
-
-   critical_section_lock synchronouslock(&m_criticalsectionLazyPaths);
-
-   if (!m_bLocalAppMatterCacheFolderCalculated)
-   {
-
-      m_pathLocalAppMatterCacheFolder = system()->local_get_matter_cache_path();
-      m_bLocalAppMatterCacheFolderCalculated = true;
-
-   }
-
-   return m_pathLocalAppMatterCacheFolder;
-
-}
-
-
-::file::path directory_system::default_app_data_path()
-{
-
-   critical_section_lock synchronouslock(&m_criticalsectionLazyPaths);
-
-   if (!m_bDefaultAppDataPathCalculated)
-   {
-
-      m_pathDefaultAppData = compute_default_app_data_path();
-      m_bDefaultAppDataPathCalculated = true;
-
-   }
-
-   return m_pathDefaultAppData;
-
-}
+// ::file::path directory_system::app_data_path()
+// {
+//
+//    critical_section_lock synchronouslock(&m_criticalsectionLazyPaths);
+//
+//    ::file::path pathOverride = system()->has_property("app_folder")
+//       ? ::file::path(system()->payload("app_folder")) : ::file::path();
+//
+//    if (!m_bAppDataPathCalculated || m_pathAppDataOverride != pathOverride)
+//    {
+//
+//       m_pathAppData = pathOverride.has_character() ? pathOverride : default_app_data_path();
+//       m_pathAppDataOverride = pathOverride;
+//       m_bAppDataPathCalculated = true;
+//
+//    }
+//
+//    return m_pathAppData;
+//
+// }
 
 
-::file::path directory_system::app_data_path()
-{
-
-   critical_section_lock synchronouslock(&m_criticalsectionLazyPaths);
-
-   ::file::path pathOverride = system()->has_property("app_folder")
-      ? ::file::path(system()->payload("app_folder")) : ::file::path();
-
-   if (!m_bAppDataPathCalculated || m_pathAppDataOverride != pathOverride)
-   {
-
-      m_pathAppData = pathOverride.has_character() ? pathOverride : default_app_data_path();
-      m_pathAppDataOverride = pathOverride;
-      m_bAppDataPathCalculated = true;
-
-   }
-
-   return m_pathAppData;
-
-}
-
-
-::file::path directory_system::local_appdata()
-{
-
-   return local() / appid();
-
-}
-
-
-::file::path directory_system::appdata()
-{
-
-   return roaming() / appid();
-
-}
+// ::file::path directory_system::local_appdata()
+// {
+//
+//    return local() / appid();
+//
+// }
+//
+//
+// ::file::path directory_system::appdata()
+// {
+//
+//    return roaming() / appid();
+//
+// }
 
 
 //::file::path directory_system::application_app_data_folder(const ::scoped_string & scopedstrAppId)
@@ -349,22 +254,22 @@ void directory_system::initialize(::particle * pparticle)
 //}
 
 
-::file::path directory_system::home_path()
-{
-
-   critical_section_lock synchronouslock(&m_criticalsectionLazyPaths);
-
-   if (!m_bHomePathCalculated)
-   {
-
-      m_pathHome = home();
-      m_bHomePathCalculated = true;
-
-   }
-
-   return m_pathHome;
-
-}
+// ::file::path directory_system::home_path()
+// {
+//
+//    critical_section_lock synchronouslock(&m_criticalsectionLazyPaths);
+//
+//    if (!m_bHomePathCalculated)
+//    {
+//
+//       m_pathHome = home();
+//       m_bHomePathCalculated = true;
+//
+//    }
+//
+//    return m_pathHome;
+//
+// }
 
 
 //::file::path directory_system::ca2_config_path()
@@ -416,24 +321,24 @@ string directory_system::system_short_name()
 }
 
 
-::file::path directory_system::relative(::file::path path)
-{
+//::file::path directory_system::relative(::file::path path)
+//{
+//
+//   path.replace_with("", ":");
+//
+//   path.case_insensitive_ends(".exe");
+//
+//   return path;
+//
+//}
 
-   path.replace_with("", ":");
 
-   path.case_insensitive_ends(".exe");
-
-   return path;
-
-}
-
-
-::string directory_system::appid()
-{
-
-   return application()->m_strAppId;
-
-}
+//::string directory_system::appid()
+//{
+//
+//   return application()->m_strAppId;
+//
+//}
 
 
 ::file::path directory_system::inplace_install(const ::scoped_string & scopedstrAppId, const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration)
@@ -534,24 +439,24 @@ string directory_system::system_short_name()
 }
 
 
-::file::path directory_system::installed_path()
-{
-
-   critical_section_lock synchronouslock(&m_criticalsectionLazyPaths);
-
-   if (!m_bInstallPathCalculated)
-   {
-
-      m_pathInstall = m_pathInstallFolder.is_empty()
-         ? default_install()
-         : m_pathInstallFolder;
-      m_bInstallPathCalculated = true;
-
-   }
-
-   return m_pathInstall;
-
-}
+//::file::path directory_system::installed_path()
+//{
+//
+//   critical_section_lock synchronouslock(&m_criticalsectionLazyPaths);
+//
+//   if (!m_bInstallPathCalculated)
+//   {
+//
+//      m_pathInstall = m_pathInstallFolder.is_empty()
+//         ? default_install()
+//         : m_pathInstallFolder;
+//      m_bInstallPathCalculated = true;
+//
+//   }
+//
+//   return m_pathInstall;
+//
+//}
 
 
 ::file::path directory_system::default_install()
@@ -714,20 +619,20 @@ void directory_system::set_path_install_folder(const ::scoped_string & scopedstr
 }
 
 
-::file::path directory_system::sys_temp()
-{
+//::file::path directory_system::sys_temp()
+//{
+//
+//   return appdata() / "time";
+//
+//}
 
-   return appdata() / "time";
 
-}
-
-
-::file::path directory_system::temp()
-{
-
-   return sys_temp();
-
-}
+//::file::path directory_system::temp()
+//{
+//
+//   return sys_temp();
+//
+//}
 
 
 ::string directory_system::dir_root()
@@ -793,12 +698,12 @@ void directory_system::set_path_install_folder(const ::scoped_string & scopedstr
 //}
 
 
-::file::path directory_system::application_home()
-{
-
-   return home() / "application";
-
-}
+//::file::path directory_system::application_home()
+//{
+//
+//   return home() / "application";
+//
+//}
 
 
 //::file::path directory_system::application_home(const ::scoped_string & scopedstrAppId)
@@ -833,6 +738,13 @@ void directory_system::set_path_install_folder(const ::scoped_string & scopedstr
 //}
 //
 
+
+::file::path directory_system::time()
+{
+   return local() / "_time";
+}
+
+
 ::file::path directory_system::localconfig()
 {
 
@@ -862,6 +774,25 @@ void directory_system::set_path_install_folder(const ::scoped_string & scopedstr
    return papplication->get_module_folder();
 
 }
+
+
+::file::path directory_system::local_app_matter_cache_folder()
+{
+
+   critical_section_lock synchronouslock(&m_criticalsectionLazyPaths);
+
+   if (!m_bLocalAppMatterCacheFolderCalculated)
+   {
+
+      m_pathLocalAppMatterCacheFolder = system()->local_get_matter_cache_path();
+      m_bLocalAppMatterCacheFolderCalculated = true;
+
+   }
+
+   return m_pathLocalAppMatterCacheFolder;
+
+}
+
 
 //
 //::file::path directory_system::base_module()
@@ -966,20 +897,57 @@ void directory_system::set_path_install_folder(const ::scoped_string & scopedstr
 //}
 
 
-::file::path directory_system::machine_event_file_path()
+//::file::path directory_system::machine_event_file_path()
+//{
+//
+//   return appdata() / "machine/happening/machine_event.bin";
+//
+//}
+
+
+::file::path directory_system::defer_get_file_system_file(const ::file::path& path, bool bExpandAll)
 {
 
-   return appdata() / "machine/happening/machine_event.bin";
+   if (path.begins("matter://"))
+   {
+
+      auto pathBase = local() / "_matter";
+
+      if (!is(pathBase))
+      {
+
+         auto pfolder = file()->resource_folder();
+
+         pfolder->e_extract_all(pathBase);
+
+      }
+
+      ::string str(path);
+
+      if (str.begins_eat("matter://"))
+      {
+
+         auto pplatformapplication = platform_application();
+
+         auto path = pathBase / pplatformapplication->m_strRoot / "_matter" / pplatformapplication->m_strDomain / "_std/_std" / str;
+
+         return path;
+
+      }
+
+   }
+
+   return path;
+
 
 }
 
-
-::file::path directory_system::user_appdata_local()
-{
-
-   return "";
-
-}
+//::file::path directory_system::user_appdata_local()
+//{
+//
+//   return "";
+//
+//}
 
 
 //::file::path directory_system::tool()
@@ -1801,7 +1769,7 @@ void directory_system::destroy()
 }
 
 
-::file::path directory_system::compute_default_app_data_path()
+::file::path directory_system::compute_application_home()
 {
 
    return this->home() / "application";

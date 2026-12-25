@@ -1314,14 +1314,14 @@ pdirectorysystem->create("/ca2core");
    //estatus =
       construct_newø(m_ptexttable);
 
-      auto strMain = directory()->install() / "app/_appmatter/main";
+      //auto strMain = directory()->install() / "app/_appmatter/main";
 
-      if (!m_ptexttable->load(strMain))
-      {
+      //if (!m_ptexttable->load(strMain))
+      //{
 
-         // return error_failed;
+      //   // return error_failed;
 
-      }
+      //}
 
       //if (!m_ptexttable || !estatus)
       //{
@@ -2578,7 +2578,7 @@ pdirectorysystem->create("/ca2core");
    ////      if(has_property("install"))
    ////         return true;
    ////
-   ////      file_pointer pfile = file()->get_file(directory()->appdata() / "applibcache.bin",::file::e_open_binary | ::file::e_open_read);
+   ////      file_pointer pfile = file()->get_file(application()->appdata() / "applibcache.bin",::file::e_open_binary | ::file::e_open_read);
    ////
    ////      if(!pfile)
    ////         return false;
@@ -2654,7 +2654,7 @@ pdirectorysystem->create("/ca2core");
    ////      try
    ////      {
    ////
-   ////         file = psession->file()->get_file(directory()->appdata() / "applibcache.bin",::file::e_open_defer_create_directory | ::file::e_open_binary | ::file::e_open_create | ::file::e_open_write);
+   ////         file = psession->file()->get_file(application()->appdata() / "applibcache.bin",::file::e_open_defer_create_directory | ::file::e_open_binary | ::file::e_open_create | ::file::e_open_write);
    ////
    ////      }
    ////      catch(::exception &)
@@ -3078,7 +3078,7 @@ pdirectorysystem->create("/ca2core");
       
       prequest->m_ecommand = e_command_file_open;
       
-      prequest->m_strAppId = m_papplication->m_strAppId;
+      prequest->m_strAppId = platform_application()->m_strAppId;
       
       prequest->m_bPreferSync = true;
       
@@ -3441,7 +3441,7 @@ void system::open_internet_link_in_browser(const ::scoped_string & scopedstrUrl,
 
          send(pmessageboxpayload);
 
-         m_papplication->os().link_open(strUrl);
+         platform_application()->os().link_open(strUrl);
 
          return;
 
@@ -3458,7 +3458,7 @@ void system::open_internet_link_in_browser(const ::scoped_string & scopedstrUrl,
 
       string strParam;
 
-      m_papplication->os().get_default_browser(strId, path, strParam);
+      platform_application()->os().get_default_browser(strId, path, strParam);
 
       if (strProfile.is_empty() || strProfile == "native")
       {
@@ -3555,7 +3555,7 @@ void system::open_internet_link_in_browser(const ::scoped_string & scopedstrUrl,
          //if (m_strAppName == "app-core/commander")
          {
 
-            chromium(strUrl, strBrowser, strId, m_papplication->os().get_app_path("chrome"), strProfile, strParam);
+            chromium(strUrl, strBrowser, strId, platform_application()->os().get_app_path("chrome"), strProfile, strParam);
 
          }
          //else
@@ -4487,8 +4487,11 @@ namespace apex
    bool system::sync_load_url(string & str, const ::scoped_string & scopedstrUrl, ::http::cookies * pcookies)
 
    {
+	   
+	   ::string strName = ::file::path(scopedstrUrl).name();
+	   ::string strSuffix = ::file::path(scopedstrUrl).all_extensions();
 
-      string filename = file()->time_square();
+      string filename = file()->time(directory()->time(), 5, strName, strSuffix);
 
       ::property_set set;
 
@@ -5031,28 +5034,7 @@ namespace apex
    void system::defer_innate_ui()
    {
 
-      if (!m_pinnateui)
-      {
-
-//#ifdef WINDOWS
-//
-//         auto pfactory = factory("innate_ui", "win32");
-//
-//         pfactory->merge_to_global_factory();
-//
-//#elif defined(LINUX)
-
-         node()->defer_innate_ui();
-
-//#elif defined(MACOS)
-//
-//         node()->defer_innate_ui();
-//
-//#endif
-
-         constructø(m_pinnateui);
-
-      }
+      ::platform::system::defer_innate_ui();
 
    }
 
@@ -5118,7 +5100,7 @@ namespace apex
    ::string system::fetch_public_internet_domain_extension_list_text()
    {
 
-      return m_papplication->fetch_public_internet_domain_extension_list_text();
+      return platform_application()->fetch_public_internet_domain_extension_list_text();
 
    }
 
@@ -5287,7 +5269,7 @@ namespace apex
       }
       
 
-      m_papplication->show_lines_box(m_papplication->get_operating_system_information_lines(),straIconUrl, puseractivationtoken);
+      platform_application()->show_lines_box(platform_application()->get_operating_system_information_lines(),straIconUrl, puseractivationtoken);
 
    }
 

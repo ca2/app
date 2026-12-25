@@ -70,14 +70,14 @@ int main()
 {
    ::platform::system runtime;
    ::pointer < test_application > app(allocate_t{});
-   app->m_papplication = app;
+   app->m_pcontext = app;
    ::pointer < ::userfs::data > data(allocate_t{});
-   data->m_papplication = app;
+   data->m_pcontext = app;
    ::pointer < test_document > document(allocate_t{});
    document->m_puserfsdata = data;
    data->m_pusercontroller = document;
    ::pointer < ::fs::set > fs(allocate_t{});
-   fs->m_papplication = app;
+   fs->m_pcontext = app;
    data->m_pfsset = fs;
    ::pointer < test_provider > provider(allocate_t{});
    fs->fsmap()["test://"] = provider;
@@ -111,11 +111,11 @@ int main()
    ::pointer < test_user > user(allocate_t{});
    user->m_shell = shell;
    ::pointer < test_list > list(allocate_t{});
-   list->m_papplication = app;
+   list->m_pcontext = app;
    list->m_user = user;
    list->m_pdocument = document;
    list->m_data = ::pointer < ::userfs::list_data >(allocate_t{});
-   list->m_data->m_papplication = app;
+   list->m_data->m_pcontext = app;
    list->m_data->update(data);
    list->m_iNameSubItem = 0;
    list->m_iIconSubItem = 0;

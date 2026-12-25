@@ -988,7 +988,7 @@ namespace gpu
    void renderer::on_end_frame()
    {
 
-      if (m_papplication->use_gpu_swap_chain())
+      if (platform_application()->use_gpu_swap_chain())
       {
 
          //if (pgpuwindowattachment->window_context() == m_pgpucontext)
@@ -1488,7 +1488,7 @@ namespace gpu
 
       pgpulayer->layer_end();
 
-      if (m_papplication->use_gpu_swap_chain())
+      if (platform_application()->use_gpu_swap_chain())
       {
 
          //if (m_pgpucontext->m_pgpucompositor)
@@ -1513,7 +1513,7 @@ namespace gpu
       if (!pgpulayer->m_bExternalRendering)
       {
 
-         auto bUseSwapChain = m_papplication->use_gpu_swap_chain();
+         auto bUseSwapChain = platform_application()->use_gpu_swap_chain();
          auto etypeGpuContext = m_pgpucontext->m_etype;
 
          if (!bUseSwapChain || etypeGpuContext != ::gpu::context::e_type_window)

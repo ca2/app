@@ -84,14 +84,14 @@ namespace apex
 
       ::file::path pathCandidate = directory()->module() / strExe;
 
-      if (file()->exists(pathCandidate))
-      {
+      //if (file()->exists(pathCandidate))
+      //{
 
          return ::transfer(pathCandidate);
 
-      }
+      //}
 
-      return directory_system()->app_app(m_strPlatform, node()->process_configuration_name());
+      //return directory_system()->app_app(m_strPlatform, node()->process_configuration_name());
 
    }
 

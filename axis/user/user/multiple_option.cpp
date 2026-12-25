@@ -75,7 +75,7 @@ namespace user
    ::subparticle_pointer multiple_option::clone()
    {
 
-      auto pmultipleoptionClone = m_papplication->create_newø < multiple_option >();
+      auto pmultipleoptionClone = platform_application()->create_newø < multiple_option >();
 
       return pmultipleoptionClone;
 

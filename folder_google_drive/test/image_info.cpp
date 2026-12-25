@@ -35,11 +35,11 @@ int main()
 {
    ::platform::system testSystem;
    ::pointer < cached_application > app(allocate_t{});
-   app->m_papplication = app;
+   app->m_pcontext = app;
    app->m_files = ::pointer < cached_files >(allocate_t{});
    app->m_metadata = ::pointer < cached_metadata >(allocate_t{});
    ::folder_google_drive::folder drive;
-   drive.m_papplication = app;
+   drive.m_pcontext = app;
    drive.m_pathMetadata = "meta";
    drive.m_pathContent = "cache";
    app->m_metadata->m_strJson = R"({"name":"photo.webp","mimeType":"image/webp","version":"42","size":"12"})";

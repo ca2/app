@@ -51,7 +51,7 @@ namespace user
 
       string_array_base straFolders;
 
-      if (!m_papplication->is_sandboxed())
+      if (!platform_application()->is_sandboxed())
       {
 
          // Prefer the user's local shader collection before cloud-provider defaults.

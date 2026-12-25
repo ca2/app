@@ -1198,20 +1198,20 @@ bool directory_context::fast_has_subdir(const ::file::path& path)
 
    ::file::path path;
 
-   auto psystem = system();
+   //auto psystem = system();
 
-   if (pathParam.case_insensitive_begins("appmatter://"))
-   {
+   //if (pathParam.case_insensitive_begins("appmatter://"))
+   //{
 
-      path = psystem->directory_system()->local_app_matter_folder() / path.substr(12);
+   //   path = application()->local_app_matter_folder() / path.substr(12);
 
-   }
-   else
-   {
+   //}
+   //else
+   //{
 
       path = application()->defer_process_path(pathParam);
 
-   }
+//   }
 
    if (!(pathParam.flags() & ::file::e_flag_bypass_cache))
    {
@@ -1854,91 +1854,59 @@ bool directory_context::name_is(const ::file::path& strPath)
 //
 
 
-::file::path directory_context::defer_get_file_system_file(const ::file::path& path, bool bExpandAll)
-{
-
-   if (path.begins("matter://"))
-   {
-
-      auto pathBase = directory_system()->appdata() / "_matter";
-
-      if (!is(pathBase))
-      {
-
-         auto pfolder = file()->resource_folder();
-
-         pfolder->e_extract_all(pathBase);
-
-      }
-
-      ::string str(path);
-
-      if (str.begins_eat("matter://"))
-      {
-
-         auto path = pathBase / m_papplication->m_strRoot / "_matter" /m_papplication->m_strDomain / "_std/_std"/ str;
-
-         return path;
-
-      }
-
-   }
-
-   return path;
-
-
-}
 
 ::file::path directory_context::time()
 {
 
-   throw ::interface_only("this is an interface");
+   //throw ::interface_only("this is an interface");
 
-   return "";
+   //return "";
 
-}
-
-
-::file::path directory_context::stage()
-{
-
-   throw ::interface_only("this is an interface");
-
-   return "";
+   return directory_system()->time();
 
 }
 
 
-::file::path directory_context::stageapp()
-{
+// ::file::path directory_context::stage()
+// {
+//
+//    throw ::interface_only("this is an interface");
+//
+//    return "";
+//
+// }
+//
+//
+// ::file::path directory_context::stageapp()
+// {
+//
+//    throw ::interface_only("this is an interface");
+//
+//    return "";
+//
+// }
+//
+//
+// ::file::path directory_context::netseed()
+// {
+//
+//    throw ::interface_only("this is an interface");
+//
+//    return "";
+//
+// }
 
-   throw ::interface_only("this is an interface");
 
-   return "";
-
-}
-
-
-::file::path directory_context::netseed()
-{
-
-   throw ::interface_only("this is an interface");
-
-   return "";
-
-}
-
-
-::file::path directory_context::install()
-{
-
-   _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
-
-   auto psystem = system();
-
-   return psystem->directory_system()->installed_path();
-
-}
+//::file::path directory_context::install()
+//{
+//
+//   _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+//
+//   auto psystem = system();
+//
+//   return psystem->directory_system()->installed_path();
+//
+//}
 
 
 //::file::path directory_context::appconfig()
@@ -1981,7 +1949,7 @@ bool directory_context::name_is(const ::file::path& strPath)
 
    auto psystem = system();
 
-   return psystem->directory_system()->home_path();
+   return psystem->directory_system()->home();
 
 }
 
@@ -2022,24 +1990,24 @@ bool directory_context::name_is(const ::file::path& strPath)
 //}
 
 
-::file::path directory_context::time_square()
-{
-
-   return time() / "time";
-
-}
-
-
-::file::path directory_context::time_log(const ::scoped_string & scopedstrId)
-{
-
-   __UNREFERENCED_PARAMETER(scopedstrId);
-
-   throw ::interface_only("this is an interface");
-
-   return "";
-
-}
+// ::file::path directory_context::time_square()
+// {
+//
+//    return time() / "time";
+//
+// }
+//
+//
+// ::file::path directory_context::time_log(const ::scoped_string & scopedstrId)
+// {
+//
+//    __UNREFERENCED_PARAMETER(scopedstrId);
+//
+//    throw ::interface_only("this is an interface");
+//
+//    return "";
+//
+// }
 
 
 void directory_context::create(const ::file::path& path)
@@ -2119,7 +2087,7 @@ void directory_context::get_matter_locator(string_array_base& straMatterLocator,
 ::file::path directory_context::locale_schema_matter(const ::scoped_string & scopedstrLocale, const ::scoped_string & scopedstrSchema, const ::file::path& pathRoot, const ::file::path& pathDomain)
 {
 
-   string strHint = pathRoot / "_matter" / pathDomain / get_app()->get_locale_schema_dir(scopedstrLocale, scopedstrSchema);
+   string strHint = pathRoot / "_matter" / pathDomain / path_system()->get_locale_schema_dir(scopedstrLocale, scopedstrSchema);
 
    return strHint;
 
@@ -2282,11 +2250,13 @@ bool directory_context::matter_enumerate(const ::file::path& path, ::file::listi
    else
    {
 
-      strDir = application()->get_matter_cache_path(strDir);
+      //strDir = application()->get_matter_cache_path(strDir);
 
-      listing.set_listing(strDir);
+      //listing.set_listing(strDir);
 
-      directory()->enumerate(listing);
+      //directory()->enumerate(listing);
+
+      return false;
 
    }
 
@@ -2445,12 +2415,12 @@ bool directory_context::matter_enumerate(const ::file::path& path, ::file::listi
 
             string strFinal(path);
 
-            if (strFinal.case_insensitive_begins("appmatter://"))
-            {
+            //if (strFinal.case_insensitive_begins("appmatter://"))
+            //{
 
-               strFinal = psystem->directory_system()->local_app_matter_folder() / strFinal.substr(12);
+            //   strFinal = psystem->directory_system()->local_app_matter_folder() / strFinal.substr(12);
 
-            }
+            //}
 
             auto etype = path_system()->get_type(strFinal);
 
@@ -2505,7 +2475,7 @@ bool directory_context::matter_enumerate(const ::file::path& path, ::file::listi
 
             strMatter = strLs / pathItem;
 
-            path = directory_system()->local_appdata() / "_matter" / strMatter;
+            path = directory_system()->local() / "_matter" / strMatter;
 
             //                  if (::path_system()->is_file_or_dir(path, nullptr))
             //                  {
@@ -2612,7 +2582,7 @@ bool directory_context::matter_enumerate(const ::file::path& path, ::file::listi
          if (bDir)
          {
 
-            directory_system()->create(psystem->directory_system()->local_app_matter_folder() / strMatter);
+            directory_system()->create(psystem->directory_system()->local() /"_matter" / strMatter);
 
          }
 
@@ -2676,7 +2646,7 @@ bool directory_context::matter_enumerate(const ::file::path& path, ::file::listi
 
             strMatter = strLs / pathItem;
 
-            path = psystem->directory_system()->local_app_matter_folder() / strMatter;
+            path = psystem->directory_system()->local() /"_matter" / strMatter;
 
             auto etype = path_system()->get_type(path);
 
@@ -2733,7 +2703,7 @@ ret:
 
       strMatter.case_insensitive_begins_eat("appmatter://");
 
-      ::file::path pathCache = directory_system()->local_app_matter_folder() / strMatter;
+      ::file::path pathCache = directory_system()->local() / "_matter" / strMatter;
 
       ::file::path pathMeta = pathCache + ".meta_information";
 
@@ -2990,55 +2960,55 @@ ret:
 }
 
 
-::file::path directory_context::appdata()
-{
-
-   return directory_system()->appdata();
-
-}
-
-
-::file::path directory_context::commonappdata_root()
-{
-
-   return "/::payload/lib";
-
-}
+//::file::path directory_context::appdata()
+//{
+//
+//   return directory_system()->appdata();
+//
+//}
 
 
-::file::path directory_context::commonappdata()
-{
+//::file::path directory_context::commonappdata_root()
+//{
+//
+//   return "/::payload/lib";
+//
+//}
 
-   return element_commonappdata(install());
 
-}
+//::file::path directory_context::commonappdata()
+//{
+//
+//   return element_commonappdata(install());
+//
+//}
 
 
-::file::path directory_context::element_commonappdata(const ::scoped_string & scopedstrElement)
-{
-
-   string strRelative;
-
-   strRelative = scopedstrElement;
-
-   auto pFind = strRelative.find(':');
-
-   if (::is_set(pFind))
-   {
-
-      auto pFind1 = strRelative(pFind).rear_find("\\");
-
-      auto pFind2 = strRelative(pFind).rear_find("/");
-
-      auto pStart = maximum(pFind1 + 1, pFind2 + 1);
-
-      strRelative = strRelative.left(pFind - 1) + "_" + ::as_string_range(pStart, pFind - pStart) + strRelative(pFind + 1);
-
-   }
-
-   return commonappdata_root() / strRelative;
-
-}
+//::file::path directory_context::element_commonappdata(const ::scoped_string & scopedstrElement)
+//{
+//
+//   string strRelative;
+//
+//   strRelative = scopedstrElement;
+//
+//   auto pFind = strRelative.find(':');
+//
+//   if (::is_set(pFind))
+//   {
+//
+//      auto pFind1 = strRelative(pFind).rear_find("\\");
+//
+//      auto pFind2 = strRelative(pFind).rear_find("/");
+//
+//      auto pStart = maximum(pFind1 + 1, pFind2 + 1);
+//
+//      strRelative = strRelative.left(pFind - 1) + "_" + ::as_string_range(pStart, pFind - pStart) + strRelative(pFind + 1);
+//
+//   }
+//
+//   return commonappdata_root() / strRelative;
+//
+//}
 
 
 ::file::path directory_context::localfolder()

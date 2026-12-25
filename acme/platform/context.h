@@ -76,9 +76,9 @@ namespace platform
          //::aura::context *                               m_pauracontext;
 
 
-         //::platform::application*                        m_papplication;
-         ::platform::session *                           m_psession;
-         ::platform::system *                            m_psystem;
+         ::platform::application *                       m_pplatformapplication;
+         ::platform::session *                           m_pplatformsession;
+         ::platform::system *                            m_pplatformsystem;
          //::platform::node *                              m_pnode;
 
          ::pointer<::text::translator>                   m_ptexttranslator;
@@ -220,9 +220,9 @@ namespace platform
 
       //virtual ::file::path defer_process_relative_path(const ::file::path & path);
 
-      virtual ::file::path get_matter_path(const ::scoped_string & scopedstrMatter) override;
-      virtual ::file::path get_matter_cache_path(::file::path path) override;
-      virtual ::file::path side_get_matter_path(const ::scoped_string & scopedstrMatter) override;
+      //virtual ::file::path get_matter_path(const ::scoped_string & scopedstrMatter) override;
+      //virtual ::file::path get_matter_cache_path(::file::path path) override;
+      //virtual ::file::path side_get_matter_path(const ::scoped_string & scopedstrMatter) override;
 
 
       virtual bool os_is_alias(const ::file::path & path) override;

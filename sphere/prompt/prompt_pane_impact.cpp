@@ -81,7 +81,8 @@ namespace prompt
       else if(get_impact_id() == CONTEXT_MENU_IMPACT)
       {
          ::pointer<::filemanager::document>pdocument =  (get_impact_uie());
-         pdocument->browse(directory()->appdata()/ "command/menu", ::e_source_system);
+         auto pplatformapplication = platform_application();
+         pdocument->browse(pplatformapplication->appdata()/ "command/menu", ::e_source_system);
       }
       else
       {
@@ -123,7 +124,8 @@ namespace prompt
          pdata->m_pcallback = this;
          pdata->m_strXmlPopup = "matter://filemanager\\file_popup.xml";
 
-         bool bOk = pdata->open(get_app(), directory()->appdata() / "command/menu", ::e_source_system);
+         auto pplatformapplication = platform_application();
+         bool bOk = pdata->open(get_app(), pplatformapplication->appdata() / "command/menu", ::e_source_system);
 
          if(bOk && ::is_set(pdata->m_pdocument))
          {
@@ -203,8 +205,9 @@ namespace prompt
          pdata->m_pcallback = this;
          //pdata->m_strFilePopup = "filemanager\\file_popup.xml";
 
-         //auto pdocument = pdata->browse(directory()->appdata() / "co
-         pdata->open(get_app(), directory()->appdata() / "command\\3-action-launch", ::e_source_system);
+         //auto pdocument = pdata->browse(pplatformapplication->appdata() / "co
+         auto pplatformapplication = platform_application();
+         pdata->open(get_app(), pplatformapplication->appdata() / "command\\3-action-launch", ::e_source_system);
 
          if(::is_set(pdata->m_pdocument))
          {

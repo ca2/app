@@ -791,7 +791,7 @@ namespace bred
 
          ::string strGpuImplementation;
 
-         ::string strDraw2dImplementation = m_papplication->draw2d_get_implementation_name();
+         ::string strDraw2dImplementation = platform_application()->draw2d_get_implementation_name();
 
          if (strDraw2dImplementation.is_empty())
          {

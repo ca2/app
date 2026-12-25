@@ -44,6 +44,7 @@ namespace experience
       bool                                         m_bMoveEnable;
       bool                                         m_bSizeEnable;
       bool                                         m_bMenuEnable;
+      ::user::enum_dialog                          m_edialog = ::user::e_dialog_none;
       bool                                         m_bFullScreenEnable;
 
       bool                                         m_fActive;
@@ -215,6 +216,7 @@ namespace experience
       void enable_move(bool bEnable = true);
       void enable_size(bool bEnable = true);
       void enable_menu(bool bEnable = true);
+      virtual void set_dialog_style(::user::enum_dialog edialog);
 
       bool is_frame_experience_enabled();
       bool is_docking_enabled();

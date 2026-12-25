@@ -5304,7 +5304,7 @@ namespace user
 
             auto pwindowing = windowing();
 
-            auto pcontext = m_papplication;
+            auto pcontext = m_pcontext;
 
             ::file::path pathIcon = "matter://main/icon.png";
 
@@ -8190,20 +8190,29 @@ if(get_parent())
 
       }
 
-      auto pwindowThis = window();
+      auto pwindowHost = host_window();
 
-      if (!pwindowThis)
+      if (!pwindowHost)
       {
 
-         defer_construct_newø(m_pusersystem);
+         auto puserinteractionHost = host_interaction();
 
-         m_pusersystem->add(poutputpurpose);
+         if (::is_null(puserinteractionHost))
+         {
+
+            puserinteractionHost = this;
+
+         }
+
+         puserinteractionHost->defer_construct_newø(puserinteractionHost->m_pusersystem);
+
+         puserinteractionHost->m_pusersystem->add(poutputpurpose);
 
          return;
 
       }
 
-      pwindowThis->add(poutputpurpose);
+      pwindowHost->add(poutputpurpose);
 
    }
 
@@ -8218,16 +8227,32 @@ if(get_parent())
 
       }
 
-      auto pwindowThis = window();
+      auto pwindowHost = host_window();
 
-      if (!pwindowThis)
+      if (!pwindowHost)
       {
+
+         if (m_pusersystem)
+         {
+
+            m_pusersystem->erase(poutputpurpose);
+
+         }
+
+         auto puserinteractionHost = host_interaction();
+
+         if (puserinteractionHost && puserinteractionHost != this && puserinteractionHost->m_pusersystem)
+         {
+
+            puserinteractionHost->m_pusersystem->erase(poutputpurpose);
+
+         }
 
          return;
 
       }
 
-      pwindowThis->erase(poutputpurpose);
+      pwindowHost->erase(poutputpurpose);
 
    }
 
@@ -8254,7 +8279,20 @@ if(get_parent())
       if (::is_null(pwindowHost))
       {
 
-         throw ::exception(error_wrong_state);
+         auto puserinteractionHost = host_interaction();
+
+         if (::is_null(puserinteractionHost))
+         {
+
+            puserinteractionHost = this;
+
+         }
+
+         puserinteractionHost->defer_construct_newø(puserinteractionHost->m_pusersystem);
+
+         puserinteractionHost->m_pusersystem->add_graphical_output_purpose(pparticle, epurpose);
+
+         return;
 
       }
 
@@ -8270,12 +8308,35 @@ if(get_parent())
    void interaction::erase_graphical_output_purpose(::particle * pparticle)
    {
 
+      if (::is_null(pparticle))
+      {
+
+         return;
+
+      }
+
       auto pwindowHost = host_window();
 
       if (::is_null(pwindowHost))
       {
 
-         throw ::exception(error_wrong_state);
+         if (m_pusersystem)
+         {
+
+            m_pusersystem->erase_graphical_output_purpose(pparticle);
+
+         }
+
+         auto puserinteractionHost = host_interaction();
+
+         if (puserinteractionHost && puserinteractionHost != this && puserinteractionHost->m_pusersystem)
+         {
+
+            puserinteractionHost->m_pusersystem->erase_graphical_output_purpose(pparticle);
+
+         }
+
+         return;
 
       }
 
@@ -8306,14 +8367,32 @@ if(get_parent())
    bool interaction::has_screen_output_purpose()
    {
 
-      //if(!window())
-      //{
+      auto pwindowHost = host_window();
 
-      //   return false;
+      if (::is_set(pwindowHost))
+      {
 
-      //}
+         return pwindowHost->has_screen_output_purpose();
 
-      return window()->has_screen_output_purpose();
+      }
+
+      if (m_pusersystem && m_pusersystem->has_screen_output_purpose())
+      {
+
+         return true;
+
+      }
+
+      auto puserinteractionHost = host_interaction();
+
+      if (puserinteractionHost && puserinteractionHost != this && puserinteractionHost->m_pusersystem)
+      {
+
+         return puserinteractionHost->m_pusersystem->has_screen_output_purpose();
+
+      }
+
+      return false;
 
    }
 
@@ -8321,14 +8400,32 @@ if(get_parent())
    bool interaction::has_graphical_output_purpose()
    {
 
-      //if(!window())
-      //{
+      auto pwindowHost = host_window();
 
-      //   return ::graphics::e_output_purpose_none;
+      if (::is_set(pwindowHost))
+      {
 
-      //}
+         return pwindowHost->has_graphical_output_purpose();
 
-      return window()->has_graphical_output_purpose();
+      }
+
+      if (m_pusersystem && m_pusersystem->has_graphical_output_purpose())
+      {
+
+         return true;
+
+      }
+
+      auto puserinteractionHost = host_interaction();
+
+      if (puserinteractionHost && puserinteractionHost != this && puserinteractionHost->m_pusersystem)
+      {
+
+         return puserinteractionHost->m_pusersystem->has_graphical_output_purpose();
+
+      }
+
+      return false;
 
    }
 
@@ -8336,16 +8433,32 @@ if(get_parent())
    bool interaction::has_fps_output_purpose()
    {
 
-      auto pwindow = window();
+      auto pwindowHost = host_window();
 
-      if (::is_null(pwindow))
+      if (::is_set(pwindowHost))
       {
 
-         return false;
+         return pwindowHost->has_fps_output_purpose();
 
       }
 
-      return pwindow->has_fps_output_purpose();
+      if (m_pusersystem && m_pusersystem->has_fps_output_purpose())
+      {
+
+         return true;
+
+      }
+
+      auto puserinteractionHost = host_interaction();
+
+      if (puserinteractionHost && puserinteractionHost != this && puserinteractionHost->m_pusersystem)
+      {
+
+         return puserinteractionHost->m_pusersystem->has_fps_output_purpose();
+
+      }
+
+      return false;
 
    }
 
@@ -8378,16 +8491,7 @@ if(get_parent())
    void interaction::add_fps_interest(::particle * pparticle)
    {
 
-      auto pwindowThis = window();
-
-      if (pwindowThis == nullptr)
-      {
-
-         throw ::exception(error_wrong_state);
-
-      }
-
-      return pwindowThis->add_graphical_output_purpose(pparticle, ::graphics::e_output_purpose_fps);
+      add_graphical_output_purpose(pparticle, ::graphics::e_output_purpose_fps);
 
    }
 
@@ -8395,16 +8499,7 @@ if(get_parent())
    void interaction::erase_fps_interest(::particle * pparticle)
    {
 
-      auto pwindowThis = window();
-
-      if (pwindowThis == nullptr)
-      {
-
-         throw ::exception(error_wrong_state);
-
-      }
-
-      return pwindowThis->erase_graphical_output_purpose(pparticle);
+      erase_graphical_output_purpose(pparticle);
 
    }
 
@@ -8413,16 +8508,32 @@ if(get_parent())
    bool interaction::is_fps_interest(::particle * pparticle)
    {
 
-      auto pwindowThis = window();
+      auto pwindowHost = host_window();
 
-      if (pwindowThis == nullptr)
+      if (::is_set(pwindowHost))
       {
 
-         return false;
+         return pwindowHost->has_particle_fps_purpose(pparticle);
 
       }
 
-      return pwindowThis->has_particle_fps_purpose(pparticle);
+      if (m_pusersystem && m_pusersystem->has_particle_fps_purpose(pparticle))
+      {
+
+         return true;
+
+      }
+
+      auto puserinteractionHost = host_interaction();
+
+      if (puserinteractionHost && puserinteractionHost != this && puserinteractionHost->m_pusersystem)
+      {
+
+         return puserinteractionHost->m_pusersystem->has_particle_fps_purpose(pparticle);
+
+      }
+
+      return false;
 
    }
 
@@ -9978,9 +10089,12 @@ if(get_parent())
 
          }
 
-         auto puseritem = user_item(pitem);
+         auto pwindow = window();
+         auto pcursor = windowing()->get_cursor(e_cursor_move);
+         user_mouse_set_cursor(pmouse, pcursor);
+         pwindow->set_mouse_cursor(pcursor);
 
-         if (window()->defer_perform_entire_reposition_process(puseritem->m_pmouse.cast<::user::mouse>()))
+         if (pwindow->defer_perform_entire_reposition_process(pmouse))
          {
 
             return false;
@@ -10043,9 +10157,8 @@ if(get_parent())
       if (pitem->m_item.m_eelement == e_element_client)
       {
 
-         auto pdrag = drag(pitem);
-
-         pdrag->m_ecursorDrag = e_cursor_move;
+         auto pcursor = windowing()->get_cursor(e_cursor_move);
+         user_mouse_set_cursor(pmouse, pcursor);
 
          auto point = drag_point(pitem, pmouse);
 
@@ -11341,7 +11454,7 @@ if(get_parent())
 
       }
 
-      if (::is_null(m_papplication))
+      if (::is_null(platform_application()))
       {
 
          initialize(puserinteractionParent);
@@ -19158,6 +19271,45 @@ if(get_parent())
    void interaction::on_after_set_parent()
    {
 
+      if (m_pusersystem)
+      {
+
+         auto puserinteractionHost = host_interaction();
+
+         if (puserinteractionHost && puserinteractionHost != this)
+         {
+
+            auto outputpurposea = m_pusersystem->take_graphical_output_purposes();
+
+            if (outputpurposea.has_element())
+            {
+
+               if (auto pwindowHost = host_window())
+               {
+
+                  pwindowHost->absorb_graphical_output_purposes(::transfer(outputpurposea), true);
+
+               }
+               else
+               {
+
+                  puserinteractionHost->defer_construct_newø(puserinteractionHost->m_pusersystem);
+
+                  for (auto & poutputpurpose : outputpurposea)
+                  {
+
+                     puserinteractionHost->m_pusersystem->add(poutputpurpose);
+
+                  }
+
+               }
+
+            }
+
+         }
+
+      }
+
 #ifdef REPORT_OFFSET
 
       printf("interaction::on_after_set_parent(1) m_pwindow (0x%x)\n", m_pwindow);
@@ -19720,9 +19872,9 @@ if(get_parent())
          else
          {
 
-            auto paurasession = m_papplication->m_psession;
+            auto pplatformsession = platform_application()->m_pplatformsession;
 
-            auto puser = paurasession->m_puser;
+            auto puser = pplatformsession->m_puser;
 
             auto pwindowing = system()->windowing();
 
@@ -26805,8 +26957,25 @@ void interaction::on_control_box_zoom(){
 
       //}
 
+      bool bWasRepositioning = is_window_repositioning();
+
       if (drag_on_button_up(pmouse))
       {
+
+         if (bWasRepositioning)
+         {
+
+            auto pcursor = get_mouse_cursor();
+            if (!pcursor)
+            {
+
+               pcursor = windowing()->get_cursor(e_cursor_arrow);
+
+            }
+
+            user_mouse_set_cursor(pmouse, pcursor);
+
+         }
 
          pmouse->m_bRet = true;
 

@@ -53,7 +53,7 @@ particle& particle::operator = (const ::particle& particle)
 
       signal_handler::base::operator=(particle);
 
-      m_papplication = particle.m_papplication;
+      m_pcontext = particle.m_pcontext;
       m_pparticleSynchronization = particle.m_pparticleSynchronization;
 
    }
@@ -66,7 +66,7 @@ particle& particle::operator = (const ::particle& particle)
 void particle::_initialize_particle(::particle* pparticle)
 {
 
-   m_papplication = pparticle->m_papplication;
+   m_pcontext = pparticle->m_pcontext;
 
 }
 
@@ -119,14 +119,14 @@ void particle::initialize(::particle* pparticle)
 //
 //#endif
 
-   if (!m_papplication && ::is_set(pparticle))
+   if (!m_pcontext && ::is_set(pparticle))
    {
 
-      m_papplication = pparticle->m_papplication;
+      m_pcontext = pparticle->m_pcontext;
 
    }
 
-   if (m_papplication && !has_initialized_flag())
+   if (m_pcontext && !has_initialized_flag())
    {
 
       set_initialized_flag();
@@ -141,7 +141,7 @@ void particle::initialize(::particle* pparticle)
 ::particle* particle::get_context_particle()
 {
 
-   return m_papplication;
+   return m_pcontext;
 
 }
 
@@ -337,7 +337,7 @@ void particle::on_initialize_particle()
 ::platform::application* particle::application() const
 {
 
-   return m_papplication ? m_papplication->m_papplication : nullptr;
+   return platform_application();
 
 }
 
@@ -353,7 +353,7 @@ void particle::on_initialize_particle()
 ::platform::session* particle::session() const
 {
 
-   return m_papplication ? m_papplication->m_psession : nullptr;
+   return m_pcontext ? m_pcontext->m_pplatformsession : nullptr;
 
 }
 
@@ -361,7 +361,7 @@ void particle::on_initialize_particle()
 ::file_system* particle::file_system() const
 {
 
-   return m_papplication->file_system();
+   return m_pcontext->file_system();
 
 }
 
@@ -369,7 +369,7 @@ void particle::on_initialize_particle()
 ::path_system* particle::path_system() const
 {
 
-   return m_papplication->path_system();
+   return m_pcontext->path_system();
 
 }
 
@@ -377,7 +377,7 @@ void particle::on_initialize_particle()
 ::directory_system* particle::directory_system() const
 {
 
-   return m_papplication->directory_system();
+   return m_pcontext->directory_system();
 
 }
 
@@ -385,7 +385,7 @@ void particle::on_initialize_particle()
 ::platform::node* particle::node() const
 {
 
-   return m_papplication->node();
+   return m_pcontext->node();
 
 }
 
@@ -413,7 +413,7 @@ void particle::on_initialize_particle()
 ::image::image_context* particle::image() const
 {
 
-   return m_papplication ? m_papplication->image() : nullptr;
+   return m_pcontext ? m_pcontext->image() : nullptr;
 
 }
 
@@ -558,10 +558,36 @@ class ::user::user* particle::user() const
 // }
 
 
+::platform::application* particle::platform_application() const
+{
+
+   auto pplatformcontext = m_pcontext;
+
+   if (::is_null(pplatformcontext))
+   {
+
+      return nullptr;
+
+   }
+
+   auto pplatformapplication = pplatformcontext->m_pplatformapplication;
+
+   if (::is_null(pplatformapplication))
+   {
+
+      return nullptr;
+
+   }
+
+   return pplatformapplication;
+
+}
+
+
 ::directory_context* particle::directory() const
 {
 
-   return m_papplication->directory();
+   return m_pcontext->directory();
 
 }
 
@@ -577,7 +603,7 @@ class ::user::user* particle::user() const
 ::file_context* particle::file() const
 {
 
-   return m_papplication->file();
+   return m_pcontext->file();
 
 }
 
@@ -611,7 +637,7 @@ class ::user::user* particle::user() const
 ::platform::http* particle::http() const
 {
 
-   return m_papplication->http();
+   return m_pcontext->http();
 
 }
 
@@ -2547,7 +2573,7 @@ void particle::kick_idle()
 ::file_pointer particle::get_file(const ::payload& payloadFile, ::file::e_open eopen, ::pointer < ::file::exception >* pfileexception)
 {
 
-   return m_papplication->get_file(payloadFile, eopen, pfileexception);
+   return m_pcontext->get_file(payloadFile, eopen, pfileexception);
 
 }
 
@@ -3341,7 +3367,7 @@ class ::time particle::get_default_run_timeout()
 void particle::post(const ::procedure& procedure)
 {
 
-   m_papplication->post(procedure);
+   m_pcontext->post(procedure);
 
 }
 
@@ -3349,7 +3375,7 @@ void particle::post(const ::procedure& procedure)
 void particle::send(const ::procedure& procedure)
 {
 
-   m_papplication->send(procedure);
+   m_pcontext->send(procedure);
 
 }
 

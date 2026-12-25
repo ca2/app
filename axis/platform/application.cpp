@@ -961,8 +961,10 @@ namespace axis
 
             // auto pcontext = get_context();
 
+            auto pplatformapplication = platform_application();
+
             information() << "startup: axis::application::init1: before ::file::path pathFolder = directory()->appdata(m_strDatabaseAppId)";
-            ::file::path pathFolder = directory()->appdata() /m_strDatabaseAppId;
+            ::file::path pathFolder = pplatformapplication->appdata() /m_strDatabaseAppId;
             information() << "startup: axis::application::init1: after ::file::path pathFolder = directory()->appdata(m_strDatabaseAppId)";
 
             if (is_system())

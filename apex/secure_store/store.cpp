@@ -46,7 +46,7 @@ namespace secure_store
 
    ::file::path store::local_folder()
    {
-      return directory()->appdata();
+      return application()->appdata();
    }
 
    bool store::replace(const ::file::path & destination, const ::file::path & temporary)

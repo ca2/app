@@ -118,14 +118,16 @@ void file_context::initialize(::particle * pparticle)
 bool file_context::exists(const ::file::path & pathParam)
 {
 
-   if (::is_null(m_papplication))
+   auto pplatformapplication = platform_application();
+
+   if (::is_null(pplatformapplication))
    {
 
       throw ::exception(error_null_pointer);
 
    }
 
-   ::file::path path = m_papplication->defer_process_path(pathParam);
+   ::file::path path = pplatformapplication->defer_process_path(pathParam);
 
    if (path.flags().is_clear(::file::e_flag_required) && path.is_empty())
    {
@@ -447,17 +449,29 @@ void file_context::set_length(const ::file::path & path, filesize size)
 //}
 
 
-::file::path file_context::time_square(const ::scoped_string & scopedstrPrefix, const ::scoped_string & scopedstrSuffix)
+// ::file::path file_context::time_square(const ::scoped_string & scopedstrPrefix, const ::scoped_string & scopedstrSuffix)
+// {
+//
+//    return time(directory()->time_square(), 25, scopedstrPrefix, scopedstrSuffix);
+//
+// }
+//
+//
+// ::file::path file_context::time_log(const ::scoped_string & scopedstrId)
+// {
+//    return time(directory()->time_log(scopedstrId), 9);
+// }
+
+
+file_pointer file_context::time_file(const ::scoped_string & scopedstrPrefix, const ::scoped_string & scopedstrSuffix )
 {
 
-   return time(directory()->time_square(), 25, scopedstrPrefix, scopedstrSuffix);
+   auto pathTime = time(directory()->time(), 5, scopedstrPrefix, scopedstrSuffix);
 
-}
+   auto pfileTime = get_writer(pathTime);
 
+   return pfileTime;
 
-::file::path file_context::time_log(const ::scoped_string & scopedstrId)
-{
-   return time(directory()->time_log(scopedstrId), 9);
 }
 
 
@@ -1549,7 +1563,9 @@ resource_folder_lease file_context::resource_folder()
 
             ::pointer < ::folder > pfolder;
 
-            system()->folder_factory()->constructø(m_papplication, pfolder);
+            auto pplatformapplication = platform_application();
+
+            system()->folder_factory()->constructø(pplatformapplication, pfolder);
 
             if (!pfolder)
             {
@@ -2295,7 +2311,7 @@ void file_context::erase(const ::file::path & path)
 }
 
 
-void file_context::move_to_trash(const ::file::path & path)
+void file_context::recycle(const ::file::path & path)
 {
 
    throw ::interface_only();
@@ -2303,13 +2319,13 @@ void file_context::move_to_trash(const ::file::path & path)
 }
 
 
-void file_context::move_to_trash(const ::file::path_array_base & patha)
+void file_context::recycle(const ::file::path_array_base & patha)
 {
 
    for (const auto & path : patha)
    {
 
-      move_to_trash(path);
+      recycle(path);
 
    }
 
@@ -2369,7 +2385,7 @@ void file_context::trash_that_is_not_trash(::file::path_array_base & patha)
 
 file_system_time_path::file_system_time_path(file_context *pfilecontext,
                       const ::file::path &pathSource):
-    path(pfilecontext->time_square(pathSource.title(), "." + pathSource.all_extensions())), m_pfilecontext(pfilecontext)
+    path(pfilecontext->time(pathSource.title(), 5, "", "." + pathSource.all_extensions())), m_pfilecontext(pfilecontext)
 {
 
 pfilecontext->copy(*this, pathSource);
@@ -2400,7 +2416,7 @@ file_system_time_path::~file_system_time_path() {
    }
 
 
-   auto pathTemp = this->time_square(path.title(), "." + path.all_extensions());
+   auto pathTemp = this->time(path.title(), 5, "", "." + path.all_extensions());
 
    copy(pathTemp, path);
 
@@ -2549,63 +2565,62 @@ file_pointer file_context::resource_get_file(const ::file::path & path)
 }
 
 
-::file::path file_context::sys_temp(const ::scoped_string & scopedstrName, const ::scoped_string & scopedstrExtension)
-{
+//::file::path file_context::sys_temp(const ::scoped_string & scopedstrName, const ::scoped_string & scopedstrExtension)
+//{
+//
+//   string strTempDir = directory_system()->sys_temp();
+//
+//   if (!string_ends(strTempDir, "\\") && !string_ends(strTempDir, "/"))
+//   {
+//
+//      strTempDir += "\\";
+//
+//   }
+//
+//   string str;
+//
+//   ::i8 buf[30];
+//
+//   for (::i32 i = 0; i < 1000; i++)
+//   {
+//
+//      sprintf(buf, "%d", i);
+//
+//      str = strTempDir;
+//      str += scopedstrName;
+//      str += "-";
+//      str += buf;
+//      str += ".";
+//      str += scopedstrExtension;
+//
+//      if (!exists(str))
+//      {
+//
+//         return str;
+//
+//      }
+//
+//   }
+//
+//   return "";
+//
+//}
 
 
-   string strTempDir = directory_system()->sys_temp();
-
-   if (!string_ends(strTempDir, "\\") && !string_ends(strTempDir, "/"))
-   {
-
-      strTempDir += "\\";
-
-   }
-
-   string str;
-
-   ::i8 buf[30];
-
-   for (::i32 i = 0; i < 1000; i++)
-   {
-
-      sprintf(buf, "%d", i);
-
-      str = strTempDir;
-      str += scopedstrName;
-      str += "-";
-      str += buf;
-      str += ".";
-      str += scopedstrExtension;
-
-      if (!exists(str))
-      {
-
-         return str;
-
-      }
-
-   }
-
-   return "";
-
-}
+//::file::path file_context::sys_temp_unique(const ::file::path & pszName)
+//{
+//
+//   return directory_system()->sys_temp() / pszName;
+//
+//}
 
 
-::file::path file_context::sys_temp_unique(const ::file::path & pszName)
-{
-
-   return directory_system()->sys_temp() / pszName;
-
-}
-
-
-file_pointer file_context::time_square_file(const ::scoped_string & scopedstrPrefix, const ::scoped_string & scopedstrSuffix)
-{
-
-   return get(time_square(scopedstrPrefix, scopedstrSuffix));
-
-}
+// file_pointer file_context::time_square_file(const ::scoped_string & scopedstrPrefix, const ::scoped_string & scopedstrSuffix)
+// {
+//
+//    return get(time_square(scopedstrPrefix, scopedstrSuffix));
+//
+// }
 
 
 file_pointer file_context::get(const ::file::path & path)
@@ -2651,7 +2666,7 @@ file_pointer file_context::get(const ::file::path & path)
 
       strIndex.formatf("%08x\\", i);
 
-      strTempFile = m_papplication->system()->directory_system()->m_pathUpload / (strTime + strIndex + pathCurrent);
+      strTempFile = directory_system()->m_pathUpload / (strTime + strIndex + pathCurrent);
 
       if (!exists(strTempFile))
       {
@@ -3882,7 +3897,9 @@ file_pointer file_context::_get_file(const ::payload & payloadFile, ::file::e_op
 
    }
 
-   auto pathProcessed = m_papplication->defer_process_path(path);
+   auto pplatformapplication = platform_application();
+
+   auto pathProcessed = pplatformapplication->defer_process_path(path);
 
    // Path expansion can rebuild the path from a string and lose its flags.
    // Preserve the retry's cache policy through to the HTTP reader.
@@ -4789,7 +4806,9 @@ void file_context::unzip_to_folder(const ::file::path & pathFolder, const ::file
 
    auto pfolder = system()->create < ::folder >("folder", "zip");
 
-   pfolder->initialize(m_papplication);
+   auto pplatformapplication = platform_application();
+
+   pfolder->initialize(pplatformapplication);
 
    pfolder->open_for_reading(pfileZip);
 
@@ -4805,7 +4824,9 @@ void file_context::unzip_to_folder(const ::file::path & pathFolder, const ::file
 
    auto pfolder = system()->create < ::folder >("folder", "zip");
 
-   pfolder->initialize(m_papplication);
+   auto pplatformapplication = platform_application();
+
+   pfolder->initialize(pplatformapplication);
 
    pfolder->open_for_reading(pfileZip);
 

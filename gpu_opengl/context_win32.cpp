@@ -74,7 +74,7 @@ namespace gpu_opengl
             return;
          }
 
-         ::cast<approach> pgpuapproach = ::system()->m_papplication->gpu_approach();
+         ::cast<approach> pgpuapproach = ::system()->platform_application()->gpu_approach();
 
          if (!pgpuapproach->m_atomClass)
          {
@@ -570,7 +570,7 @@ namespace gpu_opengl
 
          get_gpu_renderer();
 
-         if (m_papplication->use_gpu_swap_chain())
+         if (platform_application()->use_gpu_swap_chain())
          {
 
             auto pgpuwindowattachment = ::gpu::window_attachment::get(this);

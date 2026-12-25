@@ -351,10 +351,12 @@ namespace platform
 
       auto psystem = system();
 
-      if (::is_set(psystem->m_papplication))
+      auto pplatformapplication = psystem->platform_application();
+
+      if (::is_set(pplatformapplication))
       {
 
-         string strStartupApplicationAppId = psystem->m_papplication->m_strAppId;
+         string strStartupApplicationAppId = pplatformapplication->m_strAppId;
 
          if (strStartupApplicationAppId != scopedstrAppId ||
             !scopedstrAppId.begins(strStartupApplicationAppId))
@@ -366,7 +368,7 @@ namespace platform
 
          }
 
-         papplication = psystem->m_papplication;
+         papplication = pplatformapplication;
 
       }
       //else

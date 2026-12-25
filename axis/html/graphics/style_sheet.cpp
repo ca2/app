@@ -79,7 +79,7 @@ namespace html
 
             strStyle.make_lower();
 
-            auto psession = m_papplication->m_psession;
+            auto psession = platform_application()->m_pplatformsession;
 
             auto puser = user();
 

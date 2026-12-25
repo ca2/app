@@ -457,7 +457,7 @@ bool directory_context::_enumerate(::file::listing_base& listing)
 
    directory_system()->defer_enumerate_media_library(listing);
 
-   listing.m_pathFinal = m_papplication->defer_process_matter_path(listing.m_pathUser);
+   listing.m_pathFinal = m_pcontext->defer_process_matter_path(listing.m_pathUser);
 
    if (listing.m_pathFinal.case_insensitive_begins("matter://"))
    {
@@ -1019,7 +1019,7 @@ bool directory_context::is(const ::file::path& pathParam)
    else
    {
 
-      path = m_papplication->defer_process_matter_path(pathParam);
+      path = m_pcontext->defer_process_matter_path(pathParam);
 
    }
 
@@ -1809,12 +1809,12 @@ void directory_context::get_matter_locator(string_array_base& straMatterLocator,
 
    straMatterLocator.erase_all();
 
-   straMatterLocator.append(m_papplication->m_straMatterLocatorPriority);
+   straMatterLocator.append(platform_application()->m_straMatterLocatorPriority);
 
    if (bIncludeMain)
    {
 
-      straMatterLocator.add(m_papplication->matter_locator("app/main"));
+      straMatterLocator.add(platform_application()->matter_locator("app/main"));
 
    }
 
@@ -1976,7 +1976,7 @@ bool directory_context::matter_enumerate(const ::file::path& path, ::file::listi
    else
    {
 
-      strDir = m_papplication->get_matter_cache_path(strDir);
+      strDir = platform_application()->get_matter_cache_path(strDir);
 
       listing.set_listing(strDir);
 
@@ -2101,7 +2101,7 @@ bool directory_context::matter_enumerate(const ::file::path& path, ::file::listi
 
          ::file::path pathLs0 = straMatterLocator.first();
 
-         pathLs0 /= m_papplication->get_locale_schema_dir();
+         pathLs0 /= platform_application()->get_locale_schema_dir();
 
          pathCache = psystem->m_pdirectorysystem->local_app_matter_cache_folder() / pathLs0 / patha[0] + ".map_question";
 
@@ -2169,7 +2169,7 @@ bool directory_context::matter_enumerate(const ::file::path& path, ::file::listi
 
    string_array_base straLocaleSchema;
 
-   m_papplication->locale_schema_matter(straLocaleSchema, straMatterLocator, strLocale, strSchema);
+   platform_application()->locale_schema_matter(straLocaleSchema, straMatterLocator, strLocale, strSchema);
 
    //::text::context * ptextcontext = nullptr;
 

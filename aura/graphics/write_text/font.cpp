@@ -888,7 +888,7 @@ namespace write_text
 
          }
 
-         auto pinternalfont = write_text()->internal_font_from_file(pdraw2dgraphics->m_papplication, m_pathFontFile);
+         auto pinternalfont = write_text()->internal_font_from_file(pdraw2dgraphics->platform_application(), m_pathFontFile);
 
          if (pinternalfont)
          {

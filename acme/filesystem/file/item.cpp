@@ -201,7 +201,9 @@ namespace file
          if (m_pathFinal.is_empty())
          {
 
-            ((item*)this)->m_pathFinal = m_papplication->defer_process_path(m_pathUser);
+            auto pplatformapplication = platform_application();
+
+            ((item*)this)->m_pathFinal = pplatformapplication->defer_process_path(m_pathUser);
 
          }
 
@@ -246,7 +248,9 @@ namespace file
          if (m_pathFinal.is_empty())
          {
 
-            ((item*)this)->m_pathFinal = m_papplication->defer_process_path(m_pathUser);
+            auto pplatformapplication = platform_application();
+
+            ((item*)this)->m_pathFinal = pplatformapplication->defer_process_path(m_pathUser);
 
          }
 

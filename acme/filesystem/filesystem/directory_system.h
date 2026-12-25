@@ -27,27 +27,25 @@ public:
 
 
 
-
-
+   critical_section              m_criticalsectionLazyPaths;
    ::file::path                  m_pathLocalAppMatterFolder;
    ::file::path                  m_pathLocalAppMatterCacheFolder;
-   critical_section              m_criticalsectionLazyPaths;
    bool                          m_bLocalAppMatterFolderCalculated = false;
    bool                          m_bLocalAppMatterCacheFolderCalculated = false;
-   bool                          m_bInstallPathCalculated = false;
+
 
    //::pointer<::file::watcher>   m_pfilewatcher;
 
-   ::file::path                  m_pathAppData;
-   ::file::path                  m_pathDefaultAppData;
-   ::file::path                  m_pathAppDataOverride;
-   ::file::path                  m_pathApplicationAppData;
-   ::string                      m_strApplicationAppDataAppId;
-   ::file::path                  m_pathApplicationAppDataOverride;
+   ::file::path                  m_pathApplicationHome;
+   ::file::path                  m_pathDefaultApplicationHome;
+   ::file::path                  m_pathApplicationHomeOverride;
+   ::file::path                  m_pathApplicationApplicationHome;
+   ::string                      m_strApplicationApplicationHomeAppId;
+   ::file::path                  m_pathApplicationApplicationHomeOverride;
 
-   bool                          m_bAppDataPathCalculated = false;
-   bool                          m_bDefaultAppDataPathCalculated = false;
-   bool                          m_bRoamingAppDataPathCalculated = false;
+   bool                          m_bApplicationHomePathCalculated = false;
+   bool                          m_bDefaultApplicationHomePathCalculated = false;
+   bool                          m_bRoamingApplicationHomePathCalculated = false;
    bool                          m_bHomePathCalculated = false;
    bool                          m_bCa2ConfigPathCalculated = false;
 
@@ -133,30 +131,34 @@ public:
    //virtual ::file::path module_folder();
 
 
-   virtual ::file::path app(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration);
-   virtual ::file::path app_app_admin(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration);
-   virtual ::file::path app_app_nest(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration);
-   virtual ::file::path app_app(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration);
+   //virtual ::file::path app(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration);
+   //virtual ::file::path app_app_admin(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration);
+   //virtual ::file::path app_app_nest(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration);
+   //virtual ::file::path app_app(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration);
    virtual ::file::path vcredist(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration);
    virtual ::file::path install_log(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration);
 
 
    virtual ::file::path install();
    virtual ::file::path default_install();
-   virtual ::file::path installed_path();
+   //virtual ::file::path installed_path();
    //virtual ::file::path beforeca2();
    virtual ::file::path module();
-   virtual ::file::path relative(::file::path path);
-   virtual ::string appid();
-   virtual ::file::path local_appdata(); // appdata
-   virtual ::file::path appdata(); // appdata
-   virtual ::file::path local_app_matter_folder();
+   //virtual ::file::path relative(::file::path path);
+   //virtual ::string appid();
+   // virtual ::file::path local_ApplicationHome(); // ApplicationHome
+   // virtual ::file::path ApplicationHome(); // ApplicationHome
+   // virtual ::file::path local_app_matter_folder();
+   // virtual ::file::path local_app_matter_cache_folder();
    virtual ::file::path local_app_matter_cache_folder();
-   virtual ::file::path app_data_path();
+
+
+
+   // virtual ::file::path app_data_path();
    //virtual ::file::path application_app_data_folder();
    //virtual ::file::path application_app_data_folder(const ::scoped_string & scopedstrAppId);
-   virtual ::file::path default_app_data_path();
-   virtual ::file::path home_path();
+   //virtual ::file::path default_app_data_path();
+   //virtual ::file::path home_path();
    //virtual ::file::path ca2_config_path();
    virtual ::file::path archive();
    virtual ::file::path tool();
@@ -166,9 +168,9 @@ public:
    //virtual ::file::path config();
    virtual ::file::path local();
    virtual ::file::path sensitive();
-   virtual ::file::path localconfig(); // #vcs C:\\Users\\user\\AppData\\LocalAppData\\user
+   virtual ::file::path localconfig(); // #vcs C:\\Users\\user\\ApplicationHome\\LocalApplicationHome\\user
    //virtual ::file::path ca2roaming(); // writable root (non-bin, non-exe)
-   //virtual ::file::path ca2appdata(); // writable root (non-bin, non-exe)
+   //virtual ::file::path ca2ApplicationHome(); // writable root (non-bin, non-exe)
    virtual ::file::path roaming();
    virtual ::file::path cloud_protocol(); // selected cloud root, overridable by roaming/user/cloud.txt
    virtual ::file::path program_data();
@@ -190,16 +192,21 @@ public:
    virtual ::file::path program_files();
    //virtual ::file::path program_data();
    virtual ::file::path stage(const ::scoped_string & scopedstrAppId, const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration);
-   virtual ::file::path sys_temp();
-   virtual ::file::path temp();
+   //virtual ::file::path sys_temp();
+   //virtual ::file::path temp();
+   virtual ::file::path time();
    virtual ::string dir_root();
    //virtual ::file::path home();
    //virtual ::file::path program_data();
    //virtual ::file::path roaming();
    virtual ::file::path get_memory_map_base_folder_path();
-   //virtual ::file::path ca2appdata();
+   //virtual ::file::path ca2ApplicationHome();
    //virtual ::file::path ca2roaming();
    //virtual ::file::path localconfig();
+
+
+   virtual ::file::path defer_get_file_system_file(const ::file::path& path, bool bExpandAll);
+
    virtual string system_short_name();
 
 
@@ -213,9 +220,9 @@ public:
 
    //virtual ::file::path pathfind(const ::scoped_string & scopedstrEnv, const ::scoped_string & scopedstrTopic, const ::scoped_string & scopedstrMode);
 
-   virtual ::file::path machine_event_file_path();
+   //virtual ::file::path machine_event_file_path();
 
-   virtual ::file::path user_appdata_local();
+   //virtual ::file::path user_ApplicationHome_local();
    //virtual ::file::path tool();
 
    inline ::i32_boolean is(const ::file::path& path) { return file_type(path) & ::file::e_type_folder2; }
@@ -345,7 +352,7 @@ public:
 
    void destroy() override;
 
-   virtual ::file::path compute_default_app_data_path();
+   virtual ::file::path compute_application_home();
 
 };
 

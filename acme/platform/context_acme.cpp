@@ -206,22 +206,22 @@ namespace platform
 
    //::file::path acme_context_layer::defer_process_relative_path(const ::file::path & path){}
 
-   ::file::path acme_context_layer::get_matter_path(const ::scoped_string & scopedstrMatter)
-   {
-      return {};
-   }
+   //::file::path acme_context_layer::get_matter_path(const ::scoped_string & scopedstrMatter)
+   //{
+   //   return {};
+   //}
 
 
-   ::file::path acme_context_layer::get_matter_cache_path(::file::path path)
-   {
-      return {};
-   }
+   //::file::path acme_context_layer::get_matter_cache_path(::file::path path)
+   //{
+   //   return {};
+   //}
 
 
-   ::file::path acme_context_layer::side_get_matter_path(const ::scoped_string & scopedstrMatter)
-   {
-      return {};
-   }
+   //::file::path acme_context_layer::side_get_matter_path(const ::scoped_string & scopedstrMatter)
+   //{
+   //   return {};
+   //}
 
 
    bool acme_context_layer::os_is_alias(const ::file::path& path)

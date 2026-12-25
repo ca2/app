@@ -342,7 +342,7 @@ namespace gpu
       void set_data(const ::gpu::model_data<VERTEX> &modeldata)
       {
 
-         if (!m_papplication || !m_pgpucontext)
+         if (!platform_application() || !m_pgpucontext)
          {
 
             // should call initialize(pcontext);
@@ -365,7 +365,7 @@ namespace gpu
       void set_data(const ::gpu::model_data_base * pmodeldata)
       {
 
-         if (!m_papplication || !m_pgpucontext)
+         if (!platform_application() || !m_pgpucontext)
          {
 
             // should call initialize(pcontext);

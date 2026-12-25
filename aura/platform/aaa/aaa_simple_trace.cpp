@@ -129,7 +129,7 @@ CLASS_DECL_AURA bool memory_counter_on()
 
          auto pdirectorysystem = psystem->m_pdirectorysystem;
 
-pdirectorysystem->config() / "system/memory_counters.txt") ? 1 : 0;
+pdirectorysystem->roaming() / "system/memory_counters.txt") ? 1 : 0;
 
       if (g_iMemoryCounters)
       {

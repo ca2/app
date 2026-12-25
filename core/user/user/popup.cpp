@@ -100,7 +100,7 @@ namespace user
 
             //   auto pcontext = m_papplication;
 
-            //   auto psession = pcontext->m_psession;
+            //   auto psession = pcontext->m_pplatformsession;
 
             //   auto puser = psession->m_puser;
 

@@ -25,6 +25,9 @@ public:
 
    static ::string file_path_for_trace(const ::string & strPath);
 
+
+   virtual string get_locale_schema_dir(const ::scoped_string& scopedstrLocale, const ::scoped_string& scopedstrSchema);
+
    virtual ::string discrete_shell_path(const ::file::path& path);
    virtual ::string shell_path(const ::file::path & path);
 
@@ -42,6 +45,8 @@ public:
    virtual  string from(const ::scoped_string & scopedstr);
 
    virtual void safe_real_path(::file::path & path);
+
+   virtual ::file::path relative(::file::path path);
 
    virtual ::file::path get_uniform_resource_locator(const ::file::path& path);
 

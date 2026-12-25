@@ -103,7 +103,7 @@ namespace account
       //   if(puser->m_strHost == purl->get_server(psession->account()->get_default_url()))
       //   {
 
-      //      file()->put_contents(directory()->appdata()/"database/text/last_good_known_account_com.txt", puser->m_strAccountServer);
+      //      file()->put_contents(pplatformapplication->appdata()/"database/text/last_good_known_account_com.txt", puser->m_strAccountServer);
 
       //   }
 
@@ -299,9 +299,9 @@ namespace account
 
       ::url::parts partsGetFontopus("https://ca2.site/get_account_login");
       
-      partsGetFontopus.arguments()["lang"] = m_papplication->get_locale();
+      partsGetFontopus.arguments()["lang"] = platform_application()->get_locale();
 
-      partsGetFontopus.arguments()["styl"] = m_papplication->get_schema();
+      partsGetFontopus.arguments()["styl"] = platform_application()->get_schema();
 
       string strNode;
 

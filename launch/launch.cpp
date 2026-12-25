@@ -476,7 +476,7 @@ namespace launch
       };
       setCheckUrlOkDownload["http_status_function"] = httpStatus;
 
-      m_papplication->get_http_user_agent(setCheckUrlOkDownload);
+      platform_application()->get_http_user_agent(setCheckUrlOkDownload);
 
       bool bDownloadAvailable;
 
@@ -689,7 +689,7 @@ namespace launch
 
          });
 
-      m_papplication->get_http_user_agent(set);
+      platform_application()->get_http_user_agent(set);
 
       try
       {
@@ -912,6 +912,10 @@ namespace launch
       if (m_strArchitecture == "x86_64" || m_strArchitecture == "amd64" || m_strArchitecture == "x64")
       {
          return "https://linux.ca2.site/x64/" + m_strAppRoot + "/" + m_strAppName + ".zip";
+      }
+      if (m_strArchitecture == "aarch64" || m_strArchitecture == "arm64")
+      {
+         return "https://linux.ca2.site/aarch64/" + m_strAppRoot + "/" + m_strAppName + ".zip";
       }
 #endif
 

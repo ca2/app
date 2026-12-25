@@ -1,6 +1,5 @@
+#include "platform.h"
 #include <wayland-egl.h>
-#include <chrono>
-#include <thread>
 //
 //  context_egl.cpp
 //  gpu_opengl
@@ -10,8 +9,6 @@
 //
 
 #include <X11/X.h>
-
-#include "platform.h"
 #include "_gpu_opengl.h"
 #include "device_egl.h"
 #include "apex/gpu/approach.h"
@@ -140,7 +137,7 @@ namespace gpu_opengl
    void context_egl::__create_egl_context(bool bForWindow)
    {
 
-      auto pgpuapproach = m_papplication->get_gpu_approach();
+      auto pgpuapproach = platform_application()->get_gpu_approach();
 
       ::cast < ::gpu_opengl::device_egl > pegldevice = m_pgpudevice;
 
@@ -454,12 +451,12 @@ namespace gpu_opengl
 
       if (pegldevice->m_bWayland)
       {
-         const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(3);
+         const class ::time timeStart = ::time::now();
          while (!pacmewindowingwindow->native_surface_configured())
          {
-            if (std::chrono::steady_clock::now() >= deadline)
+            if (timeStart.elapsed() >= 3_s)
                throw ::exception(error_timeout, "Wayland initial configure did not arrive");
-            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            preempt(1_ms);
          }
       }
 

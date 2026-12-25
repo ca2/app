@@ -240,6 +240,15 @@ namespace user
    };
 
 
+   enum enum_dialog
+   {
+
+      e_dialog_none,
+      e_dialog_simple_non_resizable,
+
+   };
+
+
 
 
 

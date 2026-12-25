@@ -598,7 +598,9 @@ namespace browser
 
       ::file::path path;
 
-      path = directory()->appdata() / "browser_menu.html";
+      auto pplatformapplication = platform_application();
+
+      path = pplatformapplication->appdata() / "browser_menu.html";
 
       file()->put_contents(path, str);
 

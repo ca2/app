@@ -2,6 +2,7 @@
 #include "move_manager.h"
 #include "frame_window.h"
 #include "frame.h"
+#include "control_box.h"
 #include "acme/constant/user_message.h"
 #include "acme/prototype/geometry2d/_text_stream.h"
 #include "apex/parallelization/thread.h"
@@ -63,7 +64,21 @@ namespace experience
 
       }
 
-      if(m_pframewindow->window()->defer_perform_entire_reposition_process(pmouse))
+      auto pwindow = m_pframewindow->window();
+      auto pcursor = m_pframewindow->windowing()->get_cursor(e_cursor_move);
+      m_pframewindow->user_mouse_set_cursor(pmouse, pcursor);
+
+      if (m_pframewindow->m_pframe)
+      {
+
+         m_pframewindow->m_pframe->m_bFrameCursor = true;
+
+      }
+
+      // Apply the cursor before a native window manager can take over the drag.
+      pwindow->set_mouse_cursor(pcursor);
+
+      if (pwindow->defer_perform_entire_reposition_process(pmouse))
       {
 
          pmouse->m_lresult = 1;
@@ -123,6 +138,61 @@ namespace experience
    }
 
 
+   bool move_manager::is_move_area(::message::mouse * pmouse)
+   {
+
+      if (!m_pframewindow->is_moving_enabled() || !m_pframewindow->m_pframe)
+      {
+
+         return false;
+
+      }
+
+      auto & frame = *m_pframewindow->m_pframe;
+
+      if (frame.m_pcontrolbox && frame.m_pcontrolbox->is_ascendant_of(pmouse->m_puserinteractionHit, true))
+      {
+
+         return false;
+
+      }
+
+      auto rectangleFrame = frame.outer_frame();
+      auto point = pmouse->m_pointAbsolute;
+
+      if (m_pframewindow->windowing()->has_readily_gettable_absolute_coordinates())
+      {
+
+         m_pframewindow->client_to_screen()(rectangleFrame);
+
+      }
+
+      if (!rectangleFrame.contains(point))
+      {
+
+         return false;
+
+      }
+
+      auto rectangleInside = rectangleFrame;
+      rectangleInside.deflate(frame.get_margin_rectangle());
+
+      if (!rectangleInside.contains(point))
+      {
+
+         return true;
+
+      }
+
+      auto appearance = m_pframewindow->const_layout().lading().appearance();
+      auto rectangleCaption = frame.m_rectangleCaption;
+      rectangleCaption.offset(rectangleFrame.top_left());
+
+      return !(appearance & ::e_appearance_transparent_frame) && rectangleCaption.contains(point);
+
+   }
+
+
    bool move_manager::on_message_parent_mouse_move(::message::mouse * pmouse)
    {
 
@@ -135,18 +205,10 @@ namespace experience
 
       ASSERT(pmouse->m_eusermessage == ::user::e_message_parent_mouse_move);
 
-      //auto pwindowing = m_pframewindow->windowing();
-
-      //auto pcursor = pwindowing->get_cursor(e_cursor_arrow);
-
-      //pmouse->m_pcursor = pcursor;
-
-      //m_pframewindow->set_mouse_cursor(pcursor);
-
       if (!window_is_moving())
       {
 
-         return false;
+         return on_message_mouse_move(pmouse);
 
       }
 
@@ -206,6 +268,8 @@ namespace experience
 
       pframewindow->post_redraw();
 
+      auto pcursor = pframewindow->windowing()->get_cursor(e_cursor_move);
+      pframewindow->user_mouse_set_cursor(pmouse, pcursor);
       pmouse->m_bRet = true;
 
       return true;
@@ -216,88 +280,17 @@ namespace experience
    bool move_manager::on_message_mouse_move(::message::mouse * pmouse)
    {
 
-      if (!m_pframewindow->is_moving_enabled())
+      if (!is_move_area(pmouse))
       {
 
          return false;
 
       }
 
-      return false;
+      auto pcursor = m_pframewindow->windowing()->get_cursor(e_cursor_move);
+      m_pframewindow->user_mouse_set_cursor(pmouse, pcursor);
 
-      //ASSERT(
-      //   pmouse->m_emessage == ::user::e_message_mouse_move 
-      //   || pmouse->m_emessage == ::user::e_message_non_client_mouse_move);
-
-      //auto pwindowing = m_pframewindow->windowing();
-
-      //auto pcursor = pwindowing->get_cursor(e_cursor_arrow);
-
-      //m_pframewindow->user_mouse_set_cursor(pmouse, pcursor);
-
-      //m_iConsiderMove++;
-
-      //////m_pframewindow->set_mouse_cursor(pcursor);
-
-      ////if (!window_is_moving())
-      ////{
-
-      ////   return false;
-
-      ////}
-
-      ////pmouse->payload("flush_similar_messages") = true;
-
-      ////auto pframewindow = m_pframewindow;
-
-      ////auto pointMove = m_pointWindowOrigin + (pmouse->m_point - m_pointCursorOrigin);
-
-      ////if (pframewindow->get_parent() != nullptr)
-      ////{
-
-      ////   pframewindow->screen_to_client()(pointMove);
-
-      ////}
-
-      ////if (pframewindow->find_int("ysnap") > 1)
-      ////{
-
-      ////   pointMove.y -= pointMove.y % pframewindow->find_int("ysnap");
-
-      ////}
-
-      ////m_pointMove = pointMove;
-
-      ////m_iConsiderMove++;
-
-      ////{
-
-      ////   //::user::lock_sketch_to_design lockSketchToDesign(pframewindow);
-
-      ////   auto edisplay = pframewindow->const_layout().sketch().display();
-
-      ////   if (::is_docking_appearance(edisplay))
-      ////   {
-
-      ////      pframewindow->m_pframe->defer_frame_placement_snapping();
-
-      ////   }
-      ////   else
-      ////   {
-
-      ////      pframewindow->set_position(pointMove);
-
-      ////   }
-
-      ////   pframewindow->set_need_redraw();
-
-      ////}
-
-      ////pframewindow->post_redraw();
-
-      //pmouse->m_bRet = true;
-
-      //return true;
+      return true;
 
    }
 
@@ -386,6 +379,23 @@ namespace experience
 
       m_pframewindow->on_end_layout_experience(e_layout_experience_moving);
 
+      auto ecursor = pmouse && is_move_area(pmouse) ? e_cursor_move : e_cursor_arrow;
+      auto pcursor = m_pframewindow->windowing()->get_cursor(ecursor);
+
+      if (pmouse)
+      {
+
+         m_pframewindow->user_mouse_set_cursor(pmouse, pcursor);
+
+      }
+
+      if (!pmouse || pmouse->m_eusermessage == ::user::e_message_non_client_left_button_up)
+      {
+
+         m_pframewindow->window()->set_mouse_cursor(pcursor);
+
+      }
+
       return true;
 
    }
@@ -411,9 +421,17 @@ namespace experience
 
    void move_manager::cancel_moving()
    {
-      
+
+      if (m_bMoving)
+      {
+
+         auto pcursor = m_pframewindow->windowing()->get_cursor(e_cursor_arrow);
+         m_pframewindow->window()->set_mouse_cursor(pcursor);
+
+      }
+
       m_bMoving = false;
-      
+
       m_pframewindow->defer_release_mouse_capture();
 
    }

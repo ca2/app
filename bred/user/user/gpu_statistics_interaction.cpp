@@ -192,7 +192,7 @@ namespace user
 
          ::collection::index iFrameSerial = -1;
 
-         if (m_papplication->use_gpu_swap_chain() && pgpuwindowattachment)
+         if (platform_application()->use_gpu_swap_chain() && pgpuwindowattachment)
          {
 
             iFrameSerial = pgpuwindowattachment->m_iFrameSerial2;
@@ -231,10 +231,10 @@ namespace user
          ::string strGraphicsModeCompletion;
 
          strGraphicsModeCompletion.format("Graphics Mode Completion: {}/{} {:.3f}%",
-            m_papplication->gpu_approach()->graphics3d_modes_step(),
-            m_papplication->gpu_approach()->graphics3d_modes_step_count(),
-            ((::f64)m_papplication->gpu_approach()->graphics3d_modes_step() /
-               (::f64)m_papplication->gpu_approach()->graphics3d_modes_step_count()) * 100.0
+            platform_application()->gpu_approach()->graphics3d_modes_step(),
+            platform_application()->gpu_approach()->graphics3d_modes_step_count(),
+            ((::f64)platform_application()->gpu_approach()->graphics3d_modes_step() /
+               (::f64)platform_application()->gpu_approach()->graphics3d_modes_step_count()) * 100.0
          );
 
          stra.atø(3) = strGraphicsModeCompletion;

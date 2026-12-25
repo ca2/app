@@ -627,7 +627,7 @@ namespace user
 
       //::gpu::layer* pgpulayer = nullptr;
 
-      if (m_papplication->use_gpu_swap_chain())
+      if (platform_application()->use_gpu_swap_chain())
       {
 
          //auto pcommandbuffer = ::gpu::current_command_buffer();
@@ -670,7 +670,7 @@ namespace user
 
       }
 
-      if (m_papplication->use_gpu_swap_chain())
+      if (platform_application()->use_gpu_swap_chain())
       {
 
          pdraw2dgraphics->start_layer(false);

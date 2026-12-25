@@ -378,7 +378,7 @@ namespace platform
       
       {
          STARTUP_DELAY_TRACE_SCOPE("node::node_implement_main: application task setup");
-         psystem->m_papplication->__task_init();
+         psystem->platform_application()->__task_init();
       }
 
       {
@@ -395,7 +395,7 @@ namespace platform
 
       {
          STARTUP_DELAY_TRACE_SCOPE("node::node_implement_main: application init_task");
-         psystem->m_papplication->init_task();
+         psystem->platform_application()->init_task();
       }
 
       if (psystem->m_pfnImplement)
@@ -413,20 +413,20 @@ namespace platform
 
          prequest->initialize_command_line2(strCommandLine);
 
-         psystem->m_papplication->property_set().merge(prequest->property_set());
+         psystem->platform_application()->property_set().merge(prequest->property_set());
 
          {
             STARTUP_DELAY_TRACE_SCOPE("node::node_implement_main: application main");
-            psystem->m_papplication->main();
+            psystem->platform_application()->main();
          }
          
          if(psystem->m_iExitCode == 0)
          {
           
-            if(psystem->m_papplication->m_iExitCode != 0)
+            if(psystem->platform_application()->m_iExitCode != 0)
             {
 
-               psystem->m_iExitCode = psystem->m_papplication->m_iExitCode;
+               psystem->m_iExitCode = psystem->platform_application()->m_iExitCode;
 
             }
             
@@ -2300,53 +2300,53 @@ namespace platform
    }
 
 
-   void node::register_spa_file_type(const ::scoped_string & scopedstrAppIdHandler)
-   {
-      
-      //throw ::interface_only();
+   //void node::register_spa_file_type(const ::scoped_string & scopedstrAppIdHandler)
+   //{
+   //   
+   //   //throw ::interface_only();
 
-      throw ::interface_only();
+   //   throw ::interface_only();
 
-      //throw ::interface_only();
+   //   //throw ::interface_only();
 
-   }
+   //}
 
 
-   bool node::low_is_app_app_admin_running(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration)
-   {
-
-      throw ::exception(todo);
-
-//      ::install::admin_mutex smutex(this, strPlatform);
+//   bool node::low_is_app_app_admin_running(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration)
+//   {
 //
-//      return smutex.already_exists();
-
-return false;
-
-   }
-
-
-   void node::defer_start_program_files_app_app_admin(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration)
-   {
-
-      if (low_is_app_app_admin_running(scopedstrPlatform, scopedstrConfiguration))
-      {
-
-         return;
-
-      }
-
-      start_program_files_app_app_admin(scopedstrPlatform, scopedstrConfiguration);
-
-   }
+//      throw ::exception(todo);
+//
+////      ::install::admin_mutex smutex(this, strPlatform);
+////
+////      return smutex.already_exists();
+//
+//return false;
+//
+//   }
 
 
-   void node::start_program_files_app_app_admin(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration)
-   {
+   //void node::defer_start_program_files_app_app_admin(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration)
+   //{
 
-      //return error_failed;
+   //   if (low_is_app_app_admin_running(scopedstrPlatform, scopedstrConfiguration))
+   //   {
 
-   }
+   //      return;
+
+   //   }
+
+   //   start_program_files_app_app_admin(scopedstrPlatform, scopedstrConfiguration);
+
+   //}
+
+
+   //void node::start_program_files_app_app_admin(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration)
+   //{
+
+   //   //return error_failed;
+
+   //}
 
 
    void node::get_folder_path_from_user(::file::path & pathFolder)
@@ -4366,12 +4366,12 @@ bool node::are_any_shared_libraries_mapped(const ::file::path_array_base & patha
    }
 
 
-   void node::defer_register_ca2_plugin_for_mozilla()
-   {
+   //void node::defer_register_ca2_plugin_for_mozilla()
+   //{
 
-      //return false;
+   //   //return false;
 
-   }
+   //}
 
 
    void node::file_extension_get_open_with_list_keys(string_array_base & straKey, const ::scoped_string & scopedstrExtension)
@@ -4805,7 +4805,7 @@ bool node::are_any_shared_libraries_mapped(const ::file::path_array_base & patha
    bool node::is_alias(const ::file::path & path)
    {
 
-      return m_papplication->os_is_alias(path);
+      return platform_application()->os_is_alias(path);
 
    }
 

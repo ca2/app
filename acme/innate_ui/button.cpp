@@ -17,17 +17,21 @@ namespace innate_ui
 
    }
 
+
    void button::set_callback_on_click(const ::procedure & callbackOnClick)
    {
 
-         if (!callbackOnClick)
-         {
-            throw ::exception(error_bad_argument);
+      if (!callbackOnClick)
+      {
 
-         }
-         m_callbackOnClick = callbackOnClick;
+         throw ::exception(error_bad_argument);
+
+      }
+
+      m_callbackOnClick = callbackOnClick;
 
    }
+
 
    void button::call_on_click()
    {
@@ -43,4 +47,3 @@ namespace innate_ui
 
 
 } // namespace innate_ui
-

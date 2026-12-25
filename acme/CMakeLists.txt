@@ -29,6 +29,22 @@ list(APPEND library_source
    accessibility/main_window.cpp
    accessibility/main_window.h
 
+   innate_ui/_.h
+   innate_ui/button.cpp
+   innate_ui/button.h
+   innate_ui/dialog.cpp
+   innate_ui/dialog.h
+   innate_ui/icon.cpp
+   innate_ui/icon.h
+   innate_ui/innate_ui.cpp
+   innate_ui/innate_ui.h
+   innate_ui/menu.cpp
+   innate_ui/menu.h
+   innate_ui/still.cpp
+   innate_ui/still.h
+   innate_ui/window.cpp
+   innate_ui/window.h
+
    #compress/zip/api.cpp
         #compress/zip/file.cpp
         #compress/zip/in_file.cpp

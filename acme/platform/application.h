@@ -91,6 +91,10 @@ namespace platform
 
       };
 
+      critical_section              m_criticalsectionLazyPaths;
+      bool                          m_bInstallPathCalculated = false;
+
+
       bool                                            m_bUserApplication;
       bool m_bIsService;
       //bool                                            m_bTransferToContainer;
@@ -612,6 +616,20 @@ namespace platform
       virtual ::lresult handle_direct_id(const ::enum_id eid, ::wparam wparam, ::lparam lparam);
 
 
+      ::file::path appdata() override; // appdata
+      //::file::path local_app_matter() override;
+      ::file::path local_appdata() override; // appdata
+
+      ::file::path app_time() override;
+      ::file::path app_time_unique(const ::scoped_string& scopedstrName, const ::scoped_string& scopedstrExtension) override;
+
+
+      ::file::path machine_event_file_path() override;
+
+
+      //::file::path defer_get_file_system_file(const ::file::path & path, bool bExpandAll) override;
+
+
       void on_initialize_particle() override;
 
       ::user::user* user() override;
@@ -777,7 +795,7 @@ namespace platform
       void locale_schema_matter(string_array_base& stra, const string_array_base& straMatterLocator, const ::scoped_string& scopedstrLocale, const ::scoped_string& scopedstrSchema) override;
       void matter_locator_locale_schema_matter(string_array_base& stra, const string_array_base& straMatterLocator, const ::scoped_string& scopedstrLocale, const ::scoped_string& scopedstrSchema) override;
 
-      string get_locale_schema_dir(const ::scoped_string& scopedstrLocale, const ::scoped_string& scopedstrSchema) override;
+      //string get_locale_schema_dir(const ::scoped_string& scopedstrLocale, const ::scoped_string& scopedstrSchema) override;
       string get_locale_schema_dir(const ::scoped_string& scopedstrLocale) override;
       string get_locale_schema_dir() override;
 

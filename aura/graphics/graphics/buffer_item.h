@@ -34,6 +34,9 @@ namespace graphics
       presentation_trace_frame                     m_presentationTrace;
 
 
+      ~buffer_item() override;
+
+
       virtual ::draw2d::graphics_lease acquire_graphics();
 
       virtual void switch_to_draw();

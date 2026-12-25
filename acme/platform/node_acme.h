@@ -527,16 +527,16 @@ namespace platform
       virtual ::pointer<security_attributes> get_application_exclusivity_security_attributes();
 
 
-      virtual void register_spa_file_type(const ::scoped_string & scopedstrAppIdHandler);
+      //virtual void register_spa_file_type(const ::scoped_string & scopedstrAppIdHandler);
 
 
-      virtual bool low_is_app_app_admin_running(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration);
+      //virtual bool low_is_app_app_admin_running(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration);
 
 
-      virtual void defer_start_program_files_app_app_admin(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration);
+      //virtual void defer_start_program_files_app_app_admin(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration);
 
 
-      virtual void start_program_files_app_app_admin(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration);
+      //virtual void start_program_files_app_app_admin(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration);
 
 
       virtual void get_folder_path_from_user(::file::path& pathFolder);
@@ -944,7 +944,7 @@ namespace platform
                                              const ::scoped_string & scopedstrArguments, bool bSet);
 
 
-      virtual void defer_register_ca2_plugin_for_mozilla();
+      //virtual void defer_register_ca2_plugin_for_mozilla();
 
 
       virtual void file_extension_get_open_with_list_keys(string_array_base& straKey, const ::scoped_string& scopedstrExtension);

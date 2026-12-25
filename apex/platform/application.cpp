@@ -191,8 +191,8 @@ namespace apex
       m_bEnableAutoStartOption = false;
       //m_bProcessingApplicationExitRequest = false;
       //m_papexapplication = this;
-      ::object::m_papplication = this;
-      m_papplication = this;
+      ::object::m_pcontext = this;
+      m_pplatformapplication = this;
 
       //set_layer(LAYERED_APEX, this);
 
@@ -354,7 +354,7 @@ namespace apex
       }
       information() << "startup: apex::application::initialize: after ::platform::application::initialize(pparticle)";
 
-      m_psystem = m_papplication->m_psystem;
+      m_pplatformsystem = ::system();
 
       information() << "startup: apex::application::initialize: before defer_create_synchronization()";
       {
@@ -1085,7 +1085,7 @@ void application::setResourceName(::i32 iId, const ::scoped_string &scopedstrRes
 
       //   ::file::path pathDatabase;
 
-      //   ::file::path pathFolder = directory()->appdata();
+      //   ::file::path pathFolder = application()->appdata();
 
       //   if (is_system())
       //   {
@@ -4920,7 +4920,7 @@ void application::setResourceName(::i32 iId, const ::scoped_string &scopedstrRes
 
          _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-         file()->add_contents(directory()->appdata() / (file()->module().name() + "_log_error.txt"), strMessage);
+         file()->add_contents(appdata() / (file()->module().name() + "_log_error.txt"), strMessage);
 
       }
 
@@ -4952,7 +4952,7 @@ void application::setResourceName(::i32 iId, const ::scoped_string &scopedstrRes
 
       static ::i32 g_iCount = 0;
 
-      string strFile = directory()->appdata() / (file()->module().name() + "_log_error.txt");
+      string strFile = appdata() / (file()->module().name() + "_log_error.txt");
 
       g_iCount++;
 
@@ -5075,7 +5075,7 @@ void application::setResourceName(::i32 iId, const ::scoped_string &scopedstrRes
    void application::app_set(const ::scoped_string & scopedstrPath, const ::scoped_string & scopedstrValue)
    {
 
-      return m_papplication->sys_set(::file::path(m_strAppName) / scopedstrPath, scopedstrValue);
+      return m_pplatformapplication->sys_set(::file::path(m_strAppName) / scopedstrPath, scopedstrValue);
 
    }
 
@@ -5083,7 +5083,7 @@ void application::setResourceName(::i32 iId, const ::scoped_string &scopedstrRes
    string application::app_get(const ::scoped_string & scopedstrPath, const ::scoped_string & scopedstrDefault)
    {
 
-      return m_papplication->sys_get(::file::path(m_strAppName) / scopedstrPath, scopedstrDefault);
+      return m_pplatformapplication->sys_get(::file::path(m_strAppName) / scopedstrPath, scopedstrDefault);
 
    }
 
@@ -5121,27 +5121,27 @@ void application::setResourceName(::i32 iId, const ::scoped_string &scopedstrRes
    }
 
 
-   void application::register_application_as_spa_file_type_handler()
-   {
+   //void application::register_application_as_spa_file_type_handler()
+   //{
 
-      auto psystem = system();
+   //   auto psystem = system();
 
-      auto pnode = psystem->node();
+   //   auto pnode = psystem->node();
 
-      //auto bOk=
+   //   //auto bOk=
 
-      pnode->register_spa_file_type(m_strAppId);
+   //   pnode->register_spa_file_type(m_strAppId);
 
-      //if (!bOk)
-      //{
+   //   //if (!bOk)
+   //   //{
 
-      //   return false;
+   //   //   return false;
 
-      //}
+   //   //}
 
-      //return true;
+   //   //return true;
 
-   }
+   //}
 
 
 
@@ -5582,9 +5582,9 @@ void application::setResourceName(::i32 iId, const ::scoped_string &scopedstrRes
 
       ::file::path path2;
 
-      path1 = m_papplication->defer_process_matter_path(path1Param);
+      path1 = m_pplatformapplication->defer_process_matter_path(path1Param);
 
-      path2 = m_papplication->defer_process_matter_path(path2Param);
+      path2 = m_pplatformapplication->defer_process_matter_path(path2Param);
 
       path1 = path_system()->safe_get_real_path(path1);
 
@@ -6509,19 +6509,19 @@ void application::setResourceName(::i32 iId, const ::scoped_string &scopedstrRes
    //      if (is_system())
    //      {
 
-   //         pathDatabase = directory()->appdata() / "system.sqlite";
+   //         pathDatabase = application()->appdata() / "system.sqlite";
 
    //      }
    //      else if (is_session())
    //      {
 
-   //         pathDatabase = directory()->appdata() / "session.sqlite";
+   //         pathDatabase = application()->appdata() / "session.sqlite";
 
    //      }
    //      else
    //      {
 
-   //         pathDatabase = directory()->appdata() / "app.sqlite";
+   //         pathDatabase = application()->appdata() / "app.sqlite";
 
    //      }
 
@@ -6909,8 +6909,8 @@ void application::setResourceName(::i32 iId, const ::scoped_string &scopedstrRes
       string strLocale;
       string strSchema;
       information() << "update_appmatter(root=" << pathRoot << ", relative=" << scopedstrRelative << ", locale=" << scopedstrLocale << ", style=" << scopedstrStyle << ")";
-      ::file::path strRelative = ::file::path(pathRoot) / "_matter" / scopedstrRelative / get_locale_schema_dir(scopedstrLocale, scopedstrStyle) + ".zip";
-      ::file::path strFile = directory()->install() / strRelative;
+      ::file::path strRelative = ::file::path(pathRoot) / "_matter" / scopedstrRelative / path_system()->get_locale_schema_dir(scopedstrLocale, scopedstrStyle) + ".zip";
+      ::file::path strFile = local_appdata() /"_matter"/ strRelative;
       ::file::path strUrl(::e_path_url);
 
       if (node()->is_debug_build())
@@ -7354,83 +7354,83 @@ void application::setResourceName(::i32 iId, const ::scoped_string &scopedstrRes
    //}
 
 
-   void application::hotplugin_host_starter_start_sync(const ::scoped_string & scopedstrCommandLine, ::apex::application * papp, hotplugin::host * phost, hotplugin::plugin * pplugin)
-   {
-
-      {
-
-         auto pmutex = node()->get_install_mutex(this, node()->process_platform_name(), "");
-
-         if (pmutex->has_already_exists_flag())
-         {
-
-            //            output_error_message("Could not launch spa installer. It is already running.", ::user::e_message_box_ok);
-
-              // return -35;
-
-         }
-
-      }
-
-      string strValue;
-
-      if (get_command_line_parameter(strValue, scopedstrCommandLine, "enable_desktop_launch"))
-      {
-
-#ifdef UNIVERSAL_WINDOWS
-
-         //return -1;
-
-         return;
-
-#else
-
-         ::property_set set;
-
-         auto psystem = system();
-
-         auto pnode = psystem->node();
-
-         ::file::path pathApp;
-
-         ::file::path pathFolder;
-
-         string strPlatformName;
-
-         strPlatformName = node()->process_platform_name();
-
-         string strConfigurationName;
-
-         strConfigurationName = node()->process_configuration_name();
-
-         pathFolder = directory_system()->app_app(strPlatformName, strConfigurationName);
-
-         pathApp = pathFolder;
-
-         ::i32 iExitCode = 0;
-
-         return pnode->call_sync(pathApp, scopedstrCommandLine, pathFolder, e_display_normal, 2_minute, set, &iExitCode);
-
-#endif
-
-      }
-      else
-      {
-
-         return hotplugin_host_host_starter_start_sync(scopedstrCommandLine, this, nullptr);
-
-      }
-
-   }
-
-
-   void application::hotplugin_host_host_starter_start_sync(const ::scoped_string & scopedstrCommandLine, ::apex::application * papp, hotplugin::host * phost, hotplugin::plugin * pplugin)
-   {
-
-      ///return -1;
-
-   }
-
+//   void application::hotplugin_host_starter_start_sync(const ::scoped_string & scopedstrCommandLine, ::apex::application * papp, hotplugin::host * phost, hotplugin::plugin * pplugin)
+//   {
+//
+//      {
+//
+//         auto pmutex = node()->get_install_mutex(this, node()->process_platform_name(), "");
+//
+//         if (pmutex->has_already_exists_flag())
+//         {
+//
+//            //            output_error_message("Could not launch spa installer. It is already running.", ::user::e_message_box_ok);
+//
+//              // return -35;
+//
+//         }
+//
+//      }
+//
+//      string strValue;
+//
+//      if (get_command_line_parameter(strValue, scopedstrCommandLine, "enable_desktop_launch"))
+//      {
+//
+//#ifdef UNIVERSAL_WINDOWS
+//
+//         //return -1;
+//
+//         return;
+//
+//#else
+//
+//         ::property_set set;
+//
+//         auto psystem = system();
+//
+//         auto pnode = psystem->node();
+//
+//         ::file::path pathApp;
+//
+//         ::file::path pathFolder;
+//
+//         string strPlatformName;
+//
+//         strPlatformName = node()->process_platform_name();
+//
+//         string strConfigurationName;
+//
+//         strConfigurationName = node()->process_configuration_name();
+//
+//         pathFolder = directory_system()->app_app(strPlatformName, strConfigurationName);
+//
+//         pathApp = pathFolder;
+//
+//         ::i32 iExitCode = 0;
+//
+//         return pnode->call_sync(pathApp, scopedstrCommandLine, pathFolder, e_display_normal, 2_minute, set, &iExitCode);
+//
+//#endif
+//
+//      }
+//      else
+//      {
+//
+//         return hotplugin_host_host_starter_start_sync(scopedstrCommandLine, this, nullptr);
+//
+//      }
+//
+//   }
+//
+//
+//   void application::hotplugin_host_host_starter_start_sync(const ::scoped_string & scopedstrCommandLine, ::apex::application * papp, hotplugin::host * phost, hotplugin::plugin * pplugin)
+//   {
+//
+//      ///return -1;
+//
+//   }
+//
 
 
    //void application::handle(::topic * ptopic, ::handler_context * phandlercontext)
@@ -10628,6 +10628,8 @@ void application::setResourceName(::i32 iId, const ::scoped_string &scopedstrRes
          system()->defer_innate_ui();
          
          auto pdialog = createø < ::innate_ui::dialog>();
+
+         pdialog->set_dialog_style(::user::e_dialog_simple_non_resizable);
          
 #if defined(__REACTOS__)
          information() << "ABOUT_INNATE creating dialog";
@@ -10731,7 +10733,10 @@ void application::setResourceName(::i32 iId, const ::scoped_string &scopedstrRes
          pbuttonOperatingSystemInformation->set_callback_on_click(
             [this]()
             {
-               system()->show_operating_system_information_box(nullptr);
+               fork([this]()
+               {
+                  system()->show_operating_system_information_box(nullptr);
+               });
             });
 
          pbutton->set_callback_on_click(
@@ -10774,6 +10779,8 @@ void application::setResourceName(::i32 iId, const ::scoped_string &scopedstrRes
 
             auto pdialog = createø<::innate_ui::dialog>();
 
+            pdialog->set_dialog_style(::user::e_dialog_simple_non_resizable);
+
             pdialog->create();
 
             ::f32 max_width = (::f32) system()->acme_windowing()->acme_display()->get_main_screen_size().cx;
@@ -10792,19 +10799,28 @@ void application::setResourceName(::i32 iId, const ::scoped_string &scopedstrRes
 
             ::f32 y_icon = 30 * fWindowScale;
 
+            struct pending_icon
+            {
+               ::pointer<::innate_ui::still> m_pstill;
+               ::string m_strUrl;
+               ::i32_size m_size;
+            };
+            ::array<pending_icon> pendingIcons;
+
             ::i32 iIcon = 0;
             for (const auto & strIconUrl : straIconUrl)
             {
                if (strIconUrl.is_empty())
                   continue;
                auto iSize = iIcon == 0 ? 48 : 32;
+               ::i32_size sizeIcon{(::i32)(iSize * fWindowScale), (::i32)(iSize * fWindowScale)};
                try
                {
                   auto pstillIcon = createø<::innate_ui::still>();
                   pstillIcon->create_icon_still(pdialog);
-                  pstillIcon->set_size({iSize * fWindowScale, iSize * fWindowScale});
+                  pstillIcon->set_size(sizeIcon);
                   pstillIcon->set_position({(30 + 48 - iSize) * fWindowScale, y_icon});
-                  pstillIcon->set_icon_path(strIconUrl, {iSize * fWindowScale, iSize * fWindowScale});
+                  pendingIcons.add({pstillIcon, strIconUrl, sizeIcon});
                }
                catch (...)
                {
@@ -10869,6 +10885,31 @@ void application::setResourceName(::i32 iId, const ::scoped_string &scopedstrRes
                });
 
             pdialog->show_front(puseractivationtoken);
+
+            for (auto & pending : pendingIcons)
+            {
+               auto pstillIcon = pending.m_pstill;
+               auto strIconUrl = pending.m_strUrl;
+               auto sizeIcon = pending.m_size;
+               fork([this, pdialog, pstillIcon, strIconUrl, sizeIcon]()
+               {
+                  try
+                  {
+                     auto picon = innate_ui_icon(strIconUrl, sizeIcon);
+                     if (!picon) return;
+                     main_post([pdialog, pstillIcon, picon]()
+                     {
+                        if (pstillIcon)
+                        {
+                           pstillIcon->set_icon(picon);
+                        }
+                     });
+                  }
+                  catch (...)
+                  {
+                  }
+               });
+            }
 
          });
    }

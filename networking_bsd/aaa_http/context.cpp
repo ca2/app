@@ -515,16 +515,16 @@ namespace http
       //      else if(i == 1)
       //      {
       //         // telmico: no proxy
-      //         string str = file()->as_string(directory()->appdata() / "machine/proxy.xml");
+      //         string str = file()->as_string(pplatformapplication->appdata() / "machine/proxy.xml");
       //         if(str.has_character() && str.find("<") >= 0 && str.find(">") > 0)
       //         {
-      //            file()->copy(directory()->appdata()/ "proxy_original.xml", directory()->install()/ "proxy.xml", false);
+      //            file()->copy(pplatformapplication->appdata()/ "proxy_original.xml", directory()->install()/ "proxy.xml", false);
       //         }
-      //         if(file()->exists(directory()->appdata()/ "proxy.xml"))
+      //         if(file()->exists(pplatformapplication->appdata()/ "proxy.xml"))
       //         {
       //            try
       //            {
-      //               file()->del(directory()->appdata()/ "proxy.xml");
+      //               file()->del(pplatformapplication->appdata()/ "proxy.xml");
       //            }
       //            catch(...)
       //            {
@@ -534,20 +534,20 @@ namespace http
       //      else if(i == 2)
       //      {
       //         // telmico: original proxy configuration
-      //         if(file()->exists(directory()->appdata()/ "proxy_original.xml"))
+      //         if(file()->exists(pplatformapplication->appdata()/ "proxy_original.xml"))
       //         {
-      //            file()->copy(directory()->appdata()/ "proxy.xml", directory()->appdata()/"proxy_original.xml", false);
+      //            file()->copy(pplatformapplication->appdata()/ "proxy.xml", pplatformapplication->appdata()/"proxy_original.xml", false);
       //         }
       //      }
       //      else
       //      {
       //         // telmico: simple default proxy configuration : hostname=>proxy - try etc/hosts port=>80  - assume HTTP proxy
-      //         string str = file()->as_string(directory()->appdata()/"proxy.xml");
+      //         string str = file()->as_string(pplatformapplication->appdata()/"proxy.xml");
       //         if(str.has_character() && str.find("<") >= 0 && str.find(">") > 0)
       //         {
-      //            file()->copy(directory()->appdata()/"proxy_original.xml", directory()->appdata()/"proxy.xml", false);
+      //            file()->copy(pplatformapplication->appdata()/"proxy_original.xml", pplatformapplication->appdata()/"proxy.xml", false);
       //         }
-      //         file()->put_contents(directory()->appdata()/"proxy.xml", "proxy");
+      //         file()->put_contents(pplatformapplication->appdata()/"proxy.xml", "proxy");
       //      }
    }
 
@@ -555,7 +555,9 @@ namespace http
    void context::defer_auto_initialize_proxy_configuration()
    {
 
-      string strHost = file()->as_string(directory()->appdata() / "database\\text\\last_good_known_account_com.txt");
+      auto pplatformapplication = platform_application();
+
+      string strHost = file()->as_string(pplatformapplication->appdata() / "database\\text\\last_good_known_account_com.txt");
 
       string_array_base straRequestingServer;
 
@@ -838,7 +840,7 @@ namespace http
 
       //xml::document doc;
 
-      //::file::path pathProxyXml = directory()->appdata() / "proxy.xml";
+      //::file::path pathProxyXml = pplatformapplication->appdata() / "proxy.xml";
 
       //if (!file()->exists(pathProxyXml))
       //{
@@ -2908,9 +2910,9 @@ namespace http
 
    //   strSection.formatf("proxy_auth\\%s.%s", puser->m_strLogin.c_str(), "proxy_auth");
 
-   //   strUserNameFile = directory()->appdata() / strSection + "_1";
+   //   strUserNameFile = pplatformapplication->appdata() / strSection + "_1";
 
-   //   strPasswordFile = directory()->appdata() / strSection + "_2";
+   //   strPasswordFile = pplatformapplication->appdata() / strSection + "_2";
 
    //   bool bOk = true;
 
@@ -2964,9 +2966,9 @@ namespace http
 
    //   strSection.formatf("proxy_auth\\%s.%s", puser->m_strLogin.c_str(), "proxy_auth");
 
-   //   file()->del(directory()->appdata() / strSection + "_1");
+   //   file()->del(pplatformapplication->appdata() / strSection + "_1");
 
-   //   file()->del(directory()->appdata() / strSection + "_2");
+   //   file()->del(pplatformapplication->appdata() / strSection + "_2");
 
    //}
 

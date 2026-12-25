@@ -21,7 +21,7 @@ int main()
    ::acme::acme runtime;
    ::platform::system system;
    ::platform::application app;
-   app.m_papplication = &app;
+   app.m_pcontext = &app;
    app.m_psystem = &system;
    ::platform::node node;
    node.initialize(&app);

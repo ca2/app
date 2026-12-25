@@ -339,9 +339,9 @@ namespace gpu
       }
 
       auto pgpucontext = m_pgpurenderer->m_pgpucontext;
-      auto bMultisample = pgpucontext->m_papplication->m_gpu.m_bMultisample2.is_set();
+      auto bMultisample = pgpucontext->platform_application()->m_gpu.m_bMultisample2.is_set();
       auto iRequestedSampleCount = bMultisample
-         ? pgpucontext->m_papplication->m_gpu.m_iSampleCount
+         ? pgpucontext->platform_application()->m_gpu.m_iSampleCount
          : 1;
 
       auto sizeRaw = pgpucontext->m_sizeRaw;
@@ -682,10 +682,10 @@ namespace gpu
       //   m_pgpurenderer->m_pgpucontext->m_pgpucompositor != nullptr;
 
       auto bMultisample =
-         m_pgpurenderer->m_pgpucontext->m_papplication->m_gpu.m_bMultisample2;
+         m_pgpurenderer->m_pgpucontext->platform_application()->m_gpu.m_bMultisample2;
 
       auto iRequestedSampleCount = bMultisample
-         ? m_pgpurenderer->m_pgpucontext->m_papplication->m_gpu.m_iSampleCount
+         ? m_pgpurenderer->m_pgpucontext->platform_application()->m_gpu.m_iSampleCount
          : 1;
 
       if (bMultisample && iRequestedSampleCount < 2)

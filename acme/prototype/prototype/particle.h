@@ -108,13 +108,13 @@ class CLASS_DECL_ACME particle :
 public:
 
 
-   mutable ::platform::application *            m_papplication;
+   mutable ::platform::context *                m_pcontext;
    mutable ::particle_pointer                   m_pparticleSynchronization;
 
 
 //#if REFERENCING_DEBUGGING
    particle() : 
-      m_papplication(nullptr), 
+      m_pcontext(nullptr), 
       m_pparticleSynchronization(nullptr)
    {
    
@@ -135,7 +135,7 @@ public:
 
    particle(const ::particle & particle) :
       SIGNAL_HANDLER_BASE_COPY_CONSTRUCT(particle),
-      m_papplication(particle.m_papplication),
+      m_pcontext(particle.m_pcontext),
       m_pparticleSynchronization(particle.m_pparticleSynchronization)
    {
 
@@ -269,7 +269,7 @@ public:
    //::os_context * os_context() const;
 
 
-   //::apex::application * apexapplication()  const;
+   ::platform::application * platform_application()  const;
 
 
    ::directory_context * directory() const;

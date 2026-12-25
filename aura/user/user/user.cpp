@@ -540,7 +540,7 @@ namespace user
 
       //xml::document docUser;
 
-      //string strUser = file()->as_string(directory()->appdata()/"langstyle_settings.xml");
+      //string strUser = file()->as_string(application()->appdata()/"langstyle_settings.xml");
 
       //string strLangUser;
 

@@ -410,20 +410,20 @@ void apex_application_layer::setResourceName(::i32 iId
    //virtual ::user::interaction * user_interaction_from_oswindow(::windowing::window * pwindow){}
 
 
-   void apex_application_layer::hotplugin_host_starter_start_sync(const ::scoped_string & scopedstrCommandLine,
-                                                                  ::apex::application* papp,
-                                                                  hotplugin::host* phost,
-                                                                  hotplugin::plugin* pplugin)
-   {
-   }
+   //void apex_application_layer::hotplugin_host_starter_start_sync(const ::scoped_string & scopedstrCommandLine,
+   //                                                               ::apex::application* papp,
+   //                                                               hotplugin::host* phost,
+   //                                                               hotplugin::plugin* pplugin)
+   //{
+   //}
 
 
-   void apex_application_layer::hotplugin_host_host_starter_start_sync(const ::scoped_string & scopedstrCommandLine,
-                                                                       ::apex::application* papp,
-                                                                       hotplugin::host* phost,
-                                                                       hotplugin::plugin* pplugin)
-   {
-   }
+   //void apex_application_layer::hotplugin_host_host_starter_start_sync(const ::scoped_string & scopedstrCommandLine,
+   //                                                                    ::apex::application* papp,
+   //                                                                    hotplugin::host* phost,
+   //                                                                    hotplugin::plugin* pplugin)
+   //{
+   //}
 
 
    //bool apex_application_layer::is_local_data() override{}
@@ -1088,9 +1088,9 @@ void apex_application_layer::setResourceName(::i32 iId
    }
 
 
-   void apex_application_layer::register_application_as_spa_file_type_handler()
-   {
-   }
+   //void apex_application_layer::register_application_as_spa_file_type_handler()
+   //{
+   //}
 
 
    //bool apex_application_layer::low_is_app_app_admin_running(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration){}

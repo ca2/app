@@ -24,8 +24,8 @@ namespace secure_store
 
    protected:
       string marker();
-      string_array_base inventory();
-      bool request(const string & path, bool direct, string & output);
+      string_array_base inventory(const ::scoped_string & phase);
+      bool request(const string & path, bool direct, string & output, ::i32 & httpStatus);
       bool verify(const string_array_base & entries, bool direct);
       bool commit(const ::file::path & path, const string & value);
       bool publish();

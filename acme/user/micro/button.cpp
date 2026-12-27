@@ -86,7 +86,7 @@ namespace micro
       pgraphicscontext->set_brush(bPressed ? micro_theme()->m_pbrushButtonPressedText
          : m_bHover ? micro_theme()->m_pbrushButtonHoverText : micro_theme()->m_pbrushText);
       
-      pgraphicscontext->set_font(micro_theme()->m_pwritetextfont);
+      pgraphicscontext->set_font(micro_theme()->m_pnanographicsfont);
       
       pgraphicscontext->draw_text123(
          m_strText,

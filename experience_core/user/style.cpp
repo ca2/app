@@ -51,14 +51,14 @@ namespace experience_core
 
       ::berg::style::on_initialize_particle();
 
-      if (::is_null(m_pwritetextfont))
+      if (::is_null(m_pwritetextfontUserStyle))
       {
 
-         constructø(m_pwritetextfont);
+         constructø(m_pwritetextfontUserStyle);
 
          //auto pnode = node();
 
-         m_pwritetextfont->create_font(e_font_sans_ui, 12_pt, e_font_weight_normal);
+         m_pwritetextfontUserStyle->create_font(e_font_sans_ui, 12_pt, e_font_weight_normal);
 
       }
 

@@ -154,7 +154,7 @@ namespace micro
 
       ///::cast < ::message_box_payload > pmessageboxpayload = m_pdialog;
       pgraphicscontext->set_brush(micro_theme()->m_pbrushText);
-      pgraphicscontext->set_font(micro_theme()->m_pwritetextfont);
+      pgraphicscontext->set_font(micro_theme()->m_pnanographicsfont);
 
       ::string strMessage = get_message();
       information("micro::message_box::on_draw message length={} text={}", strMessage.length(), strMessage);

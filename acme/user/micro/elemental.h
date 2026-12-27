@@ -361,6 +361,7 @@ namespace micro
       virtual void on_character(::user::key * pkey);
       virtual void on_key_down(::user::key * pkey);
       virtual void on_key_up(::user::key * pkey);
+      virtual void on_mouse_wheel(::i32 iDelta, const ::i32_point & pointHost);
       virtual void on_create();
 
       //virtual LRESULT window_procedure(UINT message, WPARAM wparam, LPARAM lparam);

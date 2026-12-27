@@ -71,7 +71,7 @@ namespace user
       if(pwritetext)
       {
 
-         m_pwritetextfont = pwritetext->font(e_font_sans_ui, 12_pt);
+         m_pwritetextfontUserStyle = pwritetext->font(e_font_sans_ui, 12_pt);
          
       }
 
@@ -87,7 +87,7 @@ namespace user
       m_puserstyleComposite.release();
       m_pfactory.release();
 
-      m_pwritetextfont.release();
+      m_pwritetextfontUserStyle.release();
       m_pfontMenu.release();
       m_pfontButton.release();
       m_pfontList.release();
@@ -1735,10 +1735,10 @@ namespace user
 
       }
 
-      if(m_pwritetextfont)
+      if(m_pwritetextfontUserStyle)
       {
 
-         return m_pwritetextfont;
+         return m_pwritetextfontUserStyle;
 
       }
 

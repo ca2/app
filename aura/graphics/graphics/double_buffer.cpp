@@ -187,7 +187,16 @@ namespace graphics
    buffer_item * double_buffer_graphics::get_buffer_item()
    {
 
-      return m_bufferitema[get_buffer_index()];
+      auto iBuffer = get_buffer_index();
+
+      if (iBuffer < 0 || iBuffer >= m_bufferitema.size())
+      {
+
+         return nullptr;
+
+      }
+
+      return m_bufferitema[iBuffer];
 
    }
 
@@ -211,7 +220,16 @@ namespace graphics
    buffer_item * double_buffer_graphics::get_screen_item()
    {
 
-      return m_bufferitema[get_screen_index()];
+      auto iScreen = get_screen_index();
+
+      if (iScreen < 0 || iScreen >= m_bufferitema.size())
+      {
+
+         return nullptr;
+
+      }
+
+      return m_bufferitema[iScreen];
 
    }
 
@@ -296,6 +314,8 @@ namespace graphics
       if (is_single_buffer_mode())
       {
 
+         _synchronous_lock sl(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
          auto pbufferitem = get_buffer_item();
 
          if (pbufferitem)
@@ -320,9 +340,22 @@ namespace graphics
 
       _synchronous_lock sl(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      _synchronous_lock slBuffer(get_buffer_item()->m_pmutex, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      ::pointer<buffer_item> pitemBuffer = get_buffer_item();
+      ::pointer<buffer_item> pitemScreen = get_screen_item();
 
-      _synchronous_lock slScreen(get_screen_item()->m_pmutex, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      if (!pitemBuffer || !pitemScreen || !pitemBuffer->m_pmutex || !pitemScreen->m_pmutex)
+      {
+
+         return false;
+
+      }
+
+      auto pmutexBuffer = pitemBuffer->m_pmutex;
+      auto pmutexScreen = pitemScreen->m_pmutex;
+
+      _synchronous_lock slBuffer(pmutexBuffer, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+      _synchronous_lock slScreen(pmutexScreen, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       if (m_iCurrentBuffer == 0)
       {
@@ -418,16 +451,25 @@ namespace graphics
 
       _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-      auto pitemScreen = get_screen_item();
+      ::pointer<buffer_item> pitemScreen = get_screen_item();
 
-      _synchronous_lock synchronouslockScreen(pitemScreen->m_pmutex, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+      if (!pitemScreen || !pitemScreen->m_pmutex)
+      {
+
+         return;
+
+      }
+
+      auto pmutexScreen = pitemScreen->m_pmutex;
+
+      _synchronous_lock synchronouslockScreen(pmutexScreen, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
       synchronouslock.unlock();
 
       if (!pitemScreen->m_pimageBufferItem.ok())
       {
 
-         if (!m_papplication->use_gpu_swap_chain())
+         if (!platform_application()->use_gpu_swap_chain())
          {
 
             warning() << "pitemScreen->m_pimage2 not ok!";
@@ -444,7 +486,7 @@ namespace graphics
       // native CPU-image path here can force a full GPU readback only to have
       // its buffer rejected by the external presentation owner. Bitmap-source
       // publication remains in the completed-buffer swap path.
-      if (!m_papplication->use_gpu_swap_chain())
+      if (!platform_application()->use_gpu_swap_chain())
          on_update_screen(pitemScreen);
 
       m_pwindow->record_output_frame();

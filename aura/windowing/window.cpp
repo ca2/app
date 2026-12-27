@@ -290,6 +290,13 @@ namespace windowing
 
       m_pgraphicsgraphics.release();
 
+      if (m_pgraphicsthread)
+      {
+
+         m_pgraphicsthread->set_finish();
+
+      }
+
       m_pgraphicsthread.release();
 
       //this->windowing().release();
@@ -922,6 +929,8 @@ namespace windowing
 
          install_message_routing(user_interaction());
 
+         absorb_pending_graphical_output_purposes(false);
+
       }
 
       auto pwindowing = (::windowing::windowing *)system()->windowing();
@@ -948,6 +957,8 @@ namespace windowing
             //on_create_window();
 
          });
+
+      on_after_native_create_window();
 
       //}
       //catch (::exception& e)
@@ -1025,6 +1036,12 @@ namespace windowing
    //}
 
 
+   void window::on_after_native_create_window()
+   {
+
+   }
+
+
    void window::on_finished_window_creation()
    {
 
@@ -1032,10 +1049,10 @@ namespace windowing
 
       // Graphics initialization belongs to the common lifecycle, not native backends.
       // Existing toolkit backends may already have attached graphics during creation.
-      if (puserinteraction && puserinteraction->is_graphical() && m_papplication->is_using_gpu()
+      if (puserinteraction && puserinteraction->is_graphical() && platform_application()->is_using_gpu()
          && !m_papexgpuwindowattachment)
       {
-         m_papplication->get_gpu_approach()->gpu_on_create_window(this);
+         platform_application()->get_gpu_approach()->gpu_on_create_window(this);
       }
 
 
@@ -1343,6 +1360,20 @@ namespace windowing
       {
 
          informationf("main_frame windowing::window::destroy_window");
+
+      }
+
+      if (!has_destroying_flag())
+      {
+
+         set_flag(e_flag_destroying);
+
+      }
+
+      if (m_pgraphicsthread)
+      {
+
+         m_pgraphicsthread->set_finish();
 
       }
 
@@ -3639,13 +3670,10 @@ namespace windowing
       {
 
          ::windowing::cursor * pcursor = nullptr;
+         auto puserinteraction = user_interaction();
 
          //if(::is_set(pimpl))
          {
-
-            __check_refdbg;
-
-            auto puserinteraction = user_interaction();
 
             __check_refdbg;
 
@@ -3668,6 +3696,17 @@ namespace windowing
             __check_refdbg;
 
             pcursor = get_mouse_cursor();
+
+            // The window manager can finish a native move without delivering a button-up.
+            if (puserinteraction && puserinteraction->m_bEnableDragClient
+                && pcursor && pcursor->m_ecursor == e_cursor_move
+                && (pmouse->m_eusermessage == ::user::e_message_mouse_move
+                    || pmouse->m_eusermessage == ::user::e_message_left_button_up))
+            {
+
+               pcursor = windowing()->get_cursor(e_cursor_arrow);
+
+            }
 
             __check_refdbg;
 
@@ -5039,7 +5078,9 @@ namespace windowing
    ::color::color window::screen_pixel(::i32 x, ::i32 y)
    {
 
-      if (::is_null(m_pgraphicsgraphics))
+      auto pgraphicsgraphics = m_pgraphicsgraphics;
+
+      if (::is_null(pgraphicsgraphics))
       {
 
          return color::transparent;
@@ -5050,7 +5091,33 @@ namespace windowing
 
       //information() << "screen_pixel window().origin() : " << origin;
 
-      auto ppixmapBufferItem = m_pgraphicsgraphics->get_screen_item()->m_pimageBufferItem->map();
+      _synchronous_lock lockGraphics(pgraphicsgraphics->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+      ::pointer<::graphics::buffer_item> pitemScreen = pgraphicsgraphics->get_screen_item();
+
+      if (!pitemScreen || !pitemScreen->m_pmutex)
+      {
+
+         return color::transparent;
+
+      }
+
+      auto pmutexScreen = pitemScreen->m_pmutex;
+
+      _synchronous_lock lockScreen(pmutexScreen, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+      lockGraphics.unlock();
+
+      auto pimageScreen = pitemScreen->m_pimageBufferItem;
+
+      if (!pimageScreen.ok())
+      {
+
+         return color::transparent;
+
+      }
+
+      auto ppixmapBufferItem = pimageScreen->map(::image::e_map_read_only);
 
       return ppixmapBufferItem->pixel(x - origin.x, y - origin.y);
 
@@ -5485,6 +5552,136 @@ namespace windowing
                pparticleGraphicalOutputPurposeOriginator;
 
          });
+
+   }
+
+
+   bool window::absorb_graphical_output_purposes(::pointer_array<::graphics::output_purpose> && outputpurposea, bool bRedrawIfChanged)
+   {
+
+      if (outputpurposea.is_empty())
+      {
+
+         return false;
+
+      }
+
+      bool bAbsorbedAny = false;
+      bool bNeedRedraw = false;
+
+      {
+
+         _synchronous_lock synchronouslock(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+         bool bHadGraphicalOutputPurpose = m_graphicaloutputpurposea.has_element();
+         bool bHadFpsGraphicalOutputPurpose = false;
+
+         for (auto & ppurpose : m_graphicaloutputpurposea)
+         {
+
+            if (ppurpose && ppurpose->m_egraphicsoutputpurpose & ::graphics::e_output_purpose_fps)
+            {
+
+               bHadFpsGraphicalOutputPurpose = true;
+
+               break;
+
+            }
+
+         }
+
+         for (auto & poutputpurpose : outputpurposea)
+         {
+
+            if (::is_null(poutputpurpose)
+               || poutputpurpose->m_egraphicsoutputpurpose == ::graphics::e_output_purpose_none)
+            {
+
+               continue;
+
+            }
+
+            if (auto pparticleOriginator = poutputpurpose->get_graphical_output_purpose_originator())
+            {
+
+               m_graphicaloutputpurposea.predicate_erase([pparticleOriginator](auto & ppurpose)
+                  {
+
+                     return ppurpose && ppurpose->get_graphical_output_purpose_originator() == pparticleOriginator;
+
+                  });
+
+            }
+
+            m_graphicaloutputpurposea.add_unique(poutputpurpose);
+
+            bAbsorbedAny = true;
+
+         }
+
+         if (bRedrawIfChanged && bAbsorbedAny)
+         {
+
+            bool bHasGraphicalOutputPurpose = m_graphicaloutputpurposea.has_element();
+            bool bHasFpsGraphicalOutputPurpose = false;
+
+            for (auto & ppurpose : m_graphicaloutputpurposea)
+            {
+
+               if (ppurpose && ppurpose->m_egraphicsoutputpurpose & ::graphics::e_output_purpose_fps)
+               {
+
+                  bHasFpsGraphicalOutputPurpose = true;
+
+                  break;
+
+               }
+
+            }
+
+            bNeedRedraw = (bHasGraphicalOutputPurpose && !bHadGraphicalOutputPurpose)
+               || (bHasFpsGraphicalOutputPurpose && !bHadFpsGraphicalOutputPurpose);
+
+         }
+
+      }
+
+      if (bNeedRedraw && user_interaction())
+      {
+
+         user_interaction()->set_need_redraw();
+
+         user_interaction()->post_redraw();
+
+      }
+
+      return bAbsorbedAny;
+
+   }
+
+
+   bool window::absorb_pending_graphical_output_purposes(bool bRedrawIfChanged)
+   {
+
+      auto puserinteraction = user_interaction();
+
+      if (::is_null(puserinteraction))
+      {
+
+         return false;
+
+      }
+
+      auto pusersystem = puserinteraction->m_pusersystem;
+
+      if (::is_null(pusersystem))
+      {
+
+         return false;
+
+      }
+
+      return absorb_graphical_output_purposes(pusersystem->take_graphical_output_purposes(), bRedrawIfChanged);
 
    }
 
@@ -9179,19 +9376,21 @@ namespace windowing
 
       auto pusersystem = user_interaction()->m_pusersystem;
 
+      bool bNeedInitialRedraw = false;
+
       if (pusersystem)
       {
 
          add(pusersystem->m_prequest);
 
-         for (auto & poutputpurpose : pusersystem->m_graphicsoutputpurposea)
-         {
+         absorb_pending_graphical_output_purposes(false);
 
-            information() << "adding graphical output_purpose from user::system";
+         bNeedInitialRedraw = true;
 
-            add(poutputpurpose);
+      }
 
-         }
+      if (bNeedInitialRedraw || has_graphical_output_purpose())
+      {
 
          user_interaction()->set_need_redraw();
 
@@ -12071,6 +12270,20 @@ namespace windowing
 
       }
 
+      if (has_finishing_flag() || has_destroying_flag())
+      {
+
+         return;
+
+      }
+
+      if (auto puiCheck = user_interaction(); !puiCheck || puiCheck->has_finishing_flag() || puiCheck->has_destroying_flag())
+      {
+
+         return;
+
+      }
+
       m_bDoingGraphics = true;
 
       at_end_of_scope
@@ -12184,10 +12397,19 @@ namespace windowing
 
                      pbufferitem = pgraphicsgraphics->get_buffer_item();
 
+                     if (!pbufferitem || !pbufferitem->m_pmutex)
+                     {
+
+                        return;
+
+                     }
+
+                     auto pmutexBufferItem = pbufferitem->m_pmutex;
+
                      // Match presentation's lock order: graphics, buffer item, backend.
                      // Declare this before the lease so the lease is released before
                      // Qt can map the shared image, including on early returns.
-                     _synchronous_lock slBufferItem(pbufferitem->m_pmutex, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+                     _synchronous_lock slBufferItem(pmutexBufferItem, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
 #if FPS_DEBUG
                      // Discard any trace belonging to the previous use of this buffer.
@@ -12491,7 +12713,7 @@ namespace windowing
                }
 
 #ifdef WINDOWS_DESKTOP
-               if (m_papplication->use_gpu_swap_chain())
+               if (platform_application()->use_gpu_swap_chain())
                {
 
                   // Swap-chain presentation bypasses the software buffer's
@@ -12502,14 +12724,34 @@ namespace windowing
                }
 #endif
 
-               bool bPresentFrame;
+               bool bPresentFrame = false;
 
                {
 
+                  ::pointer<::graphics::buffer_item> pitemScreen;
+                  ::mutex_pointer pmutexScreen;
+
+                  {
+
+                     _synchronous_lock slGraphics(pgraphicsgraphics->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
+                     pitemScreen = pgraphicsgraphics->get_screen_item();
+
+                     if (!pitemScreen || !pitemScreen->m_pmutex)
+                     {
+
+                        return;
+
+                     }
+
+                     pmutexScreen = pitemScreen->m_pmutex;
+
+                  }
+
+                  _synchronous_lock slScreen(pmutexScreen, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+
                   synchronous_lock synchronouslockBufferSizeAndPosition(
                      m_pmutexBufferSizeAndPosition, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
-
-                  auto pitemScreen = pgraphicsgraphics->get_screen_item();
 
                   auto rectangleFrame = ::i32_rectangle(
                      pitemScreen->m_pointBufferItemWindow,

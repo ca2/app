@@ -107,7 +107,7 @@ namespace userex
 
       m_atomaHandledCommands.append(m_pimpacthosthost->m_idaHandledImpacts);
 
-      ::cast<::berg::application> pbergapplication = m_papplication;
+      ::cast<::berg::application> pbergapplication = platform_application();
 
       if (pbergapplication->impact_system("main") != nullptr)
       {
@@ -313,7 +313,7 @@ namespace userex
             {
                ::pointer<simple_frame_window> pframewindowTab;
 
-               ::cast<::berg::application> pbergapplication = m_papplication;
+               ::cast<::berg::application> pbergapplication = platform_application();
 
                if (pbergapplication->impact_system("main") != nullptr)
                {
@@ -340,7 +340,7 @@ namespace userex
 
                   pframewindow->on_frame_position();
 
-                  ::cast<::berg::application> pbergapplication = m_papplication;
+                  ::cast<::berg::application> pbergapplication = platform_application();
 
                   if (pbergapplication->impact_system("main") != nullptr)
                   {
@@ -406,7 +406,7 @@ namespace userex
    ::pointer<::userex::pane_tab_impact> impact_host::get_pane_tab_impact()
    {
 
-      ::cast<::berg::application> pbergapplication = m_papplication;
+      ::cast<::berg::application> pbergapplication = platform_application();
 
       // if (!pbergapplication->impact_system("main"))
       //{
@@ -732,13 +732,13 @@ namespace userex
 
       ::atom atom = atomImpactId;
 
-      auto pcontext = m_papplication;
+      auto pcontext = m_pcontext;
       
-      auto psession = pcontext->m_psession;
+      auto psession = pcontext->m_pplatformsession;
       
       auto puser = psession->m_puser;
 
-      ::cast<::berg::application> pbergapplication = m_papplication;
+      ::cast<::berg::application> pbergapplication = platform_application();
 
       ::user::impact_system * pimpactsystem = pbergapplication->impact_system(atomImpactId);
 
@@ -833,9 +833,9 @@ namespace userex
 
       pdatabaseclient->datastream()->set("frame::" + atomImpactId + ".visible", bShow);
 
-      auto pcontext = m_papplication;
+      auto pcontext = m_pcontext;
       
-      auto psession = pcontext->m_psession;
+      auto psession = pcontext->m_pplatformsession;
       
       auto puser = psession->m_puser;
 

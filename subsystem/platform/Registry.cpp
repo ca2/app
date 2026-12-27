@@ -51,7 +51,9 @@ namespace subsystem
       if (!m_pregistry)
       {
 
-         auto pathRegistry = directory()->appdata() / "registry.network_payload";
+         auto pplatformapplication = platform_application();
+
+         auto pathRegistry = pplatformapplication->appdata() / "registry.network_payload";
 
          m_pregistry = ::platform::registry::create_from_file(pathRegistry);
 

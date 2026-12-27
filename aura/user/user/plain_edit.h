@@ -482,6 +482,8 @@ namespace user
 
 
       virtual void on_set_keyboard_focus() override;
+      void on_restore_keyboard_focus();
+      void update_keyboard_focus(bool select_all);
       virtual void on_kill_keyboard_focus() override;
 
 
@@ -558,6 +560,8 @@ namespace user
       //virtual void get_text(string & str, ::collection::index iBeg, ::collection::index iEnd) override;
       virtual void get_text(string &str, ::collection::index iBeg = 0, ::collection::index iEnd = -1,
                             ::collection::index *piBeg = nullptr, ::collection::index *piEnd = nullptr, ::string * pstrWithDataPacks = nullptr) const;
+      void read_edit_text(::string & text, character_count start, character_count end) const;
+      bool expand_data_pack_range(const ::string & text, character_count & start, character_count & end) const;
 
       //void get_text_selection(character_count &iSelStart, character_count &iSelEnd) override;
       //void get_text_selection(character_count & iSelStart, character_count & iSelEnd);

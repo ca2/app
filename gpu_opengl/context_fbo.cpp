@@ -85,7 +85,7 @@ void context_fbo::run()
       this->post([this, size]()
                  {
          
-         auto pgpuapproach = m_papplication->get_gpu_approach();
+         auto pgpuapproach = platform_application()->get_gpu_approach();
          
          //::pointer<opengl>popengl = pgpuapproach;
          

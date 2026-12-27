@@ -75,10 +75,10 @@ int main()
    test_system runtime;
    runtime.m_directories = ::pointer<test_directories>(allocate_t{});
    ::pointer<test_app> app(allocate_t{});
-   app->m_papplication = app;
+   app->m_pcontext = app;
    app->m_files = ::pointer<test_files>(allocate_t{});
    ::folder_google_drive::folder drive;
-   drive.m_papplication = app;
+   drive.m_pcontext = app;
    drive.m_pathMetadata = "metadata";
    drive.defer_create_synchronization();
    ::pointer<recording_api> api(allocate_t{});

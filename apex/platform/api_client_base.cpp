@@ -36,7 +36,7 @@ api_client_base::~api_client_base()
    if (m_pathFolder.is_empty())
    {
 
-      m_pathFolder = directory()->appdata() / "api" / scopedstrImplementation / scopedstrService;
+      m_pathFolder = application()->appdata() / "api" / scopedstrImplementation / scopedstrService;
 
    }
 
@@ -87,7 +87,7 @@ api_client_base::~api_client_base()
    if (m_pathFolder.is_empty())
    {
 
-      m_pathFolder = directory()->appdata() / "api" / scopedstrImplementation / scopedstrService;
+      m_pathFolder = application()->appdata() / "api" / scopedstrImplementation / scopedstrService;
 
    }
 

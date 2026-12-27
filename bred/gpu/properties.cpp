@@ -24,9 +24,9 @@ namespace gpu
 	void properties_reference::_set_matrix4(const ::floating_matrix4 &matrix4)
    {
 
-      ::cast<::gpu::approach> pgpuapproach = system()->m_papplication->get_gpu_approach();
+      ::cast<::gpu::approach> pgpuapproach = system()->platform_application()->get_gpu_approach();
 
-		auto pacmeuserinteractionMain = system()->m_papplication->main_acme_user_interaction();
+		auto pacmeuserinteractionMain = system()->platform_application()->main_acme_user_interaction();
 
       ::cast < ::windowing::window > pwindow = pacmeuserinteractionMain->m_pacmewindowingwindow;
       

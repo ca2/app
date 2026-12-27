@@ -1060,7 +1060,7 @@ void simple_frame_window::on_message_create(::message::message * pmessage)
 
          //#if !defined(APPLE_IOS) && !defined(__ANDROID__)
 
-         if (m_pimpactsystem->id().has_character())
+         if (::is_set(m_pimpactsystem) && m_pimpactsystem->id().has_character())
          {
 
             ::file::path pathFrameJson = "matter://" + m_pimpactsystem->id() + "/frame.network_payload";
@@ -1185,63 +1185,90 @@ void simple_frame_window::on_message_create(::message::message * pmessage)
 
          information() << "simple_frame_window::on_message_create m_bDefaultNotifyIcon";
 
-         user_send([this]()
+         ::pointer<simple_frame_window> hold(this);
+
+         user_post([this, hold]()
                         {
 
-                          //auto papp = get_app();
-                     //auto psystem = system();
-
-                     //auto estatus =
-
-                          information() << "simple_frame_window::on_message_create default notify icon starting user thread";
-
-                          try
+                           if (has_destroying_flag() || has_finishing_flag())
                            {
 
-
-                              defer_constructø(m_pnotifyicon);
-
-                           }
-                           catch(::exception &)
-                           {
-
-                              information() << "simple_frame_window::on_message_create Failed to create notify icon (1)!";
-
-                              enable_default_notification_icon(false);
-
-                              m_pnotifyicon.release();
-
-                           }
-                           catch(...)
-                           {
-
-                              information() << "simple_frame_window::on_message_create Failed to create notify icon!";
-
-                              enable_default_notification_icon(false);
-
-                              m_pnotifyicon.release();
+                              return;
 
                            }
 
-                          //if (estatus.succeeded())
-                          if(m_pnotifyicon)
-                          {
+                           //auto papp = get_app();
+                      //auto psystem = system();
 
-                             //m_pnotifyicon->m_puserinteraction = this;
+                      //auto estatus =
 
-                             auto pmenu = m_pnotifyicon->menu();
+                           information() << "simple_frame_window::on_message_create default notify icon starting user thread";
 
-                             pmenu->m_iCurrentLayoutItemIndex = 0;
+                           try
+                            {
 
-                             on_update_notify_icon_menu(pmenu);
 
-                             post_message(::user::e_message_update_notify_icon);
+                               defer_constructø(m_pnotifyicon);
 
-                          }
+                            }
+                            catch(::exception &)
+                            {
 
-                        });
+                               information() << "simple_frame_window::on_message_create Failed to create notify icon (1)!";
 
-   }
+                               enable_default_notification_icon(false);
+
+                               m_pnotifyicon.release();
+
+                               show_task(true);
+
+                               if (m_pframe && m_pframe->get_control_box())
+                               {
+
+                                  m_pframe->get_control_box()->set_need_layout();
+
+                               }
+
+                            }
+                            catch(...)
+                            {
+
+                               information() << "simple_frame_window::on_message_create Failed to create notify icon!";
+
+                               enable_default_notification_icon(false);
+
+                               m_pnotifyicon.release();
+
+                               show_task(true);
+
+                               if (m_pframe && m_pframe->get_control_box())
+                               {
+
+                                  m_pframe->get_control_box()->set_need_layout();
+
+                               }
+
+                            }
+
+                           //if (estatus.succeeded())
+                           if(m_pnotifyicon)
+                           {
+
+                              //m_pnotifyicon->m_puserinteraction = this;
+
+                              auto pmenu = m_pnotifyicon->menu();
+
+                              pmenu->m_iCurrentLayoutItemIndex = 0;
+
+                              on_update_notify_icon_menu(pmenu);
+
+                              post_message(::user::e_message_update_notify_icon);
+
+                           }
+
+                         });
+
+    }
 
    //}
 
@@ -3252,6 +3279,15 @@ void simple_frame_window::defer_create_notification_icon()
 
             }
 
+            show_task(true);
+
+            if (m_pframe && m_pframe->get_control_box())
+            {
+
+               m_pframe->get_control_box()->set_need_layout();
+
+            }
+
             informationf("Could not alocate m_piconNotify");
 
             return;
@@ -3279,6 +3315,24 @@ void simple_frame_window::defer_create_notification_icon()
             m_pnotifyicon.release();
 
             m_piconNotify.release();
+
+            show_task(true);
+
+            if (m_pframe && m_pframe->get_control_box())
+            {
+
+               m_pframe->get_control_box()->set_need_layout();
+
+            }
+
+            if (!is_window_visible())
+            {
+
+               display(e_display_normal);
+               set_need_redraw();
+               post_redraw();
+
+            }
 
          }
          //if (!)
@@ -4337,7 +4391,7 @@ void simple_frame_window::on_create_bars()
 
    //}
 
-   if (m_bToolbar)
+   if (m_bToolbar && ::is_set(m_pimpactsystem))
    {
 
       ::atom atom = m_pimpactsystem->id();

@@ -163,6 +163,15 @@ namespace sockets
          else
          {
 
+            // Queued sockets have no worker to observe a peer disconnect.
+            if (m_socketqueuePending.get_count() >= m_iMaximumWorkerCount)
+            {
+
+               lock.unlock();
+               close_and_release_socket(psocketHold);
+               return true;
+            }
+
             m_socketqueuePending.add_tail(::transfer(psocketHold));
 
             return true;
@@ -189,7 +198,8 @@ namespace sockets
 
             m_iWorkerCount--;
 
-            if (m_iWorkerCount > 0 && !m_bShuttingDown)
+            if (m_iWorkerCount > 0 && !m_bShuttingDown
+                && m_socketqueuePending.get_count() < m_iMaximumWorkerCount)
             {
 
                m_socketqueuePending.add_tail(::transfer(psocketHold));
@@ -291,7 +301,8 @@ namespace sockets
 
             }
 
-            if (psocketFallback && m_iWorkerCount > 0 && !m_bShuttingDown)
+            if (psocketFallback && m_iWorkerCount > 0 && !m_bShuttingDown
+                && m_socketqueuePending.get_count() < m_iMaximumWorkerCount)
             {
 
                m_socketqueuePending.add_tail(::transfer(psocketFallback));

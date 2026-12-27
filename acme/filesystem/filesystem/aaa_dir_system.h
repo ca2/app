@@ -45,7 +45,7 @@ public:
 
    void finalize() override;
 
-   virtual ::file::path compute_default_app_data_path();
+   virtual ::file::path compute_application_home();
 
 
 };

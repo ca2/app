@@ -37,8 +37,9 @@ namespace platform
    {
 
 
-      m_psystem = ::system();
-      m_psession = nullptr;
+      m_pcontext = this;
+      m_pplatformsystem = ::system();
+      m_pplatformsession = nullptr;
       //m_pplatform = nullptr;
 
       //m_papplication = this;
@@ -47,7 +48,7 @@ namespace platform
       //m_pauracontext = nullptr;
 
 
-      m_papplication = nullptr;
+      m_pplatformapplication = nullptr;
       //m_psession = nullptr;
       //m_psystem = nullptr;
       //m_pnode = nullptr;
@@ -69,9 +70,9 @@ namespace platform
       //m_pauracontext = nullptr;
 
 
-      m_papplication = nullptr;
+      m_pplatformapplication = nullptr;
       //m_psession = nullptr;
-      m_psystem = nullptr;
+      m_pplatformsystem = nullptr;
       //m_pnode = nullptr;
 
 
@@ -126,17 +127,17 @@ namespace platform
       //
       // }
 
-      if (!m_psession)
+      if (!m_pplatformsession)
       {
 
-         m_psession = m_psystem->m_psession;
+         m_pplatformsession = m_pplatformsystem->session();
 
       }
 
-      if (!m_papplication)
+      if (!m_pplatformapplication)
       {
 
-         m_papplication = m_psystem->m_papplication;
+         m_pplatformapplication = m_pplatformsystem->platform_application();
 
       }
 
@@ -793,40 +794,128 @@ namespace platform
 
    ::file::path context::__defer_process_path(::file::path path)
    {
-      // cloud-app:// addresses this application's directory under the selected
-      // cloud root. Keep provider selection centralized in directory_system.
-      if (path.case_insensitive_begins("cloud-app://")
-         || path.case_insensitive_begins("cloud-app:/"))
+
+
+      // app-data: addresses this application's local data folder (e.g. appdata/roaming/MyAppName).
+      if (path.case_insensitive_begins("app-data://")
+         || path.case_insensitive_begins("app-data:/"))
       {
-         auto pathCloudAppOriginal = path;
-         if (!path.case_insensitive_begins_eat("cloud-app://"))
+
+         auto pathAppDataOriginal = path;
+
+         if (!path.case_insensitive_begins_eat("app-data://"))
          {
-            path.case_insensitive_begins_eat("cloud-app:/");
+
+            path.case_insensitive_begins_eat("app-data   :/");
+
          }
+
          auto flags = path.flags();
 
          while (path.begins("/") || path.begins("\\"))
          {
+
             path = path.substr(1);
+
          }
 
          auto papplication = application();
 
          if (!papplication || papplication->m_strAppId.is_empty())
          {
-            return pathCloudAppOriginal;
+
+            return pathAppDataOriginal;
+
          }
 
-         auto pathCloudApp = directory()->cloud_app(papplication->m_strAppId);
+         ::file::path pathAppData = papplication->appdata();
 
-         if (pathCloudApp.is_empty())
+         pathAppData /= path;
+         pathAppData.flags() = flags;
+         path = pathAppData;
+
+
+      }
+
+      if (path.case_insensitive_begins("cloud-app_host:/"))
+      {
+         auto pathOriginal = path;
+         auto pnode = node();
+         if (!pnode)
          {
-            return pathCloudAppOriginal;
+            return pathOriginal;
          }
 
+         auto strHostname = pnode->get_computer_name();
+#ifndef WINDOWS
+         if (strHostname.is_empty())
+         {
+            strHostname = pnode->get_host_name();
+         }
+#endif
+         if (strHostname.is_empty())
+         {
+            return pathOriginal;
+         }
+
+         if (!path.case_insensitive_begins_eat("cloud-app_host://"))
+         {
+            path.case_insensitive_begins_eat("cloud-app_host:/");
+         }
+         while (path.begins("/") || path.begins("\\"))
+         {
+            path = path.substr(1);
+         }
+
+         ::file::path pathHost = ::file::path("cloud-app://") / "_host" / strHostname.lowered();
+         if (path.has_character())
+         {
+            pathHost /= path;
+         }
+         pathHost.flags() = pathOriginal.flags();
+         path = pathHost;
+      }
+
+      // cloud-app:// addresses this application's directory under the selected
+      // cloud root. Keep provider selection centralized in directory_system.
+      if (path.case_insensitive_begins("cloud-app://")
+         || path.case_insensitive_begins("cloud-app:/"))
+      {
+         
+         auto pathCloudAppOriginal = path;
+
+         if (!path.case_insensitive_begins_eat("cloud-app://"))
+         {
+            
+            path.case_insensitive_begins_eat("cloud-app:/");
+
+         }
+         
+         auto flags = path.flags();
+
+         while (path.begins("/") || path.begins("\\"))
+         {
+
+            path = path.substr(1);
+
+         }
+
+         auto papplication = application();
+
+         if (!papplication || papplication->m_strAppId.is_empty())
+         {
+            
+            return pathCloudAppOriginal;
+
+         }
+
+         ::file::path pathCloudApp("cloud://application");
+
+         pathCloudApp /= papplication->m_strAppId;
          pathCloudApp /= path;
          pathCloudApp.flags() = flags;
          path = pathCloudApp;
+
 
       }
 
@@ -928,7 +1017,8 @@ namespace platform
          {
             path = path.substr(1);
          }
-         auto pathAppData = directory()->appdata() / path;
+         auto ppapplication = application();
+         auto pathAppData = ppapplication->appdata() / path;
          pathAppData.flags() = flags;
          return pathAppData;
       }
@@ -1126,257 +1216,257 @@ namespace platform
    }
 
 
-   ::file::path context::get_matter_path(const ::scoped_string & scopedstrMatter)
-   {
-
-      ::string strMatter(scopedstrMatter);
-
-      if (strMatter.case_insensitive_begins_eat("appmatter:/"))
-      {
-
-         return directory()->install() / strMatter;
-
-      }
-
-      return scopedstrMatter;
-
-   }
-
-
-   ::file::path context::side_get_matter_path(const ::scoped_string & scopedstrMatter)
-   {
-
-      auto psystem = system();
-
-      auto pdirsystem = psystem->directory_system();
-
-      ::file::path pathResource = pdirsystem->installed_path();
-
-#ifdef __APPLE__
-
-      pathResource = pathResource / "Contents/Resources/appmatter";
-
-#endif
-
-      return pathResource / scopedstrMatter;
-
-   }
-
-
-   ::file::path context::get_matter_cache_path(::file::path path)
-   {
-
-      if (path.case_insensitive_begins_eat("appmatter:/"))
-      {
-
-         auto psystem = system();
-
-         ::file::path pathCache = psystem->directory_system()->local_app_matter_folder() / path;
-
-         if (path.flags().has(::file::e_flag_get_local_path)
-             || (path.flags().is_clear(::file::e_flag_bypass_cache)
-                 && ::is_existing_file_or_folder(path_system()->get_type(pathCache))))
-         {
-
-            return pathCache;
-
-         }
-
-         ::file::path pathMeta = pathCache + ".meta_information";
-
-         retry retry(500_ms, 1_minute);
-
-         if (path.flags().is_clear(::file::e_flag_bypass_cache))
-         {
-
-            string strFirstLine = file_system()->line(pathMeta, 0);
-
-            if (strFirstLine == "itdoesntexist" && path.flags().is_clear(::file::e_flag_required))
-            {
-
-               return "";
-
-            }
-            else if (strFirstLine == "processing")
-            {
-
-               if (!retry([this, pathMeta]()
-               {
-
-                  return file_system()->line(pathMeta, 0) != "processing";
-
-               }))
-               {
-
-                  return "";
-
-               }
-
-            }
-
-         }
-
-         ::file::path pathSide = side_get_matter_path(path);
-
-         auto etype = path_system()->get_type(pathSide);
-
-         if (::is_existing_file_or_folder(etype))
-         {
-
-            if (etype & ::file::e_type_file2)
-            {
-
-               file()->copy(pathCache, pathSide, true);
-
-            }
-            else if (etype & ::file::e_type_folder2)
-            {
-
-               directory()->create(pathCache);
-
-            }
-
-            return pathCache;
-
-         }
-
-         //auto psystem = system();
-
-         if (!psystem->directory_system()->m_bMatterFromHttpCache)
-         {
-
-            return "";
-
-         }
-
-         path.case_insensitive_begins_eat("appmatter:/");
-
-         path = "https://ca2.site/matter" / path;
-
-         //if (file()->exists(path, this))
-         {
-
-
-            ::property_set set;
-
-            set["raw_http"] = true;
-
-            set["disable_common_name_cert_check"] = true;
-
-            memory_file_pointer pfile(e_create_new, this);
-
-            if (!retry([&]()
-            {
-
-               ::particle* pparticle = this;
-
-               return pparticle->http()->download(pfile, path, set);
-
-            }))
-            {
-
-               return "";
-
-            }
-
-            string strFsType;
-
-            strFsType = set["get_headers"]["x-fstype"];
-
-            if (strFsType.has_character())
-            {
-               if (strFsType == "directory")
-               {
-
-                  if (!retry([&]()
-                  {
-
-                     return directory()->create(pathCache);
-
-                  }))
-                  {
-
-                     return "";
-
-                  }
-
-
-               }
-               else
-               {
-                  pfile->seek_to_begin();
-
-                  if (!retry([&]()
-                  {
-
-                     return file()->copy(pathCache, pfile, false);
-
-                  }))
-                  {
-
-                     return "";
-
-                  }
-
-               }
-
-               if (!retry([&]()
-               {
-
-                  return file_system()->set_line(pathMeta, 0, strFsType);
-
-               }))
-               {
-
-                  return "";
-
-               }
-
-            }
-            else
-            {
-               retry([&]()
-               {
-
-                  return file_system()->set_line(pathMeta, 0, "itdoesntexist");
-
-               });
-               return "";
-            }
-
-
-         }
-         //         else if (directory()->is(path, this))
-         //         {
-         //
-         //            if (!retry([&]()
-         //         {
-         //
-         //            return file_set_line_dup(pathMeta, 0, "directory");
-         //
-         //            }))
-         //            {
-         //
-         //               return "";
-         //
-         //            }
-
-
-         //         else
-         //         {
-         //
-         //
-         //
-         //            return "";
-         //
-         //         }
-
-         return pathCache;
-
-      }
-
-      return path;
-   }
+//   ::file::path context::get_matter_path(const ::scoped_string & scopedstrMatter)
+//   {
+//
+//      ::string strMatter(scopedstrMatter);
+//
+//      if (strMatter.case_insensitive_begins_eat("appmatter:/"))
+//      {
+//
+//         return directory()->local() / strMatter;
+//
+//      }
+//
+//      return scopedstrMatter;
+//
+//   }
+//
+//
+//   ::file::path context::side_get_matter_path(const ::scoped_string & scopedstrMatter)
+//   {
+//
+//      auto psystem = system();
+//
+//      auto pdirsystem = psystem->directory_system();
+//
+//      ::file::path pathResource = pdirsystem->installed_path();
+//
+//#ifdef __APPLE__
+//
+//      pathResource = pathResource / "Contents/Resources/appmatter";
+//
+//#endif
+//
+//      return pathResource / scopedstrMatter;
+//
+//   }
+//
+//
+//   ::file::path context::get_matter_cache_path(::file::path path)
+//   {
+//
+//      if (path.case_insensitive_begins_eat("appmatter:/"))
+//      {
+//
+//         auto psystem = system();
+//
+//         ::file::path pathCache = psystem->directory_system()->local_app_matter_folder() / path;
+//
+//         if (path.flags().has(::file::e_flag_get_local_path)
+//             || (path.flags().is_clear(::file::e_flag_bypass_cache)
+//                 && ::is_existing_file_or_folder(path_system()->get_type(pathCache))))
+//         {
+//
+//            return pathCache;
+//
+//         }
+//
+//         ::file::path pathMeta = pathCache + ".meta_information";
+//
+//         retry retry(500_ms, 1_minute);
+//
+//         if (path.flags().is_clear(::file::e_flag_bypass_cache))
+//         {
+//
+//            string strFirstLine = file_system()->line(pathMeta, 0);
+//
+//            if (strFirstLine == "itdoesntexist" && path.flags().is_clear(::file::e_flag_required))
+//            {
+//
+//               return "";
+//
+//            }
+//            else if (strFirstLine == "processing")
+//            {
+//
+//               if (!retry([this, pathMeta]()
+//               {
+//
+//                  return file_system()->line(pathMeta, 0) != "processing";
+//
+//               }))
+//               {
+//
+//                  return "";
+//
+//               }
+//
+//            }
+//
+//         }
+//
+//         ::file::path pathSide = side_get_matter_path(path);
+//
+//         auto etype = path_system()->get_type(pathSide);
+//
+//         if (::is_existing_file_or_folder(etype))
+//         {
+//
+//            if (etype & ::file::e_type_file2)
+//            {
+//
+//               file()->copy(pathCache, pathSide, true);
+//
+//            }
+//            else if (etype & ::file::e_type_folder2)
+//            {
+//
+//               directory()->create(pathCache);
+//
+//            }
+//
+//            return pathCache;
+//
+//         }
+//
+//         //auto psystem = system();
+//
+//         if (!psystem->directory_system()->m_bMatterFromHttpCache)
+//         {
+//
+//            return "";
+//
+//         }
+//
+//         path.case_insensitive_begins_eat("appmatter:/");
+//
+//         path = "https://ca2.site/matter" / path;
+//
+//         //if (file()->exists(path, this))
+//         {
+//
+//
+//            ::property_set set;
+//
+//            set["raw_http"] = true;
+//
+//            set["disable_common_name_cert_check"] = true;
+//
+//            memory_file_pointer pfile(e_create_new, this);
+//
+//            if (!retry([&]()
+//            {
+//
+//               ::particle* pparticle = this;
+//
+//               return pparticle->http()->download(pfile, path, set);
+//
+//            }))
+//            {
+//
+//               return "";
+//
+//            }
+//
+//            string strFsType;
+//
+//            strFsType = set["get_headers"]["x-fstype"];
+//
+//            if (strFsType.has_character())
+//            {
+//               if (strFsType == "directory")
+//               {
+//
+//                  if (!retry([&]()
+//                  {
+//
+//                     return directory()->create(pathCache);
+//
+//                  }))
+//                  {
+//
+//                     return "";
+//
+//                  }
+//
+//
+//               }
+//               else
+//               {
+//                  pfile->seek_to_begin();
+//
+//                  if (!retry([&]()
+//                  {
+//
+//                     return file()->copy(pathCache, pfile, false);
+//
+//                  }))
+//                  {
+//
+//                     return "";
+//
+//                  }
+//
+//               }
+//
+//               if (!retry([&]()
+//               {
+//
+//                  return file_system()->set_line(pathMeta, 0, strFsType);
+//
+//               }))
+//               {
+//
+//                  return "";
+//
+//               }
+//
+//            }
+//            else
+//            {
+//               retry([&]()
+//               {
+//
+//                  return file_system()->set_line(pathMeta, 0, "itdoesntexist");
+//
+//               });
+//               return "";
+//            }
+//
+//
+//         }
+//         //         else if (directory()->is(path, this))
+//         //         {
+//         //
+//         //            if (!retry([&]()
+//         //         {
+//         //
+//         //            return file_set_line_dup(pathMeta, 0, "directory");
+//         //
+//         //            }))
+//         //            {
+//         //
+//         //               return "";
+//         //
+//         //            }
+//
+//
+//         //         else
+//         //         {
+//         //
+//         //
+//         //
+//         //            return "";
+//         //
+//         //         }
+//
+//         return pathCache;
+//
+//      }
+//
+//      return path;
+//   }
 
 
    string context::matter_locator(const ::scoped_string & scopedstrApp)

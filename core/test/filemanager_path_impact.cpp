@@ -56,7 +56,7 @@ int main()
 {
    ::platform::system testSystem;
    ::pointer < path_application > papplication(allocate_t{});
-   papplication->m_papplication = papplication;
+   papplication->m_pcontext = papplication;
    ::pointer < path_filesystem > pfilesystem(allocate_t{});
    ::pointer < ::filemanager::data > pdata(allocate_t{});
    pdata->m_pfsset = pfilesystem;
@@ -66,7 +66,7 @@ int main()
    ::pointer < path_document > pdocument(allocate_t{});
    pdocument->m_pfilemanagerdata = pdata;
    ::pointer < path_edit > pedit(allocate_t{});
-   pedit->m_papplication = papplication;
+   pedit->m_pcontext = papplication;
    pedit->m_pdocumentTest = pdocument;
 
    ::topic browsed(id_browse);

@@ -281,7 +281,7 @@ namespace userfs
 
       // auto pcontext = get_context();
 
-      ::file::path pathFinal = m_papplication->defer_process_path(pathUser);
+      ::file::path pathFinal = m_pcontext->defer_process_path(pathUser);
 
       ::pointer<::file::item>pitem = allocateø ::file::item(pathUser, pathFinal);
 
@@ -401,7 +401,7 @@ namespace userfs
          
          pathToProcess.flags() += ::file::e_flag_resolve_alias;
 
-         ::file::path pathFinal = m_papplication->defer_process_path(pathToProcess);
+         ::file::path pathFinal = m_pcontext->defer_process_path(pathToProcess);
 
          pathFinal.set_type(pathItem.type());
          pathFinal.m_iSize = pathItem.m_iSize;
@@ -587,7 +587,7 @@ namespace userfs
                auto resolved = ::filemanager::resolve_provider_folder(*pdata->fs_data(), pitem->user_path());
                if (resolved != pitem->user_path())
                {
-                  auto finalPath = pdata->m_papplication->defer_process_path(resolved);
+                  auto finalPath = pdata->m_pcontext->defer_process_path(resolved);
                   pitem = ::pointer<::file::item>(allocate_t{}, resolved, finalPath);
                }
                ::file::listing_base listing;

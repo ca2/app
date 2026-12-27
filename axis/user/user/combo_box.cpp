@@ -77,7 +77,7 @@ namespace user
    ::subparticle_pointer combo_box::clone()
    {
 
-      auto pcomboboxClone = m_papplication->create_newø < combo_box >();
+      auto pcomboboxClone = platform_application()->create_newø < combo_box >();
 
       pcomboboxClone->m_estyle = m_estyle;
 

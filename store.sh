@@ -1,57 +1,37 @@
 #!/bin/sh
 
-HTTPGET="";
-
-detect_http_get()
-{
-
-   if which curl >/dev/null ; then
-      echo "Downloading via curl."
-      HTTPGET="curl -o"
-   elif which wget >/dev/null ; then
-      echo "Downloading via wget."
-      HTTPGET="wget -O"
-   else
-      echo "Cannot download, neither wget nor curl is available."
-      HTTPGET=""
-   fi
-
-}
-
-start_store()
-{
-
-   chmod +x ./store
-
-   echo "Starting store"
-
-   ./store
-
-}
-
 download_and_start()
 {
-
-   echo "Downloading from $url"
-   
    url=$1
-
    dir=$2
+   printf 'Downloading from %s\n' "$url"
 
-   detect_http_get
+   mkdir -p -- "$dir" && cd -- "$dir" || return 1
+   download=$(mktemp ./.store.XXXXXX) || return 1
+   trap 'rm -f -- "$download"' 0
+   trap 'exit 1' HUP INT TERM
 
-   if [ -z "$HTTPGET" ]; then
-    
-      exit -1
-
+   downloaded=false
+   if command -v curl >/dev/null 2>&1; then
+      echo "Downloading via curl."
+      if curl -fSL --connect-timeout 10 --output "$download" "$url" && [ -s "$download" ]; then
+         downloaded=true
+      fi
+   fi
+   if [ "$downloaded" = false ] && command -v wget >/dev/null 2>&1; then
+      echo "Downloading via wget."
+      if wget --timeout=10 -O "$download" "$url" && [ -s "$download" ]; then
+         downloaded=true
+      fi
+   fi
+   if [ "$downloaded" = false ]; then
+      printf 'Store download failed: %s\n' "$url" >&2
+      return 1
    fi
 
-   cd $dir
-
-   $HTTPGET store $url
-
-   start_store
-
+   chmod +x "$download" && mv -f -- "$download" ./store || return 1
+   echo "Starting store"
+   ./store
 }
 
 platform=""
@@ -84,7 +64,13 @@ if [ "$platform" = 'freebsd' ]; then
 
 elif [ "$platform" = 'linux' ]; then
 
-   url="https://linux.ca2.site/store_$(uname -m)"
+   architecture=$(uname -m)
+   case "$architecture" in
+      x86_64|amd64) architecture=x64 ;;
+      i[3-6]86|i86pc) architecture=x86 ;;
+      arm64) architecture=aarch64 ;;
+   esac
+   url="https://linux.ca2.site/$architecture/store"
 
 elif [ "$platform" = 'netbsd' ]; then
 
@@ -109,9 +95,7 @@ else
 
    dir="$(pwd)/Store!!"
 
-   mkdir -p $dir
-
-   download_and_start $url $dir
+   download_and_start "$url" "$dir"
 
 fi
 

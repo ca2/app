@@ -12137,7 +12137,7 @@ namespace image
 
       ::image::image_pointer pimage;
 
-      m_papplication->constructø(pimage);
+      platform_application()->constructø(pimage);
 
       pimage->create_as_descriptor(size, draw2d_domain());
 

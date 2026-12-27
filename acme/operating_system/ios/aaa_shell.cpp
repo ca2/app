@@ -646,7 +646,7 @@ namespace ios
 
          auto pdirectorysystem = psystem->m_pdirectorysystem;
 
-pdirectorysystem->config() / "ios/app_theme" / m_strShellThemePrefix + strExtension + ".ico";
+pdirectorysystem->roaming() / "ios/app_theme" / m_strShellThemePrefix + strExtension + ".ico";
 ////
 ////                     for (auto iSize : m_iaSize)
 ////                     {

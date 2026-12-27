@@ -63,7 +63,7 @@ namespace fs
 
       }
 
-      if(m_papplication->os_is_alias(path))
+      if(platform_application()->os_is_alias(path))
       {
 
          return true;
@@ -230,7 +230,7 @@ namespace fs
       strName.trim();
       if (strName.is_empty() || strName == "." || strName == ".." || strName.contains("/") || strName.contains("\\"))
          throw ::exception(error_bad_argument, "Enter a folder name without path separators");
-      auto pathBase = m_papplication ? application()->defer_process_path(pathParent) : pathParent;
+      auto pathBase = platform_application() ? application()->defer_process_path(pathParent) : pathParent;
       if (pathBase.contains("://"))
          throw ::exception(error_not_supported, "Cannot create a local folder for an unresolved URI");
       auto path = pathBase / strName;

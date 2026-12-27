@@ -129,7 +129,7 @@ namespace networking
    void networking::defer_check_ip6_ip4_connectability(bool bForceAsUserApplication)
    {
 
-      if (!m_papplication->m_bUserApplication)
+      if (!platform_application()->m_bUserApplication)
       {
 
          if (!bForceAsUserApplication)

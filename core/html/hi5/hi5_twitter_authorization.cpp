@@ -277,7 +277,7 @@ namespace hi5
          if (pimpactdata->id() == "twitter_authorization")
          {
 
-            auto pcontext = m_papplication;
+            auto pcontext = m_pcontext;
             
             auto psession = pcontext->m_psession;
             

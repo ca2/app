@@ -2111,7 +2111,7 @@ void thread::initialize(::particle* pparticle)
    ::channel::initialize(pparticle);
 
 
-   auto papplication = m_papplication;
+   auto papplication = platform_application();
 
    if (papplication)
    {

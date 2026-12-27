@@ -472,7 +472,7 @@ namespace gpu
 //         pcontext = create_draw2d_context(eoutput, m_pwindow, size);
          pcontext = allocate_gpu_context();
 
-         auto pacmeuserinteractionMain = m_papplication->main_acme_user_interaction();
+         auto pacmeuserinteractionMain = platform_application()->main_acme_user_interaction();
 
          auto pacmewindowingwindow = pacmeuserinteractionMain->acme_windowing_window();
 
@@ -492,8 +492,8 @@ namespace gpu
 
       }
 
-      auto bDiagnostics = m_papplication
-         && m_papplication->m_gpu.m_bPerformanceDiagnostics.load(
+      auto bDiagnostics = platform_application()
+         && platform_application()->m_gpu.m_bPerformanceDiagnostics.load(
             ::std::memory_order_relaxed);
 
       auto uActive = m_uGpuContextPoolActive.fetch_add(
@@ -585,8 +585,8 @@ namespace gpu
 
       }
 
-      if (m_papplication
-         && m_papplication->m_gpu.m_bPerformanceDiagnostics.load(
+      if (platform_application()
+         && platform_application()->m_gpu.m_bPerformanceDiagnostics.load(
             ::std::memory_order_relaxed))
       {
 
@@ -634,8 +634,8 @@ namespace gpu
    void device::report_gpu_context_pool_diagnostics_if_due()
    {
 
-      if (!m_papplication
-         || !m_papplication->m_gpu.m_bPerformanceDiagnostics.load(
+      if (!platform_application()
+         || !platform_application()->m_gpu.m_bPerformanceDiagnostics.load(
             ::std::memory_order_relaxed))
       {
 
@@ -644,7 +644,7 @@ namespace gpu
       }
 
       auto uGeneration =
-         m_papplication->m_gpu.m_uPerformanceDiagnosticsGeneration.load(
+         platform_application()->m_gpu.m_uPerformanceDiagnosticsGeneration.load(
             ::std::memory_order_relaxed);
       auto uGenerationLast =
          m_uGpuContextPoolDiagnosticsGenerationLast.load(
@@ -678,7 +678,7 @@ namespace gpu
          100,
          minimum(
             60'000,
-            m_papplication->m_gpu.m_iPerformanceDiagnosticsIntervalMilliseconds.load(
+            platform_application()->m_gpu.m_iPerformanceDiagnosticsIntervalMilliseconds.load(
                ::std::memory_order_relaxed)));
       auto iNextNanoseconds = iNowNanoseconds
          + (::i64) iIntervalMilliseconds * 1'000'000;

@@ -119,7 +119,7 @@ int main()
    ::platform::system runtime;
    ::exception::s_bEnableCallStackBackTrace = false;
    ::pointer < ::platform::application > app(allocate_t{});
-   app->m_papplication = app;
+   app->m_pcontext = app;
    ::pointer < test_session > session(allocate_t{});
    app->m_psession = session;
    ::pointer < test_user > user(allocate_t{});
@@ -128,12 +128,12 @@ int main()
    user->m_document = document;
    ::pointer < ::simple_frame_window > frame(allocate_t{});
    ::pointer < test_form > form(allocate_t{});
-   form->m_papplication = app;
-   frame->m_papplication = app;
+   form->m_pcontext = app;
+   frame->m_pcontext = app;
    form->m_frame = frame;
    document->m_impacta.add(form);
    ::pointer < test_dialog > dialog(allocate_t{});
-   dialog->m_papplication = app;
+   dialog->m_pcontext = app;
    dialog->m_pdialogOwner = frame;
    dialog->m_bResizable = false;
    if (!dialog->show() || dialog->m_iStage != 3 || !user->m_bWindowFrame) return 1;
@@ -153,9 +153,9 @@ int main()
    if (frame->m_bDockEnable || frame->m_bTransparentFrameEnable || frame->m_bFullScreenEnable) return 8;
    ::pointer<submit_button> submit(allocate_t{});
    ::pointer<submit_edit> input(allocate_t{});
-   submit->m_papplication = input->m_papplication = app;
+   submit->m_pcontext = input->m_pcontext = app;
    ::pointer<::user::interaction> submitLayout(allocate_t{});
-   submitLayout->m_papplication = app;
+   submitLayout->m_pcontext = app;
    submitLayout->m_puserinteractionParent = form;
    input->m_parent = submitLayout;
    input->m_puserinteractionParent = submitLayout;

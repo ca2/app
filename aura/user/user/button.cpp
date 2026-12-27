@@ -80,7 +80,7 @@ namespace user
    ::subparticle_pointer button::clone()
    {
 
-      auto pcheckbox = m_papplication->create_newø < ::user::button >();
+      auto pcheckbox = platform_application()->create_newø < ::user::button >();
 
       return pcheckbox;
 

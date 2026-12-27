@@ -362,7 +362,7 @@ namespace write_text
          try
          {
 
-            m_papplication->fork(procedure);
+            platform_application()->fork(procedure);
 
          }
          catch (...)

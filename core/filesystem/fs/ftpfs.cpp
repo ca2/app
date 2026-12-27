@@ -539,7 +539,7 @@ void ftpfs::defer_initialize(::ftp::client_socket ** ppclient, const ::scoped_st
 
    ::i32 iTry = 0;
 
-   auto papp = m_papplication->m_papplication;
+   auto papp = platform_application()->platform_application();
 
    if (!pclient)
    {

@@ -756,7 +756,9 @@ namespace platform
    registry_key::registry_key()
    {
 
-      m_pregistrykey = ::system()->m_papplication->create_newø < registry_key_implementation >();
+      auto pplatformapplication = ::system()->platform_application();
+
+      m_pregistrykey = pplatformapplication->create_newø < registry_key_implementation >();
 
    }
 
@@ -782,7 +784,9 @@ namespace platform
 
       REFDBG_THIS(p);
 
-      auto pregistryImplementation = ::system()->m_papplication->create_newø<registry_implementation>();
+      auto pplatformapplication = ::system()->platform_application();
+
+      auto pregistryImplementation = pplatformapplication->create_newø<registry_implementation>();
 
       pregistryImplementation->open_from_file(pathRegistry);
 

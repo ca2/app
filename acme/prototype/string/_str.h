@@ -341,7 +341,6 @@ public:
 CLASS_DECL_ACME  string normalize_wildcard_criteria(const ::scoped_string & scopedstrPattern);
 
 
-CLASS_DECL_ACME string _001Concatenate(const ::scoped_string & scopedstr1, const ::scoped_string & scopedstrMid, const ::scoped_string & scopedstr2);
 
 
 CLASS_DECL_ACME string string_from_strdup(const_char_pointer psz);

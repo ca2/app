@@ -61,14 +61,16 @@ void component::update()
 void component::_update_implementations_on_shelf()
 {
 
-   if (!m_papplication->m_bFetchFromNetnode)
+   auto pplatformapplication = platform_application();
+
+   if (!pplatformapplication->m_bFetchFromNetnode)
    {
 
       return;
 
    }
 
-   if (!m_papplication->payload("update_implementations_on_shelf_from_ca2.site").is_true())
+   if (!pplatformapplication->payload("update_implementations_on_shelf_from_ca2.site").is_true())
    {
 
       return;

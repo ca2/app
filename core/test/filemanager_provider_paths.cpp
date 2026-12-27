@@ -63,9 +63,9 @@ int main()
    ::platform::system runtime;
    ::pointer<provider> filesystem(allocate_t{});
    ::pointer<test_application> app(allocate_t{});
-   app->m_papplication = app;
+   app->m_pcontext = app;
    ::pointer<::fs::set> dispatcher(allocate_t{});
-   dispatcher->m_papplication = app;
+   dispatcher->m_pcontext = app;
    for (auto root : {"google-drive://", "dropbox://", "dropbox-app://", "onedrive://"})
    {
       filesystem->root = root;

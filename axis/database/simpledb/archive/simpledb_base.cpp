@@ -27,7 +27,9 @@ namespace simpledb
       }
       catch(...)
       {
-         strMetaPath = directory()->appdata() / "database" / db / "meta.xml";
+
+         auto pplatformapplication = platform_application();
+         strMetaPath = pplatformapplication->appdata() / "database" / db / "meta.xml";
          try
          {
             if(!m_spfileMeta->open(strMetaPath, ::file::e_open_binary | ::file::e_open_read_write | ::file::e_open_share_exclusive))

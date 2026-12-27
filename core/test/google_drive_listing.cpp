@@ -13,10 +13,10 @@ int main()
 {
    ::platform::system testSystem;
    ::pointer < ::platform::application > papplication(allocate_t{});
-   papplication->m_papplication = papplication;
+   papplication->m_pcontext = papplication;
    ::pointer < ::folder_google_drive::folder > pdrive(allocate_t{});
    ::pointer < ::fs::set > pfilesystem(allocate_t{});
-   pfilesystem->m_papplication = papplication;
+   pfilesystem->m_pcontext = papplication;
    pfilesystem->fsa().add(pdrive);
    ::file::listing_base roots;
    pfilesystem->root_ones(roots);
@@ -35,7 +35,7 @@ int main()
    pdata->m_listingUser2.m_straTitle.add("Project invoices");
    pdata->m_listingFinal2.defer_add(path);
    ::pointer < ::userfs::list_data > plist(allocate_t{});
-   plist->m_papplication = papplication;
+   plist->m_pcontext = papplication;
    plist->update(pdata);
    if (plist->item(0)->m_strName != "Project invoices") return 3;
    if (plist->item(0)->user_path() != path) return 4;

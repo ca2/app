@@ -198,7 +198,7 @@ namespace graphics
       
       pdraw2dgraphicsImage->set_draw2d_domain(m_puserinteraction->draw2d_domain());
 
-      m_papplication->constructø(pdraw2dgraphicsImage->m_pwritetextfont);
+      platform_application()->constructø(pdraw2dgraphicsImage->m_pwritetextfont);
 
       pdraw2dgraphicsImage->m_pwritetextfont->create_font(e_font_monospace, ::write_text::font_size(m_sizeTile.cy * 0.92, e_unit_pixel));
 

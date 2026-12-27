@@ -2023,7 +2023,11 @@ end_processing_adding:
                      else
                      {
 
+#if THIS_FILE_DEBUG_LEVEL >= 9
+
                         warning() << "socket_handler " << (::i32)socket << " socket on_timeout (g)";
+
+#endif
 
                         iteratorSocket->m_psocket->on_timeout();
 
@@ -2196,6 +2200,9 @@ end_processing_adding:
                         ptcpsocket->SetShutdownStatus(SHUT_WR);
 
                      }
+
+                     // Keep the socket registered until graceful close completes.
+                     continue;
 
                   }
                   else if (::is_set(ptcpsocket) && psocket->IsConnected() && ptcpsocket->Reconnect())

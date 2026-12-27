@@ -71,21 +71,21 @@ namespace graphics3d
    void graphics3d::set_gpu_performance_diagnostics(bool bEnabled)
    {
 
-      if (!m_papplication)
+      if (!platform_application())
       {
 
          throw ::exception(error_wrong_state);
 
       }
 
-      auto bPreviouslyEnabled = m_papplication->m_gpu.m_bPerformanceDiagnostics.exchange(
+      auto bPreviouslyEnabled = platform_application()->m_gpu.m_bPerformanceDiagnostics.exchange(
          bEnabled,
          ::std::memory_order_relaxed);
 
       if (bPreviouslyEnabled != bEnabled)
       {
 
-         m_papplication->m_gpu.m_uPerformanceDiagnosticsGeneration.fetch_add(
+         platform_application()->m_gpu.m_uPerformanceDiagnosticsGeneration.fetch_add(
             1,
             ::std::memory_order_relaxed);
 
@@ -97,8 +97,8 @@ namespace graphics3d
    bool graphics3d::gpu_performance_diagnostics_enabled() const
    {
 
-      return m_papplication
-         && m_papplication->m_gpu.m_bPerformanceDiagnostics.load(
+      return platform_application()
+         && platform_application()->m_gpu.m_bPerformanceDiagnostics.load(
             ::std::memory_order_relaxed);
 
    }
@@ -107,7 +107,7 @@ namespace graphics3d
    void graphics3d::set_gpu_performance_diagnostics_interval(::i32 iMilliseconds)
    {
 
-      if (!m_papplication)
+      if (!platform_application())
       {
 
          throw ::exception(error_wrong_state);
@@ -116,7 +116,7 @@ namespace graphics3d
 
       auto iValidatedMilliseconds = maximum(100, minimum(60'000, iMilliseconds));
 
-      m_papplication->m_gpu.m_iPerformanceDiagnosticsIntervalMilliseconds.store(
+      platform_application()->m_gpu.m_iPerformanceDiagnosticsIntervalMilliseconds.store(
          iValidatedMilliseconds,
          ::std::memory_order_relaxed);
 
@@ -126,14 +126,14 @@ namespace graphics3d
    ::i32 graphics3d::gpu_performance_diagnostics_interval() const
    {
 
-      if (!m_papplication)
+      if (!platform_application())
       {
 
          return 1'000;
 
       }
 
-      return m_papplication->m_gpu.m_iPerformanceDiagnosticsIntervalMilliseconds.load(
+      return platform_application()->m_gpu.m_iPerformanceDiagnosticsIntervalMilliseconds.load(
          ::std::memory_order_relaxed);
 
    }
@@ -169,7 +169,7 @@ namespace graphics3d
    void graphics3d::defer_load_skyboxes(::gpu::context * pgpucontext)
    {
 
-      ::cast < ::bred::application > pbredapplication = m_papplication;
+      ::cast < ::bred::application > pbredapplication = platform_application();
 
       // (m_mapSkybox.get_count() != pbredapplication->m_straSkybox.get_count())
       //{

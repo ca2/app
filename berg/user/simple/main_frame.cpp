@@ -119,7 +119,7 @@ void simple_main_frame::on_message_create(::message::message * pmessage)
 //   }
 
 
-   auto papp = m_papplication;
+   auto papp = platform_application();
 
 
    if (papp->is_true("opaque"))

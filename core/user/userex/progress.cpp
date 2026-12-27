@@ -77,11 +77,11 @@ namespace userex
 
          //auto pcontext = m_papplication;
 
-         //auto psession = pcontext->m_psession;
+         //auto psession = pcontext->m_pplatformsession;
 
          //auto puser = psession->m_puser;
 
-         ::cast<::berg::application> pbergapplication = m_papplication;
+         ::cast<::berg::application> pbergapplication = platform_application();
 
          m_pdocument = pbergapplication->impact_system("progress_impact")->open_document_file(get_app(), ::e_type_null, __visible(false).is_true());
 

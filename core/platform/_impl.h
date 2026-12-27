@@ -26,7 +26,7 @@ namespace core
    inline ::core::application* core < CORE_OBJECT >::get_app() const
    {
       
-      return this->m_papplication ? this->m_papplication : nullptr;
+      return dynamic_cast < ::core::application * > (this->platform_application());
    
    }
 
@@ -35,7 +35,7 @@ namespace core
    inline ::core::session* core < CORE_OBJECT >::get_session() const
    { 
       
-      return this->m_papplication ? this->m_papplication->m_pcoresesion : nullptr;
+      return dynamic_cast < ::core::session * > (this->session());
    
    }
 

@@ -272,7 +272,7 @@ void user::init(){
 //      //
 //      //      // auto pcontext = get_context();
 //      //
-//      //      string strUser = file()->as_string(directory()->appdata() / "langstyle_settings.xml");
+//      //      string strUser = file()->as_string(pplatformapplication->appdata() / "langstyle_settings.xml");
 //      //
 //      //      string strLangUser;
 //      //
@@ -1726,7 +1726,7 @@ void user::destroy()
 //
 //      auto pcontext = m_papplication;
 //
-//      auto psession = pcontext->m_psession;
+//      auto psession = pcontext->m_pplatformsession;
 //
 //      auto puser = psession->m_puser;
 //
@@ -1740,7 +1740,7 @@ void user::destroy()
 //
 //      auto pcontext = m_papplication;
 //
-//      auto psession = pcontext->m_psession;
+//      auto psession = pcontext->m_pplatformsession;
 //
 //      auto puser = psession->m_puser;
 //
@@ -1754,7 +1754,7 @@ void user::destroy()
 //
 //      auto pcontext = m_papplication;
 //
-//      auto psession = pcontext->m_psession;
+//      auto psession = pcontext->m_pplatformsession;
 //
 //      auto puser = psession->m_puser;
 //

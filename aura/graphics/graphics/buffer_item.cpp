@@ -124,6 +124,14 @@ namespace graphics
       ::output_debug_string(report);
 #endif
    }
+   buffer_item::~buffer_item()
+   {
+
+      m_pimageBufferItem.defer_destroy_and_release();
+
+   }
+
+
    void buffer_item::destroy()
    {
 

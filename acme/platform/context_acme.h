@@ -138,9 +138,9 @@ namespace platform
 
       //virtual ::file::path defer_process_relative_path(const ::file::path & path);
 
-      virtual ::file::path get_matter_path(const ::scoped_string & scopedstrMatter);
-      virtual ::file::path get_matter_cache_path(::file::path path);
-      virtual ::file::path side_get_matter_path(const ::scoped_string & scopedstrMatter);
+      //virtual ::file::path get_matter_path(const ::scoped_string & scopedstrMatter);
+      //virtual ::file::path get_matter_cache_path(::file::path path);
+      //virtual ::file::path side_get_matter_path(const ::scoped_string & scopedstrMatter);
 
 
       virtual bool os_is_alias(const ::file::path & path);

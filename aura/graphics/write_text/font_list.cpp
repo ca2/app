@@ -207,11 +207,11 @@ namespace write_text
    void font_list::reset_font_list_performance_diagnostics()
    {
 
-      auto bEnabled = m_papplication
-         && m_papplication->m_gpu.m_bPerformanceDiagnostics.load(
+      auto bEnabled = platform_application()
+         && platform_application()->m_gpu.m_bPerformanceDiagnostics.load(
             ::std::memory_order_relaxed);
-      auto iIntervalMilliseconds = m_papplication
-         ? m_papplication->m_gpu.m_iPerformanceDiagnosticsIntervalMilliseconds.load(
+      auto iIntervalMilliseconds = platform_application()
+         ? platform_application()->m_gpu.m_iPerformanceDiagnosticsIntervalMilliseconds.load(
             ::std::memory_order_relaxed)
          : 1'000;
 
@@ -238,8 +238,8 @@ namespace write_text
          bEnabled,
          ::std::memory_order_relaxed);
       m_uPerformanceDiagnosticsGenerationLast.store(
-         m_papplication
-            ? m_papplication->m_gpu.m_uPerformanceDiagnosticsGeneration.load(
+         platform_application()
+            ? platform_application()->m_gpu.m_uPerformanceDiagnosticsGeneration.load(
                ::std::memory_order_relaxed)
             : 0,
          ::std::memory_order_relaxed);
@@ -250,8 +250,8 @@ namespace write_text
    bool font_list::begin_font_list_performance_diagnostics()
    {
 
-      if (!m_papplication
-         || !m_papplication->m_gpu.m_bPerformanceDiagnostics.load(
+      if (!platform_application()
+         || !platform_application()->m_gpu.m_bPerformanceDiagnostics.load(
             ::std::memory_order_relaxed))
       {
 
@@ -260,7 +260,7 @@ namespace write_text
       }
 
       auto uGeneration =
-         m_papplication->m_gpu.m_uPerformanceDiagnosticsGeneration.load(
+         platform_application()->m_gpu.m_uPerformanceDiagnosticsGeneration.load(
             ::std::memory_order_relaxed);
 
       if (uGeneration != m_uPerformanceDiagnosticsGenerationLast.load(
@@ -319,8 +319,8 @@ namespace write_text
    void font_list::report_font_list_performance_diagnostics_if_due()
    {
 
-      if (!m_papplication
-         || !m_papplication->m_gpu.m_bPerformanceDiagnostics.load(
+      if (!platform_application()
+         || !platform_application()->m_gpu.m_bPerformanceDiagnostics.load(
             ::std::memory_order_relaxed))
       {
 
@@ -343,7 +343,7 @@ namespace write_text
          100,
          minimum(
             60'000,
-            m_papplication->m_gpu.m_iPerformanceDiagnosticsIntervalMilliseconds.load(
+            platform_application()->m_gpu.m_iPerformanceDiagnosticsIntervalMilliseconds.load(
                ::std::memory_order_relaxed)));
       auto iNextNanoseconds = iNowNanoseconds
          + (::i64)iIntervalMilliseconds * 1'000'000;
@@ -1548,7 +1548,7 @@ namespace write_text
 
       pfontlistdata->m_iaSize = iaSize;
 
-      m_papplication->fork([this, pfontlistdata, bSameSize]()
+      platform_application()->fork([this, pfontlistdata, bSameSize]()
       {
 
 #if FONT_LIST_LOAD_DIAGNOSTICS
@@ -1561,8 +1561,8 @@ namespace write_text
          }
 #endif
 
-         auto bPerformanceDiagnostics = m_papplication
-            && m_papplication->m_gpu.m_bPerformanceDiagnostics.load(
+         auto bPerformanceDiagnostics = platform_application()
+            && platform_application()->m_gpu.m_bPerformanceDiagnostics.load(
                ::std::memory_order_relaxed);
          ::std::chrono::steady_clock::time_point timeTotalStart;
          ::std::chrono::steady_clock::time_point timeGraphicsAcquireStart;

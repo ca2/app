@@ -543,7 +543,7 @@ pdirectorysystem->system() / strAppId / "information.txt" ;
 
          auto pdirectorysystem = psystem->m_pdirectorysystem;
 
-pdirectorysystem->config() / "information.txt" ;
+pdirectorysystem->roaming() / "information.txt" ;
 
    ::aura::g_bOutputDebugString = file_system()->exists(pathOutputDebugString)||  file_system()->exists(pathGlobalOutputDebugString);
 

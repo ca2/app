@@ -1977,7 +1977,7 @@ REFDBG_POINTER(plist);
 <<<<<<< HEAD
          return;
 =======
-      file()->move_to_trash(patha);
+      file()->recycle(patha);
 >>>>>>> refs/remotes/origin/main
 
       }
@@ -2779,7 +2779,7 @@ REFDBG_POINTER(plist);
 
          auto pcontext = m_papplication;
          
-         auto psession = pcontext->m_psession;
+         auto psession = pcontext->m_pplatformsession;
          
          auto puser = psession->m_puser;
 
@@ -2850,7 +2850,7 @@ REFDBG_POINTER(plist);
 
          auto pcontext = m_papplication;
          
-         auto psession = pcontext->m_psession;
+         auto psession = pcontext->m_pplatformsession;
          
          auto puser = psession->m_puser;
 
@@ -3289,7 +3289,7 @@ REFDBG_POINTER(plist);
 
          auto pcontext = m_papplication;
          
-         auto psession = pcontext->m_psession;
+         auto psession = pcontext->m_pplatformsession;
          
          auto puser = psession->m_puser;
 

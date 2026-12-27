@@ -79,7 +79,7 @@ namespace filemanager
 
             pcolumn->m_iWidth = 400;
             pcolumn->m_iSubItem = 0;
-            pcolumn->m_text = m_papplication->__text("text://filemanager/list_impact/folder_path/Folder Path");
+            pcolumn->m_text = m_pcontext->__text("text://filemanager/list_impact/folder_path/Folder Path");
 
 
          }
@@ -91,7 +91,7 @@ namespace filemanager
             pcolumn->id() = "check_recursive";
             pcolumn->m_iWidth = 80;
             pcolumn->m_iSubItem = 1;
-            pcolumn->m_text = m_papplication->__text("text://filemanager/list_impact/recursive/Recursive");
+            pcolumn->m_text = m_pcontext->__text("text://filemanager/list_impact/recursive/Recursive");
 
             auto pcheckbox = create_newø <  ::user::check_box >();
             pcheckbox->id() = pcolumn->id();

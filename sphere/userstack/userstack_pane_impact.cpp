@@ -116,7 +116,7 @@ namespace userstack
       //   {
       //      /*bergedge::menu_impact * pimpact = dynamic_cast < bergedge::menu_impact *  > (get_impact());
       //      ::pointer<::filemanager::document>pdocument = (pimpact->get_document());
-      //      pdocument->FileManagerBrowse(directory()->appdata() / "bergedge\\menu"), ::e_source_system);*/
+      //      pdocument->FileManagerBrowse(pplatformapplication->appdata() / "bergedge\\menu"), ::e_source_system);*/
       //   }
       //   else if(get_impact_id() ==CONFIGURATION_IMPACT)
       //   {

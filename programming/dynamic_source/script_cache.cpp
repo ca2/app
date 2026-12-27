@@ -251,7 +251,7 @@ namespace dynamic_source
 
          _single_lock slScript(pscript->synchronization());
 
-         if (!slScript._wait(5_s))
+         if (!slScript._wait(0_s))
          {
 
             throw ::heating_up_exception("Compiling script " + pfilesystemcacheitem->path());
@@ -441,119 +441,116 @@ namespace dynamic_source
 
       //itemN40585.m_timeLock2Elapsed = timeLock2 - timeStart;
 
-      if (pscript->m_bShouldBuild)
+      if (pscript->m_bShouldBuild || pscript->m_bBuilding)
       {
 
          _single_lock slScript(pscript->synchronization());
 
-         if (!slScript._wait(5_s))
+         if (!slScript._wait(0_s))
          {
 
-            throw ::heating_up_exception("script couldn't be locked in 5s");
-
-            return nullptr;
+            throw ::heating_up_exception("Compiling script " + pfilesystemcacheitem->path());
 
          }
 
          if (pscript->m_bBuilding)
          {
+            // The request handler can serve its warm-up response while the build finishes.
+            throw ::heating_up_exception("Compiling script " + pfilesystemcacheitem->path());
+         }
+
+         if (pscript->m_bShouldBuild)
+         {
+
+            pscript->m_bBuilding = true;
 
             slScript.unlock();
 
-            auto timeWaitStart = ::time::now();
+            bool bPendingRebuild = false;
 
-            while (true)
+            try
             {
 
-               if (timeWaitStart.elapsed() > 30_s)
+               //if (pfilesystemcacheitem.m_strName2.case_insensitive_contains("monitor"))
+               //{
+
+               //   information() << "monitor";
+
+               //}
+               //else
+               if (pfilesystemcacheitem.m_strName2.case_insensitive_contains("cc/ca2"))
                {
 
-                  throw ::heating_up_exception("script is still building " + pfilesystemcacheitem->path());
+                  information() << "cc/ca2";
 
                }
 
-               preempt(10_ms);
+               pscript->defer_build();
 
                slScript._lock();
 
-               if (!pscript->m_bBuilding)
+               pscript->m_bBuilding = false;
+
+               if (!dynamic_cast < ds_script * >(pscript.m_p))
                {
 
-                  break;
+                  pscript->m_bShouldBuild = false;
+
+               }
+               else if (pscript->m_bShouldBuild)
+               {
+
+                  bPendingRebuild = true;
 
                }
 
-               slScript.unlock();
-
             }
-
-         }
-
-         pscript->m_bBuilding = true;
-
-         slScript.unlock();
-
-         try
-         {
-
-            //if (pfilesystemcacheitem.m_strName2.case_insensitive_contains("monitor"))
-            //{
-
-            //   information() << "monitor";
-
-            //}
-            //else
-            if (pfilesystemcacheitem.m_strName2.case_insensitive_contains("cc/ca2"))
+            catch (const heating_up_exception& exception)
             {
 
-               information() << "cc/ca2";
+               slScript._lock();
+
+               pscript->m_bBuilding = false;
+
+               throw exception;
+
+            }
+            catch (const browser_build_error &)
+            {
+               slScript._lock();
+               pscript->m_bBuilding = false;
+               pscript->m_bShouldBuild = true;
+               throw;
+            }
+            catch (const ::exception& exception)
+            {
+
+               slScript._lock();
+
+               pscript->m_bBuilding = false;
+
+               return nullptr;
+
+            }
+            catch (...)
+            {
+
+               slScript._lock();
+
+               pscript->m_bBuilding = false;
+
+               return nullptr;
 
             }
 
-            pscript->defer_build();
+            if (bPendingRebuild)
+            {
 
-            slScript._lock();
+               slScript.unlock();
 
-            pscript->m_bBuilding = false;
+               throw ::heating_up_exception("Compiling script " + pfilesystemcacheitem->path());
 
-            pscript->m_bShouldBuild = false;
-
-         }
-         catch (const heating_up_exception& exception)
-         {
-
-            slScript._lock();
-
-            pscript->m_bBuilding = false;
-
-            throw exception;
-
-         }
-         catch (const browser_build_error &)
-         {
-            slScript._lock();
-            pscript->m_bBuilding = false;
-            pscript->m_bShouldBuild = true;
-            throw;
-         }
-         catch (const ::exception& exception)
-         {
-
-            slScript._lock();
-
-            pscript->m_bBuilding = false;
-
-            return nullptr;
-
-         }
-         catch (...)
-         {
-
-            slScript._lock();
-
-            pscript->m_bBuilding = false;
-
-            return nullptr;
+            }
 
          }
 
@@ -688,7 +685,9 @@ namespace dynamic_source
 
       }
 
-      ::file::path pathChanged = scopedstr;
+      ::string strChanged(scopedstr);
+
+      strChanged.find_replace("\\", "/");
 
       //single_lock synchronouslock(synchronization(), true);
 
@@ -702,10 +701,39 @@ namespace dynamic_source
          if (pdsscript != nullptr)
          {
 
-            ::file::path path = pdsscript->m_strSourcePath;
-
-            if (path.case_insensitive_ends(pathChanged))
+            auto matches_changed = [&strChanged](const ::file::path & pathCandidate)
             {
+
+               if (pathCandidate.is_empty())
+               {
+
+                  return false;
+
+               }
+
+               ::string strCandidate(pathCandidate);
+
+               strCandidate.find_replace("\\", "/");
+
+               return strCandidate.case_insensitive_ends(strChanged);
+
+            };
+
+            bool bMatches = matches_changed(pdsscript->m_strSourcePath);
+
+            if (!bMatches && pdsscript->m_pfilesystemcacheitem)
+            {
+
+               bMatches =
+                  matches_changed(pdsscript->m_pfilesystemcacheitem->m_pathLogical1)
+                  || matches_changed(pdsscript->m_pfilesystemcacheitem->m_pathReal1);
+
+            }
+
+            if (bMatches)
+            {
+
+               pdsscript->m_bHasFatalError = false;
 
                pdsscript->m_bShouldBuild = true;
 

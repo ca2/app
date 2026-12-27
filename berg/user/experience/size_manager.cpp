@@ -77,7 +77,7 @@ namespace experience
 
       }
 
-      ::experience::e_frame eframeCursor = m_eframeCursor;
+      auto eframeCursor = experience_frame_hit_test(pmouse->m_pointAbsolute, ::user::e_zorder_any);
 
       if (eframeCursor == e_frame_none)
       {

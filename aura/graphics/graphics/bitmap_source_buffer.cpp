@@ -584,14 +584,16 @@ namespace graphics
          // Image-backed backends (including Qt) have no native window pixmap.
          // The backend has already swapped the completed image into the screen slot.
          synchronous_lock lockGraphics(this->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
-         auto pitemScreen = get_screen_item();
-         if (pitemScreen)
+         ::pointer<buffer_item> pitemScreen = get_screen_item();
+         if (pitemScreen && pitemScreen->m_pmutex)
          {
-            synchronous_lock lockScreen(pitemScreen->m_pmutex, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+            auto pmutexScreen = pitemScreen->m_pmutex;
+            synchronous_lock lockScreen(pmutexScreen, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
             lockGraphics.unlock();
-            if (pitemScreen->m_pimageBufferItem.ok())
+            auto pimageScreen = pitemScreen->m_pimageBufferItem;
+            if (pimageScreen.ok())
             {
-               auto pixmapScreen = pitemScreen->m_pimageBufferItem->map();
+               auto pixmapScreen = pimageScreen->map(::image::e_map_read_only);
                ipc_copy(pixmapScreen);
             }
          }

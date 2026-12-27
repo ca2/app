@@ -302,7 +302,7 @@ namespace filemanager
    void  filemanager::filemanager_finalize()
    {
 
-      ::cast<::core::application> pcoreapplication = m_papplication;
+      ::cast<::core::application> pcoreapplication = platform_application();
 
       if (pcoreapplication->has_impact_system("filemanager"))
       {
@@ -342,7 +342,7 @@ namespace filemanager
 
       //}
 
-      ::cast<::core::application> pcoreapplication = m_papplication;
+      ::cast<::core::application> pcoreapplication = platform_application();
 
       return pcoreapplication->impact_system("filemanager_filemanager");
 

@@ -200,6 +200,7 @@ namespace acme
 
          // Borrowed surface. The windowing backend owns its lifetime; no GPU objects.
          virtual void * native_wayland_surface() { return nullptr; }
+         virtual unsigned long native_x11_window() const { return 0; }
          virtual bool native_surface_configured() const { return true; }
          virtual bool _is_window();
 

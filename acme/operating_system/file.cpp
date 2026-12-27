@@ -28,7 +28,7 @@ CLASS_DECL_ACME ::file::path get_appconfig_folder_path()
 
    auto pathHomeConfigFolder = get_home_config_folder_path();
 
-   auto papplication = ::system()->m_papplication;
+   auto papplication = ::system()->platform_application();
 
    auto pathConfig = get_home_config_folder_path();
 

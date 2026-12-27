@@ -122,22 +122,24 @@ bool db_server::initialize()
 
 pdirectorysystem->system() / "database.sqlite";
 
+auto pplatformapplication = platform_application();
+
    if (papp->is_system())
    {
 
-      str = directory()->appdata() / "system.sqlite";
+      str = pplatformapplication->appdata() / "system.sqlite";
 
    }
    else if (papp->is_session())
    {
 
-      str = directory()->appdata() / "session.sqlite";
+      str = pplatformapplication->appdata() / "session.sqlite";
 
    }
    else
    {
 
-      str = directory()->appdata() / "app.sqlite";
+      str = pplatformapplication->appdata() / "app.sqlite";
 
    }
 

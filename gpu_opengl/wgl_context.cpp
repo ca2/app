@@ -21,7 +21,7 @@ namespace gpu_opengl
    {
 
       ::cast < ::gpu_opengl::approach > pgpuapproach =
-         pparticle->m_papplication->gpu_approach();
+         pparticle->platform_application()->gpu_approach();
 
       if (!pgpuapproach)
       {
@@ -111,10 +111,10 @@ namespace gpu_opengl
          pixelAttribs.append({WGL_ALPHA_BITS_ARB, 8}); 
          pixelAttribs.append({WGL_DEPTH_BITS_ARB, 24});
          pixelAttribs.append({WGL_STENCIL_BITS_ARB, 8});
-         if (m_papplication->m_gpu.m_bMultisample2 && m_papplication->m_gpu.m_iSampleCount > 0)
+         if (platform_application()->m_gpu.m_bMultisample2 && platform_application()->m_gpu.m_iSampleCount > 0)
          {
             pixelAttribs.append({WGL_SAMPLE_BUFFERS_ARB, 1});
-            pixelAttribs.append({WGL_SAMPLES_ARB, m_papplication->m_gpu.m_iSampleCount});
+            pixelAttribs.append({WGL_SAMPLES_ARB, platform_application()->m_gpu.m_iSampleCount});
          }
          pixelAttribs.add(0);
 
@@ -210,7 +210,7 @@ namespace gpu_opengl
    void wgl_context::_create_wgl_context(::i32 * contextAttribs)
    {
 
-      ::cast<approach> pgpuapproach = m_papplication->get_gpu_approach();
+      ::cast<approach> pgpuapproach = platform_application()->get_gpu_approach();
 
       synchronous_lock synchronouslock(pgpuapproach->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
@@ -694,7 +694,7 @@ namespace gpu_opengl
 
       //scoped_dummy_wgl_context wglcontextDummy(pparticle);
 
-      ::cast < ::gpu_opengl::approach > pgpuapproach = pparticle->m_papplication->gpu_approach();
+      ::cast < ::gpu_opengl::approach > pgpuapproach = pparticle->platform_application()->gpu_approach();
 
 //      load_wgl_extensions();
 

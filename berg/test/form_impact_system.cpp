@@ -22,9 +22,9 @@ int main()
 {
    ::platform::system testSystem;
    ::pointer < ::platform::application > papplication(allocate_t{});
-   papplication->m_papplication = papplication;
+   papplication->m_pcontext = papplication;
    ::pointer < form_factory_user > puser(allocate_t{});
-   puser->m_papplication = papplication;
+   puser->m_pcontext = papplication;
 
    // create_form requests this exact id; it must not fall through to not_implemented.
    auto pform = puser->create_impact_system("form");

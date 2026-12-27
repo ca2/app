@@ -122,7 +122,7 @@ void directory_system::init_system()
    
    information() << "directory_system::init_system strAppId : " << strAppId;
 
-   m_pathDefaultAppData = compute_default_app_data_path();
+   m_pathDefaultAppData = compute_application_home();
 
    string strAppFolder;
 
@@ -205,7 +205,7 @@ void directory_system::finalize()
 }
 
 
-::file::path directory_system::compute_default_app_data_path()
+::file::path directory_system::compute_application_home()
 {
 
    return directory_system()->home() / "application";

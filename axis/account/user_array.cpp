@@ -116,11 +116,13 @@ namespace account
          return;
 
       }
+      
+      auto pplatformapplication = platform_application();
 
       try
       {
 
-         file()->erase(directory_system()->appdata()/"license_auth/00001.data");
+         file()->erase(pplatformapplication->appdata()/"license_auth/00001.data");
 
       }
       catch(...)
@@ -131,7 +133,7 @@ namespace account
       try
       {
 
-         file()->erase(directory_system()->appdata()/"license_auth/00002.data");
+         file()->erase(pplatformapplication->appdata()/"license_auth/00002.data");
 
       }
       catch(...)

@@ -1278,7 +1278,9 @@ namespace axis
 
       // auto pcontext = get_context();
 
-      puser->m_pathFolder = directory()->appdata() / "profile" / puser->m_strLogin;
+      auto pplatformapplication = platform_application();
+
+      puser->m_pathFolder = pplatformapplication->appdata() / "profile" / puser->m_strLogin;
 
       directory()->create(puser->m_pathFolder);
 

@@ -32,7 +32,10 @@ struct standard_trace_file
       const HANDLE closingHandle = handle;
       handle = INVALID_HANDLE_VALUE;
       if (closingHandle != INVALID_HANDLE_VALUE && closingHandle != nullptr)
+      {
+         FlushFileBuffers(closingHandle);
          CloseHandle(closingHandle);
+      }
       path[0] = L'\0';
       SetLastError(savedError);
    }
@@ -90,8 +93,9 @@ void ca2_write_standard_trace_file(const char *text, const wchar_t *path)
             if (complete)
                complete = WriteFile(standard_trace_file_state().handle, "\r\n", 2, &written, nullptr)
                   && written == 2;
-            // Keep crash diagnostics durable. Only handle acquisition is cached.
-            if (!FlushFileBuffers(standard_trace_file_state().handle) || !complete)
+            // WriteFile commits to the OS cache so user-mode crashes retain records
+            // without forcing a synchronous disk flush under the global trace lock.
+            if (!complete)
                standard_trace_file_state().close(); // Allow a later statement to retry opening.
          }
       }

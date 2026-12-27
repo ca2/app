@@ -682,7 +682,7 @@ namespace acme
       }
 
 
-      void windowing::move_to_trash(const ::file::path & path)
+      void windowing::recycle(const ::file::path & path)
       {
 
          throw ::interface_only();

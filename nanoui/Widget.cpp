@@ -711,7 +711,7 @@ namespace nanoui
    void Widget::add_child(Widget* pwidget)
    {
 
-      if (!pwidget->m_papplication)
+      if (!pwidget->platform_application())
       {
 
          pwidget->initialize(this);

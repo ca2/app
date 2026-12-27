@@ -20,6 +20,10 @@
 #include "acme/filesystem/filesystem/file_context.h"
 #include "acme/filesystem/filesystem/file_dialog.h"
 #include "acme/filesystem/filesystem/folder_dialog.h"
+#ifdef CA2_DESKTOP_PORTAL
+#include <type_traits>
+#include "acme/operating_system/linux/desktop_portal.h"
+#endif
 #include "acme/handler/request.h"
 #include "acme/memory/counter.h"
 #include "acme/operating_system/cpu_features.h"
@@ -374,7 +378,7 @@ namespace platform
       
       {
          STARTUP_DELAY_TRACE_SCOPE("node::node_implement_main: application task setup");
-         psystem->m_papplication->__task_init();
+         psystem->platform_application()->__task_init();
       }
 
       {
@@ -391,7 +395,7 @@ namespace platform
 
       {
          STARTUP_DELAY_TRACE_SCOPE("node::node_implement_main: application init_task");
-         psystem->m_papplication->init_task();
+         psystem->platform_application()->init_task();
       }
 
       if (psystem->m_pfnImplement)
@@ -409,20 +413,20 @@ namespace platform
 
          prequest->initialize_command_line2(strCommandLine);
 
-         psystem->m_papplication->property_set().merge(prequest->property_set());
+         psystem->platform_application()->property_set().merge(prequest->property_set());
 
          {
             STARTUP_DELAY_TRACE_SCOPE("node::node_implement_main: application main");
-            psystem->m_papplication->main();
+            psystem->platform_application()->main();
          }
          
          if(psystem->m_iExitCode == 0)
          {
           
-            if(psystem->m_papplication->m_iExitCode != 0)
+            if(psystem->platform_application()->m_iExitCode != 0)
             {
 
-               psystem->m_iExitCode = psystem->m_papplication->m_iExitCode;
+               psystem->m_iExitCode = psystem->platform_application()->m_iExitCode;
 
             }
             
@@ -455,7 +459,30 @@ namespace platform
    void node::node_main()
    {
 
+      auto psystem = system();
 
+      if (psystem->m_pfnImplement || ::system()->is_console())
+      {
+
+         node_implement_main();
+
+         return;
+
+      }
+
+      on_start_system();
+
+      auto prequest = psystem->platform_application()->get_command_line_request();
+
+      psystem->post_request(prequest);
+
+      // Finish the generic node startup before entering the windowing main
+      // loop. This posts the application's initial request through the
+      // generic windowing interface, allowing the app task to create its
+      // first window while the main thread pumps native events.
+      //psystem->node_did_finish_launching();
+
+      on_system_main();
 
    }
 
@@ -1126,7 +1153,7 @@ namespace platform
 
       strFolder.replace_with("", ":");
 
-      return directory_system()->ca2roaming() / "appdata" / strFolder / scopedstrAppId / scopedstrPlatform / scopedstrConfiguration / scopedstrLocale / scopedstrSchema;
+      return directory_system()->roaming() / scopedstrAppId / scopedstrPlatform / scopedstrConfiguration / scopedstrLocale / scopedstrSchema;
 
    }
 
@@ -1165,34 +1192,7 @@ namespace platform
 
       string strAppId = scopedstrAppIdParam;
 
-      auto range = strAppId();
-
-      auto pSlash = range.find('/');
-
-      if (::is_set(pSlash))
-      {
-
-         auto pOpenParenthesis = range(pSlash + 1).find('(');
-
-         if (::is_set(pOpenParenthesis))
-         {
-
-            auto pCloseParenthesis = range(pOpenParenthesis + 1).find(')');
-
-            if (::is_set(pCloseParenthesis))
-            {
-
-               strAppId = range(0, pOpenParenthesis) + range(pCloseParenthesis + 1);
-
-            }
-
-         }
-
-      }
-
-      ::file::path pathFile = directory_system()->application_app_data_path(strAppId) / "last_run_path.txt";
-
-      //const ::file::path & pathFile = pathFile;
+      ::file::path pathFile = directory_system()->roaming() / strAppId / "last_run_path.txt";
 
       debug() << "node::get_last_run_application_path_file pathFile: " << pathFile;
 
@@ -1222,7 +1222,7 @@ namespace platform
 
       debug() << "node::set_last_run_application_path path: " << path;
 
-      return file_system()->put_contents(pathFile, path);
+      return file()->put_text_utf8(pathFile, path);
 
    }
 
@@ -2323,53 +2323,53 @@ namespace platform
    }
 
 
-   void node::register_spa_file_type(const ::scoped_string & scopedstrAppIdHandler)
-   {
-      
-      //throw ::interface_only();
+   //void node::register_spa_file_type(const ::scoped_string & scopedstrAppIdHandler)
+   //{
+   //   
+   //   //throw ::interface_only();
 
-      throw ::interface_only();
+   //   throw ::interface_only();
 
-      //throw ::interface_only();
+   //   //throw ::interface_only();
 
-   }
+   //}
 
 
-   bool node::low_is_app_app_admin_running(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration)
-   {
-
-      throw ::exception(todo);
-
-//      ::install::admin_mutex smutex(this, strPlatform);
+//   bool node::low_is_app_app_admin_running(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration)
+//   {
 //
-//      return smutex.already_exists();
-
-return false;
-
-   }
-
-
-   void node::defer_start_program_files_app_app_admin(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration)
-   {
-
-      if (low_is_app_app_admin_running(scopedstrPlatform, scopedstrConfiguration))
-      {
-
-         return;
-
-      }
-
-      start_program_files_app_app_admin(scopedstrPlatform, scopedstrConfiguration);
-
-   }
+//      throw ::exception(todo);
+//
+////      ::install::admin_mutex smutex(this, strPlatform);
+////
+////      return smutex.already_exists();
+//
+//return false;
+//
+//   }
 
 
-   void node::start_program_files_app_app_admin(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration)
-   {
+   //void node::defer_start_program_files_app_app_admin(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration)
+   //{
 
-      //return error_failed;
+   //   if (low_is_app_app_admin_running(scopedstrPlatform, scopedstrConfiguration))
+   //   {
 
-   }
+   //      return;
+
+   //   }
+
+   //   start_program_files_app_app_admin(scopedstrPlatform, scopedstrConfiguration);
+
+   //}
+
+
+   //void node::start_program_files_app_app_admin(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration)
+   //{
+
+   //   //return error_failed;
+
+   //}
 
 
    void node::get_folder_path_from_user(::file::path & pathFolder)
@@ -3116,11 +3116,64 @@ void node::open_internet_link(const ::scoped_string & scopedstrUrl, const ::scop
    }
 
 
+#ifdef CA2_DESKTOP_PORTAL
+   template <typename Dialog>
+   void run_portal_dialog(Dialog * dialog)
+   {
+      ::pointer<Dialog> held = dialog;
+      desktop_portal::file_request request;
+      request.start_directory = dialog->m_pathStartFolder.c_str();
+      request.directory = dialog->is_folder_dialog();
+      if constexpr (std::is_same_v<Dialog, ::file::file_dialog>)
+      {
+         request.save = dialog->m_bSave;
+         request.multiple = dialog->m_bMultiple;
+         for (const auto & ca2_filter : dialog->m_filedialogfilter)
+         {
+            ::string_array_base patterns;
+            patterns.explode(";", ca2_filter.m_strPatternList);
+            patterns.trim();
+            patterns.erase_empty();
+            desktop_portal::file_filter filter;
+            filter.name = ca2_filter.m_strName.c_str();
+            for (const auto & pattern : patterns)
+               filter.patterns.emplace_back(pattern.c_str());
+            if (filter.patterns.empty())
+               filter.patterns.emplace_back("*");
+            request.filters.push_back(std::move(filter));
+         }
+      }
+      dialog->app_fork([held, request = std::move(request)]
+      {
+         auto response = desktop_portal::choose_files(request);
+         held->node()->user_post([held, response = std::move(response)]
+         {
+            if (!response.error.empty())
+               warning() << "XDG Desktop Portal file chooser: " << response.error.c_str();
+            held->m_patha.erase_all();
+            for (const auto & path : response.paths)
+               held->m_patha.add(path.c_str());
+            if constexpr (std::is_same_v<Dialog, ::file::file_dialog>)
+               held->m_iFilter = response.selected_filter;
+            held->on_dialog_response();
+         });
+      });
+   }
+#endif
+
+
    class file_dialog : virtual public ::file::file_dialog
    {
    public:
       
-      void run() override { node()->_node_file_dialog(this); }
+      void run() override
+      {
+#ifdef CA2_DESKTOP_PORTAL
+         run_portal_dialog(static_cast<::file::file_dialog *>(this));
+#else
+         node()->_node_file_dialog(this);
+#endif
+      }
       
    };
 
@@ -3137,7 +3190,14 @@ void node::open_internet_link(const ::scoped_string & scopedstrUrl, const ::scop
    {
    public:
       
-      void run() override { node()->_node_folder_dialog(this); }
+      void run() override
+      {
+#ifdef CA2_DESKTOP_PORTAL
+         run_portal_dialog(static_cast<::file::folder_dialog *>(this));
+#else
+         node()->_node_folder_dialog(this);
+#endif
+      }
       
    };
 
@@ -4329,12 +4389,12 @@ bool node::are_any_shared_libraries_mapped(const ::file::path_array_base & patha
    }
 
 
-   void node::defer_register_ca2_plugin_for_mozilla()
-   {
+   //void node::defer_register_ca2_plugin_for_mozilla()
+   //{
 
-      //return false;
+   //   //return false;
 
-   }
+   //}
 
 
    void node::file_extension_get_open_with_list_keys(string_array_base & straKey, const ::scoped_string & scopedstrExtension)
@@ -4768,7 +4828,7 @@ bool node::are_any_shared_libraries_mapped(const ::file::path_array_base & patha
    bool node::is_alias(const ::file::path & path)
    {
 
-      return m_papplication->os_is_alias(path);
+      return platform_application()->os_is_alias(path);
 
    }
 

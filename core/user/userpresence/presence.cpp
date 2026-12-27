@@ -73,7 +73,9 @@ namespace userpresence
       //if(psystem->m_strAppName == "netnode" || psystem->m_strAppName == "simpledbcfg")
         // return;
 
-      string strHost = file()->as_string(directory()->appdata() / "database\\text\\last_good_known_account_com.txt");
+        auto pplatformapplication = platform_application();
+
+      string strHost = file()->as_string(pplatformapplication->appdata() / "database\\text\\last_good_known_account_com.txt");
       string_array_base straRequestingServer;
       straRequestingServer.add("api.ca2.site");
       straRequestingServer.add("eu-api.ca2.site");

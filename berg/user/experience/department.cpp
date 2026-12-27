@@ -104,7 +104,7 @@ namespace experience
                {
 
                   auto strExperience =
-                     file()->safe_get_string(directory_system()->config() / papp->m_strAppName / "experience.txt");
+                     file()->safe_get_string(directory_system()->roaming() / papp->m_strAppName / "experience.txt");
 
                   straExperience.add(strExperience);
                }
@@ -112,7 +112,7 @@ namespace experience
                {
 
                   auto strExperience = file()->safe_get_string(
-                     directory_system()->config() / ::file::path(papp->m_strAppName).folder() / "experience.txt");
+                     directory_system()->roaming() / ::file::path(papp->m_strAppName).folder() / "experience.txt");
 
                   straExperience.add(strExperience);
                }
@@ -120,14 +120,14 @@ namespace experience
                {
 
                   auto strExperience = file()->safe_get_string(
-                     directory_system()->config() / ::file::path(papp->m_strAppName).name() / "experience.txt");
+                     directory_system()->roaming() / ::file::path(papp->m_strAppName).name() / "experience.txt");
 
                   straExperience.add(strExperience);
                }
 
                {
 
-                  auto strExperience = file()->safe_get_string(directory_system()->config() / "system/experience.txt");
+                  auto strExperience = file()->safe_get_string(directory_system()->roaming() / "system/experience.txt");
 
                   straExperience.add(strExperience);
                }
@@ -135,7 +135,7 @@ namespace experience
                {
 
                   string strExperience =
-                     file()->safe_get_string(directory_system()->config() / "system/experience.txt");
+                     file()->safe_get_string(directory_system()->roaming() / "system/experience.txt");
 
                   straExperience.add(strExperience);
                }

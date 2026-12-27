@@ -52,15 +52,15 @@ int main()
 {
    ::platform::system runtime;
    ::pointer<::platform::application> app(allocate_t{});
-   app->m_papplication = app;
+   app->m_pcontext = app;
    ::pointer<::platform::session> session(allocate_t{});
    app->m_psession = session;
    ::pointer<tab_node<::user::interaction>> form(allocate_t{}), label(allocate_t{}), row(allocate_t{});
    ::pointer<tab_node<::user::plain_edit>> edit(allocate_t{});
    ::pointer<tab_button> ok(allocate_t{}), cancel(allocate_t{});
    ::pointer<tab_node<::user::check_box>> check(allocate_t{});
-   form->m_papplication = label->m_papplication = row->m_papplication = app;
-   edit->m_papplication = ok->m_papplication = cancel->m_papplication = check->m_papplication = app;
+   form->m_pcontext = label->m_pcontext = row->m_pcontext = app;
+   edit->m_pcontext = ok->m_pcontext = cancel->m_pcontext = check->m_pcontext = app;
    form->payload("tab_focus_scope") = true;
    form->m_children.add(label);
    form->m_children.add(edit);

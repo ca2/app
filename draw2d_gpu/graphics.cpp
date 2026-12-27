@@ -479,7 +479,7 @@ void main() {
       //m_hglrc = hglrc;
       //m_size = size;
 
-      bool bYSwap = m_papplication->m_gpu.m_bUseSwapChainWindow;
+      bool bYSwap = platform_application()->m_gpu.m_bUseSwapChainWindow;
 
       //::opengl::resize(size, bYSwap);
 
@@ -598,7 +598,7 @@ void main() {
 
       }
 
-      bool bYSwap = m_papplication->m_gpu.m_bUseSwapChainWindow;
+      bool bYSwap = platform_application()->m_gpu.m_bUseSwapChainWindow;
 
       //opengl::resize(size, bYSwap);
 
@@ -975,7 +975,7 @@ void main() {
 
       //}
 
-      bool bYSwap = m_papplication->m_gpu.m_bUseSwapChainWindow;
+      bool bYSwap = platform_application()->m_gpu.m_bUseSwapChainWindow;
 
       //::opengl::resize(pdraw2dbitmap->get_size(), bYSwap);
 
@@ -2949,7 +2949,7 @@ void main() {
 
       m_sizeWindow = sizeWindow;
 
-      bool bYSwap = m_papplication->m_gpu.m_bUseSwapChainWindow;
+      bool bYSwap = platform_application()->m_gpu.m_bUseSwapChainWindow;
 
       ///::opengl::resize(sizeWindow, bYSwap);
 
@@ -7211,7 +7211,7 @@ color = vec4(c.r,c.g, c.b, c.a);
    void graphics::on_present()
    {
 
-      if (m_papplication->m_gpu.m_bUseSwapChainWindow)
+      if (platform_application()->m_gpu.m_bUseSwapChainWindow)
       {
 
          //m_pgpucontextCompositor->swap_buffers();

@@ -33,6 +33,8 @@ namespace experience
       virtual void initialize_move_manager(::experience::frame_window* pframewindow);
 
 
+      bool is_move_area(::message::mouse * pmouse);
+
       bool on_message_parent_mouse_move(::message::mouse * pmouse);
       bool on_message_left_button_down(::message::mouse * pmouse);
       bool on_message_mouse_move(::message::mouse * pmouse);

@@ -237,7 +237,7 @@ void api::ensure_authenticated()
          if (m_pathProfileFolder.is_empty())
          {
 
-            auto pathAppData = directory()->appdata();
+            auto pathAppData = application()->appdata();
 
             m_pathProfileFolder = pathAppData / "api" / m_strImplementation;
 

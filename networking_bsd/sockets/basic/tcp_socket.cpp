@@ -2512,9 +2512,12 @@ m_ibuf(isize)
    void tcp_socket::OnSSLAccept()
    {
 
-      //SetNonblocking(true);
+      if (!SetNonblocking(true))
+      {
 
-      SetNonblocking(false);
+         SetCloseAndDelete();
+         return;
+      }
 
       //synchronous_lock slMap(pnetworking2->m_servercontextmap.m_pmutex, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
@@ -2552,16 +2555,6 @@ m_ibuf(isize)
          //SSL_set_msg_callback(pssl, SSL_trace);
 
          //SSL_set_msg_callback_arg(pssl, BIO_new_fp(stdout, 0));
-
-         printf("---------------------------------\n");
-         printf("tcp_socket::OnSSLAccept\n");
-         printf("tcp_socket::OnSSLAccept\n");
-         printf("tcp_socket::OnSSLAccept\n");
-         printf("tcp_socket::OnSSLAccept\n");
-         printf("tcp_socket::OnSSLAccept\n");
-         printf("tcp_socket::OnSSLAccept\n");
-         printf("tcp_socket::OnSSLAccept\n");
-         printf("---------------------------------\n");
 
          m_psslcontext->m_sbio = BIO_new_socket((::i32)GetSocketId(), BIO_NOCLOSE);
          if (!m_psslcontext->m_sbio)
@@ -2851,6 +2844,7 @@ meth = SSLv23_client_method();
          /// \todo: resurrect certificate check... server
          //         CheckCertificateChain( "");//ClientHOST);
          SetNonblocking(false);
+         set(true, GetOutputLength() != 0, true);
          //
          {
             SetConnected();
@@ -2891,13 +2885,13 @@ meth = SSLv23_client_method();
          if (iSslError == SSL_ERROR_WANT_READ)
          {
 
-            information() << "::networking_bsd::tcp_socket::SSLNegotiate_Server SSL_accept return code is SSL_ERROR_WANT_READ";
+            set(true, false, true);
 
          }
          else if (iSslError == SSL_ERROR_WANT_WRITE)
          {
 
-            information() << "::networking_bsd::tcp_socket::SSLNegotiate_Server SSL_accept return code is SSL_ERROR_WANT_WRITE";
+            set(false, true, true);
 
          }
          else if (iSslError == SSL_ERROR_WANT_CONNECT)
@@ -2919,28 +2913,7 @@ meth = SSLv23_client_method();
             // error has happened, a fatal error occurred and 
             // SSL_shutdown shouldn't be called.
 
-            information() << "::networking_bsd::tcp_socket::SSLNegotiate_Server  SSL_accept() failed with SSL_ERROR_SSL (1) network error = : " << iError;
-
-            information() << "::networking_bsd::tcp_socket::SSLNegotiate_Server Number of opened sockets: " << get_count_of_opened_sockets();
-
-            ::cast < ::sockets::tcp_socket > ptcpsocket = base_socket_interface();
-
-            if (ptcpsocket && ptcpsocket->m_pInformationN40585)
-            {
-
-               ::cast < information_n40585 > pinformation = ptcpsocket->m_pInformationN40585;
-
-               information() << pinformation->as_string();
-
-            }
-            else if (ptcpsocket->m_pInformationN40585)
-            {
-
-               ::cast < information_n40585 > pinformation = ptcpsocket->m_pInformationN40585;
-
-               information() << pinformation->as_string();
-
-            }
+            // Avoid flooding the global trace lock / debugger output on aborted or invalid TLS handshakes.
 
             set_no_ssl_shutdown();
 
@@ -2954,13 +2927,7 @@ meth = SSLv23_client_method();
          else
          {
 
-            if (iSslError == SSL_ERROR_SYSCALL)
-            {
-
-               error() << "::networking_bsd::tcp_socket::SSLNegotiate_Server SSL_ERROR_SYSCALL networking_last_error() = " << iError;
-
-            }
-            else
+            if (iSslError != SSL_ERROR_SYSCALL)
             {
 
                information() << "::networking_bsd::tcp_socket::SSLNegotiate_Server SSL_accept() failed with : " << iReturnCode << " ssl error = " << iSslError << " network error = : " << iError;
@@ -3565,12 +3532,7 @@ meth = SSLv23_client_method();
       if (!Lost() && (n = (::i32) ::recv(GetSocketId(), tmp, 1000, 0)) >= 0)
       {
 
-         if (n)
-         {
-
-            warning() << "::networking_bsd::tcp_socket::close read() after shutdown: bytes read";
-
-         }
+         // Draining residual bytes during close is expected on peer disconnect or overflow drop.
 
       }
 

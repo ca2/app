@@ -33,9 +33,9 @@ namespace usernet
    bool network_configuration::initialize(::pointer<::user::interaction>puiParent)
    {
 
-      auto pcontext = m_papplication;
+      auto pcontext = m_pcontext;
       
-      auto psession = pcontext->m_psession;
+      auto psession = pcontext->m_pplatformsession;
       
       auto puser = psession->m_puser;
 
@@ -60,9 +60,9 @@ namespace usernet
    bool network_configuration::initialize_child(::pointer<::user::interaction>puiParent)
    {
 
-      auto pcontext = m_papplication;
+      auto pcontext = m_pcontext;
       
-      auto psession = pcontext->m_psession;
+      auto psession = pcontext->m_pplatformsession;
       
       auto puser = psession->m_puser;
 
@@ -95,8 +95,10 @@ namespace usernet
       }
 
       xml::document doc;
+      
+      auto pplatformapplication = platform_application();
 
-      doc.load(file()->as_string(directory()->appdata() / "proxy.xml"));
+      doc.load(file()->as_string(pplatformapplication->appdata() / "proxy.xml"));
          
       string strProxy(doc.root()->attribute("server").as_string());
 
@@ -126,6 +128,8 @@ namespace usernet
          if(ptopic->user_interaction()->id() == "submit")
          {
 
+            auto pplatformapplication = platform_application();
+
             auto pinteraction = m_pimpact->get_child_by_name("server");
 
             string strServer;
@@ -135,7 +139,7 @@ namespace usernet
             if(strServer.length() == 0)
             {
 
-               file()->erase(directory()->appdata()/ "proxy.xml");
+               file()->erase(pplatformapplication->appdata()/ "proxy.xml");
 
             }
             else
@@ -155,7 +159,7 @@ namespace usernet
 
                doc.root()->set_attribute("port", strPort);
 
-               file()->put_text(directory()->appdata()/"proxy.xml", doc.get_xml());
+               file()->put_text(pplatformapplication->appdata()/"proxy.xml", doc.get_xml());
 
             }
 

@@ -94,7 +94,11 @@ elseif (${LINUX} OR ${__BSD__} OR ${__ANDROID__} OR ${__SUNOS__} OR ${__HAIKU__}
       set(${PROJECT_NAME}_PKGCONFIG_LDFLAGS "")
       set(${PROJECT_NAME}_PKGCONFIG_LIBRARIES "")
    elseif(${USE_PKGCONFIG})
-      pkg_check_modules(${PROJECT_NAME}_PKGCONFIG REQUIRED sqlite3)
+      if (${FREEBSD} AND CMAKE_SYSROOT)
+         pkg_check_modules(${PROJECT_NAME}_PKGCONFIG sqlite3)
+      else()
+         pkg_check_modules(${PROJECT_NAME}_PKGCONFIG REQUIRED sqlite3)
+      endif()
    else()
       list(APPEND library_references
               sqlite)

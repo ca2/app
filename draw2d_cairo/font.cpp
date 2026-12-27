@@ -184,7 +184,7 @@ namespace draw2d_cairo
 
          ::pointer<::draw2d_cairo::draw2d>pdraw2d = system()->draw2d();
 
-         auto pfontface = pdraw2d->private_ftface_from_file(pdraw2dgraphics->m_papplication, m_pathFontFile);
+         auto pfontface = pdraw2d->private_ftface_from_file(pdraw2dgraphics->platform_application(), m_pathFontFile);
 
          // The private-font cache owns its reference; this font needs its own.
          m_pcairofontface = pfontface ? cairo_font_face_reference(pfontface) : nullptr;

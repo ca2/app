@@ -53,11 +53,11 @@ namespace gpu
 
       }
 
-      auto pacmeuserinteractionMain = m_papplication->main_acme_user_interaction();
+      auto pacmeuserinteractionMain = platform_application()->main_acme_user_interaction();
 
       auto pacmewindowingwindow = pacmeuserinteractionMain->m_pacmewindowingwindow;
 
-      auto pgpudevice = m_papplication->get_gpu_approach()->get_gpu_device(pdraw2dgraphics->draw2d_domain());
+      auto pgpudevice = platform_application()->get_gpu_approach()->get_gpu_device(pdraw2dgraphics->draw2d_domain());
 
       _synchronous_lock synchronouslock(pgpudevice->synchronization());
 

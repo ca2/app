@@ -158,7 +158,7 @@ CLASS_DECL_ACME void __trace(enum_trace_level elevel, const ::scoped_string & sc
 
 //         auto pdirectorysystem = psystem->m_pdirectorysystem;
 //
-//pdirectorysystem->config() / "system/memory_counters.txt") ? 1 : 0;
+//pdirectorysystem->roaming() / "system/memory_counters.txt") ? 1 : 0;
 //
 //      if (g_iMemoryCounters)
 //      {

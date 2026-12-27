@@ -872,7 +872,12 @@ x + cx, y + cy);
 
       pdraw2dgraphics->set_alpha_mode(::draw2d::e_alpha_mode_blend);
 
-      pdraw2dgraphics->_DrawText(wstrWindowText, m_rectangleWindowText, { e_align_left, e_align_vertical_center }, e_draw_text_no_prefix);
+      if (wstrWindowText.has_character() && pdraw2dgraphics->m_pwritetextfont)
+      {
+
+         pdraw2dgraphics->_DrawText(wstrWindowText, m_rectangleWindowText, { e_align_left, e_align_vertical_center }, e_draw_text_no_prefix);
+
+      }
 
 #endif
 
@@ -1039,7 +1044,10 @@ x + cx, y + cy);
             }
          }
 
-         if (m_rectangleCaption.contains(pointHitTest))
+         auto rectangleCaption = m_rectangleCaption;
+         rectangleCaption.offset(rectangleEvent.top_left());
+
+         if (rectangleCaption.contains(pointHitTest))
          {
 
             return ::experience::e_frame_title_bar;

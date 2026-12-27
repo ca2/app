@@ -3,6 +3,7 @@ project(_app)
 
 
 add_subdirectory(acme)
+add_subdirectory(innate_ui_micro)
 add_subdirectory(apex)
 add_subdirectory(aqua)
 add_subdirectory(aura)
@@ -73,6 +74,7 @@ if(${DESKTOP_AMBIENT})
     add_subdirectory(nano2d)
     add_subdirectory(axis)
     add_subdirectory(berg)
+    add_subdirectory(innate_ui_berg)
     add_subdirectory(bred)
     add_subdirectory(core)
 

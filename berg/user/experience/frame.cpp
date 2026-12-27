@@ -375,12 +375,12 @@ namespace experience
 
          }
 
-         //if (m_pframewindow->move_manager()->on_message_left_button_down(pmouse))
-         //{
+         if (m_pframewindow->move_manager()->is_move_area(pmouse))
+         {
 
-         //   return true;
+            return m_pframewindow->move_manager()->on_message_left_button_down(pmouse);
 
-         //}
+         }
 
       }
 
@@ -443,7 +443,7 @@ namespace experience
 
       auto eframeHittest = experience_frame_hit_test(pmouse->m_pointAbsolute, ::user::e_zorder_any);
 
-      if (eframeHittest == e_frame_client)
+      if (eframeHittest == e_frame_client || eframeHittest == e_frame_title_bar)
       {
 
          m_pframewindow->dock_manager()->cancel_docking();
@@ -486,97 +486,60 @@ namespace experience
       if (!m_pframewindow->layout().is_zoomed() && !m_pframewindow->layout().is_full_screen())
       {
 
-         if (!m_pframewindow->move_manager()->window_is_moving()
-            && !m_pframewindow->size_manager()->window_is_sizing())
+         if (m_pframewindow->move_manager()->window_is_moving())
          {
 
-            if (m_pframewindow->dock_manager()->window_is_docking())
+            if (pmouse->m_eusermessage == ::user::e_message_parent_mouse_move)
             {
 
-               ::pointer<::message::mouse>pmouseHold = pmouse;
-
-               //m_pframewindow->prodevian_predicate([this, pmouseHold->()
-               //{
-
-//                  m_pframewindow->dock_manager()->on_message_mouse_move(pmouseHold);
-
-               //});
+               m_pframewindow->move_manager()->on_message_parent_mouse_move(pmouse);
 
                return true;
 
             }
-            else
-            {
 
-               //               if (m_pframewindow->dock_manager()->on_message_mouse_move(pmouse))
-               //               {
-               //
-               //                  return true;
-               //
-               //               }
-
-            }
+            return false;
 
          }
 
-         if (!m_pframewindow->size_manager()->window_is_sizing())
+         if (m_pframewindow->dock_manager()->window_is_docking()
+             && !m_pframewindow->size_manager()->window_is_sizing())
          {
-
-            if (m_pframewindow->move_manager()->window_is_moving())
-            {
-
-               ::pointer<::message::mouse>pmouseHold = pmouse;
-
-               //m_pframewindow->prodevian_predicate([this, pmouseHold->()
-               //{
-
-               m_pframewindow->move_manager()->on_message_parent_mouse_move(pmouseHold);
-
-               //});
-
-               return true;
-
-            }
-            else
-            {
-
-               if (m_pframewindow->move_manager()->on_message_parent_mouse_move(pmouse))
-               {
-
-                  return true;
-
-               }
-
-            }
-
-         }
-
-         if (m_pframewindow->size_manager()->window_is_sizing())
-         {
-
-            ::pointer<::message::mouse>pmouseHold = pmouse;
-
-            //m_pframewindow->prodevian_predicate([this, pmouseHold->()
-            //{
-
-            m_pframewindow->size_manager()->on_message_mouse_move(pmouseHold);
-
-            //});
 
             return true;
 
          }
-         else
+
+         if (m_pframewindow->size_manager()->on_message_mouse_move(pmouse))
          {
 
-            if (m_pframewindow->size_manager()->on_message_mouse_move(pmouse))
-            {
+            m_bFrameCursor = true;
 
-               return true;
-
-            }
+            return true;
 
          }
+
+         bool bMoveHover = pmouse->m_eusermessage == ::user::e_message_parent_mouse_move
+            ? m_pframewindow->move_manager()->on_message_parent_mouse_move(pmouse)
+            : m_pframewindow->move_manager()->on_message_mouse_move(pmouse);
+
+         if (bMoveHover)
+         {
+
+            m_bFrameCursor = true;
+
+            return true;
+
+         }
+
+      }
+
+      if (m_bFrameCursor)
+      {
+
+         auto pcursor = m_pframewindow->windowing()->get_cursor(e_cursor_arrow);
+         m_pframewindow->user_mouse_set_cursor(pmouse, pcursor);
+         m_bFrameCursor = false;
 
       }
 
@@ -588,106 +551,7 @@ namespace experience
    bool frame::on_message_mouse_move(::message::mouse * pmouse)
    {
 
-      session()->m_pointCursor = pmouse->m_pointAbsolute;
-
-      if (!m_pframewindow->layout().is_zoomed() && !m_pframewindow->layout().is_full_screen())
-      {
-
-         if (!m_pframewindow->move_manager()->window_is_moving()
-            && !m_pframewindow->size_manager()->window_is_sizing())
-         {
-
-            if (m_pframewindow->dock_manager()->window_is_docking())
-            {
-
-               ::pointer<::message::mouse>pmouseHold = pmouse;
-
-               //m_pframewindow->prodevian_predicate([this, pmouseHold->()
-               //{
-
-//                  m_pframewindow->dock_manager()->on_message_mouse_move(pmouseHold);
-
-               //});
-
-               return true;
-
-            }
-            else
-            {
-
-               //               if (m_pframewindow->dock_manager()->on_message_mouse_move(pmouse))
-               //               {
-               //
-               //                  return true;
-               //
-               //               }
-
-            }
-
-         }
-
-         if (!m_pframewindow->size_manager()->window_is_sizing())
-         {
-
-            if (m_pframewindow->move_manager()->window_is_moving())
-            {
-
-               ::pointer<::message::mouse>pmouseHold = pmouse;
-
-               //m_pframewindow->prodevian_predicate([this, pmouseHold->()
-               //{
-
-               m_pframewindow->move_manager()->on_message_mouse_move(pmouseHold);
-
-               //});
-
-               return true;
-
-            }
-            else
-            {
-
-               if (m_pframewindow->move_manager()->on_message_mouse_move(pmouse))
-               {
-
-                  return true;
-
-               }
-
-            }
-
-         }
-
-         if (m_pframewindow->size_manager()->window_is_sizing())
-         {
-
-            ::pointer<::message::mouse>pmouseHold = pmouse;
-
-            //m_pframewindow->prodevian_predicate([this, pmouseHold->()
-            //{
-
-            m_pframewindow->size_manager()->on_message_mouse_move(pmouseHold);
-
-            //});
-
-            return true;
-
-         }
-         else
-         {
-
-            if (m_pframewindow->size_manager()->on_message_mouse_move(pmouse))
-            {
-
-               return true;
-
-            }
-
-         }
-
-      }
-
-      return false;
+      return on_message_parent_mouse_move(pmouse);
 
    }
 
@@ -804,22 +668,10 @@ namespace experience
    bool frame::_001OnNcLButtonDown(::message::mouse * pmouse)
    {
 
-      if (!m_pframewindow->layout().is_zoomed() && !m_pframewindow->layout().is_full_screen())
-      {
+      return on_message_parent_left_button_down(pmouse);
 
-         //         if(m_pframewindow->dock_manager()->on_message_left_button_down(pmouse))
-         //            return true;
-
-         if (m_pframewindow->size_manager()->on_message_parent_left_button_down(pmouse))
-            return true;
-
-         if (m_pframewindow->move_manager()->on_message_left_button_down(pmouse))
-            return true;
-
-      }
-
-      return false;
    }
+
 
    bool frame::_001OnNcLButtonUp(::message::mouse * pmouse)
    {
@@ -858,25 +710,7 @@ namespace experience
    bool frame::_001OnNcMouseMove(::message::mouse * pmouse)
    {
 
-      if (!m_pframewindow->layout().is_zoomed() && !m_pframewindow->layout().is_full_screen())
-      {
-
-         if (!m_pframewindow->move_manager()->window_is_moving()
-               && !m_pframewindow->size_manager()->window_is_sizing()
-            )
-            //  && m_pframewindow->dock_manager()->on_message_mouse_move(pmouse))
-            return true;
-
-         if (!m_pframewindow->move_manager()->window_is_moving()
-               && m_pframewindow->size_manager()->on_message_mouse_move(pmouse))
-            return true;
-
-         if (m_pframewindow->move_manager()->on_message_mouse_move(pmouse))
-            return true;
-
-      }
-
-      return false;
+      return on_message_parent_mouse_move(pmouse);
 
    }
 

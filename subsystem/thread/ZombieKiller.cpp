@@ -45,7 +45,7 @@ namespace subsystem
    void ZombieKiller::start()
    {
 
-      m_papplication->fork([this]()
+      platform_application()->fork([this]()
       {
 
          run();

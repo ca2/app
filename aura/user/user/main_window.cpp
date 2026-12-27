@@ -52,13 +52,13 @@ namespace user
 
       m_bExtendOnParentIfOnlyClient = true;
 
-      if (::system()->m_papplication)
+      if (::system()->platform_application())
       {
 
-         if (!::system()->m_papplication->main_acme_user_interaction())
+         if (!::system()->platform_application()->main_acme_user_interaction())
          {
 
-            ::system()->m_papplication->set_main_acme_user_interaction(this);
+            ::system()->platform_application()->set_main_acme_user_interaction(this);
 
          }
 

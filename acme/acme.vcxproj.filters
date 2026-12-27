@@ -70,6 +70,9 @@
     <Filter Include="Source Files\nano\audio">
       <UniqueIdentifier>{a00c00a7-a73d-4fc2-a3ca-1e600efe7e2b}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source Files\innate_ui">
+      <UniqueIdentifier>{9c48b253-5f3e-4c6e-ba70-3baeedf44470}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="Source Files">
@@ -4352,6 +4355,30 @@
     <ClInclude Include="nano\audio\user.h">
       <Filter>Source Files\nano\audio</Filter>
     </ClInclude>
+    <ClInclude Include="innate_ui\window.h">
+      <Filter>Source Files\innate_ui</Filter>
+    </ClInclude>
+    <ClInclude Include="innate_ui\still.h">
+      <Filter>Source Files\innate_ui</Filter>
+    </ClInclude>
+    <ClInclude Include="innate_ui\menu.h">
+      <Filter>Source Files\innate_ui</Filter>
+    </ClInclude>
+    <ClInclude Include="innate_ui\innate_ui.h">
+      <Filter>Source Files\innate_ui</Filter>
+    </ClInclude>
+    <ClInclude Include="innate_ui\icon.h">
+      <Filter>Source Files\innate_ui</Filter>
+    </ClInclude>
+    <ClInclude Include="innate_ui\dialog.h">
+      <Filter>Source Files\innate_ui</Filter>
+    </ClInclude>
+    <ClInclude Include="innate_ui\button.h">
+      <Filter>Source Files\innate_ui</Filter>
+    </ClInclude>
+    <ClInclude Include="innate_ui\_.h">
+      <Filter>Source Files\innate_ui</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="prototype\prototype\bit.cpp">
@@ -6379,6 +6406,27 @@
     <ClCompile Include="nano\audio\user.cpp">
       <Filter>Source Files\nano\audio</Filter>
     </ClCompile>
+    <ClCompile Include="innate_ui\window.cpp">
+      <Filter>Source Files\innate_ui</Filter>
+    </ClCompile>
+    <ClCompile Include="innate_ui\still.cpp">
+      <Filter>Source Files\innate_ui</Filter>
+    </ClCompile>
+    <ClCompile Include="innate_ui\menu.cpp">
+      <Filter>Source Files\innate_ui</Filter>
+    </ClCompile>
+    <ClCompile Include="innate_ui\innate_ui.cpp">
+      <Filter>Source Files\innate_ui</Filter>
+    </ClCompile>
+    <ClCompile Include="innate_ui\icon.cpp">
+      <Filter>Source Files\innate_ui</Filter>
+    </ClCompile>
+    <ClCompile Include="innate_ui\dialog.cpp">
+      <Filter>Source Files\innate_ui</Filter>
+    </ClCompile>
+    <ClCompile Include="innate_ui\button.cpp">
+      <Filter>Source Files\innate_ui</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <None Include="prototype\string\_defer.h">
@@ -6428,6 +6476,9 @@
     </None>
     <None Include="inline\application\main_application_library.inl">
       <Filter>Source Files\inline\application</Filter>
+    </None>
+    <None Include="innate_ui\README.md">
+      <Filter>Source Files\innate_ui</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>

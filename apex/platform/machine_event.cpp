@@ -55,7 +55,7 @@ bool machine_event::read(machine_event_data * pdata)
 
       //pfile = fopen(directory_system()->machine_event_file_path(), "r", _SH_DENYNO);
 
-      auto pfile = file_system()->get_reader(directory_system()->machine_event_file_path(), ::file::e_open_no_exception_on_open);
+      auto pfile = file_system()->get_reader(application()->machine_event_file_path(), ::file::e_open_no_exception_on_open);
 
       if (pfile.nok())
       {
@@ -99,7 +99,7 @@ bool machine_event::write(machine_event_data * pdata)
       //pfile = fopen(directory_system()->machine_event_file_path(), "w", _SH_DENYWR);
      // pfile = fopen(directory_system()->machine_event_file_path(), "w");
 
-      auto pfile = file_system()->get_writer(directory_system()->machine_event_file_path());
+      auto pfile = file_system()->get_writer(application()->machine_event_file_path());
 
       if (pfile == nullptr)
       {

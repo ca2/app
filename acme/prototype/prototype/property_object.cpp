@@ -912,7 +912,7 @@ void property_object::defer_propset()
 
 #endif
 
-   m_papplication->defer_construct_newø(m_ppropertyset);
+   platform_application()->defer_construct_newø(m_ppropertyset);
 
 }
 

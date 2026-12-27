@@ -1,0 +1,2 @@
+Restore unstaged deletions under this folder before automatic commit.
+Use git rm to stage an intentional deletion.

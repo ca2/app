@@ -1,5 +1,10 @@
 cmake_minimum_required(VERSION 3.16)
 project(acme CXX)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND LINUX_BASELINE_BUILD)
+   set_property(SOURCE platform/system.cpp APPEND PROPERTY COMPILE_DEFINITIONS CA2_JAMMY_WAYLAND)
+elseif(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD" AND FREEBSD_BASELINE_BUILD)
+   set_property(SOURCE platform/system.cpp APPEND PROPERTY COMPILE_DEFINITIONS FREEBSD_BASELINE_BUILD)
+endif()
 
 
 message("PROJECT_NAME = ${PROJECT_NAME}")
@@ -25,6 +30,22 @@ list(APPEND library_source
    accessibility/application.h
    accessibility/main_window.cpp
    accessibility/main_window.h
+
+   innate_ui/_.h
+   innate_ui/button.cpp
+   innate_ui/button.h
+   innate_ui/dialog.cpp
+   innate_ui/dialog.h
+   innate_ui/icon.cpp
+   innate_ui/icon.h
+   innate_ui/innate_ui.cpp
+   innate_ui/innate_ui.h
+   innate_ui/menu.cpp
+   innate_ui/menu.h
+   innate_ui/still.cpp
+   innate_ui/still.h
+   innate_ui/window.cpp
+   innate_ui/window.h
 
    #compress/zip/api.cpp
         #compress/zip/file.cpp
@@ -431,9 +452,14 @@ list(APPEND library_source
         nano/account/id.h
         nano/account/user.cpp
         nano/account/user.h
+        nano/audio/audio.cpp
+        nano/audio/audio.h
         nano/archive/_.h
         nano/archive/archive.cpp
         nano/archive/archive.h
+        nano/audio/_.h
+        nano/audio/audio.cpp
+        nano/audio/audio.h
         nano/compress/_.h
         nano/compress/compress.cpp
         nano/compress/compress.h
@@ -3521,8 +3547,12 @@ elseif (${LINUX} OR ${__BSD__} OR ${__ANDROID__} OR ${__SUNOS__} OR ${__HAIKU__}
         message(STATUS "OPENBSD acme this_system_libraries ${this_system_libraries}")
     elseif (${FREEBSD})
         message(STATUS "test is really freebsd?!")
-        list(APPEND this_system_libraries z dl pthread iconv execinfo elf)
-        list(APPEND static_this_system_libraries z pthread iconv execinfo elf)
+        list(APPEND this_system_libraries z dl pthread execinfo elf)
+        list(APPEND static_this_system_libraries z pthread execinfo elf)
+        if (NOT CMAKE_SYSROOT)
+            list(APPEND this_system_libraries iconv)
+            list(APPEND static_this_system_libraries iconv)
+        endif()
         message(STATUS "FREEBSD acme this_system_libraries ${this_system_libraries}")
     elseif (${NETBSD})
         #message(SEND_ERROR "test is really netbsd?!")

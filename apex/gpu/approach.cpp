@@ -155,7 +155,7 @@ namespace gpu
 
          }
          
-         iSwapChain = m_papplication->use_gpu_swap_chain() ? 1 : 0;
+         iSwapChain = platform_application()->use_gpu_swap_chain() ? 1 : 0;
 
 #ifdef WINDOWS
 

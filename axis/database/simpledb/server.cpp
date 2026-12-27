@@ -46,9 +46,9 @@ namespace simpledb
 
       //}
 
-      information() << "startup: simpledb::server::initialize_simpledb_server: before m_bRemote = !m_papplication->is_local_data()";
-      m_bRemote = !m_papplication->is_local_data();
-      information() << "startup: simpledb::server::initialize_simpledb_server: after m_bRemote = !m_papplication->is_local_data()";
+      information() << "startup: simpledb::server::initialize_simpledb_server: before m_bRemote = !platform_application()->is_local_data()";
+      m_bRemote = !platform_application()->is_local_data();
+      information() << "startup: simpledb::server::initialize_simpledb_server: after m_bRemote = !platform_application()->is_local_data()";
 
       if (m_pdatabaseLocal.is_set())
       {

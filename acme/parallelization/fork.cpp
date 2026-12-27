@@ -34,7 +34,7 @@ CLASS_DECL_ACME::task * predicate_run(::particle * pparticle, bool bSync, const 
    else
    {
 
-      return pparticle->m_papplication->fork(procedure);
+      return pparticle->platform_application()->fork(procedure);
 
    }
 

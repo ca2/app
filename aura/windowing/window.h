@@ -230,6 +230,8 @@ namespace windowing
 
       virtual void create_graphics_thread();
 
+      virtual void on_after_native_create_window();
+
       virtual void on_finished_window_creation();
 
       virtual void add_user_notification_listener(::user::notification_listener * pusernotificationlistener);
@@ -759,6 +761,8 @@ namespace windowing
       virtual void erase(::graphics::output_purpose * pgraphicaloutputpurpose);
       virtual void add_graphical_output_purpose(::particle * pparticle, const ::graphics::e_output_purpose & epurpose);
       virtual void erase_graphical_output_purpose(::particle * pparticle);
+      virtual bool absorb_graphical_output_purposes(::pointer_array<::graphics::output_purpose> && outputpurposea, bool bRedrawIfChanged = true);
+      virtual bool absorb_pending_graphical_output_purposes(bool bRedrawIfChanged = false);
       virtual bool has_particle_fps_purpose(::particle * pparticle);
       virtual ::graphics::e_output_purpose most_demanding_graphical_output_purpose();
       virtual bool has_screen_output_purpose();

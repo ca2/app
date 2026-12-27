@@ -55,7 +55,7 @@ namespace graphics3d
    ::graphics3d::graphics3d * scene_base::graphics3d()
    {
 
-      ::cast < ::bred::application > pbredapplication = m_papplication;
+      ::cast < ::bred::application > pbredapplication = platform_application();
 
       return pbredapplication->graphics3d();
 

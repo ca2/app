@@ -1997,7 +1997,7 @@ REFDBG_POINTER(plist);
          try
          {
 
-            plist->file()->move_to_trash(patha);
+            plist->file()->recycle(patha);
 
          }
          catch (const ::exception & exception)
@@ -2474,7 +2474,7 @@ REFDBG_POINTER(plist);
 
             item.set_user_path(strPath);
 
-            item.set_final_path(m_papplication->defer_process_matter_path(strPath));
+            item.set_final_path(m_pcontext->defer_process_matter_path(strPath));
 
             item.m_strName = strName;
 
@@ -2560,7 +2560,7 @@ REFDBG_POINTER(plist);
 
             ::file::path pathFinal = listingFinal[i];
 
-            pathFinal = m_papplication->defer_process_matter_path(pathFinal);
+            pathFinal = m_pcontext->defer_process_matter_path(pathFinal);
 
             pathFinal.set_type(listingFinal[i].type());
 
@@ -2701,7 +2701,7 @@ REFDBG_POINTER(plist);
 
       }
 
-      auto pcontext = m_papplication;
+      auto pcontext = m_pcontext;
 
       if (filemanager_data()->m_bIconImpact)
       {
@@ -2773,9 +2773,9 @@ REFDBG_POINTER(plist);
          pcolumn->m_strDataKey = "FILE_MANAGER_ID_FILE_NAME";
          pcolumn->m_bEditOnSecondClick = false;
 
-         auto pcontext = m_papplication;
+         auto pcontext = m_pcontext;
          
-         auto psession = pcontext->m_psession;
+         auto psession = pcontext->m_pplatformsession;
          
          auto puser = psession->m_puser;
 
@@ -2844,9 +2844,9 @@ REFDBG_POINTER(plist);
          pcolumn->m_bEditOnSecondClick = false;
          ::i32 iIconSize = get_document()->m_iIconSize;
 
-         auto pcontext = m_papplication;
+         auto pcontext = m_pcontext;
          
-         auto psession = pcontext->m_psession;
+         auto psession = pcontext->m_pplatformsession;
          
          auto puser = psession->m_puser;
 
@@ -3283,9 +3283,9 @@ REFDBG_POINTER(plist);
       if (i == 0)
       {
 
-         auto pcontext = m_papplication;
+         auto pcontext = m_pcontext;
          
-         auto psession = pcontext->m_psession;
+         auto psession = pcontext->m_pplatformsession;
          
          auto puser = psession->m_puser;
 

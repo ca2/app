@@ -961,7 +961,7 @@ bool context::sys_set(string strPath, string strValue)
 
          auto pdirectorysystem = psystem->m_pdirectorysystem;
 
-pdirectorysystem->config() / strPath, strValue);
+pdirectorysystem->roaming() / strPath, strValue);
 
 }
 
@@ -973,7 +973,7 @@ string context::sys_get(string strPath, string strDefault)
 
          auto pdirectorysystem = psystem->m_pdirectorysystem;
 
-pdirectorysystem->config() / strPath);
+pdirectorysystem->roaming() / strPath);
 
    if (strValue.is_empty())
    {

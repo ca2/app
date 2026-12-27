@@ -430,11 +430,11 @@ namespace platform
 
       virtual ::pointer < security_attributes > get_application_exclusivity_security_attributes() override;
 
-      virtual void register_spa_file_type(const ::scoped_string & scopedstrAppIdHandler) override;
+      //virtual void register_spa_file_type(const ::scoped_string & scopedstrAppIdHandler) override;
 
-      virtual bool low_is_app_app_admin_running(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration) override;
-      virtual void defer_start_program_files_app_app_admin(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration) override;
-      virtual void start_program_files_app_app_admin(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration) override;
+      //virtual bool low_is_app_app_admin_running(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration) override;
+      //virtual void defer_start_program_files_app_app_admin(const ::scoped_string & scopedstrPlatform, const ::scoped_string & scopedstrConfiguration) override;
+      // virtual void start_program_files_app_app_admin(const ::scoped_string& scopedstrPlatform, const ::scoped_string& scopedstrConfiguration) override;
 
       virtual void get_folder_path_from_user(::file::path & pathFolder) override;
 
@@ -762,7 +762,7 @@ namespace platform
    void current_user_set_run(const ::scoped_string & scopedstrKey, const ::file::path & pathExecutable, const ::scoped_string & scopedstrArguments, bool bSet) override;
    void current_user_set_run_once(const ::scoped_string & scopedstrKey, const ::file::path & pathExecutable, const ::scoped_string & scopedstrArguments, bool bSet) override;
 
-   void defer_register_ca2_plugin_for_mozilla() override;
+   //void defer_register_ca2_plugin_for_mozilla() override;
 
 
    void file_extension_get_open_with_list_keys(string_array_base & straKey, const ::scoped_string & scopedstrExtension) override;

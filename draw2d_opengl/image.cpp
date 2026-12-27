@@ -2850,7 +2850,7 @@ namespace draw2d_opengl
 
       //int cy = pdraw2dgraphics->m_sizeWindow.cy;
 
-      bool bYSwap = m_papplication->use_gpu_swap_chain();
+      bool bYSwap = platform_application()->use_gpu_swap_chain();
 
 //      ::opengl::resize(pdraw2dgraphics->m_sizeWindow, bYSwap);
 

@@ -287,7 +287,7 @@ namespace gpu
 
       //auto pdraw2ddomain = pdraw2dgraphics->draw2d_domain();
 
-      auto pgpudevice = m_papplication->get_gpu_approach()->get_gpu_device(pdraw2ddomain);
+      auto pgpudevice = platform_application()->get_gpu_approach()->get_gpu_device(pdraw2ddomain);
 
       if (!bTopDraw2d)
       {
@@ -619,15 +619,15 @@ namespace gpu
             //[pthis, pgputexture, pgpucontext, rectangle]()
          {
 
-            auto bPerformanceDiagnostics = pthis->m_papplication
-               && pthis->m_papplication->m_gpu.m_bPerformanceDiagnostics.load(
+            auto bPerformanceDiagnostics = pthis->platform_application()
+               && pthis->platform_application()->m_gpu.m_bPerformanceDiagnostics.load(
                   ::std::memory_order_relaxed);
 
             if (bPerformanceDiagnostics)
             {
 
                auto uPerformanceDiagnosticsGeneration =
-                  pthis->m_papplication->m_gpu.m_uPerformanceDiagnosticsGeneration.load(
+                  pthis->platform_application()->m_gpu.m_uPerformanceDiagnosticsGeneration.load(
                      ::std::memory_order_relaxed);
 
                if (uPerformanceDiagnosticsGeneration !=
@@ -810,15 +810,15 @@ namespace gpu
 
             ::gpu::context_lock contextlock(pgpucontext);
 
-            auto bPerformanceDiagnostics = pthis->m_papplication
-               && pthis->m_papplication->m_gpu.m_bPerformanceDiagnostics.load(
+            auto bPerformanceDiagnostics = pthis->platform_application()
+               && pthis->platform_application()->m_gpu.m_bPerformanceDiagnostics.load(
                   ::std::memory_order_relaxed);
 
             if (bPerformanceDiagnostics)
             {
 
                auto uPerformanceDiagnosticsGeneration =
-                  pthis->m_papplication->m_gpu.m_uPerformanceDiagnosticsGeneration.load(
+                  pthis->platform_application()->m_gpu.m_uPerformanceDiagnosticsGeneration.load(
                      ::std::memory_order_relaxed);
 
                if (uPerformanceDiagnosticsGeneration !=
@@ -934,14 +934,14 @@ namespace gpu
             {
 
                auto bPerformanceDiagnostics =
-                  pthis->m_papplication &&
-                  pthis->m_papplication->m_gpu.m_bPerformanceDiagnostics.load(::std::memory_order_relaxed);
+                  pthis->platform_application() &&
+                  pthis->platform_application()->m_gpu.m_bPerformanceDiagnostics.load(::std::memory_order_relaxed);
 
                if (bPerformanceDiagnostics)
                {
 
                   auto uPerformanceDiagnosticsGeneration =
-                     pthis->m_papplication->m_gpu.m_uPerformanceDiagnosticsGeneration.load(::std::memory_order_relaxed);
+                     pthis->platform_application()->m_gpu.m_uPerformanceDiagnosticsGeneration.load(::std::memory_order_relaxed);
 
                   if (uPerformanceDiagnosticsGeneration !=
                       pthis->m_uPerformanceDiagnosticsGenerationLast.load(::std::memory_order_relaxed))
@@ -1033,11 +1033,11 @@ namespace gpu
    void image::reset_performance_diagnostics() const
    {
 
-      auto bEnabled = m_papplication
-         && m_papplication->m_gpu.m_bPerformanceDiagnostics.load(
+      auto bEnabled = platform_application()
+         && platform_application()->m_gpu.m_bPerformanceDiagnostics.load(
             ::std::memory_order_relaxed);
-      auto iIntervalMilliseconds = m_papplication
-         ? m_papplication->m_gpu.m_iPerformanceDiagnosticsIntervalMilliseconds.load(
+      auto iIntervalMilliseconds = platform_application()
+         ? platform_application()->m_gpu.m_iPerformanceDiagnosticsIntervalMilliseconds.load(
             ::std::memory_order_relaxed)
          : 1'000;
 
@@ -1059,8 +1059,8 @@ namespace gpu
          bEnabled,
          ::std::memory_order_relaxed);
       m_uPerformanceDiagnosticsGenerationLast.store(
-         m_papplication
-            ? m_papplication->m_gpu.m_uPerformanceDiagnosticsGeneration.load(
+         platform_application()
+            ? platform_application()->m_gpu.m_uPerformanceDiagnosticsGeneration.load(
                ::std::memory_order_relaxed)
             : 0,
          ::std::memory_order_relaxed);
@@ -1158,8 +1158,8 @@ namespace gpu
    void image::report_performance_diagnostics_if_due() const
    {
 
-      if (!m_papplication
-         || !m_papplication->m_gpu.m_bPerformanceDiagnostics.load(
+      if (!platform_application()
+         || !platform_application()->m_gpu.m_bPerformanceDiagnostics.load(
             ::std::memory_order_relaxed))
       {
 
@@ -1182,7 +1182,7 @@ namespace gpu
          100,
          minimum(
             60'000,
-            m_papplication->m_gpu.m_iPerformanceDiagnosticsIntervalMilliseconds.load(
+            platform_application()->m_gpu.m_iPerformanceDiagnosticsIntervalMilliseconds.load(
                ::std::memory_order_relaxed)));
       auto iNextNanoseconds = iNowNanoseconds
          + (::i64)iIntervalMilliseconds * 1'000'000;

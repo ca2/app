@@ -578,7 +578,7 @@ void object::send_procedures(const ::atom& atom)
 ::text::text object::__text(const ::atom& atom)
 {
 
-   return m_papplication->__text(atom);
+   return m_pcontext->__text(atom);
 
 }
 
@@ -2671,14 +2671,14 @@ void object::_001OnUpdate(::message::message* pmessage)
 ::property_object* object::parent_property_set_holder() const
 {
    
-   if(m_papplication == this)
+   if(m_pcontext == this)
    {
       
       return nullptr;
       
    }
 
-   return m_papplication;
+   return m_pcontext;
 
 }
 

@@ -25,6 +25,10 @@ CLASS_DECL_ACME ::string get_operating_system_name();
 #include "acme/prototype/prototype/memory.h"
 #endif
 
+
+CLASS_DECL_ACME string _001Concatenate(const ::scoped_string& scopedstr1, const ::scoped_string& scopedstrMid, const ::scoped_string& scopedstr2);
+
+
 path_system::path_system()
 {
 
@@ -33,6 +37,42 @@ path_system::path_system()
 
 path_system::~path_system()
 {
+
+}
+
+
+bool path_system::is_appid_ok(const ::scoped_string& scopedstrAppId)
+{
+   
+   if (scopedstrAppId.size())
+   {
+      
+      return false;
+
+   }
+      
+   if (scopedstrAppId.first() == '\\' || scopedstrAppId.first() == '/')
+   {
+
+      return false;
+
+   }
+   
+   if (scopedstrAppId.last() == '\\' || scopedstrAppId.last() == '/')
+   {
+
+      return false;
+
+   }
+      
+   if (!(scopedstrAppId.contains('\\') || scopedstrAppId.contains('/')))
+   {
+    
+      return false;
+
+   }
+
+   return true;
 
 }
 
@@ -71,6 +111,16 @@ path_system::~path_system()
    }
    return strTrace;
 }
+
+
+
+string path_system::get_locale_schema_dir(const ::scoped_string& scopedstrLocale, const ::scoped_string& scopedstrSchema)
+{
+
+   return _001Concatenate(scopedstrLocale, "/", scopedstrSchema);
+
+}
+
 
 
 ::string path_system::discrete_shell_path(const ::file::path& path)
@@ -297,6 +347,18 @@ void path_system::safe_real_path(::file::path & path)
 
 
    }
+
+}
+
+
+::file::path path_system::relative(::file::path path)
+{
+
+   path.find_replace(":", "");
+
+   path.case_insensitive_ends_eat(".exe");
+
+   return path;
 
 }
 

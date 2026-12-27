@@ -917,6 +917,15 @@ namespace launch
       {
          return "https://linux.ca2.site/aarch64/" + m_strAppRoot + "/" + m_strAppName + ".zip";
       }
+#elif defined(FREEBSD)
+      if (m_strArchitecture == "x86_64" || m_strArchitecture == "amd64" || m_strArchitecture == "x64")
+      {
+         return "https://freebsd.ca2.site/x64/" + m_strAppRoot + "/" + m_strAppName + ".zip";
+      }
+      if (m_strArchitecture == "aarch64" || m_strArchitecture == "arm64")
+      {
+         return "https://freebsd.ca2.site/arm64/" + m_strAppRoot + "/" + m_strAppName + ".zip";
+      }
 #endif
 
       if (m_strSystem.is_empty() || m_strRelease.is_empty())

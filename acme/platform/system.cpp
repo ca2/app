@@ -5694,6 +5694,8 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
       payload("linux_selected_windowing_toolkit") = "wayland";
       return "wayland";
 #endif
+#elif defined(FREEBSD_BASELINE_BUILD)
+      return "jammy_x11";
 #else
       // Retire the old override in every location it used to be read from.
       // Its contents are deliberately not promoted to the new forced setting.

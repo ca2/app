@@ -1589,6 +1589,15 @@ namespace micro
    }
 
 
+   void elemental::on_mouse_wheel(::i32 iDelta, const ::i32_point & pointHost)
+   {
+
+      (void)iDelta;
+      (void)pointHost;
+
+   }
+
+
    void elemental::on_key_up(::user::key * pkey)
    {
 

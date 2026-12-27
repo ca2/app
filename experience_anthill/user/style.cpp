@@ -47,13 +47,13 @@ namespace experience_anthill
 
       ::berg::style::initialize_theme();
 
-      defer_constructø(m_pwritetextfont);
+      defer_constructø(m_pwritetextfontUserStyle);
 
 //      auto psystem = system();
 //
 //      auto pnode = psystem->node();
 
-      m_pwritetextfont->create_font(e_font_sans_ui, 12_pt);
+      m_pwritetextfontUserStyle->create_font(e_font_sans_ui, 12_pt);
 
    }
 

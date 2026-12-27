@@ -29,5 +29,8 @@ public:
    
    virtual ::file::real_and_logical_path _real_path1(const ::scoped_string& scopedstrName, file_system_real_path_interface * prealpathinterface);
 
+   virtual void clear_real_path_cache_item(const ::scoped_string & scopedstrName);
+   virtual void clear_real_path_cache();
+
 
 };

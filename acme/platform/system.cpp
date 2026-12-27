@@ -6040,7 +6040,9 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
       if (!m_paccessibility)
       {
 
-#if (defined(CA2_JAMMY_WAYLAND) && defined(__WAYLAND_DESKTOP__)) || defined(FREEBSD_BASELINE_BUILD)
+#if defined(FREEBSD_BASELINE_BUILD)
+         ::string strOperatingAmbientName = "posix";
+#elif defined(CA2_JAMMY_WAYLAND) && defined(__WAYLAND_DESKTOP__)
          ::string strOperatingAmbientName = get_operating_ambient();
 #elif defined(__LINUX__) && defined(__WAYLAND_DESKTOP__)
          ::string strOperatingAmbientName = "wayland";

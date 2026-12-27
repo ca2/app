@@ -1597,8 +1597,14 @@ void tree::perform_right_click(const ::i32_point & pointCursor)
 
       }
 
-      m_iImageExpand = m_pimagelist->add(::image::image_drawing(
-         ::image::image_source(imagepayloadExpand)));
+      {
+         synchronous_lock synchronouslock(m_pimagelist->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+         m_iImageExpand = m_pimagelist->add(::image::image_drawing(
+            ::image::image_source(imagepayloadExpand)));
+      }
+
+      set_need_redraw();
+      post_redraw();
 
    }
 
@@ -1616,8 +1622,14 @@ void tree::perform_right_click(const ::i32_point & pointCursor)
 
       }
 
-      m_iImageCollapse = m_pimagelist->add(::image::image_drawing(
-         ::image::image_source(imagepayloadCollapse)));
+      {
+         synchronous_lock synchronouslock(m_pimagelist->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+         m_iImageCollapse = m_pimagelist->add(::image::image_drawing(
+            ::image::image_source(imagepayloadCollapse)));
+      }
+
+      set_need_redraw();
+      post_redraw();
 
    }
 
@@ -1628,8 +1640,21 @@ void tree::perform_right_click(const ::i32_point & pointCursor)
       auto pimage = image()->get_image(scopedstrMatter,
          { .sync = true, .draw2d_domain = draw2d_domain() });
 
-      m_iImageExpandDark = m_pimagelist->add(::image::image_drawing(
-         ::image::image_source(pimage)));
+      if (!pimage.ok())
+      {
+
+         return;
+
+      }
+
+      {
+         synchronous_lock synchronouslock(m_pimagelist->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+         m_iImageExpandDark = m_pimagelist->add(::image::image_drawing(
+            ::image::image_source(pimage)));
+      }
+
+      set_need_redraw();
+      post_redraw();
 
    }
 
@@ -1640,8 +1665,21 @@ void tree::perform_right_click(const ::i32_point & pointCursor)
       auto pimage = image()->get_image(scopedstrMatter,
          { .sync = true, .draw2d_domain = draw2d_domain() });
 
-      m_iImageCollapseDark = m_pimagelist->add(::image::image_drawing(
-         ::image::image_source(pimage)));
+      if (!pimage.ok())
+      {
+
+         return;
+
+      }
+
+      {
+         synchronous_lock synchronouslock(m_pimagelist->synchronization(), DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
+         m_iImageCollapseDark = m_pimagelist->add(::image::image_drawing(
+            ::image::image_source(pimage)));
+      }
+
+      set_need_redraw();
+      post_redraw();
 
    }
 

@@ -1,5 +1,7 @@
 #include "platform.h"
+#ifdef HAS_WAYLAND_EGL
 #include <wayland-egl.h>
+#endif
 //
 //  context_egl.cpp
 //  gpu_opengl
@@ -28,8 +30,10 @@
 #include "aura/graphics/image/image.h"
 #include "aura/platform/system.h"
 #include "aura/windowing/window.h"
+#ifdef HAS_ACME_WINDOWING_X11
 #include "acme_windowing_x11/_.h"
 #include "acme_windowing_x11/window.h"
+#endif
 const_char_pointer eglErrorString(EGLint error);
 #ifdef WITH_X11
 #include <X11/Xlib.h>
@@ -98,15 +102,22 @@ namespace gpu_opengl
             if (m_eglsurface != EGL_NO_SURFACE) eglDestroySurface(device->m_egldisplay, m_eglsurface);
             if (m_eglcontext != EGL_NO_CONTEXT) eglDestroyContext(device->m_egldisplay, m_eglcontext);
          }
-         if (m_pwaylandEglWindow) wl_egl_window_destroy(m_pwaylandEglWindow);
+         if (m_pwaylandEglWindow)
+         {
+#ifdef HAS_WAYLAND_EGL
+            wl_egl_window_destroy(m_pwaylandEglWindow);
+#endif
+         }
       }
       if (m_pnativeSurfaceProvider) m_pnativeSurfaceProvider->release_external_presentation();
    }
 
    void context_egl::on_resize(const ::i32_size & size, ::draw2d::domain * domain, ::draw2d::graphics * graphics)
    {
+#ifdef HAS_WAYLAND_EGL
       if (m_pwaylandEglWindow && size.cx > 0 && size.cy > 0)
          wl_egl_window_resize(m_pwaylandEglWindow, size.cx, size.cy, 0, 0);
+#endif
       ::gpu::context::on_resize(size, domain, graphics);
    }
 
@@ -354,6 +365,7 @@ namespace gpu_opengl
 
       if (pegldevice->m_bWayland)
       {
+#ifdef HAS_WAYLAND_EGL
          auto surface = static_cast<::wl_surface *>(pacmewindowingwindow->native_wayland_surface());
          if (!surface) throw ::exception(error_wrong_state, "Native Wayland surface is unavailable");
          m_pwindowSurface = pacmewindowingwindow;
@@ -372,18 +384,19 @@ namespace gpu_opengl
          m_bEGLWindowSurface = true;
          m_pwindowSurface = pacmewindowingwindow;
          return;
+#else
+         throw ::exception(error_not_supported, "Wayland EGL is not enabled in this build");
+#endif
       }
 
+      EGLNativeWindowType window = (EGLNativeWindowType) pacmewindowingwindow->native_x11_window();
+#ifdef HAS_ACME_WINDOWING_X11
       ::cast < ::x11::acme::windowing::window > px11window = pacmewindowingwindow;
-
-      if (!px11window)
+      if (!window && px11window)
       {
-
-         throw ::exception(error_wrong_type);
-
+         window = (EGLNativeWindowType) px11window->__x11_window();
       }
-
-      auto window = (EGLNativeWindowType) px11window->__x11_window();
+#endif
 
       if (window == None)
       {
@@ -392,7 +405,13 @@ namespace gpu_opengl
 
       }
 
-#if WITH_X11
+      m_pnativeSurfaceProvider = dynamic_cast<::acme::windowing::native_surface_provider *>(pacmewindowingwindow);
+      if (m_pnativeSurfaceProvider)
+      {
+         m_pnativeSurfaceProvider->acquire_external_presentation();
+      }
+
+#if defined(WITH_X11) && defined(HAS_ACME_WINDOWING_X11)
 
       // Get the visual ID from the EGL config
       EGLint visualId;
@@ -1317,7 +1336,7 @@ namespace gpu_opengl
       eglWaitNative(EGL_CORE_NATIVE_ENGINE);
 
 #if 0
-#if WITH_X11
+#if defined(WITH_X11) && defined(HAS_ACME_WINDOWING_X11)
 
       auto pacmewindowingwindow = m_pgpudevice->m_pwindow;
       // Force X11 to update

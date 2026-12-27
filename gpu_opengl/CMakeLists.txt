@@ -204,11 +204,13 @@ if(${LINUX} OR ${__BSD__})
 
     list(APPEND library_references
             aura_posix
-       acme_windowing_x11
        glad
        ktx
        #windowing_system_x11
             )
+    if(NOT ${FREEBSD_BASELINE_BUILD})
+        list(APPEND library_references acme_windowing_x11)
+    endif()
 
 else()
 
@@ -290,13 +292,21 @@ elseif (${LINUX} OR ${__BSD__} OR ${__ANDROID__} OR ${__SUNOS__} OR ${__HAIKU__}
    if(${OPENBSD})
       #list(APPEND extra_pkg_modules glm gl)
       list(APPEND extra_pkg_modules gl osmesa)
-   elseif(${FREEBSD})
+   elseif(${FREEBSD} AND NOT ${FREEBSD_BASELINE_BUILD})
       list(APPEND extra_pkg_modules gl osmesa)
+   elseif(${FREEBSD_BASELINE_BUILD})
+      list(APPEND extra_pkg_modules gl)
    endif()
 
     #if (${USE_PKGCONFIG})
         #pkg_check_modules(${PROJECT_NAME}_PKGCONFIG glew egl assimp ${extra_pkg_modules})
-   pkg_check_modules(${PROJECT_NAME}_PKGCONFIG REQUIRED x11 egl wayland-egl assimp ${extra_pkg_modules})
+   if(${FREEBSD_BASELINE_BUILD})
+      pkg_check_modules(${PROJECT_NAME}_PKGCONFIG REQUIRED x11 egl assimp ${extra_pkg_modules})
+   else()
+      pkg_check_modules(${PROJECT_NAME}_PKGCONFIG REQUIRED x11 egl wayland-egl assimp ${extra_pkg_modules})
+      target_compile_definitions(${PROJECT_NAME} PRIVATE HAS_WAYLAND_EGL HAS_ACME_WINDOWING_X11)
+      target_compile_definitions(static_${PROJECT_NAME} PRIVATE HAS_WAYLAND_EGL HAS_ACME_WINDOWING_X11)
+   endif()
 
     #endif ()
     target_compile_options(${PROJECT_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-fpermissive  ${EXTRA_CXX_TARGET_COMPILER_OPTIONS}>)

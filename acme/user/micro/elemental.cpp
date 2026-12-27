@@ -327,7 +327,7 @@ namespace micro
 
       pcontext->create({400, 300});
       
-      pcontext->set_font(micro_theme()->m_pwritetextfont);
+      pcontext->set_font(micro_theme()->m_pnanographicsfont);
 
       auto size = pcontext->get_text_extents(m_strText);
 
@@ -1585,6 +1585,15 @@ namespace micro
    {
 
 
+
+   }
+
+
+   void elemental::on_mouse_wheel(::i32 iDelta, const ::i32_point & pointHost)
+   {
+
+      (void)iDelta;
+      (void)pointHost;
 
    }
 

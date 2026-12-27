@@ -10619,7 +10619,18 @@ if(get_parent())
 
          puserinteractionParent = puserinteractionSearchChildren;
 
-         puserinteractionParent->parent_to_client()(pointClient);
+         if (puserinteractionParent == this)
+         {
+
+            puserinteractionParent->host_to_client()(pointClient);
+
+         }
+         else
+         {
+
+            puserinteractionParent->parent_to_client()(pointClient);
+
+         }
 
          _synchronous_lock synchronouslock(puserinteractionParent->window()->m_pmutexChildren, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 

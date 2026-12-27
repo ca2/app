@@ -327,7 +327,7 @@ namespace micro
 
       pcontext->create({400, 300});
       
-      pcontext->set_font(micro_theme()->m_pwritetextfont);
+      pcontext->set_font(micro_theme()->m_pnanographicsfont);
 
       auto size = pcontext->get_text_extents(m_strText);
 

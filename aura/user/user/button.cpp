@@ -107,10 +107,10 @@ namespace user
 
          }
 
-         if (pstyle->m_pwritetextfont)
+         if (pstyle->m_pwritetextfontUserStyle)
          {
 
-            return pstyle->m_pwritetextfont;
+            return pstyle->m_pwritetextfontUserStyle;
 
          }
 

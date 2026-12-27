@@ -42,16 +42,16 @@ namespace micro
       void theme::create_drawing_objects()
       {
 
-         if (!m_pwritetextfont)
+         if (!m_pnanographicsfont)
          {
 
-            m_pwritetextfont = nano()->graphics()->create_point_font(m_efont, m_iFontSize);
+            m_pnanographicsfont = nano()->graphics()->create_point_font(m_efont, m_iFontSize);
 
-            //m_pwritetextfont->create_point_font(m_efont, m_iFontSize);
+            //m_pnanographicsfont->create_point_font(m_efont, m_iFontSize);
 
-            //m_pwritetextfont->m_iFontSize = m_iFontSize;
+            //m_pnanographicsfont->m_iFontSize = m_iFontSize;
 
-            //m_pwritetextfont->m_strFontName = node()->font_name(m_efont);
+            //m_pnanographicsfont->m_strFontName = node()->font_name(m_efont);
 
          }
 

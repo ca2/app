@@ -93,7 +93,7 @@ namespace micro
 
          pbrushText = micro_theme()->m_pbrushText;
 
-         pfontText = micro_theme()->m_pwritetextfont;
+         pfontText = micro_theme()->m_pnanographicsfont;
 
       }
 

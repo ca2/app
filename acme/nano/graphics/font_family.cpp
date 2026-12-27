@@ -9,6 +9,7 @@
 #include "platform.h"
 #include "font_family.h"
 #include "acme/platform/node.h"
+#include "acme/platform/system.h"
 
 
 namespace nano
@@ -66,9 +67,19 @@ namespace nano
          }
          else
          {
-            
-            strFontFamilyName = node()->font_name(m_efont);
-            
+            auto pnode = node();
+            if (!pnode && ::system())
+            {
+               pnode = ::system()->node();
+            }
+            if (pnode)
+            {
+               strFontFamilyName = pnode->font_name(m_efont);
+            }
+            else
+            {
+               strFontFamilyName = (m_efont == e_font_monospace) ? "Consolas" : "Segoe UI";
+            }
          }
          
          return strFontFamilyName;

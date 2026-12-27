@@ -20,7 +20,7 @@ namespace user
       map_base < ::user::enum_control_type, ::pointer<control_style >>m_controlstyle;
       //::pointer<::user::plain_edit_style>   m_pplaineditstyel;
 
-      ::write_text::font_pointer                   m_pwritetextfont;
+      ::write_text::font_pointer                   m_pwritetextfontUserStyle;
       ::write_text::font_pointer                   m_pfontMenu;
       ::write_text::font_pointer                   m_pfontButton;
       ::write_text::font_pointer                   m_pfontList;

@@ -46,8 +46,55 @@ void file_system_cache::on_initialize_particle()
 }
 
 
+static ::string normalize_file_system_cache_key(const ::scoped_string & scopedstrName)
+{
+
+   ::string strKey(scopedstrName);
+
+   strKey.find_replace("\\", "/");
+
+   while (strKey.length() > 1 && strKey.ends("/"))
+   {
+
+      strKey.erase_count_end(1);
+
+   }
+
+#ifdef WINDOWS
+
+   strKey.make_lower();
+
+#endif
+
+   return strKey;
+
+}
+
+
 void file_system_cache::clear_file_system_cache_item(const ::scoped_string & scopedstrName)
 {
+
+   auto strKey = normalize_file_system_cache_key(scopedstrName);
+
+   if (strKey.is_empty())
+   {
+
+      return;
+
+   }
+
+   auto strPrefix = strKey + "/";
+
+   ::string strParent;
+
+   auto iLastSlash = strKey.rear_find_index('/');
+
+   if (iLastSlash > 0)
+   {
+
+      strParent = strKey.left(iLastSlash);
+
+   }
 
    try
    {
@@ -57,11 +104,95 @@ void file_system_cache::clear_file_system_cache_item(const ::scoped_string & sco
       try
       {
 
-         m_mapFileSystemItem.erase(scopedstrName);
+         m_mapFileSystemItem.erase(strKey);
+
+         if (strParent.has_character())
+         {
+
+            m_mapFileSystemItem.erase(strParent);
+
+         }
+
+         ::string_array_base straErase;
+
+         for (auto & pair : m_mapFileSystemItem)
+         {
+
+            if (pair.element1().begins(strPrefix))
+            {
+
+               straErase.add(pair.element1());
+
+            }
+
+         }
+
+         for (auto & strErase : straErase)
+         {
+
+            m_mapFileSystemItem.erase(strErase);
+
+         }
 
       }
       catch (...)
       {
+
+      }
+
+   }
+   catch (...)
+   {
+
+   }
+
+   try
+   {
+
+      critical_section_lock criticalsectionlock(&m_criticalsectionFileSystemCacheItem);
+
+      ::index_array iaErase;
+
+      for (auto & pair : m_mapFileSystemCacheItem)
+      {
+
+         auto & item = pair.element2();
+
+         auto strItemKey = normalize_file_system_cache_key(item.m_strName2);
+
+         if (strItemKey == strKey
+            || strItemKey.begins(strPrefix)
+            || (strParent.has_character() && strItemKey == strParent))
+         {
+
+            iaErase.add(pair.element1());
+
+            continue;
+
+         }
+
+         if (item.m_p)
+         {
+
+            auto strPathKey = normalize_file_system_cache_key(item.path());
+
+            if (strPathKey == strKey
+               || strPathKey.begins(strPrefix)
+               || (strParent.has_character() && strPathKey == strParent))
+            {
+
+               iaErase.add(pair.element1());
+
+            }
+
+         }
+
+      }
+
+      for (auto iErase : iaErase)
+      {
+
+         m_mapFileSystemCacheItem.erase(iErase);
 
       }
 
@@ -206,9 +337,11 @@ file_system_cache_item file_system_cache::file_system_item(
    ::file_system_interface* pfilesysteminterface)
 {
 
+   auto strKey = normalize_file_system_cache_key(scopedstrName);
+
    _synchronous_lock synchronouslock(m_pmutexFileSystemItem, DEFAULT_SYNCHRONOUS_LOCK_SUFFIX);
 
-   auto & pfilesystemitem = m_mapFileSystemItem[scopedstrName];
+   auto & pfilesystemitem = m_mapFileSystemItem[strKey];
 
    if (pfilesystemitem.m_estatus != success_already_set)
    {
@@ -219,10 +352,14 @@ file_system_cache_item file_system_cache::file_system_item(
 
       synchronouslock._lock();
 
-      pfilesystemitem = pfilesystemitemNew;
+      auto & pfilesystemitemCurrent = m_mapFileSystemItem[strKey];
 
-      pfilesystemitem.m_estatus = success_already_set;
-      
+      pfilesystemitemCurrent = pfilesystemitemNew;
+
+      pfilesystemitemCurrent.m_estatus = success_already_set;
+
+      return { scopedstrName, pfilesystemitemCurrent };
+
    }
 
    return { scopedstrName, pfilesystemitem };

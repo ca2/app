@@ -76,6 +76,7 @@ void file_system_real_path_interface_cache::clear_real_path_cache_item(const ::s
    auto strPrefix = strKey + "/";
 
    ::string strParent;
+   ::string strParentPrefix;
 
    auto iLastSlash = strKey.rear_find_index('/');
 
@@ -83,29 +84,41 @@ void file_system_real_path_interface_cache::clear_real_path_cache_item(const ::s
    {
 
       strParent = strKey.left(iLastSlash);
+      strParentPrefix = strParent + "/";
 
    }
 
-   critical_section_lock criticalsectionlock(&m_criticalsection);
-
-   m_mapRealPath.erase(strKey);
-
-   if (strParent.has_character())
+   ::string strStem;
+   ::string strStemPrefix;
+   if (strKey.ends(".ds") && strKey.length() > 3)
    {
 
-      m_mapRealPath.erase(strParent);
+      strStem = strKey.left(strKey.length() - 3);
+      strStemPrefix = strStem + "/";
 
    }
+
+   bool bRelative = !strKey.contains(":") && !strKey.begins("/");
+   ::string strRelSuffix = bRelative ? ("/" + strKey) : ::string{};
+   ::string strRelStemSuffix = (bRelative && strStem.has_character()) ? ("/" + strStem) : ::string{};
+
+   critical_section_lock criticalsectionlock(&m_criticalsection);
 
    ::string_array_base straErase;
 
    for (auto & pair : m_mapRealPath)
    {
 
-      if (pair.element1().begins(strPrefix))
+      const auto & strCandidate = pair.element1();
+      if (strCandidate == strKey
+         || strCandidate.begins(strPrefix)
+         || (strStem.has_character() && (strCandidate == strStem || strCandidate.begins(strStemPrefix)))
+         || (strParent.has_character() && (strCandidate == strParent || strCandidate.begins(strParentPrefix)))
+         || (strRelSuffix.has_character() && strCandidate.ends(strRelSuffix))
+         || (strRelStemSuffix.has_character() && strCandidate.ends(strRelStemSuffix)))
       {
 
-         straErase.add(pair.element1());
+         straErase.add(strCandidate);
 
       }
 
@@ -138,26 +151,33 @@ void file_system_real_path_interface_cache::clear_real_path_cache()
 
    critical_section_lock criticalsectionlock(&m_criticalsection);
 
-   auto& realandlogicalpath = m_mapRealPath[strKey];
+   auto p = m_mapRealPath.find(strKey);
 
-   if (realandlogicalpath.m_pathReal1.type() == ::file::e_type_unknown)
+   if (!p || !p->element2().m_pathReal1.is_existent_file_or_folder())
    {
 
       criticalsectionlock.unlock();
 
       auto realandlogicalpathNew = prealpathinterface->_real_path1(scopedstrName);
 
-      criticalsectionlock.lock();
+      if (realandlogicalpathNew.m_pathReal1.is_existent_file_or_folder())
+      {
 
-      auto& realandlogicalpathCurrent = m_mapRealPath[strKey];
+         criticalsectionlock.lock();
 
-      realandlogicalpathCurrent = realandlogicalpathNew;
+         auto & realandlogicalpathCurrent = m_mapRealPath[strKey];
 
-      return realandlogicalpathCurrent;
+         realandlogicalpathCurrent = realandlogicalpathNew;
+
+         return realandlogicalpathCurrent;
+
+      }
+
+      return realandlogicalpathNew;
 
    }
 
-   return realandlogicalpath;
+   return p->element2();
 
 }
 

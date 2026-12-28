@@ -17,6 +17,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
+#include <memory>
 #include <mutex>
 #include <sys/stat.h>
 #include <thread>
@@ -617,36 +618,130 @@ namespace secure_store
    {
       auto started = ::time::now();
       string stage = direct ? "origin_verify" : "public_verify";
-      auto total = ::as_string(entries.get_count());
-      log_event(stage + "_started url=" + m_packageUrl + " files=" + total);
-      ::collection::count index = 0;
-      for (auto & entry : entries)
+      const ::collection::count entryCount = entries.get_count();
+      auto total = ::as_string(entryCount);
+      ::collection::count workerCount = compute_worker_count(entryCount);
+      if (workerCount > 6) workerCount = 6;
+      log_event(stage + "_started url=" + m_packageUrl + " files=" + total + " workers=" + ::as_string(workerCount));
+      if (entryCount == 0)
       {
-         string path = entry.substr(64);
-         auto progress = " url=" + m_packageUrl + " file=" + ::as_string(++index) + "/" + total + " path=" + path;
-         log_event(stage + "_file_started" + progress);
-         auto requestStart = ::time::now();
-         string hash;
-         ::i32 httpStatus = 0;
-         bool received;
-         try
-         {
-            received = request(path, direct, hash, httpStatus);
-         }
-         catch (...)
-         {
-            log_event(stage + "_failed" + progress + " reason=exception" + elapsed_ms(requestStart));
-            throw;
-         }
-         auto result = progress + " http_status=" + ::as_string(httpStatus) + elapsed_ms(requestStart);
-         if (!received || hash != entry.left(64))
-         {
-            warning() << (direct ? "Origin" : "Public") << " verification failed: " << path;
-            log_event(stage + "_failed" + result + (received ? " reason=hash_mismatch" : " reason=request_failed"));
-            return false;
-         }
-         log_event(stage + "_file_verified" + result);
+         log_event(stage + "_completed url=" + m_packageUrl + " files=" + total + elapsed_ms(started));
+         return true;
       }
+
+      system()->crypto();
+      http();
+
+      struct VerifyState
+      {
+         std::atomic<::collection::count> nextIndex{0};
+         std::atomic<::collection::count> startedCount{0};
+         std::atomic<::collection::count> completedCount{0};
+         std::atomic<bool> stopRequested{false};
+         std::atomic<bool> failed{false};
+         std::atomic<::collection::count> activeWorkers{0};
+         std::mutex logMutex;
+         std::mutex exceptionMutex;
+         std::mutex doneMutex;
+         std::condition_variable doneCv;
+         std::exception_ptr firstException;
+      };
+
+      auto state = std::make_shared<VerifyState>();
+      state->activeWorkers.store(workerCount, std::memory_order_release);
+
+      for (::collection::count w = 0; w < workerCount; ++w)
+      {
+         fork([this, state, &entries, entryCount, direct, stage, total]()
+         {
+            auto logSafe = [&](const string & msg)
+            {
+               std::lock_guard<std::mutex> lock(state->logMutex);
+               log_event(msg);
+            };
+
+            for (;;)
+            {
+               if (state->stopRequested.load(std::memory_order_relaxed) ||
+                   state->failed.load(std::memory_order_relaxed) ||
+                   !::task_get_run())
+               {
+                  break;
+               }
+               ::collection::count idx = state->nextIndex.fetch_add(1, std::memory_order_relaxed);
+               if (idx >= entryCount) break;
+
+               const auto & entry = entries[idx];
+               string path = entry.substr(64);
+               string expectedHash = entry.left(64);
+               ::collection::count startedNum = state->startedCount.fetch_add(1, std::memory_order_relaxed) + 1;
+               auto startProgress = " url=" + m_packageUrl + " file=" + ::as_string(startedNum) + "/" + total + " path=" + path;
+               logSafe(stage + "_file_started" + startProgress);
+               auto requestStart = ::time::now();
+               string hash;
+               ::i32 httpStatus = 0;
+               bool received = false;
+               try
+               {
+                  received = request(path, direct, hash, httpStatus);
+               }
+               catch (...)
+               {
+                  logSafe(stage + "_failed" + startProgress + " reason=exception" + elapsed_ms(requestStart));
+                  {
+                     std::lock_guard<std::mutex> lock(state->exceptionMutex);
+                     if (!state->firstException) state->firstException = std::current_exception();
+                  }
+                  state->failed.store(true, std::memory_order_relaxed);
+                  break;
+               }
+               if (state->stopRequested.load(std::memory_order_relaxed)) break;
+               if (!received || hash != expectedHash)
+               {
+                  auto failResult = startProgress + " http_status=" + ::as_string(httpStatus) + elapsed_ms(requestStart);
+                  {
+                     std::lock_guard<std::mutex> lock(state->logMutex);
+                     warning() << (direct ? "Origin" : "Public") << " verification failed: " << path;
+                     log_event(stage + "_failed" + failResult + (received ? " reason=hash_mismatch" : " reason=request_failed"));
+                  }
+                  state->failed.store(true, std::memory_order_relaxed);
+                  break;
+               }
+               ::collection::count doneNum = state->completedCount.fetch_add(1, std::memory_order_relaxed) + 1;
+               auto doneResult = " url=" + m_packageUrl + " file=" + ::as_string(doneNum) + "/" + total
+                  + " path=" + path + " http_status=" + ::as_string(httpStatus) + elapsed_ms(requestStart);
+               logSafe(stage + "_file_verified" + doneResult);
+            }
+
+            if (state->activeWorkers.fetch_sub(1, std::memory_order_acq_rel) == 1)
+            {
+               std::lock_guard<std::mutex> lock(state->doneMutex);
+               state->doneCv.notify_all();
+            }
+         });
+      }
+
+      {
+         std::unique_lock<std::mutex> lock(state->doneMutex);
+         while (state->activeWorkers.load(std::memory_order_acquire) > 0)
+         {
+            if (!task_get_run())
+            {
+               state->stopRequested.store(true, std::memory_order_relaxed);
+            }
+            state->doneCv.wait_for(lock, std::chrono::milliseconds(50));
+         }
+      }
+
+      if (state->firstException)
+      {
+         std::rethrow_exception(state->firstException);
+      }
+      if (state->stopRequested.load(std::memory_order_relaxed) || !task_get_run() || state->failed.load(std::memory_order_relaxed))
+      {
+         return false;
+      }
+
       log_event(stage + "_completed url=" + m_packageUrl + " files=" + total + elapsed_ms(started));
       return true;
    }

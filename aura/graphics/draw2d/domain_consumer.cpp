@@ -71,17 +71,20 @@ namespace draw2d
    void domain_consumer::post_loaded_image(const ::payload& payloadFile, const ::function <void(::image::load_image*)> functionLoaded)
    {
 
-      ::cast<::draw2d::domain> pdraw2ddomain = this->draw2d_domain();
 
-      m_papplication->fork([this, pdraw2ddomain, payloadFile, functionLoaded]()
+      auto pthis = ::as_pointer(this);
+
+      auto pplatformapplication = platform_application();
+
+      pplatformapplication->fork([pthis, payloadFile, functionLoaded]()
          {
 
-            information() << "drawing3 image: loading matter://pat1.jpg";
+            pthis->information() << "drawing3 image: loading matter://pat1.jpg";
 
             ::image::load_options loadoptions;
-            loadoptions.draw2d_domain = pdraw2ddomain;
+            loadoptions.draw2d_domain = pthis->draw2d_domain();
             loadoptions.functionaLoaded.add(functionLoaded);
-            image()->get_image("matter://pat1.jpg", loadoptions);
+            pthis->image()->get_image("matter://pat1.jpg", loadoptions);
 
          });
 

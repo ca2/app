@@ -37,7 +37,7 @@ namespace innate_ui_micro
          if (auto ptheme = micro_theme())
          {
 
-            return ptheme->m_pwritetextfont;
+            return ptheme->m_pnanographicsfont;
 
          }
 
@@ -46,10 +46,10 @@ namespace innate_ui_micro
       if (!m_pfontCustom)
       {
 
-         if (auto ptheme = micro_theme(); ptheme && ptheme->m_pwritetextfont)
+         if (auto ptheme = micro_theme(); ptheme && ptheme->m_pnanographicsfont)
          {
 
-            auto pfontBase = ptheme->m_pwritetextfont;
+            auto pfontBase = ptheme->m_pnanographicsfont;
 
             constructø(m_pfontCustom);
 
@@ -74,7 +74,7 @@ namespace innate_ui_micro
 
       }
 
-      return m_pfontCustom ? m_pfontCustom : (micro_theme() ? micro_theme()->m_pwritetextfont : nullptr);
+      return m_pfontCustom ? m_pfontCustom : (micro_theme() ? micro_theme()->m_pnanographicsfont : nullptr);
 
    }
 

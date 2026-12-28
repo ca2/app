@@ -16,6 +16,8 @@ namespace secure_store
       string m_origin;
       string m_cacheKey;
       ::file::path m_storeRoot;
+      ::file::path m_publicRoot;
+      ::file::path m_publicStoreRoot;
 
       void run() override;
       virtual bool authorize() = 0;
@@ -24,11 +26,13 @@ namespace secure_store
 
    protected:
       string marker();
-      string_array_base inventory(const ::scoped_string & phase);
+      string_array_base inventory(const ::scoped_string & phase, const ::file::path & targetRoot = {});
+      string_array_base metadata_inventory(const ::file::path & targetRoot);
+      bool sync_to_public(const ::file::path & sourceRoot, const ::file::path & publicRoot);
       bool request(const string & path, bool direct, string & output, ::i32 & httpStatus);
       bool verify(const string_array_base & entries, bool direct);
       bool commit(const ::file::path & path, const string & value);
       bool publish();
-      bool publish_target(const ::file::path & root, const ::file::path & state, const string & packageUrl);
+      bool publish_target(const ::file::path & root, const ::file::path & state, const string & packageUrl, const ::file::path & publicRoot = {});
    };
 }

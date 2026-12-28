@@ -11,6 +11,22 @@
 #include "acme/filesystem/watcher/action.h"
 #include "acme/filesystem/watcher/watcher.h"
 #include "acme/parallelization/manual_reset_happening.h"
+#include <atomic>
+#include <cmath>
+#include <condition_variable>
+#include <cstdio>
+#include <cstdlib>
+#include <exception>
+#include <mutex>
+#include <sys/stat.h>
+#include <thread>
+#include <vector>
+#ifdef _WIN32
+#include <share.h>
+#include <sys/utime.h>
+#else
+#include <utime.h>
+#endif
 
 namespace secure_store
 {
@@ -32,6 +48,57 @@ namespace secure_store
       string elapsed_ms(const class ::time & start)
       {
          return " elapsed_ms=" + ::as_string(start.elapsed().integral_millisecond());
+      }
+
+      bool stat_file_meta(const ::file::path & path, long long & sizeOut, long long & mtimeOut)
+      {
+#ifdef _WIN32
+         ::wstring wpath(path.c_str());
+         struct _stat64 st{};
+         if (_wstat64(wpath.c_str(), &st) != 0) return false;
+#else
+         struct stat st{};
+         if (::stat(path.c_str(), &st) != 0) return false;
+#endif
+         sizeOut = (long long)st.st_size;
+         mtimeOut = (long long)st.st_mtime;
+         return true;
+      }
+
+      void set_file_mtime(const ::file::path & path, long long mtime)
+      {
+#ifdef _WIN32
+         ::wstring wpath(path.c_str());
+         struct __utimbuf64 ut{};
+         ut.actime = mtime;
+         ut.modtime = mtime;
+         _wutime64(wpath.c_str(), &ut);
+#else
+         struct utimbuf ut{};
+         ut.actime = (time_t)mtime;
+         ut.modtime = (time_t)mtime;
+         ::utime(path.c_str(), &ut);
+#endif
+      }
+
+      void remove_file_path(const ::file::path & path)
+      {
+#ifdef _WIN32
+         ::wstring wpath(path.c_str());
+         _wremove(wpath.c_str());
+#else
+         std::remove(path.c_str());
+#endif
+      }
+
+      ::collection::count compute_worker_count(::collection::count itemCount)
+      {
+         unsigned int cores = std::thread::hardware_concurrency();
+         if (cores == 0) cores = 1;
+         ::collection::count workerCount = (::collection::count)((cores * 4 + 2) / 5);
+         if (workerCount < 1) workerCount = 1;
+         if (workerCount > itemCount) workerCount = itemCount;
+         return workerCount;
       }
 
       // Normalize UTC fractions before comparing markers, including old PowerShell checkpoints.
@@ -91,20 +158,272 @@ namespace secure_store
       return timestamp(file()->as_string(m_root / "latest_change.txt"));
    }
 
-   // The marker carries no file list. Compare the complete, ordered publish inventory.
-   string_array_base store_cache::inventory(const ::scoped_string & phase)
+   string_array_base store_cache::metadata_inventory(const ::file::path & targetRoot)
+   {
+      string_array_base entries;
+      if (!directory()->is(targetRoot)) return entries;
+      ::file::listing_base listing;
+      listing.set_file_listing(targetRoot, e_depth_recursively);
+      directory()->enumerate(listing);
+      for (auto & path : listing)
+      {
+         if (path.case_insensitive_ends(".tmp")) continue;
+         long long sz = 0, mt = 0;
+         if (!stat_file_meta(path, sz, mt)) return {};
+         string relative = path.substr(targetRoot.length() + 1);
+         relative.find_replace("\\", "/");
+         entries.add(relative + "|" + ::as_string(sz) + "|" + ::as_string(mt));
+      }
+      entries.predicate_sort([](const string & a, const string & b) { return a < b; });
+      return entries;
+   }
+
+   bool store_cache::sync_to_public(const ::file::path & sourceRoot, const ::file::path & publicRoot)
    {
       auto started = ::time::now();
-      string context = " phase=" + string(phase) + " root=" + string(m_root);
+      string context = " source=" + string(sourceRoot) + " dest=" + string(publicRoot);
+      log_event("store_cache sync_started" + context);
+      directory()->create(publicRoot);
+
+      struct SyncItem
+      {
+         ::file::path src;
+         ::file::path dst;
+         string relative;
+         long long size = 0;
+         long long mtime = 0;
+      };
+
+      ::file::listing_base srcListing;
+      srcListing.set_file_listing(sourceRoot, e_depth_recursively);
+      directory()->enumerate(srcListing);
+
+      ::file::listing_base dstListing;
+      dstListing.set_file_listing(publicRoot, e_depth_recursively);
+      directory()->enumerate(dstListing);
+
+      ::string_map<::pair<long long, long long>> dstMeta;
+      ::string_map<::file::path> dstPaths;
+      for (auto & path : dstListing)
+      {
+         if (path.case_insensitive_ends(".tmp"))
+         {
+            remove_file_path(path);
+            continue;
+         }
+         string rel = path.substr(publicRoot.length() + 1);
+         rel.find_replace("\\", "/");
+         long long sz = 0, mt = 0;
+         if (stat_file_meta(path, sz, mt))
+         {
+            dstMeta[rel] = {sz, mt};
+         }
+         dstPaths[rel] = path;
+      }
+
+      ::string_map<bool> srcPresent;
+      ::array<SyncItem> toCopy;
+      ::collection::count skipped = 0;
+      for (auto & path : srcListing)
+      {
+         if (path.case_insensitive_ends(".tmp")) continue;
+         string rel = path.substr(sourceRoot.length() + 1);
+         rel.find_replace("\\", "/");
+         srcPresent[rel] = true;
+         long long sz = 0, mt = 0;
+         if (!stat_file_meta(path, sz, mt))
+         {
+            log_event("store_cache sync_failed" + context + " path=" + rel + " reason=stat_failed" + elapsed_ms(started));
+            return false;
+         }
+         auto existing = dstMeta.find(rel);
+         if (existing && existing->element2().element1() == sz && std::llabs(existing->element2().element2() - mt) <= 2)
+         {
+            ++skipped;
+            continue;
+         }
+         SyncItem item;
+         item.src = path;
+         item.dst = publicRoot / rel;
+         item.relative = rel;
+         item.size = sz;
+         item.mtime = mt;
+         toCopy.add(item);
+      }
+
+      ::collection::count deleted = 0;
+      for (auto & pair : dstPaths)
+      {
+         if (!srcPresent.find(pair.element1()))
+         {
+            remove_file_path(pair.element2());
+            ++deleted;
+         }
+      }
+
+      if (toCopy.is_empty())
+      {
+         log_event("store_cache sync_completed" + context + " copied=0 skipped=" + ::as_string(skipped)
+            + " deleted=" + ::as_string(deleted) + " workers=0" + elapsed_ms(started));
+         return true;
+      }
+
+      for (auto & item : toCopy)
+      {
+         directory()->create(item.dst.folder());
+      }
+
+      const ::collection::count copyCount = toCopy.get_count();
+      const ::collection::count workerCount = compute_worker_count(copyCount);
+      std::atomic<::collection::count> nextIndex{0};
+      std::atomic<bool> stopRequested{false};
+      std::atomic<bool> failed{false};
+      std::atomic<::collection::count> activeWorkers{workerCount};
+      std::mutex logMutex;
+      std::mutex doneMutex;
+      std::condition_variable doneCv;
+
+      auto logSafe = [&](const string & msg)
+      {
+         std::lock_guard<std::mutex> lock(logMutex);
+         log_event(msg);
+      };
+
+      auto copyOne = [&](const SyncItem & item) -> bool
+      {
+         ::file::path tempPath = item.dst + ".sync.tmp";
+#ifdef _WIN32
+         ::wstring wsrc(item.src.c_str());
+         ::wstring wtmp(tempPath.c_str());
+         FILE * fsrc = _wfsopen(wsrc.c_str(), L"rb", _SH_DENYNO);
+         if (!fsrc) return false;
+         FILE * fdst = _wfsopen(wtmp.c_str(), L"wb", _SH_DENYWR);
+         if (!fdst) { std::fclose(fsrc); return false; }
+#else
+         FILE * fsrc = std::fopen(item.src.c_str(), "rb");
+         if (!fsrc) return false;
+         FILE * fdst = std::fopen(tempPath.c_str(), "wb");
+         if (!fdst) { std::fclose(fsrc); return false; }
+#endif
+         std::vector<unsigned char> buffer(1024 * 1024);
+         bool ok = true;
+         for (;;)
+         {
+            if (stopRequested.load(std::memory_order_relaxed) || failed.load(std::memory_order_relaxed))
+            {
+               ok = false;
+               break;
+            }
+            size_t n = std::fread(buffer.data(), 1, buffer.size(), fsrc);
+            if (n > 0)
+            {
+               if (std::fwrite(buffer.data(), 1, n, fdst) != n)
+               {
+                  ok = false;
+                  break;
+               }
+            }
+            if (n < buffer.size())
+            {
+               if (std::ferror(fsrc)) ok = false;
+               break;
+            }
+         }
+         if (std::fflush(fdst) != 0) ok = false;
+         std::fclose(fdst);
+         std::fclose(fsrc);
+         if (!ok)
+         {
+            remove_file_path(tempPath);
+            return false;
+         }
+         set_file_mtime(tempPath, item.mtime);
+         if (!m_store->replace(item.dst, tempPath))
+         {
+            remove_file_path(tempPath);
+            return false;
+         }
+         return true;
+      };
+
+      auto workerFn = [&]()
+      {
+         for (;;)
+         {
+            if (stopRequested.load(std::memory_order_relaxed) || failed.load(std::memory_order_relaxed))
+               break;
+            ::collection::count idx = nextIndex.fetch_add(1, std::memory_order_relaxed);
+            if (idx >= copyCount) break;
+            const auto & item = toCopy[idx];
+            if (!copyOne(item))
+            {
+               if (!stopRequested.load(std::memory_order_relaxed))
+               {
+                  logSafe("store_cache sync_failed" + context + " path=" + item.relative + " reason=copy_failed");
+               }
+               failed.store(true, std::memory_order_relaxed);
+               break;
+            }
+         }
+         if (activeWorkers.fetch_sub(1, std::memory_order_acq_rel) == 1)
+         {
+            std::lock_guard<std::mutex> lock(doneMutex);
+            doneCv.notify_all();
+         }
+      };
+
+      std::vector<std::thread> workers;
+      workers.reserve((size_t)workerCount);
+      for (::collection::count w = 0; w < workerCount; ++w)
+      {
+         workers.emplace_back(workerFn);
+      }
+
+      {
+         std::unique_lock<std::mutex> lock(doneMutex);
+         while (activeWorkers.load(std::memory_order_acquire) > 0)
+         {
+            if (!task_get_run())
+            {
+               stopRequested.store(true, std::memory_order_relaxed);
+            }
+            doneCv.wait_for(lock, std::chrono::milliseconds(50));
+         }
+      }
+
+      for (auto & t : workers)
+      {
+         if (t.joinable()) t.join();
+      }
+
+      if (stopRequested.load(std::memory_order_relaxed) || !task_get_run() || failed.load(std::memory_order_relaxed))
+      {
+         log_event("store_cache sync_incomplete" + context + elapsed_ms(started));
+         return false;
+      }
+
+      log_event("store_cache sync_completed" + context + " copied=" + ::as_string(copyCount)
+         + " skipped=" + ::as_string(skipped) + " deleted=" + ::as_string(deleted)
+         + " workers=" + ::as_string(workerCount) + elapsed_ms(started));
+      return true;
+   }
+
+   // The marker carries no file list. Compare the complete, ordered publish inventory.
+   string_array_base store_cache::inventory(const ::scoped_string & phase, const ::file::path & targetRoot)
+   {
+      auto activeRoot = targetRoot.has_character() ? targetRoot : m_root;
+      auto started = ::time::now();
+      string context = " phase=" + string(phase) + " root=" + string(activeRoot);
       log_event("store_cache inventory_started" + context);
       ::file::listing_base listing;
-      listing.set_file_listing(m_root, e_depth_recursively);
+      listing.set_file_listing(activeRoot, e_depth_recursively);
       directory()->enumerate(listing);
       ::file::path_array_base packages;
       const bool isMacOSStore = m_packageUrl == "https://macos.ca2.site/";
       for (auto & path : listing)
       {
-         string relative = path.substr(m_root.length() + 1);
+         if (path.case_insensitive_ends(".tmp")) continue;
+         string relative = path.substr(activeRoot.length() + 1);
          const bool isMacOSTool = isMacOSStore &&
             (relative == "application_build_helper" ||
              relative == "ui_application_build_helper" ||
@@ -114,51 +433,175 @@ namespace secure_store
       }
 
       string_array_base entries;
-      auto total = ::as_string(packages.get_count());
-      log_event("store_cache inventory_listed" + context + " files=" + total + elapsed_ms(started));
-      for (auto & path : packages)
+      const ::collection::count packageCount = packages.get_count();
+      auto total = ::as_string(packageCount);
+      ::collection::count workerCount = compute_worker_count(packageCount);
+      log_event("store_cache inventory_listed" + context + " files=" + total + " workers=" + ::as_string(workerCount) + elapsed_ms(started));
+      if (packageCount == 0)
       {
-         if (!task_get_run())
+         log_event("store_cache inventory_completed" + context + " files=" + total + elapsed_ms(started));
+         return entries;
+      }
+
+      auto pcrypto = system()->crypto();
+      entries.set_size(packageCount);
+
+      std::atomic<::collection::count> nextIndex{0};
+      std::atomic<::collection::count> startedCount{0};
+      std::atomic<::collection::count> completedCount{0};
+      std::atomic<bool> stopRequested{false};
+      std::atomic<bool> failed{false};
+      std::atomic<::collection::count> activeWorkers{workerCount};
+      std::mutex logMutex;
+      std::mutex exceptionMutex;
+      std::mutex doneMutex;
+      std::condition_variable doneCv;
+      std::exception_ptr firstException;
+
+      auto logSafe = [&](const string & msg)
+      {
+         std::lock_guard<std::mutex> lock(logMutex);
+         log_event(msg);
+      };
+
+      auto hashFile = [&](const ::file::path & path, string & digestOut) -> bool
+      {
+         auto phasher = pcrypto->create_hasher(e_hash_sha256);
+         if (!phasher) return false;
+#ifdef _WIN32
+         ::wstring wpath(path.c_str());
+         FILE * fp = _wfsopen(wpath.c_str(), L"rb", _SH_DENYNO);
+#else
+         FILE * fp = std::fopen(path.c_str(), "rb");
+#endif
+         if (!fp) return false;
+         std::vector<unsigned char> buffer(256 * 1024);
+         bool ok = true;
+         for (;;)
          {
-            log_event("store_cache inventory_stopped" + context + elapsed_ms(started));
-            return {};
-         }
-         string relative = path.substr(m_root.length() + 1);
-         auto progress = context + " file=" + ::as_string(entries.get_count() + 1) + "/" + total + " path=" + relative;
-         log_event("store_cache hash_started" + progress);
-         auto hashStart = ::time::now();
-         string digest;
-         try
-         {
-            digest = file()->get_hash(path, e_hash_sha256);
-         }
-         catch (...)
-         {
-            log_event("store_cache hash_failed" + progress + " reason=exception" + elapsed_ms(hashStart));
-            throw;
-         }
-         if (digest.length() != 64)
-         {
-            log_event("store_cache hash_failed" + progress + " reason=invalid_digest" + elapsed_ms(hashStart));
-            return {};
-         }
-         log_event("store_cache hash_completed" + progress + elapsed_ms(hashStart));
-         string url;
-         constexpr auto hex = "0123456789ABCDEF";
-         for (auto ch : relative)
-         {
-            auto byte = (unsigned char)ch;
-            if (byte == '\\') url += '/';
-            else if ((byte >= 'a' && byte <= 'z') || (byte >= 'A' && byte <= 'Z') ||
-                     (byte >= '0' && byte <= '9') || strchr("/-._~", byte)) url += ch;
-            else
+            if (stopRequested.load(std::memory_order_relaxed) || failed.load(std::memory_order_relaxed))
             {
-               url += '%';
-               url += hex[byte >> 4];
-               url += hex[byte & 15];
+               ok = false;
+               break;
+            }
+            size_t n = std::fread(buffer.data(), 1, buffer.size(), fp);
+            if (n > 0)
+            {
+               phasher->update({buffer.data(), (::memsize)n});
+            }
+            if (n < buffer.size())
+            {
+               if (std::ferror(fp)) ok = false;
+               break;
             }
          }
-         entries.add(digest + url);
+         std::fclose(fp);
+         if (!ok) return false;
+         digestOut = ::hex::upper_case_from(phasher->get_hash_and_reset());
+         return digestOut.length() == 64;
+      };
+
+      auto workerFn = [&]()
+      {
+         for (;;)
+         {
+            if (stopRequested.load(std::memory_order_relaxed) || failed.load(std::memory_order_relaxed))
+               break;
+            ::collection::count idx = nextIndex.fetch_add(1, std::memory_order_relaxed);
+            if (idx >= packageCount) break;
+
+            const auto & path = packages[idx];
+            string relative = path.substr(activeRoot.length() + 1);
+            ::collection::count startedNum = startedCount.fetch_add(1, std::memory_order_relaxed) + 1;
+            auto startProgress = context + " file=" + ::as_string(startedNum) + "/" + total + " path=" + relative;
+            logSafe("store_cache hash_started" + startProgress);
+            auto hashStart = ::time::now();
+            string digest;
+            bool hashed = false;
+            try
+            {
+               hashed = hashFile(path, digest);
+            }
+            catch (...)
+            {
+               logSafe("store_cache hash_failed" + startProgress + " reason=exception" + elapsed_ms(hashStart));
+               {
+                  std::lock_guard<std::mutex> lock(exceptionMutex);
+                  if (!firstException) firstException = std::current_exception();
+               }
+               failed.store(true, std::memory_order_relaxed);
+               break;
+            }
+            if (stopRequested.load(std::memory_order_relaxed)) break;
+            if (!hashed)
+            {
+               logSafe("store_cache hash_failed" + startProgress + " reason=invalid_digest" + elapsed_ms(hashStart));
+               failed.store(true, std::memory_order_relaxed);
+               break;
+            }
+            ::collection::count doneNum = completedCount.fetch_add(1, std::memory_order_relaxed) + 1;
+            auto doneProgress = context + " file=" + ::as_string(doneNum) + "/" + total + " path=" + relative;
+            logSafe("store_cache hash_completed" + doneProgress + elapsed_ms(hashStart));
+            string url;
+            constexpr auto hex = "0123456789ABCDEF";
+            for (auto ch : relative)
+            {
+               auto byte = (unsigned char)ch;
+               if (byte == '\\') url += '/';
+               else if ((byte >= 'a' && byte <= 'z') || (byte >= 'A' && byte <= 'Z') ||
+                        (byte >= '0' && byte <= '9') || strchr("/-._~", byte)) url += ch;
+               else
+               {
+                  url += '%';
+                  url += hex[byte >> 4];
+                  url += hex[byte & 15];
+               }
+            }
+            entries[idx] = digest + url;
+         }
+         if (activeWorkers.fetch_sub(1, std::memory_order_acq_rel) == 1)
+         {
+            std::lock_guard<std::mutex> lock(doneMutex);
+            doneCv.notify_all();
+         }
+      };
+
+      std::vector<std::thread> workers;
+      workers.reserve((size_t)workerCount);
+      for (::collection::count w = 0; w < workerCount; ++w)
+      {
+         workers.emplace_back(workerFn);
+      }
+
+      {
+         std::unique_lock<std::mutex> lock(doneMutex);
+         while (activeWorkers.load(std::memory_order_acquire) > 0)
+         {
+            if (!task_get_run())
+            {
+               stopRequested.store(true, std::memory_order_relaxed);
+            }
+            doneCv.wait_for(lock, std::chrono::milliseconds(50));
+         }
+      }
+
+      for (auto & t : workers)
+      {
+         if (t.joinable()) t.join();
+      }
+
+      if (firstException)
+      {
+         std::rethrow_exception(firstException);
+      }
+      if (stopRequested.load(std::memory_order_relaxed) || !task_get_run())
+      {
+         log_event("store_cache inventory_stopped" + context + elapsed_ms(started));
+         return {};
+      }
+      if (failed.load(std::memory_order_relaxed))
+      {
+         return {};
       }
       entries.predicate_sort([](const string & a, const string & b) { return a < b; });
       log_event("store_cache inventory_completed" + context + " files=" + total + elapsed_ms(started));
@@ -244,16 +687,50 @@ namespace secure_store
       log_event("latest_change.txt detected path=" + string(markerPath) + " stamp=" + stamp
          + " previous=" + (previous.has_character() ? previous : string("-")) + " url=" + m_packageUrl);
 
-      auto entries = inventory("initial");
+      const bool useLocalMirror = m_publicRoot.has_character();
+      const ::file::path hashRoot = useLocalMirror ? m_publicRoot : m_root;
+
+      if (useLocalMirror)
+      {
+         auto sourceMeta = metadata_inventory(m_root);
+         if (sourceMeta.is_empty())
+         {
+            log_event("latest_change.txt empty_inventory root=" + string(m_root) + " stamp=" + stamp);
+            return false;
+         }
+         auto sourceSnapshot = sourceMeta.implode("|");
+         log_event("store_cache stability_wait_started root=" + string(m_root) + " stamp=" + stamp + " seconds=60");
+         if (!task_sleep(60_s))
+         {
+            log_event("latest_change.txt unstable_or_stopped root=" + string(m_root) + " stamp=" + stamp);
+            return false;
+         }
+         if (marker() != stamp || metadata_inventory(m_root).implode("|") != sourceSnapshot)
+         {
+            log_event("latest_change.txt unstable_or_stopped root=" + string(m_root) + " stamp=" + stamp);
+            return false;
+         }
+         if (!sync_to_public(m_root, m_publicRoot))
+         {
+            return false;
+         }
+         if (marker() != stamp || metadata_inventory(m_root).implode("|") != sourceSnapshot)
+         {
+            log_event("latest_change.txt unstable_or_stopped root=" + string(m_root) + " stamp=" + stamp);
+            return false;
+         }
+      }
+
+      auto entries = inventory("initial", hashRoot);
       if (entries.is_empty())
       {
-         log_event("latest_change.txt empty_inventory root=" + string(m_root) + " stamp=" + stamp);
+         log_event("latest_change.txt empty_inventory root=" + string(hashRoot) + " stamp=" + stamp);
          return false;
       }
       auto snapshot = entries.implode("|");
       auto stable = [&](const ::scoped_string & phase)
       {
-         auto context = " phase=" + string(phase) + " root=" + string(m_root) + " stamp=" + stamp;
+         auto context = " phase=" + string(phase) + " root=" + string(hashRoot) + " stamp=" + stamp;
          if (!task_get_run())
          {
             log_event("store_cache verification_stopped" + context);
@@ -267,7 +744,7 @@ namespace secure_store
             log_event("store_cache marker_changed" + context + " current=" + current);
             return false;
          }
-         auto currentEntries = inventory(phase);
+         auto currentEntries = inventory(phase, hashRoot);
          if (currentEntries.is_empty())
          {
             log_event("store_cache inventory_unavailable" + context + elapsed_ms(checkStart));
@@ -281,11 +758,22 @@ namespace secure_store
          log_event("store_cache stability_check_passed" + context + elapsed_ms(checkStart));
          return true;
       };
-      log_event("store_cache stability_wait_started root=" + string(m_root) + " stamp=" + stamp + " seconds=60");
-      if (!task_sleep(60_s) || !stable("after_wait"))
+      if (useLocalMirror)
       {
-         log_event("latest_change.txt unstable_or_stopped root=" + string(m_root) + " stamp=" + stamp);
-         return false;
+         if (!stable("after_wait"))
+         {
+            log_event("latest_change.txt unstable_or_stopped root=" + string(hashRoot) + " stamp=" + stamp);
+            return false;
+         }
+      }
+      else
+      {
+         log_event("store_cache stability_wait_started root=" + string(m_root) + " stamp=" + stamp + " seconds=60");
+         if (!task_sleep(60_s) || !stable("after_wait"))
+         {
+            log_event("latest_change.txt unstable_or_stopped root=" + string(m_root) + " stamp=" + stamp);
+            return false;
+         }
       }
       if (!verify(entries, true) || !stable("after_origin"))
       {
@@ -332,17 +820,20 @@ namespace secure_store
       return ok;
    }
 
-   bool store_cache::publish_target(const ::file::path & root, const ::file::path & state, const string & packageUrl)
+   bool store_cache::publish_target(const ::file::path & root, const ::file::path & state, const string & packageUrl, const ::file::path & publicRoot)
    {
       auto savedRoot = m_root;
+      auto savedPublicRoot = m_publicRoot;
       auto savedState = m_state;
       auto savedUrl = m_packageUrl;
       m_root = root;
+      m_publicRoot = publicRoot;
       m_state = state;
       m_packageUrl = packageUrl;
       directory()->create(m_state);
       bool ok = publish();
       m_root = savedRoot;
+      m_publicRoot = savedPublicRoot;
       m_state = savedState;
       m_packageUrl = savedUrl;
       return ok;
@@ -407,7 +898,12 @@ namespace secure_store
                   if (!file()->exists(osFolder / "latest_change.txt")) continue;
                   string osName = osFolder.name();
                   if (osName.is_empty()) continue;
-                  if (!publish_target(osFolder, stateBase / "netnode/store-cache" / osName, "https://" + osName + ".ca2.site/"))
+                  ::file::path publicTarget;
+                  if (m_publicStoreRoot.has_character())
+                  {
+                     publicTarget = m_publicStoreRoot / osName;
+                  }
+                  if (!publish_target(osFolder, stateBase / "netnode/store-cache" / osName, "https://" + osName + ".ca2.site/", publicTarget))
                      ok = false;
                }
             }

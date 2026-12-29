@@ -1,22 +1,15 @@
-#include "platform.h"
-//#include "acme/platform/static_start.h"
-//#include "acme/platform/static_start_internal.h"
-#include "acme/platform/acme.h"
+// Note: intentionally avoids ca2 headers so FreeBSD <sys/user.h> (struct user / struct file)
+// does not collide with ca2 namespaces ::user and ::file.
+#include <sys/types.h>
+#include <sys/sysctl.h>
+#include <sys/user.h>
+#include <unistd.h>
+#include <errno.h>
 
-#include "acme/operating_system/ansi/_pthread.h"
-#undef USE_MISC
-
-
-
-//#include <stdbool.h
-#include <sys/ptrace.h>
-#include <sys/wait.h>
-#include <stdio.h>
-
-::i32 gdb_check();
+int gdb_check();
 
 
-::i32 __node_is_debugger_attached()
+int __node_is_debugger_attached()
 {
 
    return gdb_check();
@@ -71,40 +64,22 @@
 }
 */
 
-static void*
-test_trace(void* ignored)
-{
-#ifdef FREEBSD
-   // This is a guess
-   return (void *)(iptr)(::i32)ptrace(PT_TRACE_ME, 0, nullptr, 0);
-#else
-   return (void*)ptrace(PTRACE_TRACEME, 0, nullptr, nullptr);
-#endif
-}
-
-
-::i32
+int
 gdb_check(void)
 {
-
-   pthread_attr_t attr;
-   void* result;
-   pthread_t thread;
-
-   pthread_attr_init(&attr);
-   pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_JOINABLE);
-   if (pthread_create(&thread, &attr, test_trace, nullptr) != 0)
-   {
-      pthread_attr_destroy(&attr);
-      return false;
-   }
-   pthread_attr_destroy(&attr);
-   if (pthread_join(thread, &result) != 0)
-   {
-      return false;
-   }
-
-   return result != nullptr;
+   // PT_TRACE_ME changes process state and makes the desktop session its
+   // tracer, causing signals (even SIGKILL) to freeze the process in
+   // ptracestop (TX). Read the exported process flags via sysctl instead,
+   // without logging here since the logger itself calls this function.
+   const int saved_errno = errno;
+   struct kinfo_proc process = {};
+   int mib[] = { CTL_KERN, KERN_PROC, KERN_PROC_PID, (int)getpid() };
+   size_t size = sizeof(process);
+   const int result = sysctl(mib, 4, &process, &size, nullptr, 0);
+   const bool traced = result == 0 && size == sizeof(process)
+      && (process.ki_flag & P_TRACED) != 0;
+   errno = saved_errno;
+   return traced;
 }
 
 

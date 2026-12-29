@@ -1292,6 +1292,15 @@ namespace dynamic_source
       {
 
          m_pmanager->clear_file_system_cache_item(path);
+         m_pmanager->clear_file_system_cache_item(paction->m_pathFile);
+
+         if (m_pmanager->m_prealpathinterfacecache)
+         {
+
+            m_pmanager->m_prealpathinterfacecache->clear_real_path_cache_item(path);
+            m_pmanager->m_prealpathinterfacecache->clear_real_path_cache_item(paction->m_pathFile);
+
+         }
 
       }
       catch (...)

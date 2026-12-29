@@ -49,6 +49,9 @@ public:
       
       ::draw2d::domain * draw2d_domain() override;
 
+
+      virtual void post_loaded_image(const ::payload& payloadFile, const ::function <void(::image::load_image*)> functionLoaded);
+
       
    };
 

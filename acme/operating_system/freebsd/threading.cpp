@@ -22,6 +22,8 @@
 #define ITIMER_PROF      2
 #include <errno.h>
 #include <stdio.h>
+#include <sys/sysctl.h>
+#include <unistd.h>
 
 //void task_set_name(htask htask, const_char_pointer psz)
 //{
@@ -369,6 +371,20 @@ namespace platform
 
 ::i32 get_processor_count()
 {
+
+   ::i32 name[2] = { CTL_HW, HW_NCPU };
+   ::i32 cpus = 0;
+   size_t cpus_size = sizeof(cpus);
+   if (::sysctl(name, 2, &cpus, &cpus_size, nullptr, 0) == 0 && cpus > 0)
+   {
+      return cpus;
+   }
+
+   long nprocs = ::sysconf(_SC_NPROCESSORS_ONLN);
+   if (nprocs > 0)
+   {
+      return (::i32)nprocs;
+   }
 
    return get_proc_cpuinfo_core_count();
 

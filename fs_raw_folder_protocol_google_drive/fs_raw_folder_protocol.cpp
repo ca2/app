@@ -560,7 +560,7 @@ namespace fs_raw_folder_protocol_google_drive
 
       ::file::path pathNetworkPayload;
 
-   pathNetworkPayload = directory_system()->user_appdata_local() / "Google_Drive/info" NETWORK_PAYLOAD_DEFAULT_EXTENSION;
+   pathNetworkPayload = directory_system()->local() / "Google_Drive/info" NETWORK_PAYLOAD_DEFAULT_EXTENSION;
 
       return pathNetworkPayload;
 

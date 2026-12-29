@@ -560,7 +560,7 @@ namespace fs_raw_folder_protocol_dropbox
 
       ::file::path pathNetworkPayload;
 
-   pathNetworkPayload = directory_system()->user_appdata_local() / "Dropbox/info" NETWORK_PAYLOAD_DEFAULT_EXTENSION;
+   pathNetworkPayload = directory_system()->local() / "Dropbox/info" NETWORK_PAYLOAD_DEFAULT_EXTENSION;
 
       return pathNetworkPayload;
 

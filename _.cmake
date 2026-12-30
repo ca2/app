@@ -50,11 +50,12 @@ function(add_up_to_date_copy copy_target source_target destination)
     # Do not declare the shared destination as OUTPUT/BYPRODUCTS: another build
     # configuration can overwrite it with a newer file containing different bytes.
     add_custom_target("${copy_target}"
-        COMMAND "${CMAKE_COMMAND}" -E echo
-            "Checking ${copy_target} [$<CONFIG>]: $<TARGET_FILE:${source_target}> -> ${destination}"
-        COMMAND "${CMAKE_COMMAND}" -E make_directory "${destination_directory}"
-        COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-            "$<TARGET_FILE:${source_target}>" "${destination}"
+        COMMAND "${CMAKE_COMMAND}"
+            "-DSRC=$<TARGET_FILE:${source_target}>"
+            "-DDST=${destination}"
+            "-DMARKER_DIR=${CMAKE_BINARY_DIR}/.store_changed"
+            "-DMARKER_NAME=${copy_target}"
+            -P "${WORKSPACE_FOLDER}/source/app/copy_up_to_date.cmake"
         VERBATIM)
     add_dependencies("${copy_target}" "${source_target}")
 endfunction()

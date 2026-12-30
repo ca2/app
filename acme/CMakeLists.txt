@@ -3467,7 +3467,8 @@ if(MEMORY_DIAGNOSTICS)
         PROPERTIES COMPILE_DEFINITIONS MEMORY_DIAGNOSTICS=1 SKIP_PRECOMPILE_HEADERS ON)
 endif()
 
-add_library(${PROJECT_NAME} SHARED ${library_source})
+add_library(${PROJECT_NAME} SHARED ${library_source}
+        ../ace/ace.cpp)
 
 
 add_library(static_${PROJECT_NAME} STATIC ${library_source}

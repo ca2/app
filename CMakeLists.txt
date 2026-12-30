@@ -2,6 +2,7 @@ cmake_minimum_required(VERSION 3.16)
 project(_app)
 
 
+add_subdirectory(ace)
 add_subdirectory(acme)
 add_subdirectory(innate_ui_micro)
 add_subdirectory(apex)

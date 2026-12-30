@@ -5725,7 +5725,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
       }
 
       const auto desktop = ::windowing::get_eoperating_ambient_name();
-#if defined(LINUX) && !defined(__ANDROID__)
+#if (defined(LINUX) && !defined(__ANDROID__)) || defined(OPENBSD)
       const auto output = m_papplicationMain
          ? m_papplicationMain->application_file_setting("graphics3d_output.txt") : ::string();
       const auto forced = m_papplicationMain
@@ -5760,7 +5760,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
 
       ::string strOperatingAmbient = get_operating_ambient();
 
-#if defined(LINUX) && !defined(__ANDROID__)
+#if (defined(LINUX) && !defined(__ANDROID__)) || defined(OPENBSD)
       auto selected = payload("linux_selected_windowing_toolkit").as_string();
       if (selected.has_character()) return selected;
 #endif

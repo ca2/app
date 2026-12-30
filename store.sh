@@ -83,7 +83,12 @@ elif [ "$platform" = 'netbsd' ]; then
 
 elif [ "$platform" = 'openbsd' ]; then
 
-   url="https://openbsd.ca2.site/store_$(uname -m)"
+   architecture=$(uname -m)
+   case "$architecture" in
+      x86_64|amd64) architecture=x64 ;;
+      aarch64) architecture=arm64 ;;
+   esac
+   url="https://openbsd.ca2.site/$architecture/store"
 
 else
 

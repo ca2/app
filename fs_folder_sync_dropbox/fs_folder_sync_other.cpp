@@ -781,10 +781,10 @@ namespace fs_folder_sync_dropbox
 
          file_system()->copy(pathTarget, pathSource, true);
 
-         if (ppathSource)
+         if (pfilepathSource)
          {
 
-            *ppathSource = pathLocalSource;
+            *pfilepathSource = pathLocalSource;
 
          }
 
@@ -804,7 +804,7 @@ namespace fs_folder_sync_dropbox
 
       ::file::path pathTarget;
 
-      if (!_cloud_defer_check_file_txt(pathTarget, pathCloudFile, bForce, ppathSource))
+      if (!_cloud_defer_check_file_txt(pathTarget, pathCloudFile, bForce, pfilepathSource))
       {
 
          return {};
@@ -819,10 +819,10 @@ namespace fs_folder_sync_dropbox
 
       lines.erase_duplicates();
 
-      if (ppathTarget)
+      if (pfilepathTarget)
       {
 
-         *ppathTarget = pathTarget;
+         *pfilepathTarget = pathTarget;
 
       }
 

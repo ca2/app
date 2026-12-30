@@ -44,6 +44,8 @@ application_build_helper_input.txt
 application_build_helper_output.txt
 matter_output.txt
 *.d
+*.obj
+!*_matter/**/*.obj
 # Build output directories at any depth
 build/
 Build/

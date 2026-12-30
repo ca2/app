@@ -36,6 +36,9 @@ if(${USE_PORT_FREEIMAGE})
     target_compile_definitions(${PROJECT_NAME} PRIVATE USE_PORT_FREEIMAGE)
     target_compile_definitions(static_${PROJECT_NAME} PRIVATE USE_PORT_FREEIMAGE)
     add_dependencies(${PROJECT_NAME} port_freeimage)
+    if(OPENBSD)
+        target_link_libraries(static_${PROJECT_NAME} PRIVATE port_freeimage)
+    endif()
 endif()
 
 

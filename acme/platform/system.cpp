@@ -5694,7 +5694,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
       payload("linux_selected_windowing_toolkit") = "wayland";
       return "wayland";
 #endif
-#elif defined(FREEBSD_BASELINE_BUILD)
+#elif defined(FREEBSD_BASELINE_BUILD) || defined(OPENBSD_BASELINE_BUILD)
       return "jammy_x11";
 #else
       // Retire the old override in every location it used to be read from.
@@ -5725,7 +5725,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
       }
 
       const auto desktop = ::windowing::get_eoperating_ambient_name();
-#if defined(LINUX) && !defined(__ANDROID__)
+#if (defined(LINUX) && !defined(__ANDROID__)) || defined(OPENBSD)
       const auto output = m_papplicationMain
          ? m_papplicationMain->application_file_setting("graphics3d_output.txt") : ::string();
       const auto forced = m_papplicationMain
@@ -5760,7 +5760,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
 
       ::string strOperatingAmbient = get_operating_ambient();
 
-#if defined(LINUX) && !defined(__ANDROID__)
+#if (defined(LINUX) && !defined(__ANDROID__)) || defined(OPENBSD)
       auto selected = payload("linux_selected_windowing_toolkit").as_string();
       if (selected.has_character()) return selected;
 #endif
@@ -6040,7 +6040,7 @@ void system::open_internet_link(const ::scoped_string & scopedstrUrl, const ::sc
       if (!m_paccessibility)
       {
 
-#if defined(FREEBSD_BASELINE_BUILD)
+#if defined(FREEBSD_BASELINE_BUILD) || defined(OPENBSD_BASELINE_BUILD)
          ::string strOperatingAmbientName = "posix";
 #elif defined(CA2_JAMMY_WAYLAND) && defined(__WAYLAND_DESKTOP__)
          ::string strOperatingAmbientName = get_operating_ambient();

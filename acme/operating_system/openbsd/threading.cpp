@@ -258,7 +258,7 @@ bool __os_init_thread()
         ////exit(1);
     //}
 
-   printf_line("All signals unblocked for this thread.\n");
+   //printf_line("All signals unblocked for this thread.\n");
    //preempt(1_s);
 
    return true;

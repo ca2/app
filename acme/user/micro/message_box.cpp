@@ -270,9 +270,7 @@ information("message_box::on_initialize_dialog");
 
       //      create_window();
 
-      auto straIconUrl = dialog_details_icon_urls();
-
-      if (straIconUrl.has_element())
+      if (m_straIconUrl.has_element())
       {
 
          auto picon = createø<::nano::graphics::icon>();

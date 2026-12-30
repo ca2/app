@@ -208,7 +208,7 @@ if(${LINUX} OR ${__BSD__})
        ktx
        #windowing_system_x11
             )
-    if(NOT ${FREEBSD_BASELINE_BUILD})
+    if(NOT FREEBSD_BASELINE_BUILD AND NOT OPENBSD_BASELINE_BUILD)
         list(APPEND library_references acme_windowing_x11)
     endif()
 
@@ -289,18 +289,20 @@ elseif (${LINUX} OR ${__BSD__} OR ${__ANDROID__} OR ${__SUNOS__} OR ${__HAIKU__}
 
 
 
-   if(${OPENBSD})
+   if(OPENBSD AND NOT OPENBSD_BASELINE_BUILD)
       #list(APPEND extra_pkg_modules glm gl)
       list(APPEND extra_pkg_modules gl osmesa)
-   elseif(${FREEBSD} AND NOT ${FREEBSD_BASELINE_BUILD})
+   elseif(OPENBSD_BASELINE_BUILD)
+      list(APPEND extra_pkg_modules gl)
+   elseif(FREEBSD AND NOT FREEBSD_BASELINE_BUILD)
       list(APPEND extra_pkg_modules gl osmesa)
-   elseif(${FREEBSD_BASELINE_BUILD})
+   elseif(FREEBSD_BASELINE_BUILD)
       list(APPEND extra_pkg_modules gl)
    endif()
 
     #if (${USE_PKGCONFIG})
         #pkg_check_modules(${PROJECT_NAME}_PKGCONFIG glew egl assimp ${extra_pkg_modules})
-   if(${FREEBSD_BASELINE_BUILD})
+   if(FREEBSD_BASELINE_BUILD OR OPENBSD_BASELINE_BUILD)
       pkg_check_modules(${PROJECT_NAME}_PKGCONFIG REQUIRED x11 egl assimp ${extra_pkg_modules})
    else()
       pkg_check_modules(${PROJECT_NAME}_PKGCONFIG REQUIRED x11 egl wayland-egl assimp ${extra_pkg_modules})

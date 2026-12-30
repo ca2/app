@@ -12,7 +12,7 @@ namespace micro
    class device;
    class icon;
 
-   class still :
+   class CLASS_DECL_ACME still :
       virtual public ::micro::elemental
    {
    public:
@@ -23,7 +23,8 @@ namespace micro
       //bool m_bBorder = true;
       
 
-      virtual ~still();
+      still();
+      ~still() override;
 
 
       void on_draw(::nano::graphics::context * pnanodevice) override;

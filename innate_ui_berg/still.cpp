@@ -214,7 +214,7 @@ namespace innate_ui_berg
 
          pgraphics->set(pfont);
 
-         auto sizeText = pgraphics->get_text_extent(m_strText.has_character() ? m_strText : "Ag");
+         auto sizeText = pgraphics->get_text_extent(m_strText.has_character() ? m_strText : ::string("Ag"));
 
          if (sizeText.cx > 0.0)
          {

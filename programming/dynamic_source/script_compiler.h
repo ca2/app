@@ -68,6 +68,8 @@ namespace dynamic_source
 
       ::pointer < ::parallelization::mutex >                                     m_pmutexLibrary;
 
+      bool                                                                       m_bEmbeddedDebugInfo = true;
+
       //::pointer < ::integration::context >                        m_pintegrationcontext;
 
 

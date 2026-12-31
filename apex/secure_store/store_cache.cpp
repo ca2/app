@@ -170,6 +170,15 @@ namespace secure_store
       return timestamp(file()->as_string(m_root / "latest_change.txt"));
    }
 
+   enum_purge_decision store_cache::decide_cluster_purge(const string & targetKey, const string & stamp)
+   {
+      return enum_purge_decision::e_purge_run;
+   }
+
+   void store_cache::on_cluster_purge_completed(const string & targetKey, const string & stamp)
+   {
+   }
+
    string_array_base store_cache::metadata_inventory(const ::file::path & targetRoot)
    {
       string_array_base entries;
@@ -1009,6 +1018,32 @@ namespace secure_store
       auto key = m_cacheKey + "|" + stamp + "|" + snapshot;
       auto last = file()->exists(receipt) ? file()->as_string(receipt) : string();
       last.trim();
+
+      string targetKey = m_packageUrl;
+      targetKey.case_insensitive_begins_eat("https://");
+      targetKey.case_insensitive_begins_eat("http://");
+      targetKey.find_replace(".ca2.site/", "_");
+      targetKey.find_replace(".ca2.site", "");
+      targetKey.find_replace("/", "_");
+      targetKey.trim("_");
+      if (targetKey.is_empty()) targetKey = m_state.name();
+
+      auto decision = decide_cluster_purge(targetKey, stamp);
+      if (decision == enum_purge_decision::e_purge_wait)
+      {
+         return false;
+      }
+      if (decision == enum_purge_decision::e_purge_already_done)
+      {
+         commit(receipt, key);
+         bool ok = commit(processed, stamp);
+         if (ok)
+         {
+            log_event("latest_change.txt published root=" + string(m_root) + " stamp=" + stamp + " url=" + m_packageUrl);
+         }
+         return ok;
+      }
+
       if (last != key)
       {
          string_array_base urls;
@@ -1045,6 +1080,7 @@ namespace secure_store
       bool ok = verify(entries, false) && stable("after_public") && commit(processed, stamp);
       if (ok)
       {
+         on_cluster_purge_completed(targetKey, stamp);
          log_event("latest_change.txt published root=" + string(m_root) + " stamp=" + stamp + " url=" + m_packageUrl);
       }
       else

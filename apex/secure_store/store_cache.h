@@ -5,6 +5,13 @@
 
 namespace secure_store
 {
+   enum class enum_purge_decision
+   {
+      e_purge_run,
+      e_purge_wait,
+      e_purge_already_done,
+   };
+
    // The application supplies the publication location and the cache provider.
    class CLASS_DECL_APEX store_cache : public ::task
    {
@@ -22,6 +29,8 @@ namespace secure_store
       void run() override;
       virtual bool authorize() = 0;
       virtual bool purge(const string_array_base & urls) = 0;
+      virtual enum_purge_decision decide_cluster_purge(const string & targetKey, const string & stamp);
+      virtual void on_cluster_purge_completed(const string & targetKey, const string & stamp);
       virtual void log_event(const ::scoped_string & scopedstrMessage);
 
    protected:

@@ -259,7 +259,7 @@ namespace innate_ui_micro
 
             }
 
-            auto sizeText = pcontext->get_text_extents(m_strText.has_character() ? m_strText : "Ag");
+            auto sizeText = pcontext->get_text_extents(m_strText.has_character() ? m_strText : ::string("Ag"));
 
             if (sizeText.cx > 0.0)
             {

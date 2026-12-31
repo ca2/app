@@ -14,6 +14,13 @@ namespace micro
 {
 
 
+   still::still()
+   {
+
+
+   }
+
+
    still::~still()
    {
 

@@ -9,7 +9,7 @@ namespace micro
 {
 
 
-   class button :
+   class CLASS_DECL_ACME button :
       virtual public ::micro::elemental
    {
    public:

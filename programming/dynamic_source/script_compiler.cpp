@@ -492,8 +492,11 @@ namespace dynamic_source
 
       ::file::path pathSourceDVP = pathSourceNetnodeDSS / (strSDK1 + ".pdb");
 
+      const bool bUseEmbeddedDebugInfo = m_bEmbeddedDebugInfo || !file()->exists(pathSourceDVP);
+
       //::file::path pathCompiler;
 
+      if (!bUseEmbeddedDebugInfo)
       {
 
          ::file::path pathHelper1 = strTransformName.sibling(strScript.name());
@@ -843,6 +846,11 @@ namespace dynamic_source
 #ifdef LINUX
       str.find_replace("%DVP%", strDVP);
 #else
+      if (bUseEmbeddedDebugInfo)
+      {
+         str.find_replace(" /Zi ", " /Z7 ");
+         str.find_replace(" /Fd\"%DVP%\"", "");
+      }
       str.find_replace("%DVP%", strDVP_B);
 #endif
       str.find_replace("%OBJFILE%", strObjFile);
@@ -1141,7 +1149,10 @@ namespace dynamic_source
       //}
       try
       {
-         file()->erase(strDVP);
+         if (strDVP.has_character())
+         {
+            file()->erase(strDVP);
+         }
       }
       catch (...)
       {

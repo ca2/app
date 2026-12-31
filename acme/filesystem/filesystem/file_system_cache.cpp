@@ -86,6 +86,7 @@ void file_system_cache::clear_file_system_cache_item(const ::scoped_string & sco
    auto strPrefix = strKey + "/";
 
    ::string strParent;
+   ::string strParentPrefix;
 
    auto iLastSlash = strKey.rear_find_index('/');
 
@@ -93,8 +94,33 @@ void file_system_cache::clear_file_system_cache_item(const ::scoped_string & sco
    {
 
       strParent = strKey.left(iLastSlash);
+      strParentPrefix = strParent + "/";
 
    }
+
+   ::string strStem;
+   ::string strStemPrefix;
+   if (strKey.ends(".ds") && strKey.length() > 3)
+   {
+
+      strStem = strKey.left(strKey.length() - 3);
+      strStemPrefix = strStem + "/";
+
+   }
+
+   bool bRelative = !strKey.contains(":") && !strKey.begins("/");
+   ::string strRelSuffix = bRelative ? ("/" + strKey) : ::string{};
+   ::string strRelStemSuffix = (bRelative && strStem.has_character()) ? ("/" + strStem) : ::string{};
+
+   auto matchesKey = [&](const ::string & strCandidate) -> bool
+   {
+      if (strCandidate == strKey || strCandidate.begins(strPrefix)) return true;
+      if (strStem.has_character() && (strCandidate == strStem || strCandidate.begins(strStemPrefix))) return true;
+      if (strParent.has_character() && (strCandidate == strParent || strCandidate.begins(strParentPrefix))) return true;
+      if (strRelSuffix.has_character() && strCandidate.ends(strRelSuffix)) return true;
+      if (strRelStemSuffix.has_character() && strCandidate.ends(strRelStemSuffix)) return true;
+      return false;
+   };
 
    try
    {
@@ -104,21 +130,12 @@ void file_system_cache::clear_file_system_cache_item(const ::scoped_string & sco
       try
       {
 
-         m_mapFileSystemItem.erase(strKey);
-
-         if (strParent.has_character())
-         {
-
-            m_mapFileSystemItem.erase(strParent);
-
-         }
-
          ::string_array_base straErase;
 
          for (auto & pair : m_mapFileSystemItem)
          {
 
-            if (pair.element1().begins(strPrefix))
+            if (matchesKey(pair.element1()))
             {
 
                straErase.add(pair.element1());
@@ -160,9 +177,7 @@ void file_system_cache::clear_file_system_cache_item(const ::scoped_string & sco
 
          auto strItemKey = normalize_file_system_cache_key(item.m_strName2);
 
-         if (strItemKey == strKey
-            || strItemKey.begins(strPrefix)
-            || (strParent.has_character() && strItemKey == strParent))
+         if (matchesKey(strItemKey))
          {
 
             iaErase.add(pair.element1());
@@ -176,9 +191,7 @@ void file_system_cache::clear_file_system_cache_item(const ::scoped_string & sco
 
             auto strPathKey = normalize_file_system_cache_key(item.path());
 
-            if (strPathKey == strKey
-               || strPathKey.begins(strPrefix)
-               || (strParent.has_character() && strPathKey == strParent))
+            if (matchesKey(strPathKey))
             {
 
                iaErase.add(pair.element1());
@@ -343,12 +356,23 @@ file_system_cache_item file_system_cache::file_system_item(
 
    auto & pfilesystemitem = m_mapFileSystemItem[strKey];
 
-   if (pfilesystemitem.m_estatus != success_already_set)
+   bool bExpiredNegative = pfilesystemitem.m_estatus == success_already_set
+      && (!pfilesystemitem || !pfilesystemitem->is_ok())
+      && (!pfilesystemitem || pfilesystemitem->m_timeLastCheck2.elapsed() > 2_s);
+
+   if (pfilesystemitem.m_estatus != success_already_set || bExpiredNegative)
    {
 
       synchronouslock.unlock();
 
       auto pfilesystemitemNew = pfilesysteminterface->file_system_item(scopedstrName, pfilesystemrealpathinterface);
+
+      if (pfilesystemitemNew)
+      {
+
+         pfilesystemitemNew->m_timeLastCheck2.Now();
+
+      }
 
       synchronouslock._lock();
 

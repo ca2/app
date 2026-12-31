@@ -17,9 +17,11 @@
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
+#include <memory>
 #include <mutex>
 #include <sys/stat.h>
 #include <thread>
+#include <unordered_map>
 #include <vector>
 #ifdef _WIN32
 #include <share.h>
@@ -90,6 +92,16 @@ namespace secure_store
          std::remove(path.c_str());
 #endif
       }
+
+      struct CachedHash
+      {
+         long long size = 0;
+         long long mtime = 0;
+         string digest;
+      };
+
+      std::mutex g_hashCacheMutex;
+      std::unordered_map<std::string, CachedHash> g_hashCache;
 
       ::collection::count compute_worker_count(::collection::count itemCount)
       {
@@ -196,11 +208,11 @@ namespace secure_store
 
       ::file::listing_base srcListing;
       srcListing.set_file_listing(sourceRoot, e_depth_recursively);
-      directory()->enumerate(srcListing);
+      if (!directory()->enumerate(srcListing)) return false;
 
       ::file::listing_base dstListing;
       dstListing.set_file_listing(publicRoot, e_depth_recursively);
-      directory()->enumerate(dstListing);
+      if (!directory()->enumerate(dstListing)) return false;
 
       ::string_map<::pair<long long, long long>> dstMeta;
       ::string_map<::file::path> dstPaths;
@@ -237,7 +249,24 @@ namespace secure_store
             return false;
          }
          auto existing = dstMeta.find(rel);
-         if (existing && existing->element2().element1() == sz && std::llabs(existing->element2().element2() - mt) <= 2)
+         // Reproducible builds can change bytes without changing size or mtime.
+         // Confirm both files against the declared digest before skipping the copy.
+         bool same = existing && existing->element2().element1() == sz && std::llabs(existing->element2().element2() - mt) <= 2;
+         if (same && (rel.case_insensitive_ends(".sha256") || file()->exists(path + ".sha256")))
+         {
+            auto destination = publicRoot / rel;
+            if (rel.case_insensitive_ends(".sha256"))
+               same = file()->as_string(path) == file()->as_string(destination);
+            else
+            {
+               string expected = file()->as_string(path + ".sha256");
+               expected.trim();
+               if (expected.length() != 64 || !expected.case_insensitive_equals(file()->get_hash(path, e_hash_sha256)))
+                  return false;
+               same = expected.case_insensitive_equals(file()->get_hash(destination, e_hash_sha256));
+            }
+         }
+         if (same)
          {
             ++skipped;
             continue;
@@ -409,7 +438,7 @@ namespace secure_store
    }
 
    // The marker carries no file list. Compare the complete, ordered publish inventory.
-   string_array_base store_cache::inventory(const ::scoped_string & phase, const ::file::path & targetRoot)
+   bool store_cache::inventory(string_array_base & entries, const ::scoped_string & phase, const ::file::path & targetRoot)
    {
       auto activeRoot = targetRoot.has_character() ? targetRoot : m_root;
       auto started = ::time::now();
@@ -417,22 +446,27 @@ namespace secure_store
       log_event("store_cache inventory_started" + context);
       ::file::listing_base listing;
       listing.set_file_listing(activeRoot, e_depth_recursively);
-      directory()->enumerate(listing);
+      if (!directory()->enumerate(listing)) return false;
       ::file::path_array_base packages;
       const bool isMacOSStore = m_packageUrl == "https://macos.ca2.site/";
+      const bool isWindowsStore = m_packageUrl == "https://windows.ca2.site/";
       for (auto & path : listing)
       {
          if (path.case_insensitive_ends(".tmp")) continue;
          string relative = path.substr(activeRoot.length() + 1);
+         relative.find_replace("\\", "/");
+         const bool isWindowsTool = isWindowsStore &&
+            (relative.begins("x64/console_build_tools/") || relative.begins("aarch64/console_build_tools/")) &&
+            (relative.ends("/_application_build_helper") || relative.ends("/_speaker"));
          const bool isMacOSTool = isMacOSStore &&
             (relative == "application_build_helper" ||
              relative == "ui_application_build_helper" ||
              relative == "coding_setup");
-         if (path.case_insensitive_ends(".zip") || isMacOSTool)
+         if (path.case_insensitive_ends(".zip") || isMacOSTool || isWindowsTool)
             packages.add(path);
       }
 
-      string_array_base entries;
+      entries.erase_all();
       const ::collection::count packageCount = packages.get_count();
       auto total = ::as_string(packageCount);
       ::collection::count workerCount = compute_worker_count(packageCount);
@@ -440,7 +474,7 @@ namespace secure_store
       if (packageCount == 0)
       {
          log_event("store_cache inventory_completed" + context + " files=" + total + elapsed_ms(started));
-         return entries;
+         return true;
       }
 
       auto pcrypto = system()->crypto();
@@ -518,9 +552,59 @@ namespace secure_store
             auto hashStart = ::time::now();
             string digest;
             bool hashed = false;
+            bool cacheHit = false;
             try
             {
-               hashed = hashFile(path, digest);
+               long long fileSz = 0, fileMt = 0;
+               if (stat_file_meta(path, fileSz, fileMt))
+               {
+                  // The publisher writes a SHA-256 beside the binary with matching mtime.
+                  // A mismatched timestamp or digest can be a sync in progress. Never publish it.
+                  auto sidecar = path + ".sha256";
+                  bool hasSidecar = file()->exists(sidecar);
+                  string expected;
+                  bool sidecarOk = true;
+                  if (hasSidecar)
+                  {
+                     long long sidecarSz = 0, sidecarMt = 0;
+                     if (!stat_file_meta(sidecar, sidecarSz, sidecarMt) || std::llabs(fileMt - sidecarMt) > 2)
+                        sidecarOk = false;
+                     else
+                     {
+                        expected = file()->as_string(sidecar);
+                        expected.trim();
+                        if (expected.length() != 64) sidecarOk = false;
+                     }
+                  }
+                  if (sidecarOk)
+                  {
+                     std::string key(path.c_str());
+                     {
+                        std::lock_guard<std::mutex> lock(g_hashCacheMutex);
+                        auto it = g_hashCache.find(key);
+                        if (it != g_hashCache.end() &&
+                            it->second.size == fileSz &&
+                            it->second.mtime == fileMt &&
+                            (!hasSidecar || expected.case_insensitive_equals(it->second.digest)))
+                        {
+                           digest = it->second.digest;
+                           hashed = true;
+                           cacheHit = true;
+                        }
+                     }
+                     if (!hashed)
+                     {
+                        hashed = hashFile(path, digest);
+                        if (hashed && hasSidecar)
+                           hashed = expected.case_insensitive_equals(digest);
+                        if (hashed)
+                        {
+                           std::lock_guard<std::mutex> lock(g_hashCacheMutex);
+                           g_hashCache[key] = {fileSz, fileMt, digest};
+                        }
+                     }
+                  }
+               }
             }
             catch (...)
             {
@@ -541,7 +625,7 @@ namespace secure_store
             }
             ::collection::count doneNum = completedCount.fetch_add(1, std::memory_order_relaxed) + 1;
             auto doneProgress = context + " file=" + ::as_string(doneNum) + "/" + total + " path=" + relative;
-            logSafe("store_cache hash_completed" + doneProgress + elapsed_ms(hashStart));
+            logSafe("store_cache hash_completed" + doneProgress + (cacheHit ? " cached=1" : "") + elapsed_ms(hashStart));
             string url;
             constexpr auto hex = "0123456789ABCDEF";
             for (auto ch : relative)
@@ -597,15 +681,15 @@ namespace secure_store
       if (stopRequested.load(std::memory_order_relaxed) || !task_get_run())
       {
          log_event("store_cache inventory_stopped" + context + elapsed_ms(started));
-         return {};
+         return false;
       }
       if (failed.load(std::memory_order_relaxed))
       {
-         return {};
+         return false;
       }
       entries.predicate_sort([](const string & a, const string & b) { return a < b; });
       log_event("store_cache inventory_completed" + context + " files=" + total + elapsed_ms(started));
-      return entries;
+      return true;
    }
 
    void store_cache::log_event(const ::scoped_string & scopedstrMessage)
@@ -617,36 +701,130 @@ namespace secure_store
    {
       auto started = ::time::now();
       string stage = direct ? "origin_verify" : "public_verify";
-      auto total = ::as_string(entries.get_count());
-      log_event(stage + "_started url=" + m_packageUrl + " files=" + total);
-      ::collection::count index = 0;
-      for (auto & entry : entries)
+      const ::collection::count entryCount = entries.get_count();
+      auto total = ::as_string(entryCount);
+      ::collection::count workerCount = compute_worker_count(entryCount);
+      if (workerCount > 6) workerCount = 6;
+      log_event(stage + "_started url=" + m_packageUrl + " files=" + total + " workers=" + ::as_string(workerCount));
+      if (entryCount == 0)
       {
-         string path = entry.substr(64);
-         auto progress = " url=" + m_packageUrl + " file=" + ::as_string(++index) + "/" + total + " path=" + path;
-         log_event(stage + "_file_started" + progress);
-         auto requestStart = ::time::now();
-         string hash;
-         ::i32 httpStatus = 0;
-         bool received;
-         try
-         {
-            received = request(path, direct, hash, httpStatus);
-         }
-         catch (...)
-         {
-            log_event(stage + "_failed" + progress + " reason=exception" + elapsed_ms(requestStart));
-            throw;
-         }
-         auto result = progress + " http_status=" + ::as_string(httpStatus) + elapsed_ms(requestStart);
-         if (!received || hash != entry.left(64))
-         {
-            warning() << (direct ? "Origin" : "Public") << " verification failed: " << path;
-            log_event(stage + "_failed" + result + (received ? " reason=hash_mismatch" : " reason=request_failed"));
-            return false;
-         }
-         log_event(stage + "_file_verified" + result);
+         log_event(stage + "_completed url=" + m_packageUrl + " files=" + total + elapsed_ms(started));
+         return true;
       }
+
+      system()->crypto();
+      http();
+
+      struct VerifyState
+      {
+         std::atomic<::collection::count> nextIndex{0};
+         std::atomic<::collection::count> startedCount{0};
+         std::atomic<::collection::count> completedCount{0};
+         std::atomic<bool> stopRequested{false};
+         std::atomic<bool> failed{false};
+         std::atomic<::collection::count> activeWorkers{0};
+         std::mutex logMutex;
+         std::mutex exceptionMutex;
+         std::mutex doneMutex;
+         std::condition_variable doneCv;
+         std::exception_ptr firstException;
+      };
+
+      auto state = std::make_shared<VerifyState>();
+      state->activeWorkers.store(workerCount, std::memory_order_release);
+
+      for (::collection::count w = 0; w < workerCount; ++w)
+      {
+         fork([this, state, &entries, entryCount, direct, stage, total]()
+         {
+            auto logSafe = [&](const string & msg)
+            {
+               std::lock_guard<std::mutex> lock(state->logMutex);
+               log_event(msg);
+            };
+
+            for (;;)
+            {
+               if (state->stopRequested.load(std::memory_order_relaxed) ||
+                   state->failed.load(std::memory_order_relaxed) ||
+                   !::task_get_run())
+               {
+                  break;
+               }
+               ::collection::count idx = state->nextIndex.fetch_add(1, std::memory_order_relaxed);
+               if (idx >= entryCount) break;
+
+               const auto & entry = entries[idx];
+               string path = entry.substr(64);
+               string expectedHash = entry.left(64);
+               ::collection::count startedNum = state->startedCount.fetch_add(1, std::memory_order_relaxed) + 1;
+               auto startProgress = " url=" + m_packageUrl + " file=" + ::as_string(startedNum) + "/" + total + " path=" + path;
+               logSafe(stage + "_file_started" + startProgress);
+               auto requestStart = ::time::now();
+               string hash;
+               ::i32 httpStatus = 0;
+               bool received = false;
+               try
+               {
+                  received = request(path, direct, hash, httpStatus);
+               }
+               catch (...)
+               {
+                  logSafe(stage + "_failed" + startProgress + " reason=exception" + elapsed_ms(requestStart));
+                  {
+                     std::lock_guard<std::mutex> lock(state->exceptionMutex);
+                     if (!state->firstException) state->firstException = std::current_exception();
+                  }
+                  state->failed.store(true, std::memory_order_relaxed);
+                  break;
+               }
+               if (state->stopRequested.load(std::memory_order_relaxed)) break;
+               if (!received || hash != expectedHash)
+               {
+                  auto failResult = startProgress + " http_status=" + ::as_string(httpStatus) + elapsed_ms(requestStart);
+                  {
+                     std::lock_guard<std::mutex> lock(state->logMutex);
+                     warning() << (direct ? "Origin" : "Public") << " verification failed: " << path;
+                     log_event(stage + "_failed" + failResult + (received ? " reason=hash_mismatch" : " reason=request_failed"));
+                  }
+                  state->failed.store(true, std::memory_order_relaxed);
+                  break;
+               }
+               ::collection::count doneNum = state->completedCount.fetch_add(1, std::memory_order_relaxed) + 1;
+               auto doneResult = " url=" + m_packageUrl + " file=" + ::as_string(doneNum) + "/" + total
+                  + " path=" + path + " http_status=" + ::as_string(httpStatus) + elapsed_ms(requestStart);
+               logSafe(stage + "_file_verified" + doneResult);
+            }
+
+            if (state->activeWorkers.fetch_sub(1, std::memory_order_acq_rel) == 1)
+            {
+               std::lock_guard<std::mutex> lock(state->doneMutex);
+               state->doneCv.notify_all();
+            }
+         });
+      }
+
+      {
+         std::unique_lock<std::mutex> lock(state->doneMutex);
+         while (state->activeWorkers.load(std::memory_order_acquire) > 0)
+         {
+            if (!task_get_run())
+            {
+               state->stopRequested.store(true, std::memory_order_relaxed);
+            }
+            state->doneCv.wait_for(lock, std::chrono::milliseconds(50));
+         }
+      }
+
+      if (state->firstException)
+      {
+         std::rethrow_exception(state->firstException);
+      }
+      if (state->stopRequested.load(std::memory_order_relaxed) || !task_get_run() || state->failed.load(std::memory_order_relaxed))
+      {
+         return false;
+      }
+
       log_event(stage + "_completed url=" + m_packageUrl + " files=" + total + elapsed_ms(started));
       return true;
    }
@@ -658,6 +836,49 @@ namespace secure_store
       return file()->as_string(temporary) == value &&
          m_store->replace(path, temporary);
    }
+
+   bool store_cache::changed_urls(string_array_base & urls, const string_array_base & entries, const string & receipt)
+   {
+      ::string_map<string> previous;
+      string trimmedReceipt = receipt;
+      trimmedReceipt.trim();
+      if (trimmedReceipt.has_character())
+      {
+         string_array_base fields;
+         fields.add_tokens(trimmedReceipt, "|", true);
+         if (fields.get_count() < 3 || timestamp(fields[1]).is_empty())
+            return false;
+         if (fields[0] == m_cacheKey)
+         {
+            for (::collection::index i = 2; i < fields.get_count(); ++i)
+            {
+               const auto & entry = fields[i];
+               if (entry.is_empty() && fields.get_count() == 3) break;
+               if (entry.length() <= 64) return false;
+               auto path = entry.substr(64);
+               if (path.begins("/") || path == ".." || path.begins("../") || path.contains("/../") || path.ends("/..") || path.contains("?") || path.contains("#"))
+                  return false;
+               previous[path] = entry.left(64);
+            }
+         }
+      }
+
+      // Entries are sorted by digest, so match by path, not by array index.
+      for (const auto & entry : entries)
+      {
+         auto path = entry.substr(64);
+         auto old = previous.find(path);
+         if (!old || old->element2() != entry.left(64))
+            urls.add(m_packageUrl + path);
+         if (old) previous.erase(path);
+      }
+
+      // Removed files can still be cached at the edge.
+      for (auto & item : previous)
+         urls.add(m_packageUrl + item.element1());
+      return true;
+   }
+
 
    bool store_cache::publish()
    {
@@ -721,10 +942,10 @@ namespace secure_store
          }
       }
 
-      auto entries = inventory("initial", hashRoot);
-      if (entries.is_empty())
+      string_array_base entries;
+      if (!inventory(entries, "initial", hashRoot))
       {
-         log_event("latest_change.txt empty_inventory root=" + string(hashRoot) + " stamp=" + stamp);
+         log_event("latest_change.txt inventory_unavailable root=" + string(hashRoot) + " stamp=" + stamp);
          return false;
       }
       auto snapshot = entries.implode("|");
@@ -744,8 +965,8 @@ namespace secure_store
             log_event("store_cache marker_changed" + context + " current=" + current);
             return false;
          }
-         auto currentEntries = inventory(phase, hashRoot);
-         if (currentEntries.is_empty())
+         string_array_base currentEntries;
+         if (!inventory(currentEntries, phase, hashRoot))
          {
             log_event("store_cache inventory_unavailable" + context + elapsed_ms(checkStart));
             return false;
@@ -782,32 +1003,45 @@ namespace secure_store
       log_event("latest_change.txt origin_verified root=" + string(m_root) + " stamp=" + stamp
          + " files=" + ::as_string(entries.get_count()));
 
-      // A stale edge response must not cause a second full-zone purge on retry.
+      // Keep the existing zone|timestamp|SHA256+escapedPath|... receipt format.
+      // The timestamp wakes the publisher; only a content change invalidates a URL.
       auto receipt = m_state / "purged.txt";
       auto key = m_cacheKey + "|" + stamp + "|" + snapshot;
-      if (!file()->exists(receipt) || file()->as_string(receipt) != key)
+      auto last = file()->exists(receipt) ? file()->as_string(receipt) : string();
+      last.trim();
+      if (last != key)
       {
-         log_event("cloudflare cache_purge_started root=" + string(m_root) + " stamp=" + stamp
-            + " url=" + m_packageUrl + " zone_id=" + m_cacheKey);
-         if (!purge())
+         string_array_base urls;
+         if (!changed_urls(urls, entries, last))
          {
-            log_event("cloudflare cache_purge_failed root=" + string(m_root) + " stamp=" + stamp
-               + " url=" + m_packageUrl + " zone_id=" + m_cacheKey);
+            log_event("cloudflare invalid_purge_receipt path=" + string(receipt));
             return false;
          }
+         if (urls.has_elements())
+         {
+            auto context = " url=" + m_packageUrl + " stamp=" + stamp + " changed=" + ::as_string(urls.get_count());
+            log_event("cloudflare cache_purge_started" + context);
+            if (!purge(urls))
+            {
+               log_event("cloudflare cache_purge_failed" + context);
+               return false;
+            }
+            log_event("cloudflare cache_purge_succeeded" + context);
+         }
+         else
+            log_event("cloudflare cache_purge_skipped_unchanged url=" + m_packageUrl + " stamp=" + stamp);
+
+         // Record successful invalidation before checking the edge. A stale edge
+         // response must not trigger the same purge again on retry.
          if (!commit(receipt, key))
          {
             log_event("cloudflare cache_purge_receipt_commit_failed root=" + string(m_root) + " stamp=" + stamp);
             return false;
          }
-         log_event("cloudflare cache_purge_succeeded root=" + string(m_root) + " stamp=" + stamp
-            + " url=" + m_packageUrl + " zone_id=" + m_cacheKey);
       }
       else
-      {
-         log_event("cloudflare cache_purge_skipped_already_purged root=" + string(m_root) + " stamp=" + stamp
-            + " url=" + m_packageUrl);
-      }
+         log_event("cloudflare cache_purge_skipped_already_purged url=" + m_packageUrl + " stamp=" + stamp);
+
       bool ok = verify(entries, false) && stable("after_public") && commit(processed, stamp);
       if (ok)
       {

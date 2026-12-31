@@ -441,6 +441,17 @@ namespace dynamic_source
 
       //itemN40585.m_timeLock2Elapsed = timeLock2 - timeStart;
 
+      if (!pscript->m_bShouldBuild && !pscript->m_bBuilding)
+      {
+         if (auto pdsscript = dynamic_cast<ds_script *>(pscript.m_p))
+         {
+            if (pdsscript->HasDelayedTempError())
+            {
+               pscript->m_bShouldBuild = true;
+            }
+         }
+      }
+
       if (pscript->m_bShouldBuild || pscript->m_bBuilding)
       {
 

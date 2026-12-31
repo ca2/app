@@ -536,7 +536,7 @@ namespace dynamic_source
       //strSO1 = strDynamicSourceScriptFolder / "framework.obj";
       //strSO2 = strDynamicSourceScriptFolder / m_pscriptmanager2->m_strNamespace + "_dynamic_source_script.obj";
 
-      pathObj = pathDynamicSourceScriptFolder / strTransformName / strTransformName.name() + ".obj";
+      pathObj = pathDynamicSourceScriptFolder / strTransformName / (strTransformName.name() + strRndTitle + ".obj");
 
       strO = pathDynamicSourceScriptFolder / strTransformName.name() / strTransformName + ".bat";
 
@@ -811,7 +811,7 @@ namespace dynamic_source
          pathObjFile /= m_strDynamicSourceConfiguration;
          pathObjFile /= "app-core/netnode_dynamic_source_script";
          pathObjFile /= strItemName;
-         pathObjFile /= (strItemTitle + ".obj");
+         pathObjFile /= (strItemTitle + strRndTitle + ".obj");
 
          strObjFile = pathObjFile;
 
@@ -983,6 +983,26 @@ namespace dynamic_source
 
             pscript->m_strError = ostreamError.m_pfile->full_string();
 
+#ifndef LINUX
+            try
+            {
+               file()->erase(strDVP);
+            }
+            catch (...)
+            {
+            }
+            try
+            {
+               if (file()->exists(pathObjFile))
+               {
+                  file()->erase(pathObjFile);
+               }
+            }
+            catch (...)
+            {
+            }
+#endif
+
             return;
 
          }
@@ -1142,6 +1162,16 @@ namespace dynamic_source
       try
       {
          file()->erase(strDVP);
+      }
+      catch (...)
+      {
+      }
+      try
+      {
+         if (file()->exists(pathObjFile))
+         {
+            file()->erase(pathObjFile);
+         }
       }
       catch (...)
       {

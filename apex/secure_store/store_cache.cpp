@@ -1044,6 +1044,17 @@ namespace secure_store
          return ok;
       }
 
+      struct purge_lock_guard
+      {
+         store_cache * self;
+         string targetKey;
+         string stamp;
+         ~purge_lock_guard()
+         {
+            self->on_cluster_purge_completed(targetKey, stamp);
+         }
+      } purgeGuard{this, targetKey, stamp};
+
       if (last != key)
       {
          string_array_base urls;
@@ -1080,7 +1091,6 @@ namespace secure_store
       bool ok = verify(entries, false) && stable("after_public") && commit(processed, stamp);
       if (ok)
       {
-         on_cluster_purge_completed(targetKey, stamp);
          log_event("latest_change.txt published root=" + string(m_root) + " stamp=" + stamp + " url=" + m_packageUrl);
       }
       else

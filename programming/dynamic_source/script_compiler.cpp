@@ -428,7 +428,9 @@ namespace dynamic_source
 
       auto pdatetime = psystem->datetime();
 
-      strRndTitle = "_" + pdatetime->format("%Y-%m-%d_%H-%M-%S") + "_" + strMillis;
+      string strBuildKey = mathematics()->random_alphanumeric(8);
+
+      strRndTitle = "_" + pdatetime->format("%Y-%m-%d_%H-%M-%S") + "_" + strMillis + "_" + strBuildKey;
 
       auto pathTime = path_system()->logical_path(m_pathTime);
 
@@ -453,8 +455,8 @@ namespace dynamic_source
 
       }
 
-      pathClog = string().formatf(pathTime / "dynamic_source/%s-compile-log-%s.txt", strTransformName.c_str(), strCompileLogUnique.c_str());
-      pathLlog = string().formatf(pathTime / "dynamic_source/%s-link-log.txt", strTransformName.c_str());
+      pathClog = string().formatf(pathTime / "dynamic_source/%s-compile-log%s.txt", strTransformName.c_str(), strRndTitle.c_str());
+      pathLlog = string().formatf(pathTime / "dynamic_source/%s-link-log%s.txt", strTransformName.c_str(), strRndTitle.c_str());
 
       string strPathCompiler;
       strPathCompiler.formatf(pathTime / "dynamic_source/%s-compiler.txt", strTransformName.c_str());
@@ -503,8 +505,7 @@ namespace dynamic_source
 
          // A debugger or another build may still hold a previous compiler PDB.
          // Keep each compilation independent, and append the script folder once.
-         string strHelper1 = pathHelper1.name() + "-" + strSDK1 + "-" +
-            mathematics()->random_alphanumeric(24) + ".pdb";
+         string strHelper1 = pathHelper1.name() + "-" + strSDK1 + strRndTitle + ".pdb";
 
          auto pathDVP0 = pathDynamicSourceStageFolder / m_pintegrationcontext->m_strPlatform / "dynamic_source" / pathHelper1.folder() / strHelper1;
 
@@ -1066,7 +1067,11 @@ namespace dynamic_source
 
          auto pdirectorysystem = directory_system();
 
-         strHmhLctvWildPdbPath = ::file::path(pdirectorysystem->userconfig() / "netnode_desktop\\symbols") / strSymbolName;
+         ::file::path pathSymbolsFolder = pdirectorysystem->userconfig() / "netnode_desktop/symbols";
+
+         pdirectorysystem->create(pathSymbolsFolder);
+
+         strHmhLctvWildPdbPath = pathSymbolsFolder / strSymbolName;
 
          str.find_replace("%HMH_LCTVWILD_PDB_PATH%", strHmhLctvWildPdbPath);
 

@@ -1782,6 +1782,8 @@ void file_system::initialize(::particle* pparticle)
 
    defer_create_synchronization();
 
+   m_pmutexFileSystemItem = create_newø<::parallelization::mutex>();
+
    //if(!estatus)
    //{
    //

@@ -503,14 +503,31 @@ namespace dynamic_source
 
       timeGetHereStart.Now();
 
-      if (!m_filesystemcacheitemSeed.is_ok())
+      ::file_system_cache_item filesystemcacheitemSeed;
+
       {
 
-         m_filesystemcacheitemSeed = netnode_file_path(m_strSeed1, this);
+         synchronous_lock lock(synchronization());
+
+         if (!m_filesystemcacheitemSeed.is_ok())
+         {
+
+            m_filesystemcacheitemSeed = netnode_file_path(m_strSeed1, this);
+
+         }
+
+         filesystemcacheitemSeed = m_filesystemcacheitemSeed;
 
       }
 
-      ::pointer<script_instance>pinstance = get(m_filesystemcacheitemSeed);
+      ::pointer<script_instance>pinstance;
+
+      if (filesystemcacheitemSeed.is_ok())
+      {
+
+         pinstance = get(filesystemcacheitemSeed);
+
+      }
 
       timeGetHereEnd.Now();
 
@@ -625,7 +642,7 @@ namespace dynamic_source
 
       }
 
-      pinstance->m_strDebugThisScript = m_filesystemcacheitemSeed.m_strName2;
+      pinstance->m_strDebugThisScript = filesystemcacheitemSeed.m_strName2;
 
       auto timeDinit = ::time::now();
 

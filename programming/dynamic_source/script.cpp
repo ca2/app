@@ -475,6 +475,26 @@ namespace dynamic_source
             return true;
       }
       {
+         character_count iFind1 = str.find_index(" C1090:"); // PDB API call failed
+         if(iFind1 >= 0)
+            return true;
+      }
+      {
+         character_count iFind1 = str.find_index(" C2471:"); // cannot update program database
+         if(iFind1 >= 0)
+            return true;
+      }
+      {
+         character_count iFind1 = str.find_index(" LNK1104:"); // cannot open file
+         if(iFind1 >= 0)
+            return true;
+      }
+      {
+         character_count iFind1 = str.find_index(" LNK1201:"); // error writing to program database
+         if(iFind1 >= 0)
+            return true;
+      }
+      {
          character_count iFind1 = str.find_index(".dll: does not exist.");
          if(iFind1 >= 0)
          {
@@ -816,7 +836,9 @@ namespace dynamic_source
 
          }
 
-         if (HasCompileOrLinkError())
+         bHasTempError = HasTempError();
+
+         if (!bHasTempError && HasCompileOrLinkError())
          {
 
             m_bHasFatalError = true;
@@ -828,7 +850,7 @@ namespace dynamic_source
          iRetry++;
 
       }
-      while ((bHasTempError = HasTempError()) && iRetry < 8 && ::task_get_run());
+      while (bHasTempError && iRetry < 8 && ::task_get_run());
 
       if (!::task_get_run())
       {

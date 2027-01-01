@@ -540,7 +540,7 @@ namespace dynamic_source
       //strSO1 = strDynamicSourceScriptFolder / "framework.obj";
       //strSO2 = strDynamicSourceScriptFolder / m_pscriptmanager2->m_strNamespace + "_dynamic_source_script.obj";
 
-      pathObj = pathDynamicSourceScriptFolder / strTransformName / (strTransformName.name() + strRndTitle + ".obj");
+      pathObj = pathDynamicSourceScriptFolder / strTransformName / ("o_" + strBuildKey + ".obj");
 
       strO = pathDynamicSourceScriptFolder / strTransformName.name() / strTransformName + ".bat";
 
@@ -815,7 +815,7 @@ namespace dynamic_source
          pathObjFile /= m_strDynamicSourceConfiguration;
          pathObjFile /= "app-core/netnode_dynamic_source_script";
          pathObjFile /= strItemName;
-         pathObjFile /= (strItemTitle + strRndTitle + ".obj");
+         pathObjFile /= ("o_" + strBuildKey + ".obj");
 
          strObjFile = pathObjFile;
 
